@@ -61,7 +61,7 @@ jobs:
           curl -sL -o /tmp/a.mp3 https://verses.quran.com/Alafasy/mp3/036082.mp3
           ffmpeg -v error -y -i /tmp/a.mp3 -ac 1 -ar 16000 /tmp/a.wav
           CLI=$(ls /tmp/wh/bin/whisper-cli /tmp/wh/bin/main 2>/dev/null | head -1)
-          "$CLI" -m /tmp/ayah-model/ayah-model.bin -f /tmp/a.wav -l ar -nt -t 4 2>/dev/null | tee /tmp/heard.txt
+          "$CLI" -m /tmp/ayah-model/ayah-model.bin -f /tmp/a.wav -l ar -nt -t 4 -otxt -of /tmp/heard 2>&1 | tail -25; cat /tmp/heard.txt
           test -s /tmp/heard.txt
           mkdir -p android/ayah/assets && cp /tmp/ayah-model/ayah-model.bin android/ayah/assets/
           du -h android/ayah/assets/ayah-model.bin
