@@ -73,7 +73,7 @@
   const ayahNo = k => +k.split(':')[1];
   const juzOf = k => { const [c, v] = k.split(':').map(Number), id = chapters[c - 1].verses[v - 1].id; return (typeof juzIndex !== 'undefined' && juzIndex.find(j => id >= j.first_verse_id && id <= j.last_verse_id)?.juz_number) || '' };
   const light = () => !document.body.classList.contains('dark');
-  let el = null, state = 'idle';
+  let el = null, state = 'idle', last = null, returnTo = null;
 
   function frame(inner) {
     close(true);
@@ -83,15 +83,41 @@
     el.innerHTML = `<div class="af-top"><button class="af-x" aria-label="إغلاق">${I.x}</button><div class="af-title">اكتشف الآية<small>Ayah Finder</small></div><span class="af-gap"></span></div>${inner}`;
     el.querySelector('.af-x').onclick = () => close();
     document.body.appendChild(el);
+    document.body.classList.add('af-open');
     return el;
   }
   function close(silent) {
     if (state === 'listening' || state === 'thinking' || state === 'preparing') { try { AndroidReader.ayahFinderCancel() } catch (e) { } }
     state = 'idle';
     el?.remove(); el = null;
+    document.body.classList.remove('af-open');
   }
+  // Leave for the Mushaf or the player; coming back home shows this result again.
+  function leave(go) { returnTo = { ...last, at: Date.now(), from: view, dest: null }; close(); go() }
+  // When the reader/player is left (back, or any way out), go home and show the result again.
+  setInterval(() => {
+    if (!returnTo) return;
+    if (Date.now() - returnTo.at > 60 * 60 * 1000) { returnTo = null; return }
+    const reading = document.body.classList.contains('reading') || document.body.classList.contains('listening-screen');
+    if (!returnTo.dest) { if (reading || view !== returnTo.from) returnTo.dest = view + (reading ? '+r' : ''); return }
+    if (!reading && view !== returnTo.dest.replace('+r', '')) {
+      const t = returnTo; returnTo = null;
+      if (view !== 'home') home();
+      setTimeout(() => result(t.heard, t.found), 80);
+    }
+  }, 350);
+  const origBack = window.handleNativeBack;
+  window.handleNativeBack = function () {
+    if (el && !document.querySelector('.feature-sheet')) {
+      const pick = el.querySelector('.af-sheet');
+      if (pick) { pick.dataset.back ? pickBack(pick) : pick.remove(); } else close();
+      return true;
+    }
+    return origBack ? origBack.apply(this, arguments) : false;
+  };
 
   function listen() {
+    returnTo = null;
     const rings = [1.18, 1.42, 1.7, 2.0].map((s, i) => `<i class="af-ring" style="--s:${s};--o:${[.5, .3, .16, .07][i]}"></i>`).join('');
     frame(`<button class="af-orb" aria-label="أوقف الاستماع">${rings}<span class="af-core">${I.mic}</span></button>
       <div class="af-wave">${Array.from({ length: 20 }, () => '<i></i>').join('')}</div>
@@ -123,14 +149,56 @@
       ${near ? `<div class="af-near"><h4>آيات قريبة منها في اللفظ</h4>${near}</div>` : ''}
       <button class="af-again">${I.again}اسمع مرة ثانية</button>
       <details class="af-debug"><summary>ما سمعه التطبيق (للتجربة)</summary><p>${String(heard).replace(/[<>&]/g, '')}</p></details>`);
-    state = 'result';
-    el.querySelector('[data-act=open]').onclick = () => { close(); showPage(versePages[key], key) };
-    el.querySelector('[data-act=listen]').onclick = () => { close(); showInlineVerseAudio(key); playInlineVerse() };
-    el.querySelector('[data-act=tafsir]').onclick = () => { close(); showTafsir(key) };
+    state = 'result'; last = { heard, found };
+    el.querySelector('[data-act=open]').onclick = () => leave(() => showPage(versePages[key], key));
+    el.querySelector('[data-act=listen]').onclick = () => listenPick(key);
+    el.querySelector('[data-act=tafsir]').onclick = () => showTafsir(key);
     el.querySelector('[data-act=follow]').onclick = () => toast?.('المتابعة مع القارئ قريبًا');
-    el.querySelectorAll('.af-row').forEach(b => b.onclick = () => { const k = b.dataset.key; close(); showPage(versePages[k], k) });
+    el.querySelectorAll('.af-row').forEach(b => b.onclick = () => { const k = b.dataset.key; leave(() => showPage(versePages[k], k)) });
     el.querySelector('.af-again').onclick = listen;
   }
+  // Listening choices: this verse once, or the whole surah (with the Mushaf or in the player, from the start or from here)
+  function surahReaderFor(c, needTimings) {
+    if (typeof fullSurahEntry !== 'function') return null;
+    const ok = r => fullSurahEntry(r, c) && (!needTimings || surahHasVerseTimings(r, c));
+    const pref = typeof surahReader !== 'undefined' ? surahReader : 7;
+    if (ok(pref)) return pref;
+    return Object.keys(audioIndex).map(Number).find(ok) || null;
+  }
+  function sheet(title, options, back) {
+    el.querySelector('.af-sheet')?.remove();
+    const box = document.createElement('div'); box.className = 'af-sheet';
+    if (back) box.dataset.back = '1';
+    box.innerHTML = `<div class="af-sheet-in"><div class="af-sheet-head">${back ? '<button class="af-sheet-back" aria-label="رجوع">‹</button>' : '<span></span>'}<b>${title}</b><button class="af-sheet-x" aria-label="إغلاق">${I.x}</button></div>${options.map((o, i) => `<button class="af-opt" data-i="${i}"><span class="af-opt-ic">${o.icon}</span><span><strong>${o.title}</strong>${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`).join('')}${back && back.note ? `<p class="af-sheet-note">${back.note}</p>` : ''}</div>`;
+    box.onclick = e => { if (e.target === box) box.remove() };
+    box.querySelector('.af-sheet-x').onclick = () => box.remove();
+    if (back) { box._back = back.go; box.querySelector('.af-sheet-back').onclick = () => back.go() }
+    box.querySelectorAll('.af-opt').forEach(b => b.onclick = () => options[+b.dataset.i].go());
+    el.appendChild(box);
+  }
+  function pickBack(box) { box._back ? box._back() : box.remove() }
+  function listenPick(key) {
+    const [c, v] = key.split(':').map(Number), name = chapters[c - 1].name_arabic;
+    const whole = () => {
+      const withMushaf = surahReaderFor(c, true), any = surahReaderFor(c, false);
+      if (!any) { toast?.('تلاوة السورة كاملة غير متاحة حاليًا'); return }
+      const where = [];
+      if (withMushaf) where.push({ icon: I.book, title: 'مع المصحف', sub: 'تتظلل الآية المقروءة وتنقلب الصفحات تلقائيًا', go: () => from(withMushaf, 'mushaf') });
+      where.push({ icon: I.play, title: 'في المشغل', sub: 'استماع فقط، ويستمر مع قفل الشاشة', go: () => from(withMushaf || any, 'listen') });
+      sheet(`سورة ${name} كاملة`, where, { go: () => listenPick(key) });
+    };
+    const from = (reader, mode) => {
+      const timed = surahHasVerseTimings(reader, c);
+      const opts = [{ icon: I.again, title: 'من بداية السورة', sub: '', go: () => leave(() => startFullSurah(reader, c, mode, 0)) }];
+      if (timed && v > 1) opts.push({ icon: I.follow, title: `من الآية ${v}`, sub: 'تكمل من الآية اللي سمعتها', go: () => leave(() => startFullSurah(reader, c, mode, v)) });
+      sheet('من وين تبدأ؟', opts, { go: whole, note: `بصوت ${fullReaderName(reader)}` });
+    };
+    sheet('الاستماع', [
+      { icon: I.play, title: 'هذه الآية', sub: 'مرة واحدة، وتبقى هنا', go: () => { el.querySelector('.af-sheet')?.remove(); showInlineVerseAudio(key); playInlineVerse() } },
+      { icon: I.book, title: `سورة ${name} كاملة`, sub: 'مع المصحف أو في المشغل', go: whole }
+    ]);
+  }
+
   function fail(kind, heard) {
     const msg = {
       none: ['ما قدرنا نحدد الآية', 'جرّب مقطعًا أطول أو قرّب الجوال من الصوت'],
