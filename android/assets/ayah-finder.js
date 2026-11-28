@@ -1,0 +1,176 @@
+// اكتشف الآية (Ayah Finder): listen to a few seconds of recitation and find the verse.
+// The phone writes what it heard (native speech model); this file finds that text in the Mushaf.
+(function () {
+  const native = () => window.AndroidReader && AndroidReader.ayahFinderAvailable && AndroidReader.ayahFinderAvailable();
+
+  // ---- matcher (same as tools/ayah-finder-eval/matcher.py) ----
+  const DIAC = /[ؐ-ًؚ-ٟۖ-ۭ࣓-ࣿـ]/g;
+  function normWord(w) {
+    return w.replace(/ٰ/g, 'ا').replace(DIAC, '').replace(/[ٱآأإ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/[^ء-ي]/g, '');
+  }
+  const normText = t => String(t || '').split(/\s+/).map(normWord).filter(Boolean);
+  let Q = null;
+  function quran() {
+    if (Q) return Q;
+    const words = [], where = [], index = new Map();
+    chapters.forEach(ch => ch.verses.forEach(v => normText(v.text_uthmani).forEach(w => {
+      const i = words.length; words.push(w); where.push(v.verse_key);
+      let a = index.get(w); if (!a) index.set(w, a = []); a.push(i);
+    })));
+    return Q = { words, where, index };
+  }
+  function ratio(a, b) { // like difflib's ratio: 2*matches/(len a + len b), via longest common subsequence
+    const n = a.length, m = b.length; if (!n && !m) return 1;
+    let prev = new Uint16Array(m + 1), cur = new Uint16Array(m + 1);
+    for (let i = 1; i <= n; i++) {
+      for (let j = 1; j <= m; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+      [prev, cur] = [cur, prev];
+    }
+    return 2 * prev[m] / (n + m);
+  }
+  function find(heard, top = 3) {
+    const { words, where, index } = quran(), q = normText(heard);
+    if (q.length < 2) return [];
+    const votes = new Map();
+    q.forEach((w, i) => {
+      const hits = index.get(w); if (!hits || hits.length > 3000) return;
+      const weight = 1 / (1 + Math.sqrt(hits.length));
+      for (const p of hits) votes.set(p - i, (votes.get(p - i) || 0) + weight);
+    });
+    const cands = [...votes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(e => e[0]);
+    const qs = q.join(' '), scored = [];
+    for (const start of cands) {
+      let best = null;
+      for (let s = start - 2; s <= start + 2; s++) for (const n of [q.length - 1, q.length, q.length + 1]) {
+        if (s < 0 || n < 1 || s + n > words.length) continue;
+        const r = ratio(qs, words.slice(s, s + n).join(' '));
+        if (!best || r > best[0]) best = [r, s, n];
+      }
+      if (best) scored.push({ score: best[0], keys: [...new Set(where.slice(best[1], best[1] + best[2]))] });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const out = [], seen = new Set();
+    for (const s of scored) { const k = s.keys.join(','); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === top) break; }
+    return out;
+  }
+  window.ayahFinderMatch = find;
+
+  // ---- screens ----
+  const I = {
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    tafsir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/></svg>',
+    follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+    again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>'
+  };
+  const verseText = k => { const [c, v] = k.split(':').map(Number); return chapters[c - 1].verses[v - 1].text_uthmani };
+  const suraName = k => chapters[+k.split(':')[0] - 1].name_arabic;
+  const ayahNo = k => +k.split(':')[1];
+  const juzOf = k => { const [c, v] = k.split(':').map(Number), id = chapters[c - 1].verses[v - 1].id; return (typeof juzIndex !== 'undefined' && juzIndex.find(j => id >= j.first_verse_id && id <= j.last_verse_id)?.juz_number) || '' };
+  const light = () => !document.body.classList.contains('dark');
+  let el = null, state = 'idle';
+
+  function frame(inner) {
+    close(true);
+    el = document.createElement('div');
+    el.className = 'af' + (light() ? ' light' : '');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'اكتشف الآية');
+    el.innerHTML = `<div class="af-top"><button class="af-x" aria-label="إغلاق">${I.x}</button><div class="af-title">اكتشف الآية<small>Ayah Finder</small></div><span class="af-gap"></span></div>${inner}`;
+    el.querySelector('.af-x').onclick = () => close();
+    document.body.appendChild(el);
+    return el;
+  }
+  function close(silent) {
+    if (state === 'listening' || state === 'thinking' || state === 'preparing') { try { AndroidReader.ayahFinderCancel() } catch (e) { } }
+    state = 'idle';
+    el?.remove(); el = null;
+  }
+
+  function listen() {
+    const rings = [1.18, 1.42, 1.7, 2.0].map((s, i) => `<i class="af-ring" style="--s:${s};--o:${[.5, .3, .16, .07][i]}"></i>`).join('');
+    frame(`<button class="af-orb" aria-label="أوقف الاستماع">${rings}<span class="af-core">${I.mic}</span></button>
+      <div class="af-wave">${Array.from({ length: 20 }, () => '<i></i>').join('')}</div>
+      <div class="af-hint">قرّب الجوال من الصوت</div><div class="af-sub">يكفي 5 إلى 10 ثوانٍ من أي قارئ أو صوتك</div>
+      <div class="af-privacy">${I.lock}الصوت يُعالج في جوالك ولا يُحفظ</div>`);
+    el.classList.add('is-listening');
+    el.querySelector('.af-orb').onclick = () => { if (state === 'listening') try { AndroidReader.ayahFinderStop() } catch (e) { } };
+    state = 'listening';
+    try { AndroidReader.ayahFinderStart() } catch (e) { fail('mic') }
+  }
+  function setText(hint, sub) { if (!el) return; const h = el.querySelector('.af-hint'), s = el.querySelector('.af-sub'); if (h) h.textContent = hint; if (s) s.textContent = sub || '' }
+  function level(v) {
+    if (!el) return;
+    const bars = el.querySelectorAll('.af-wave i'), t = Date.now() / 140;
+    bars.forEach((b, i) => { const h = 8 + Math.min(1, v * 3.2) * 46 * (0.45 + 0.55 * Math.abs(Math.sin(t + i * .9))); b.style.height = h.toFixed(0) + 'px' });
+    el.style.setProperty('--lvl', Math.min(1, v * 3).toFixed(2));
+  }
+
+  function result(heard, found) {
+    const best = found[0], key = best.keys[0], all = best.keys;
+    const range = all.length > 1 ? `الآيات ${ayahNo(all[0])}–${ayahNo(all[all.length - 1])}` : `آية ${ayahNo(key)}`;
+    const heardWords = new Set(normText(heard));
+    const text = all.map(k => verseText(k).split(' ').map(w => heardWords.has(normWord(w)) ? `<mark>${w}</mark>` : w).join(' ')).join(' ۝ ');
+    const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p>${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])}</small></button>`).join('');
+    frame(`<div class="af-found">${I.check}وجدناها</div>
+      <div class="af-card"><div class="af-sura"><b>سورة ${suraName(key)}</b><div class="af-meta"><span>${range}</span><span>صفحة ${versePages[key] || ''}</span>${juzOf(key) ? `<span>الجزء ${juzOf(key)}</span>` : ''}</div></div>
+      <div class="af-verse">${text}</div>
+      <div class="af-acts"><button class="main" data-act="open">${I.book}المصحف</button><button data-act="listen">${I.play}استمع</button><button data-act="tafsir">${I.tafsir}التفسير</button><button data-act="follow">${I.follow}تابع معه</button></div></div>
+      ${near ? `<div class="af-near"><h4>آيات قريبة منها في اللفظ</h4>${near}</div>` : ''}
+      <button class="af-again">${I.again}اسمع مرة ثانية</button>
+      <details class="af-debug"><summary>ما سمعه التطبيق (للتجربة)</summary><p>${String(heard).replace(/[<>&]/g, '')}</p></details>`);
+    state = 'result';
+    el.querySelector('[data-act=open]').onclick = () => { close(); showPage(versePages[key], key) };
+    el.querySelector('[data-act=listen]').onclick = () => { close(); showInlineVerseAudio(key); playInlineVerse() };
+    el.querySelector('[data-act=tafsir]').onclick = () => { close(); showTafsir(key) };
+    el.querySelector('[data-act=follow]').onclick = () => toast?.('المتابعة مع القارئ قريبًا');
+    el.querySelectorAll('.af-row').forEach(b => b.onclick = () => { const k = b.dataset.key; close(); showPage(versePages[k], k) });
+    el.querySelector('.af-again').onclick = listen;
+  }
+  function fail(kind, heard) {
+    const msg = {
+      none: ['ما قدرنا نحدد الآية', 'جرّب مقطعًا أطول أو قرّب الجوال من الصوت'],
+      quiet: ['ما وصلنا صوت واضح', 'قرّب الجوال من القارئ وجرّب مرة ثانية'],
+      permission: ['نحتاج إذن الميكروفون', 'اسمح لمصحفي باستخدام الميكروفون لتعمل الميزة'],
+      mic: ['تعذر تشغيل الميكروفون', 'قد يكون تطبيق آخر يستخدمه'],
+      model: ['تعذر تجهيز محرك التعرف', 'أعد المحاولة بعد قليل'],
+      paused: ['توقف الاستماع', 'خرجت من التطبيق أثناء الاستماع، جرّب مرة ثانية']
+    }[kind] || ['حدث خطأ', ''];
+    frame(`<div class="af-empty"><span class="af-core small">${I.mic}</span><h3>${msg[0]}</h3><p>${msg[1]}</p></div>
+      <button class="af-again">${I.again}جرّب مرة ثانية</button>
+      ${heard ? `<details class="af-debug"><summary>ما سمعه التطبيق (للتجربة)</summary><p>${String(heard).replace(/[<>&]/g, '')}</p></details>` : ''}`);
+    state = 'failed';
+    el.querySelector('.af-again').onclick = listen;
+  }
+
+  window.onAyahFinder = function (e) {
+    if (!el) return;
+    if (e.type === 'level') level(e.value || 0);
+    else if (e.type === 'stage') {
+      state = e.stage;
+      if (e.stage === 'preparing') setText('نجهّز محرك التعرف', 'أول مرة فقط، ثوانٍ قليلة');
+      if (e.stage === 'listening') setText('أسمع التلاوة…', 'المس الدائرة إذا انتهى المقطع');
+      if (e.stage === 'thinking') { el.classList.remove('is-listening'); el.classList.add('is-thinking'); setText('نبحث في المصحف…', '') }
+    } else if (e.type === 'heard') {
+      const found = find(e.text);
+      if (found.length && found[0].score >= 0.5) result(e.text, found); else fail(normText(e.text).length < 2 ? 'quiet' : 'none', e.text);
+    } else if (e.type === 'error') fail(e.code);
+  };
+  window.ayahFinderOpen = function () { if (native()) listen() };
+
+  // ---- entry on the home sky (only where the phone can listen) ----
+  function addEntry() {
+    if (!native()) return;
+    const body = document.querySelector('.hl-sky-body');
+    if (!body || body.querySelector('.af-entry')) return;
+    const wrap = document.createElement('div'); wrap.className = 'af-entry-wrap';
+    wrap.innerHTML = `<button class="af-entry"><i>${I.mic}</i>اكتشف الآية</button>`;
+    wrap.firstChild.onclick = () => window.ayahFinderOpen();
+    body.appendChild(wrap);
+  }
+  new MutationObserver(addEntry).observe(document.documentElement, { childList: true, subtree: true });
+})();

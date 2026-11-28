@@ -12,7 +12,15 @@ android {
  def releasePropertiesFile = file(System.getenv('MUSHAFI_SIGNING_PROPERTIES') ?: 'signing/upload.properties')
  if (releasePropertiesFile.exists()) releasePropertiesFile.withInputStream { releaseProperties.load(it) }
  signingConfigs { test { storeFile file('signing/test-debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }; release { if (releasePropertiesFile.exists()) { storeFile file(releaseProperties.getProperty('storeFile')); storePassword releaseProperties.getProperty('storePassword'); keyAlias releaseProperties.getProperty('keyAlias'); keyPassword releaseProperties.getProperty('keyPassword') } } }
- buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test } }
+ buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test; applicationIdSuffix '.ayahtest'; versionNameSuffix '-ayah-test' } }
+ // «اكتشف الآية» test build: on-phone speech model (whisper.cpp fetched by the workflow) + model file
+ if (file('ayah/whisper.cpp/CMakeLists.txt').exists()) {
+  if (System.getenv('ANDROID_NDK_LATEST_HOME')) ndkPath System.getenv('ANDROID_NDK_LATEST_HOME')
+  defaultConfig { ndk { abiFilters 'arm64-v8a' }; externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=Release'; cFlags '-O3'; cppFlags '-O3' } } }
+  externalNativeBuild { cmake { path 'ayah/jni/CMakeLists.txt'; version '3.22.1' } }
+ }
+ sourceSets { debug.assets.srcDirs += ['ayah/assets'] }
+ androidResources { noCompress 'bin' }
 
  packaging { resources.excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*'] }
 }
