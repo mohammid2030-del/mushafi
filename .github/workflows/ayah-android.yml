@@ -57,6 +57,7 @@ jobs:
           ls -la /tmp/ayah-model
       - name: Check the model hears Quran
         run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
           curl -sL -o /tmp/a.mp3 https://verses.quran.com/Alafasy/mp3/036082.mp3
           ffmpeg -v error -y -i /tmp/a.mp3 -ac 1 -ar 16000 /tmp/a.wav
           CLI=$(ls /tmp/wh/bin/whisper-cli /tmp/wh/bin/main 2>/dev/null | head -1)
