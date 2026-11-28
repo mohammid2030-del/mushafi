@@ -36,7 +36,7 @@ jobs:
         id: model
         with:
           path: /tmp/ayah-model
-          key: ayah-model-tarteel-base-q5_0-${{ env.WHISPER_TAG }}
+          key: ayah-model-tarteel-base-q5_0-v2-${{ env.WHISPER_TAG }}
       - name: Host tools (quantize, cli)
         run: |
           cmake -S android/ayah/whisper.cpp -B /tmp/wh -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_EXAMPLES=ON > /dev/null
@@ -49,6 +49,8 @@ jobs:
           pip install -q "transformers<5" huggingface_hub numpy
           git clone -q --depth 1 https://github.com/openai/whisper /tmp/openai-whisper
           python -c "from huggingface_hub import snapshot_download as d; print(d('tarteel-ai/whisper-base-ar-quran', local_dir='/tmp/tarteel', ignore_patterns=['runs/*','*.safetensors']))"
+          # the converter reads the text length from max_length; this fine-tune sets it to 1024, the real size is max_target_positions (448)
+          python -c "import json;p='/tmp/tarteel/config.json';c=json.load(open(p));c['max_length']=c.get('max_target_positions',448);json.dump(c,open(p,'w'))"
           mkdir -p /tmp/conv /tmp/ayah-model
           python android/ayah/whisper.cpp/models/convert-h5-to-ggml.py /tmp/tarteel /tmp/openai-whisper /tmp/conv
           ls -la /tmp/conv
