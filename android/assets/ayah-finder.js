@@ -66,6 +66,7 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
     tafsir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/></svg>',
     follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
     again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>'
   };
   const verseText = k => { const [c, v] = k.split(':').map(Number); return chapters[c - 1].verses[v - 1].text_uthmani };
@@ -146,6 +147,7 @@
       <div class="af-card"><div class="af-sura"><b>سورة ${suraName(key)}</b><div class="af-meta"><span>${range}</span><span>صفحة ${versePages[key] || ''}</span>${juzOf(key) ? `<span>الجزء ${juzOf(key)}</span>` : ''}</div></div>
       <div class="af-verse">${text}</div>
       <div class="af-acts"><button class="main" data-act="open">${I.book}المصحف</button><button data-act="listen">${I.play}استمع</button><button data-act="tafsir">${I.tafsir}التفسير</button><button data-act="follow">${I.follow}تابع معه</button></div></div>
+      <p class="af-caution">${I.info}التعرّف على الآية آلي وقد يخطئ أحيانًا، فتأكّد من الآية في المصحف قبل الاعتماد عليها.</p>
       ${near ? `<div class="af-near"><h4>آيات قريبة منها في اللفظ</h4>${near}</div>` : ''}
       <button class="af-again">${I.again}اسمع مرة ثانية</button>
       <details class="af-debug"><summary>ما سمعه التطبيق (للتجربة)</summary><p>${String(heard).replace(/[<>&]/g, '')}</p></details>`);

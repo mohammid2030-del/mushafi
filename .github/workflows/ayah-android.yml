@@ -83,10 +83,6 @@ jobs:
       - name: Errors
         if: failure()
         run: grep -n -B2 -A8 -E "error:|FAILURE|What went wrong" "$RUNNER_TEMP/build.log" | head -150 || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mushafi-ayah-test-apk
-          path: android/gradle-build/outputs/apk/debug/*.apk
       - name: Private draft release
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
