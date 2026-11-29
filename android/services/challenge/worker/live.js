@@ -4,7 +4,7 @@
 import bank from './bank.json' with {type:'json'};
 
 export const LIVE = {QUESTIONS: 10, COUNTDOWN: 3000, QUESTION: 15000, REVEAL: 6000, MAX_PLAYERS: 16, QUICK_MAX: 8, QUICK_WAIT: 8000, QUICK_GIVE_UP: 30000, IDLE: 30 * 60000, KEEP_FINAL: 10 * 60000};
-export const AVATARS = ['b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black'];
+export const AVATARS = ['guest', 'b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black'];
 export const REACTIONS = 4;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DIFFICULTY = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
@@ -46,12 +46,32 @@ async function playerId(key) {
   return Array.from(d.slice(0, 9), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'}});
+const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*'}});
+export const guestNumber = n => (n * 7919 + 104729) % 900000 + 100000; // a bijection on 1…900000: unique and not sequential-looking
+const utcDay = t => new Date(t).toISOString().slice(0, 10);
+async function body(request) { if (request.method !== 'POST') return null; try { const t = await request.text(); return t.length < 2000 ? JSON.parse(t) : null; } catch { return null; } }
 
 /** Worker entry for /v2/*. */
 export async function handleLive(request, env, url) {
   const path = url.pathname;
   if (path === '/v2/health') return json({ok: !!env.LIVE, live: 1});
+  if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400'}});
+  if (path === '/v2/guest') {
+    const b = await body(request), pid = await playerId(b?.key); if (!pid) return json({error: 'طلب غير صالح'}, 400);
+    await env.DB.prepare('INSERT OR IGNORE INTO live_guests(pid, created_at) VALUES(?, ?)').bind(pid, Date.now()).run();
+    const row = await env.DB.prepare('SELECT n FROM live_guests WHERE pid=?').bind(pid).first();
+    return json({name: 'لاعب ' + guestNumber(row.n)});
+  }
+  if (path === '/v2/daily') {
+    const b = await body(request), pid = await playerId(b?.key), now = Date.now();
+    if (!pid || typeof b.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || ![utcDay(now - 864e5), utcDay(now), utcDay(now + 864e5)].includes(b.day)
+      || !Number.isInteger(b.correct) || b.correct < 0 || b.correct > 10 || !Number.isInteger(b.ms) || b.ms < 0 || b.ms > 3600000) return json({error: 'طلب غير صالح'}, 400);
+    const name = cleanName(b.name) || 'لاعب', avatar = AVATARS.includes(b.avatar) ? b.avatar : 'guest';
+    await env.DB.prepare('INSERT OR IGNORE INTO live_daily(day, pid, name, avatar, correct, ms, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)').bind(b.day, pid, name, avatar, b.correct, b.ms, now).run();
+    const mine = await env.DB.prepare('SELECT correct, ms FROM live_daily WHERE day=? AND pid=?').bind(b.day, pid).first();
+    const r = await env.DB.prepare('SELECT SUM(CASE WHEN correct>?1 OR (correct=?1 AND ms<?2) THEN 1 ELSE 0 END) AS ahead, COUNT(*) AS total FROM live_daily WHERE day=?3').bind(mine.correct, mine.ms, b.day).first();
+    return json({rank: (r.ahead || 0) + 1, total: r.total, correct: mine.correct});
+  }
   const room = path.match(/^\/v2\/room\/([A-Z2-9]{6})$/);
   if (room && request.method === 'GET') {
     if (!validCode(room[1])) return json({error: 'رمز غير صالح'}, 400);
@@ -234,7 +254,7 @@ export class LiveRoom {
       p.streak = ok ? p.streak + 1 : 0;
       const g = points(ok, a ? a.ms : LIVE.QUESTION, p.streak);
       p.score += g; gains[id] = g;
-      if (a) { p.answered++; p.ms += a.ms; } if (ok) p.correct++;
+      if (a) { p.answered++; p.ms += a.ms; } if (ok) { p.correct++; p.best = Math.min(p.best ?? 1e9, a.ms); }
     }
     s.history.push({id: q.id, counts, gains, answers: Object.fromEntries(Object.entries(s.answers).map(([k, v]) => [k, v.option])), before});
     s.phase = 'reveal'; s.next = now + LIVE.REVEAL;
@@ -263,7 +283,7 @@ export class LiveRoom {
     if (s.phase === 'final') {
       const me = s.players[pid];
       v.final = {
-        stats: me ? {correct: me.correct, score: me.score, avgMs: me.answered ? Math.round(me.ms / me.answered) : 0} : null,
+        stats: me ? {correct: me.correct, score: me.score, avgMs: me.answered ? Math.round(me.ms / me.answered) : 0, bestMs: me.best ?? null} : null,
         review: s.history.map((h, i) => { const q = bank.find(x => x.id === h.id); return {i, text: q.question, options: q.options, correct: q.correct, mine: h.answers[pid] ?? -1, explanation: q.explanation, source: q.source?.proofs?.[0]?.label || ''}; }),
       };
     }

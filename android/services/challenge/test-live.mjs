@@ -112,3 +112,23 @@ for (let i = 0; i < 50; i++) { const q = pickQuestions(); assert.equal(new Set(q
   assert.equal((await handleLive(up('https://x/v2/nope'), env, new URL('https://x/v2/nope'))).status, 404);
 }
 console.log('PASS live: lobby, host start, name filter, countdown secrecy, synced questions, single answers, early close, speed+streak points, reveal counts, reactions rate limit, final review, cleanup, host hand-over, reconnect, quick auto-start, no-match, full room, routing.');
+{ // guest numbers are unique, the daily board ranks by correct answers then time, first submission counts
+  const {guestNumber} = await import('./worker/live.js');
+  const seen = new Set(); for (let n = 1; n <= 200000; n++) { const g = guestNumber(n); assert.ok(g >= 100000 && g <= 999999); assert.ok(!seen.has(g)); seen.add(g); }
+  const rows = new Map(), guests = [];
+  const DB = {prepare(sql) { return {args: [], bind(...a) { this.args = a; return this; },
+    async run() { if (sql.startsWith('INSERT OR IGNORE INTO live_guests')) { if (!guests.includes(this.args[0])) guests.push(this.args[0]); } else { const [day, pid, name, avatar, correct, ms] = this.args; const k = day + pid; if (!rows.has(k)) rows.set(k, {day, pid, name, avatar, correct, ms}); } },
+    async first() { if (sql.startsWith('SELECT n FROM')) return {n: guests.indexOf(this.args[0]) + 1}; if (sql.startsWith('SELECT correct')) return rows.get(this.args[0] + this.args[1]);
+      const [c, m, day] = this.args, list = [...rows.values()].filter(r => r.day === day); return {ahead: list.filter(r => r.correct > c || (r.correct === c && r.ms < m)).length, total: list.length}; }}; }};
+  const call = async (path, b) => (await handleLive(new Request('https://x' + path, {method: 'POST', body: JSON.stringify(b)}), {DB}, new URL('https://x' + path))).json();
+  const g1 = await call('/v2/guest', {key: key(1)}), g1b = await call('/v2/guest', {key: key(1)}), g2 = await call('/v2/guest', {key: key(2)});
+  assert.equal(g1.name, g1b.name); assert.notEqual(g1.name, g2.name); assert.match(g1.name, /^لاعب \d{6}$/); assert.ok(cleanName(g1.name));
+  const day = new Date().toISOString().slice(0, 10);
+  assert.deepEqual(await call('/v2/daily', {key: key(1), name: 'A1', avatar: 'b-cap', day, correct: 7, ms: 50000}), {rank: 1, total: 1, correct: 7});
+  assert.equal((await call('/v2/daily', {key: key(2), name: 'B2', avatar: 'b-cap', day, correct: 9, ms: 90000})).rank, 1);
+  assert.equal((await call('/v2/daily', {key: key(3), name: 'C3', avatar: 'b-cap', day, correct: 7, ms: 40000})).rank, 2);
+  assert.equal((await call('/v2/daily', {key: key(1), name: 'A1', avatar: 'b-cap', day, correct: 10, ms: 1})).rank, 3, 'only the first result counts');
+  assert.equal((await call('/v2/daily', {key: key(4), day: '2020-01-01', correct: 1, ms: 1})).error, 'طلب غير صالح');
+  assert.equal((await call('/v2/daily', {key: key(4), day, correct: 11, ms: 1})).error, 'طلب غير صالح');
+  console.log('PASS live extras: unique guest numbers, daily ranking, first result kept, input checks.');
+}
