@@ -16,7 +16,7 @@ JS="""async (p)=>{
  if(lr.left<-1||lr.right>vw+1) out.issues.push('page wider than screen '+Math.round(lr.left)+'..'+Math.round(lr.right));
  L.querySelectorAll('.qline').forEach(q=>{ if(q.scrollWidth>q.clientWidth+1) out.issues.push('line '+q.dataset.line+' overflows '+q.scrollWidth+'>'+q.clientWidth);
    const ws=q.querySelectorAll('.qword'); if(ws.length){const a=ws[0].getBoundingClientRect(), z=ws[ws.length-1].getBoundingClientRect();
-   const minL=Math.min(a.left,z.left), maxR=Math.max(a.right,z.right); if(minL<lr.left-1||maxR>lr.right+1) out.issues.push('line '+q.dataset.line+' words outside page');} });
+   const minL=Math.min(a.left,z.left), maxR=Math.max(a.right,z.right); if(minL<lr.left-1||maxR>lr.right+1) out.issues.push('line '+q.dataset.line+' words outside page by '+Math.round(Math.max(lr.left-minL,maxR-lr.right))+'px (page '+Math.round(lr.left)+'..'+Math.round(lr.right)+', words '+Math.round(minL)+'..'+Math.round(maxR)+', screen '+innerWidth+')');} });
  const c=document.createElement('canvas').getContext('2d'); const glyphs=new Set(); L.querySelectorAll('.qword').forEach(w=>[...w.textContent].forEach(g=>glyphs.add(g)));
  const miss=[]; glyphs.forEach(g=>{c.font='40px Page'+p+', monospace'; const a=c.measureText(g).width; c.font='40px Page'+p+', serif'; const b=c.measureText(g).width; if(Math.abs(a-b)>0.01) miss.push(g.codePointAt(0).toString(16));});
  if(miss.length) out.issues.push('missing glyphs '+miss.slice(0,5).join(','));
@@ -32,6 +32,7 @@ with sync_playwright() as pw:
     res=[]
     for p in range(1,605):
         r=pg.evaluate(JS,p); res.append(r)
+        if [i for i in r['issues'] if i!='missing glyphs 20']: pg.screenshot(path=f'out/{tag}-issue-p{p}.png')
         if p in (1,2,50,187,282,604): pg.screenshot(path=f'out/{tag}-p{p}.png')
     json.dump({'res':res,'errs':errs},open(f'out/{tag}.json','w'),ensure_ascii=False)
     for r in res: r['issues']=[i for i in r['issues'] if i!='missing glyphs 20']  # a plain space is not a Quran glyph

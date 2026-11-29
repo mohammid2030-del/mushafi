@@ -29,3 +29,6 @@ jobs:
           (cd android/assets && python -m http.server 8765 > /dev/null 2>&1 &)
           sleep 2
           cd tools/mushaf-check && python pages_check.py ${{ matrix.engine }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.tag }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: 'mushaf-${{ matrix.tag }}', path: tools/mushaf-check/out/*-issue-*.png, retention-days: 3}
