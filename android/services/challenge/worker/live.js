@@ -2,6 +2,7 @@
 // one Durable Object per room keeps the state and talks to players over hibernating WebSockets.
 // No account needed: a random device key (kept on the phone) identifies a player inside a room.
 import bank from './bank.json' with {type:'json'};
+import {handleDaily} from './daily.js';
 
 export const LIVE = {QUESTIONS: 10, COUNTDOWN: 3000, QUESTION: 15000, REVEAL: 6000, MAX_PLAYERS: 16, QUICK_MAX: 8, QUICK_WAIT: 8000, QUICK_GIVE_UP: 30000, IDLE: 30 * 60000, KEEP_FINAL: 10 * 60000};
 export const AVATARS = ['guest', 'b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black'];
@@ -62,6 +63,7 @@ export async function handleLive(request, env, url) {
     const row = await env.DB.prepare('SELECT n FROM live_guests WHERE pid=?').bind(pid).first();
     return json({name: 'لاعب ' + guestNumber(row.n)});
   }
+  if (path.startsWith('/v2/daily/')) { const b = await body(request); return handleDaily(path, b, env, {pid: await playerId(b?.key), cleanName, AVATARS, json, utcDay}); }
   if (path === '/v2/daily') {
     const b = await body(request), pid = await playerId(b?.key), now = Date.now();
     if (!pid || typeof b.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || ![utcDay(now - 864e5), utcDay(now), utcDay(now + 864e5)].includes(b.day)
