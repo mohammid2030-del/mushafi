@@ -53,11 +53,14 @@ for r in rows:
     if jz:
         juz_start.setdefault(jz, k)
         if jz != app_juz(k): issues['juz differs'].append((k, 'app', app_juz(k), 'complex', jz))
-    text = r.get('aya_text') or r.get('aya_text_emlaey') or ''
-    if text:
-        c, a = map(int, k.split(':')); mine = C[c-1]['verses'][a-1]['text_uthmani']
-        if skel(text) != skel(mine): issues['text differs (letters)'].append(k)
 print('Complex juz starts:', juz_start)
+idkey = {v['id']: v['verse_key'] for ch in C for v in ch['verses']}
+for j in J:
+    if juz_start.get(j['juz_number']) and idkey[j['first_verse_id']] != juz_start[j['juz_number']]:
+        issues['juz start differs'].append((j['juz_number'], 'app', idkey[j['first_verse_id']], 'complex', juz_start[j['juz_number']]))
+for f in glob.glob(ROOT + '/**/hafsData*.json', recursive=True):
+    d = json.load(open(f, encoding='utf-8-sig')); d = d if isinstance(d, list) else next(v for v in d.values() if isinstance(v, list))
+    print('fields in', os.path.relpath(f, ROOT), list(d[0]))
 for jn in (4, 7, 11, 26):
     k = juz_start.get(jn)
     if k: print(f'juz {jn} starts at {k} (Complex) on page {start_page[k]}; page {start_page[k]} first verse {P[str(start_page[k])]["keys"][0]}')
