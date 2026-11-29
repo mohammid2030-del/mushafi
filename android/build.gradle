@@ -12,7 +12,7 @@ android {
  def releasePropertiesFile = file(System.getenv('MUSHAFI_SIGNING_PROPERTIES') ?: 'signing/upload.properties')
  if (releasePropertiesFile.exists()) releasePropertiesFile.withInputStream { releaseProperties.load(it) }
  signingConfigs { test { storeFile file('signing/test-debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }; release { if (releasePropertiesFile.exists()) { storeFile file(releaseProperties.getProperty('storeFile')); storePassword releaseProperties.getProperty('storePassword'); keyAlias releaseProperties.getProperty('keyAlias'); keyPassword releaseProperties.getProperty('keyPassword') } } }
- buildTypes { release { if (releasePropertiesFile.exists()) signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test; applicationIdSuffix '.test'; versionNameSuffix '-test' } }
+ buildTypes { release { if (releasePropertiesFile.exists()) signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test; applicationIdSuffix '.test1'; versionNameSuffix '-test' } }
  // «اكتشف الآية»: on-phone speech model (whisper.cpp fetched by the build workflow; the model downloads on first use)
  if (file('ayah/whisper.cpp/CMakeLists.txt').exists()) {
   def ndkHome = System.getenv('ANDROID_NDK_LATEST_HOME'); if (ndkHome) { ndkVersion new File(ndkHome).name; ndkPath ndkHome }

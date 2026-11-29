@@ -19,7 +19,7 @@ function ehsanAvailable() {
 function ehsanBanner() {
   if (!ehsanAvailable()) return null;
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'eh-banner'; b.setAttribute('onclick', 'ehsanOpen()');
+  b.type = 'button'; b.className = 'eh-banner'; b.setAttribute('onclick', 'ehsanDirect()');
   b.innerHTML = `<span class="eh-lg"><img src="ehsan-logo-white.png" alt=""></span><span class="eh-tx"><b>تبرّع عبر إحسان</b><small>ساهم في دعم الحالات المستحقة</small></span><span class="eh-go">تبرّع<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>`;
   return b;
 }
@@ -27,6 +27,11 @@ function ehsanBanner() {
 let ehState = { amount: 50, custom: '', field: 'publicOpportunity' };
 function ehAmount() { const c = parseInt(String(ehState.custom).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''), 10); return ehState.custom !== '' ? (c || 0) : ehState.amount }
 
+// Option 1: the banner opens Ehsan's quick-donation page directly; the donor chooses there.
+function ehsanDirect() {
+  if (window.AndroidReader?.ehsanPage) AndroidReader.ehsanPage(); else window.open(EHSAN_PAGE_URL, '_blank');
+}
+const EHSAN_PAGE_URL = 'https://ehsan.sa/FastDonation/023544911AA3B6BE973774424665F484C3CFDFFF283D6D744E12A20EA020BFE8350C0E567D258DBD42EAE85D79436847';
 function ehsanOpen() {
   document.querySelector('.eh-bg')?.remove();
   try { const s = JSON.parse(localStorage.ehsanLast || 'null'); if (s && EHSAN_FIELDS.some(f => f[0] === s.field)) ehState.field = s.field } catch (e) {}
