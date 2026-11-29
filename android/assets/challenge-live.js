@@ -62,6 +62,9 @@ function lvClock() { clearInterval(lvClockTimer); lvClockTimer = setInterval(() 
 async function challengeHome() {
   liveClose(); lvNavStack = []; lvNavCur = 'home'; lvProfileSync();
   if (view !== 'challenge') challengeOrigin = view === 'more' ? 'more' : 'home';
+  // first visit: the player card comes first (name and picture are optional), then the challenge home
+  if (!liveProfile()) { liveAfterProfile = () => challengeHome(); return liveEditProfile(true); }
+  if (view !== 'challenge') challengeOrigin = view === 'more' ? 'more' : 'home';
   const root = challengeFrame(ch('تحدّي مصحفي', 'Mushafi Challenge'), ch('نافس أصدقاءك على نفس السؤال في نفس اللحظة', 'Same question, same moment, together'), challengeOrigin === 'more' ? 'moreHome()' : 'home()');
   root.innerHTML = '<div class="ch-loading" role="status">' + ChallengeView.icon('spark') + ch('نجهّز تحدّيك…', 'Preparing your challenge…') + '</div>';
   let p = null, s = null; try { await challengeLoad(); p = challengeProgress(); s = ChallengeCore.stats(p, challengeBank); } catch {}
