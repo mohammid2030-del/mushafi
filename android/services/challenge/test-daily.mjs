@@ -16,12 +16,13 @@ const call = async (path, b) => { const r = await handleLive(new Request('https:
 // same questions for everyone, ramped difficulty, different days differ
 const s1 = dailySet(day), s2 = dailySet(day), s3 = dailySet('2026-11-30');
 assert.deepEqual(s1.map(x => x.q.id), s2.map(x => x.q.id)); assert.notDeepEqual(s1.map(x => x.q.id), s3.map(x => x.q.id)); assert.equal(new Set(s1.map(x => x.q.id)).size, 10);
-assert.equal(dailyPoints(true, 0, 1), 1000); assert.equal(dailyPoints(true, 20000, 1), 500); assert.equal(dailyPoints(true, 2000, 3), 500 + 450 + 200);
+assert.equal(dailyPoints(true, 0, 1), 200); assert.equal(dailyPoints(true, 30000, 1), 100); assert.equal(dailyPoints(true, 6000, 3), 100 + 80 + 40);
 async function play(k, name, pickFn, delays) {
   let r = await call('/v2/daily/start', {key: key(k), name, avatar: 'b-cap', day}); assert.equal(r.status, 200, JSON.stringify(r)); let fin = null, reveals = [];
   for (let i = 0; i < 10; i++) {
-    assert.equal(r.q.index, i); assert.ok(!('correct' in r.q)); assert.equal(r.q.left, DAILY.MS);
-    clock += delays[i]; const set = dailySet(day)[i], right = set.order.indexOf(set.q.correct);
+    assert.equal(r.q.index, i); assert.ok(!('correct' in r.q)); assert.equal(r.q.left, DAILY.MS); assert.equal(r.q.read, DAILY.READ);
+    const early = await call('/v2/daily/answer', {key: key(k), day, index: i, option: 0}); assert.equal(early.status, 425, 'no answers while reading');
+    clock += DAILY.READ + delays[i]; const set = dailySet(day)[i], right = set.order.indexOf(set.q.correct);
     const a = await call('/v2/daily/answer', {key: key(k), day, index: i, option: pickFn(i, right)}); assert.equal(a.status, 200, JSON.stringify(a)); reveals.push(a.reveal);
     const dup = await call('/v2/daily/answer', {key: key(k), day, index: i, option: right}); assert.equal(dup.status, 409, 'one answer per question');
     if (a.final) { fin = a.final; break; }
@@ -30,13 +31,14 @@ async function play(k, name, pickFn, delays) {
   return {fin, reveals};
 }
 const A = await play(1, 'أبو فهد', (i, right) => right, Array(10).fill(2000));
-assert.equal(A.fin.correct, 10); assert.equal(A.fin.score, A.reveals.reduce((n, r) => n + r.gain, 0)); assert.equal(A.reveals[0].gain, 950); assert.equal(A.reveals[2].bonus, 200); assert.equal(A.reveals[5].bonus, 300);
+assert.equal(A.fin.correct, 10); assert.equal(A.fin.score, A.reveals.reduce((n, r) => n + r.gain, 0)); assert.equal(A.reveals[0].gain, 193); assert.equal(A.reveals[2].bonus, 40); assert.equal(A.reveals[5].bonus, 60);
 assert.equal(A.fin.stars, 30); assert.equal(A.fin.rank, 1); assert.equal(A.fin.review.length, 10);
 const B = await play(2, 'نورة', (i, right) => i % 2 ? (right + 1) % 4 : right, Array(10).fill(9000));
+assert.equal(B.reveals[0].stars, 2);
 assert.equal(B.fin.correct, 5); assert.equal(B.fin.rank, 2); assert.equal(B.fin.total, 2); assert.equal(B.fin.top[0].name, 'أبو فهد'); assert.equal(B.fin.above.name, 'أبو فهد');
 assert.equal(B.reveals[0].counts.reduce((a, b) => a + b), 2, 'answer distribution across players');
 // late answers score nothing; closing the app keeps the clock running
-let r = await call('/v2/daily/start', {key: key(3), name: 'سارة', avatar: 'g-teal', day}); clock += 30000;
+let r = await call('/v2/daily/start', {key: key(3), name: 'سارة', avatar: 'g-teal', day}); clock += 40000;
 r = await call('/v2/daily/start', {key: key(3), day}); assert.equal(r.q.left, 0, 'the timer keeps running while the app is closed');
 let a = await call('/v2/daily/answer', {key: key(3), day, index: 0, option: dailySet(day)[0].order.indexOf(dailySet(day)[0].q.correct)}); assert.equal(a.reveal.gain, 0); assert.ok(a.reveal.late);
 // finished players cannot replay; re-opening shows the result

@@ -281,3 +281,9 @@
 .lv-dnext.in,.lv-dfin .lv-row.in,.lv-dfin .lv-link.in{animation:lv-chipin .4s ease forwards}
 .lv-dfin.static .lv-dtitle{transform:none}.lv-dfin.static .lv-dmini>div,.lv-dfin.static .lv-drank,.lv-dfin.static .lv-dboard,.lv-dfin.static .lv-dnext,.lv-dfin.static .lv-row,.lv-dfin.static .lv-link{opacity:1;transform:none}
 .lv-dfin .lv-link{padding:6px;font-size:13.5px!important}
+/* reading time before the choices appear */
+.lv-read{display:none;position:relative;overflow:hidden;text-align:center;font-size:13.5px;color:var(--ch-accent);padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--ch-accent) 10%,transparent)}
+.lv-read.on{display:block}.lv-read span{position:relative}
+.lv-read i{position:absolute;inset-block:0;inset-inline-start:0;background:color-mix(in srgb,var(--ch-accent) 16%,transparent);transition:width .15s linear}
+.lv-opts.reading .lv-opt{opacity:.25;filter:blur(3px);transform:scale(.97)}
+.lv-opts .lv-opt{transition:transform .25s,opacity .35s,filter .35s,box-shadow .3s,background .3s,border-color .3s}

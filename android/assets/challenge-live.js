@@ -176,6 +176,7 @@ function liveTick(l) {
     const tf = document.getElementById('lv-tfill'), tb = document.getElementById('lv-tbar'); if (tf) tf.style.width = (frac * 100) + '%'; if (tb) tb.classList.toggle('urgent', sec <= 5);
     if (now >= s.q.at && left > 0 && l.lastTick !== s.q.index + ':' + sec) { const first = l.lastTick === undefined || !String(l.lastTick).startsWith(s.q.index + ':'); l.lastTick = s.q.index + ':' + sec; if (!first && l.picked === null) lvSound(sec <= 5 ? 'tick5' : 'tick', sec <= 5 ? 1 : 0.6); }
     const wait = now < s.q.at; document.querySelectorAll('.lv-opt').forEach(b => { b.disabled = wait || l.picked !== null || left <= 0; });
+    lvReading(wait, wait ? (s.q.at - now) / (s.readMs || 3000) : 0);
   }
   if (s.phase === 'reveal') set('lv-next', String(Math.max(0, Math.ceil((s.reveal.next - now) / 1000))));
 }
@@ -189,17 +190,18 @@ function liveLobby(s) {
 }
 function liveCountdown() { return '<div class="lv-center lv-cd"><p>' + ch('استعد! السؤال الأول بعد', 'Get ready! First question in') + '</p><div class="lv-cd-num" id="lv-count3">3</div></div>'; }
 function liveProgress(s) { return '<div class="lv-prog">' + Array.from({length: s.total}, (_, i) => '<i class="' + (i < s.q.index ? 'd' : i === s.q.index ? 'c' : '') + '"></i>').join('') + '</div>'; }
-const lvStars = ms => ms < 3000 ? 3 : ms < 8000 ? 2 : 1;
+const lvStars = ms => ms < 8000 ? 3 : ms < 18000 ? 2 : 1;
 const lvStarRow = n => '⭐'.repeat(n);
 function liveQuestion(s, l) {
   const online = s.players.filter(p => p.online && !p.left), answered = s.players.filter(p => p.answered), letters = ch('أبجد', 'ABCD');
-  const note = l.picked !== null ? ch('لو كانت صح:', 'If it’s right:') + ' <span class="lv-note-stars">' + lvStarRow(lvStars(l.pickedMs || 0)) + '</span>' : '⭐⭐⭐ ' + ch('أقل من 3 ث', 'under 3 s') + ' · ⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + ' · ⭐ ' + ch('بعدها', 'later');
+  const note = l.picked !== null ? ch('لو كانت صح:', 'If it’s right:') + ' <span class="lv-note-stars">' + lvStarRow(lvStars(l.pickedMs || 0)) + '</span>' : '⭐⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + ' · ⭐⭐ ' + ch('أقل من 18 ث', 'under 18 s') + ' · ⭐ ' + ch('بعدها', 'later');
   return '<div class="lv-top"><b>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (s.q.index + 1) + '/' + s.total + '</bdi></b><span class="lv-who"><span class="lv-stack">' + answered.slice(-5).map(p => lvAvatar(p.avatar, 26)).join('') + '</span>' + ch('جاوب', 'Answered') + ' <bdi dir="ltr">' + answered.length + '</bdi> ' + ch('من', 'of') + ' <bdi dir="ltr">' + online.length + '</bdi></span></div>' +
     '<div class="lv-tbar" id="lv-tbar"><i id="lv-tfill"></i></div>' + liveProgress(s) +
     '<div class="lv-qcard"><div class="lv-ring" id="lv-ring"><span id="lv-sec"></span></div><small>' + lv(chLabel(s.q.category)) + '</small><p>' + lv(s.q.text) + '</p></div>' +
-    '<div class="lv-opts' + (l.picked !== null ? ' locked' : '') + '">' + s.q.options.map((o, i) => '<button type="button" class="lv-opt' + (l.picked === i ? ' lock' : '') + '" aria-pressed="' + (l.picked === i) + '" onclick="liveAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span>' + (l.picked === i ? '<span class="lv-tail lv-gold-text">✦ ' + ch('تم القفل', 'Locked in') + '</span>' : '') + '</button>').join('') + '</div>' +
+    '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts' + (l.picked !== null ? ' locked' : '') + '" id="lv-lopts">' + s.q.options.map((o, i) => '<button type="button" class="lv-opt' + (l.picked === i ? ' lock' : '') + '" aria-pressed="' + (l.picked === i) + '" onclick="liveAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span>' + (l.picked === i ? '<span class="lv-tail lv-gold-text">✦ ' + ch('تم القفل', 'Locked in') + '</span>' : '') + '</button>').join('') + '</div>' +
     '<p class="lv-star-note">' + note + '</p>';
 }
+function lvReading(on, frac) { const r = document.getElementById('lv-read'), o = document.getElementById('lv-lopts') || document.getElementById('lv-dopts'); if (r) { r.classList.toggle('on', on); const b = document.getElementById('lv-readbar'); if (b) b.style.width = (Math.max(0, Math.min(1, frac)) * 100) + '%'; } if (o) { if (o.classList.contains('reading') && !on) { lvSound('pop'); } o.classList.toggle('reading', on); } }
 function liveAnswer(i, el) {
   const l = live; if (!l || l.picked !== null || l.state?.phase !== 'question' || liveNow(l) < l.state.q.at) return;
   l.picked = i; l.pickedMs = liveNow(l) - l.state.q.at; liveSend({t: 'answer', qi: l.state.q.index, option: i}); liveBuzz('tap'); lvSound('lock');
@@ -214,12 +216,12 @@ function liveReveal(s, l) {
   const r = s.reveal, total = Math.max(1, r.counts.reduce((a, b) => a + b, 0)), me = s.players.find(p => p.id === s.me), letters = ch('أبجد', 'ABCD'), ok = r.gain > 0, mine = s.q.mine;
   const pcs = r.counts.map(c => Math.round(100 * c / total));
   const opts = '<div class="lv-opts revealed">' + s.q.options.map((o, i) => '<div class="lv-opt is-result' + (i === r.correct ? ' ok' : i === mine ? ' bad' : '') + '"><i data-w="' + pcs[i] + '"></i><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span><small dir="ltr">' + pcs[i] + '%' + (i === r.correct ? ' ✓' : '') + '</small></div>').join('') + '</div>';
-  const streak = me?.streak || 0, bonus = ok ? 100 * Math.max(0, Math.min(streak, 4) - 1) : 0, speed = ok ? r.gain - 500 - bonus : 0, nextBonus = 100 * Math.max(0, Math.min(streak + 1, 4) - 1);
-  const stars = ok ? lvStars(l.pickedMs ?? 15000) : 0, secs = l.pickedMs != null ? (l.pickedMs / 1000).toFixed(1) : '';
+  const streak = me?.streak || 0, bonus = ok ? 20 * Math.max(0, Math.min(streak, 4) - 1) : 0, speed = ok ? r.gain - 100 - bonus : 0, nextBonus = 20 * Math.max(0, Math.min(streak + 1, 4) - 1);
+  const stars = ok ? lvStars(l.pickedMs ?? 30000) : 0, secs = l.pickedMs != null ? (l.pickedMs / 1000).toFixed(1) : '';
   const rankMove = me && r.before && r.before !== me.rank ? (r.before > me.rank ? '<em class="up">▲ ' + (r.before - me.rank) + '</em>' : '<em class="dn">▼ ' + (me.rank - r.before) + '</em>') : '';
   const cele = ok ? '<div class="lv-cele"><div class="lv-yes">' + ch('صح!', 'Correct!') + ' 🎉</div><div class="lv-stars">' + [0, 1, 2].map(i => '<span class="lv-star' + (i === 1 ? ' mid' : '') + (i < stars ? '' : ' off') + '" data-i="' + i + '">⭐</span>').join('') + '</div>' +
       '<div class="lv-pts" id="lv-pts" data-to="' + r.gain + '" dir="ltr">+0</div>' +
-      '<div class="lv-chips"><span class="lv-chip c1">✓ ' + ch('إجابة صحيحة', 'Correct') + ' <b dir="ltr">+500</b></span>' + (speed > 0 ? '<span class="lv-chip c2">⚡ ' + ch('سرعة', 'Speed') + (secs ? ' <bdi dir="ltr">' + secs + '</bdi> ' + ch('ث', 's') : '') + ' <b dir="ltr">+' + speed + '</b></span>' : '') + (bonus ? '<span class="lv-chip c3">🔥 ' + ch('سلسلة', 'Streak') + ' <bdi dir="ltr">×' + streak + '</bdi> <b dir="ltr">+' + bonus + '</b></span>' : '') + '</div>' +
+      '<div class="lv-chips"><span class="lv-chip c1">✓ ' + ch('إجابة صحيحة', 'Correct') + ' <b dir="ltr">+100</b></span>' + (speed > 0 ? '<span class="lv-chip c2">⚡ ' + ch('سرعة', 'Speed') + (secs ? ' <bdi dir="ltr">' + secs + '</bdi> ' + ch('ث', 's') : '') + ' <b dir="ltr">+' + speed + '</b></span>' : '') + (bonus ? '<span class="lv-chip c3">🔥 ' + ch('سلسلة', 'Streak') + ' <bdi dir="ltr">×' + streak + '</bdi> <b dir="ltr">+' + bonus + '</b></span>' : '') + '</div>' +
       (streak >= 2 ? '<div class="lv-streak"><span class="lv-fire">🔥</span><span><b>' + ch('سلسلة', 'Streak of') + ' <bdi dir="ltr">' + streak + '</bdi> ' + ch('صحيحة!', 'in a row!') + '</b><small>' + ch('جاوب السؤال الجاي صح وتاخذ', 'Get the next one right for') + ' <em dir="ltr">+' + nextBonus + '</em></small></span><span class="lv-segs">' + [0, 1, 2, 3].map(i => '<i data-on="' + (i < Math.min(streak, 4)) + '"></i>').join('') + '</span></div>' : '') + '</div>'
     : '<div class="lv-cele miss"><div class="lv-yes miss">' + (mine === undefined ? ch('فاتك الوقت', 'Time’s up') + ' ⏱' : ch('قريبة!', 'So close!')) + '</div><p class="lv-miss-sub">' + ch('السؤال الجاي لك 💪', 'The next one is yours 💪') + '</p></div>';
   return '<div class="lv-reveal' + (ok ? ' win' : ' lose') + '">' + cele + opts +
@@ -239,7 +241,7 @@ function lvAnimateReveal(root) {
   const stars = [...box.querySelectorAll('.lv-star:not(.off)')];
   stars.forEach((st, k) => t(650 + k * 280, () => { st.classList.add('in'); lvSound('star' + k); }));
   const base = 650 + stars.length * 280 + 100, pts = box.querySelector('#lv-pts'), chips = [...box.querySelectorAll('.lv-chip')];
-  const vals = [500]; chips.slice(1).forEach(c => vals.push(vals.at(-1) + Number(c.querySelector('b').textContent.replace(/\D/g, ''))));
+  const vals = [100]; chips.slice(1).forEach(c => vals.push(vals.at(-1) + Number(c.querySelector('b').textContent.replace(/\D/g, ''))));
   chips.forEach((c, k) => t(base + k * 420, () => { c.classList.add('in'); lvSound('chip'); lvCount(pts, k ? vals[k - 1] : 0, vals[k], 380, true); }));
   const after = base + chips.length * 420 + 120;
   t(after, () => { pts?.classList.add('bump'); lvSound('total'); });
@@ -471,20 +473,21 @@ window.challengeDaily = async function () {
 };
 function lvDailyOffline() { const k = 'chDailyStart'; localStorage[k] = JSON.stringify({day: ChallengeCore.day(), t: Date.now()}); lvDailyPlay(); }
 function lvDailyQuestion() {
-  const d = lvD; if (!d) return; d.picked = null; d.pickedMs = null; d.sent = false; d.deadline = Date.now() + d.q.left; d.shownAt = Date.now() - (d.q.ms - d.q.left);
+  const d = lvD; if (!d) return; d.picked = null; d.pickedMs = null; d.sent = false; d.readUntil = Date.now() + (d.q.read || 0); d.deadline = d.readUntil + d.q.left; d.shownAt = d.readUntil - (d.q.ms - d.q.left);
   const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()'), q = d.q, letters = ch('أبجد', 'ABCD');
   d.epoch = challengeViewEpoch;
   root.innerHTML = '<div class="lv lv-live" data-phase="question">' +
     '<div class="lv-top"><b>' + lvCalendar(18) + ' ' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (q.index + 1) + '/' + q.total + '</bdi></b><span class="lv-who">👥 <bdi dir="ltr">' + Number(d.players).toLocaleString('en-US') + '</bdi> ' + ch('لعبوه اليوم', 'played today') + '</span></div>' +
     '<div class="lv-tbar" id="lv-tbar"><i id="lv-tfill"></i></div><div class="lv-prog">' + Array.from({length: q.total}, (_, i) => '<i class="' + (i < q.index ? 'd' : i === q.index ? 'c' : '') + '"></i>').join('') + '</div>' +
     '<div class="lv-qcard"><div class="lv-ring" id="lv-ring"><span id="lv-sec"></span></div><small>' + lv(chLabel(q.category)) + '</small><p>' + lv(q.text) + '</p></div>' +
-    '<div class="lv-opts" id="lv-dopts">' + q.options.map((o, i) => '<button type="button" class="lv-opt" onclick="lvDailyAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
-    '<p class="lv-star-note" id="lv-dnote">⏱ ' + ch('20 ثانية لكل سؤال', '20 s per question') + ' · ⭐⭐⭐ ' + ch('أقل من 3 ث', 'under 3 s') + ' · ⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + '</p></div>';
+    '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts" id="lv-dopts">' + q.options.map((o, i) => '<button type="button" class="lv-opt" onclick="lvDailyAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
+    '<p class="lv-star-note" id="lv-dnote">⏱ ' + ch('30 ثانية لكل سؤال', '30 s per question') + ' · ⭐⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + ' · ⭐⭐ ' + ch('أقل من 18 ث', 'under 18 s') + '</p></div>';
   const mark = document.querySelector('.ch-header-mark'); if (mark) mark.innerHTML = '<button type="button" class="lv-sound" id="lv-sound" onclick="liveToggleSound()">' + (lvSoundOn() ? '🔊' : '🔇') + '</button>';
   clearInterval(d.timer); let lastSec = null;
   const tick = () => {
     if (lvD !== d || d.epoch !== challengeViewEpoch || view !== 'challenge') return clearInterval(d.timer);
-    const left = Math.max(0, d.deadline - Date.now()), sec = Math.ceil(left / 1000), frac = left / q.ms;
+    const reading = Date.now() < d.readUntil; lvReading(reading, reading ? (d.readUntil - Date.now()) / (q.read || 3000) : 0);
+    const left = Math.min(q.ms, Math.max(0, d.deadline - Date.now())), sec = Math.ceil(left / 1000), frac = left / q.ms;
     const ring = document.getElementById('lv-ring'), tf = document.getElementById('lv-tfill'), tb = document.getElementById('lv-tbar'), sc = document.getElementById('lv-sec');
     if (sc && sc.textContent !== String(sec)) sc.textContent = String(sec); if (ring) { ring.style.setProperty('--p', String(frac)); ring.dataset.urgent = String(sec <= 5); }
     if (tf) tf.style.width = (frac * 100) + '%'; if (tb) tb.classList.toggle('urgent', sec <= 5);
@@ -494,7 +497,7 @@ function lvDailyQuestion() {
   d.timer = setInterval(tick, 150); tick();
 }
 function lvDailyAnswer(i, el) {
-  const d = lvD; if (!d || d.picked !== null || d.sent || Date.now() > d.deadline) return;
+  const d = lvD; if (!d || d.picked !== null || d.sent || Date.now() > d.deadline || Date.now() < d.readUntil) return;
   d.picked = i; d.pickedMs = Math.min(d.q.ms, Date.now() - d.shownAt); lvSound('lock'); liveBuzz('tap');
   el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 120);
   el.classList.add('lock'); document.getElementById('lv-dopts')?.classList.add('locked');
@@ -560,7 +563,7 @@ function lvDailyFinish(f, animate) {
     '<div class="lv-dtitle">🌟 ' + ch('أكملت تحدّي اليوم!', 'Daily challenge complete!') + '</div>' +
     '<div class="lv-dtotal"><b id="lv-dt" dir="ltr">' + (animate ? '0' : Number(f.score).toLocaleString('en-US')) + '</b><small>' + ch('مجموع نقاطك اليوم', 'your points today') + '</small></div>' +
     '<div class="lv-dmini"><div><b dir="ltr">' + f.correct + '/10</b><small>' + ch('صحيحة', 'correct') + '</small></div><div><b dir="ltr">⭐ ' + f.stars + '/30</b><small>' + ch('نجومك', 'stars') + '</small></div><div><b><bdi dir="ltr">' + (f.avgMs / 1000).toFixed(1) + '</bdi> ' + ch('ث', 's') + '</b><small>' + ch('متوسط سرعتك', 'avg. speed') + '</small></div><div><b><bdi dir="ltr">' + s.streak + '</bdi> 🔥</b><small>' + ch('أيام متتالية', 'day streak') + '</small></div></div>' +
-    '<div class="lv-drank"><span class="n" id="lv-drn" dir="ltr">#' + f.rank + '</span><span><b>' + ch('ترتيبك بين', 'Your rank among') + ' <bdi dir="ltr">' + Number(f.total).toLocaleString('en-US') + '</bdi> ' + ch('لاعب اليوم', 'players today') + '</b><small>' + (f.total > 1 ? ch('أفضل من', 'Better than') + ' <bdi dir="ltr">' + pct + '%</bdi> ' + ch('من اللاعبين 🎉', 'of players 🎉') : ch('أول لاعب اليوم! 🎉', 'First player today! 🎉')) + '</small></span></div>' +
+    '<div class="lv-drank"><span class="n" id="lv-drn" dir="ltr">#' + f.rank + '</span><span><b>' + ch('ترتيبك بين', 'Your rank among') + ' <bdi dir="ltr">' + Number(f.total).toLocaleString('en-US') + '</bdi> ' + ch('لاعب اليوم', 'players today') + '</b><small>' + (f.total <= 1 ? ch('أول لاعب اليوم! 🎉', 'First player today! 🎉') : pct >= 1 ? ch('أفضل من', 'Better than') + ' <bdi dir="ltr">' + pct + '%</bdi> ' + ch('من اللاعبين 🎉', 'of players 🎉') : ch('كمّل بكرة وتقدّم 💪', 'Come back tomorrow and climb 💪')) + '</small></span></div>' +
     '<div class="lv-dboard"><div class="lv-dbh"><b>🏆 ' + ch('متصدرو اليوم', 'Today’s leaders') + '</b><span>' + ch('يتحدّث مباشرة', 'live') + '</span></div>' + rows + '</div>' +
     '<div class="lv-dnext"><small>' + ch('التحدّي القادم بعد', 'Next challenge in') + '</small><b dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</b></div>' +
     '<div class="lv-row"><button type="button" class="lv-outline" onclick="lvDailyBoard()">' + ch('الترتيب الكامل', 'Full ranking') + '</button><button type="button" class="lv-gold" onclick="lvDailyShare()">' + ch('شارك نتيجتك', 'Share') + '</button></div>' +

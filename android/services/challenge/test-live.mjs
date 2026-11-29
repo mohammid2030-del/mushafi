@@ -36,8 +36,8 @@ assert.equal(cleanName('  أبو   فهد '), 'أبو فهد');
 assert.equal(cleanName('a'), null); assert.equal(cleanName('x'.repeat(17)), null);
 assert.equal(cleanName('كلب'), null); assert.equal(cleanName('<script>'), null); assert.equal(cleanName('Noura_1'), 'Noura_1');
 // points
-assert.equal(points(false, 0, 1), 0); assert.equal(points(true, 0, 1), 1000); assert.equal(points(true, 15000, 1), 500);
-assert.equal(points(true, 7500, 3), 950); assert.equal(points(true, 7500, 9), 1050);
+assert.equal(points(false, 0, 1), 0); assert.equal(points(true, 0, 1), 200); assert.equal(points(true, 30000, 1), 100);
+assert.equal(points(true, 15000, 3), 190); assert.equal(points(true, 15000, 9), 210);
 // questions: 10 unique, ramped difficulty
 for (let i = 0; i < 50; i++) { const q = pickQuestions(); assert.equal(new Set(q.map(x => x.id)).size, 10); assert.deepEqual(q.map(x => bank.find(b => b.id === x.id).difficulty), [1, 1, 1, 2, 2, 2, 2, 3, 3, 3]); }
 

@@ -4,7 +4,7 @@
 import bank from './bank.json' with {type:'json'};
 import {handleDaily} from './daily.js';
 
-export const LIVE = {QUESTIONS: 10, COUNTDOWN: 3000, QUESTION: 15000, REVEAL: 6000, MAX_PLAYERS: 16, QUICK_MAX: 8, QUICK_WAIT: 8000, QUICK_GIVE_UP: 30000, IDLE: 30 * 60000, KEEP_FINAL: 10 * 60000};
+export const LIVE = {QUESTIONS: 10, COUNTDOWN: 3000, READ: 3000, QUESTION: 30000, REVEAL: 6000, MAX_PLAYERS: 16, QUICK_MAX: 8, QUICK_WAIT: 8000, QUICK_GIVE_UP: 30000, IDLE: 30 * 60000, KEEP_FINAL: 10 * 60000};
 export const AVATARS = ['guest', 'b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black'];
 export const REACTIONS = 4;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -38,7 +38,7 @@ export function pickQuestions() {
 export function points(correct, ms, streak) {
   if (!correct) return 0;
   const left = Math.max(0, LIVE.QUESTION - ms);
-  return 500 + Math.round(500 * left / LIVE.QUESTION) + 100 * Math.max(0, Math.min(streak, 4) - 1);
+  return 100 + Math.round(100 * left / LIVE.QUESTION) + 20 * Math.max(0, Math.min(streak, 4) - 1);
 }
 
 async function playerId(key) {
@@ -214,13 +214,13 @@ export class LiveRoom {
   }
 
   begin(now) {
-    const s = this.s; s.qs = pickQuestions(); s.qi = 0; s.phase = 'countdown'; s.at = now + LIVE.COUNTDOWN; s.end = s.at + LIVE.QUESTION; s.answers = {}; s.startAt = 0;
+    const s = this.s; s.qs = pickQuestions(); s.qi = 0; s.phase = 'countdown'; s.at = now + LIVE.COUNTDOWN + LIVE.READ; s.end = s.at + LIVE.QUESTION; s.answers = {}; s.startAt = 0;
   }
 
   async armAlarm() {
     const s = this.s; let t;
     if (s.phase === 'lobby') t = s.startAt || s.active + (s.quick ? LIVE.QUICK_GIVE_UP : LIVE.IDLE);
-    else if (s.phase === 'countdown') t = s.at;
+    else if (s.phase === 'countdown') t = s.at - LIVE.READ;
     else if (s.phase === 'question') t = s.end;
     else if (s.phase === 'reveal') t = s.next;
     else t = s.finished + LIVE.KEEP_FINAL;
@@ -235,11 +235,11 @@ export class LiveRoom {
         for (const ws of this.ctx.getWebSockets()) this.fail(ws, s.quick ? 'nomatch' : 'idle', s.quick ? 'لا يوجد منافسون الآن، جرّب بعد قليل أو العب مع أصدقائك' : 'انتهت مهلة الغرفة');
         await this.ctx.storage.deleteAll(); this.s = null; return;
       }
-    } else if (s.phase === 'countdown' && now >= s.at - 50) s.phase = 'question';
+    } else if (s.phase === 'countdown' && now >= s.at - LIVE.READ - 50) s.phase = 'question';
     else if (s.phase === 'question' && now >= s.end - 50) this.reveal(now);
     else if (s.phase === 'reveal' && now >= s.next - 50) {
       if (s.qi + 1 >= s.qs.length) { s.phase = 'final'; s.finished = now; }
-      else { s.qi++; s.phase = 'question'; s.at = now + 400; s.end = s.at + LIVE.QUESTION; s.answers = {}; }
+      else { s.qi++; s.phase = 'question'; s.at = now + LIVE.READ; s.end = s.at + LIVE.QUESTION; s.answers = {}; }
     } else if (s.phase === 'final' && now >= s.finished + LIVE.KEEP_FINAL - 50) {
       for (const ws of this.ctx.getWebSockets()) try { ws.close(1000, 'done'); } catch {}
       await this.ctx.storage.deleteAll(); this.s = null; return;
@@ -270,8 +270,8 @@ export class LiveRoom {
   view(pid) {
     const s = this.s, now = this.now(), online = new Set(this.ctx.getWebSockets().map(w => (w.deserializeAttachment() || {}).pid));
     const players = this.ranking().map((p, i) => ({id: p.id, name: p.name, avatar: p.avatar, score: p.score, streak: p.streak, rank: i + 1, left: p.left, online: online.has(p.id), answered: s.phase === 'question' ? !!s.answers[p.id] : undefined}));
-    const v = {t: 'state', now, code: s.code, quick: s.quick, phase: s.phase, host: s.host, me: pid, players, startAt: s.startAt || 0, total: LIVE.QUESTIONS, questionMs: LIVE.QUESTION};
-    if (s.phase === 'countdown') v.countdownTo = s.at;
+    const v = {t: 'state', now, code: s.code, quick: s.quick, phase: s.phase, host: s.host, me: pid, players, startAt: s.startAt || 0, total: LIVE.QUESTIONS, questionMs: LIVE.QUESTION, readMs: LIVE.READ};
+    if (s.phase === 'countdown') v.countdownTo = s.at - LIVE.READ;
     if (s.qi >= 0 && (s.phase === 'question' || s.phase === 'reveal')) {
       const item = s.qs[s.qi], q = bank.find(x => x.id === item.id);
       v.q = {index: s.qi, category: q.category, difficulty: q.difficulty, text: q.question, options: item.order.map(i => q.options[i]), at: s.at, end: s.end};
