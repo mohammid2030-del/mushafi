@@ -42,7 +42,7 @@ jobs:
           curl -sL -o /tmp/a.mp3 https://verses.quran.com/Alafasy/mp3/036082.mp3
           ffmpeg -v error -y -i /tmp/a.mp3 -ac 1 -ar 16000 /tmp/a.wav
           /tmp/wh/bin/whisper-cli -m /tmp/out/ayah-model.bin -f /tmp/a.wav -l ar -nt -t 4 -otxt -of /tmp/heard > /dev/null 2>&1
-          cat /tmp/heard.txt; grep -q "فيكون" /tmp/heard.txt
+          cat /tmp/heard.txt; python3 -c "import re,sys;t=re.sub('[\\u064b-\\u0670]','',open('/tmp/heard.txt').read());sys.exit(0 if 'فيكون' in t else 1)"
       - name: Host
         if: steps.have.outputs.yes != '1'
         run: |
