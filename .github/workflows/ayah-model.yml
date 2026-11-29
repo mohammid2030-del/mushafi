@@ -1,0 +1,56 @@
+name: Ayah Finder model
+# Converts the recitation speech model (tarteel-ai/whisper-base-ar-quran, Apache-2.0) for phones and hosts it
+# as a release file the app downloads once, on first use, and checks by SHA-256.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ayah-finder-android]
+    paths: ['.github/workflows/ayah-model.yml']
+permissions:
+  contents: write
+env:
+  WHISPER_TAG: v1.9.6
+  MODEL_TAG: ayah-model-v1
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Already hosted?
+        id: have
+        run: |
+          if gh release view "$MODEL_TAG" --json assets -q '.assets[].name' 2>/dev/null | grep -q '^ayah-model.bin$'; then echo "yes=1" >> $GITHUB_OUTPUT; fi
+      - name: Convert
+        if: steps.have.outputs.yes != '1'
+        run: |
+          git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp /tmp/whisper.cpp
+          cmake -S /tmp/whisper.cpp -B /tmp/wh -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_EXAMPLES=ON > /dev/null
+          cmake --build /tmp/wh -j4 --target whisper-quantize whisper-cli 2>&1 | tail -1
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q "transformers<5" huggingface_hub numpy
+          git clone -q --depth 1 https://github.com/openai/whisper /tmp/openai-whisper
+          python -c "from huggingface_hub import snapshot_download as d; d('tarteel-ai/whisper-base-ar-quran', local_dir='/tmp/tarteel', ignore_patterns=['runs/*','*.safetensors'])"
+          python -c "import json;p='/tmp/tarteel/config.json';c=json.load(open(p));c['max_length']=c.get('max_target_positions',448);json.dump(c,open(p,'w'))"
+          mkdir -p /tmp/conv /tmp/out
+          python /tmp/whisper.cpp/models/convert-h5-to-ggml.py /tmp/tarteel /tmp/openai-whisper /tmp/conv
+          /tmp/wh/bin/whisper-quantize /tmp/conv/ggml-model.bin /tmp/out/ayah-model.bin q5_0
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
+          curl -sL -o /tmp/a.mp3 https://verses.quran.com/Alafasy/mp3/036082.mp3
+          ffmpeg -v error -y -i /tmp/a.mp3 -ac 1 -ar 16000 /tmp/a.wav
+          /tmp/wh/bin/whisper-cli -m /tmp/out/ayah-model.bin -f /tmp/a.wav -l ar -nt -t 4 -otxt -of /tmp/heard > /dev/null 2>&1
+          cat /tmp/heard.txt; grep -q "فيكون" /tmp/heard.txt
+      - name: Host
+        if: steps.have.outputs.yes != '1'
+        run: |
+          sha=$(sha256sum /tmp/out/ayah-model.bin | cut -d' ' -f1); size=$(stat -c %s /tmp/out/ayah-model.bin)
+          gh release view "$MODEL_TAG" >/dev/null 2>&1 || gh release create "$MODEL_TAG" --prerelease --latest=false --title "Ayah Finder model v1" \
+            --notes "Speech model for «اكتشف الآية»: tarteel-ai/whisper-base-ar-quran (Apache-2.0), converted with whisper.cpp $WHISPER_TAG, q5_0. size $size sha256 $sha"
+          gh release upload "$MODEL_TAG" /tmp/out/ayah-model.bin --clobber
+      - name: Size and SHA-256
+        run: |
+          gh release download "$MODEL_TAG" -p ayah-model.bin -D /tmp/check --clobber
+          echo "MODEL size=$(stat -c %s /tmp/check/ayah-model.bin) sha256=$(sha256sum /tmp/check/ayah-model.bin | cut -d' ' -f1)"
