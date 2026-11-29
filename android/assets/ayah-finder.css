@@ -1,0 +1,100 @@
+.af{position:fixed;inset:0;z-index:1000;overflow-y:auto;padding-bottom:calc(var(--app-safe-bottom,0px) + 30px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;color:#f5ecd8;font-family:AppArabic,sans-serif;background:radial-gradient(120% 70% at 50% 30%,rgba(40,34,24,.55),rgba(10,9,8,.92) 70%);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.af.light{color:#2b2418;background:radial-gradient(120% 70% at 50% 30%,rgba(255,250,238,.72),rgba(244,236,220,.94) 70%)}
+.af-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--app-safe-top,0px) + 14px) 20px 0;box-sizing:border-box}
+.af-gap{width:42px}
+.af-x{all:unset;cursor:pointer;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(214,182,120,.35);color:#e9d3a0}
+.light .af-x{background:rgba(255,255,255,.6);color:#8a6a33;border-color:rgba(172,136,76,.35)}
+.af-x svg{width:18px;height:18px}
+.af-title{font-weight:700;font-size:17px;letter-spacing:0}
+.af-title small{display:block;font-size:10px;font-weight:400;opacity:.65;text-align:center;margin-top:2px;font-family:system-ui}
+.af-orb{all:unset;cursor:pointer;position:relative;flex-shrink:0;width:250px;height:250px;margin:70px auto 10px;display:grid;place-items:center}
+.af-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(222,190,124,.45);transform:scale(var(--s));opacity:var(--o)}
+.af-core{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 55%,#8a6328);box-shadow:0 0 0 10px rgba(214,178,110,.12),0 0 60px rgba(230,190,110,.55),inset 0 2px 8px rgba(255,255,255,.5);color:#2a1f0e}
+.af-core svg{width:52px;height:52px}
+.af-wave{display:flex;gap:4px;align-items:center;height:56px;margin:18px 0 0}
+.af-wave i{width:4px;border-radius:3px;background:linear-gradient(#f4dca2,#c39445);height:8px;transition:height .12s ease}
+.af-hint{font-size:16px;font-weight:600;margin:22px 0 4px}
+.af-sub{font-size:12px;opacity:.7}
+.af-live{margin:26px 26px 0;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(214,182,120,.28);font:24px/1.9 Quran,serif;text-align:center;color:#f3e6c6;min-height:46px}
+.af-live span{opacity:.45}
+.light .af-live{background:rgba(255,255,255,.6);color:#3a2f1d;border-color:rgba(172,136,76,.3)}
+.af-privacy{margin:auto 0 0;padding-top:30px;display:flex;align-items:center;gap:7px;font-size:11px;opacity:.75}
+.af-privacy svg{width:15px;height:15px;color:#d8b46e}
+/* result */
+.af-found{margin:28px 0 0;font-size:12px;color:#d9b46b;display:flex;align-items:center;gap:6px}
+.light .af-found{color:#9a7432}
+.af-found svg{width:16px;height:16px}
+.af-card{width:calc(100% - 36px);box-sizing:border-box;margin:12px 18px 0;padding:22px 20px 18px;border-radius:26px;background:linear-gradient(160deg,rgba(214,182,120,.20),rgba(255,255,255,.04));border:1px solid rgba(222,190,124,.42);box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.light .af-card{background:linear-gradient(160deg,rgba(214,182,120,.22),rgba(255,255,255,.75));box-shadow:0 18px 40px rgba(120,90,40,.15),inset 0 1px 0 #fff}
+.af-sura{display:flex;justify-content:space-between;align-items:center}
+.af-sura b{font:400 38px/1.3 HLQuran,Quran,serif;color:#f1d595}
+.light .af-sura b{color:#8a6528}
+.af-meta{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.af-meta span{font-size:10px;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(222,190,124,.3);white-space:nowrap}
+.light .af-meta span{background:rgba(255,255,255,.7)}
+.af-verse{font:26px/2.05 Quran,serif;margin:16px 0 4px;text-align:center}
+.af-verse mark{background:linear-gradient(transparent 55%,rgba(222,186,110,.38) 55%);color:inherit;border-radius:3px}
+.af-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.af-acts button{all:unset;display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 2px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(222,190,124,.26);font-size:10.5px;text-align:center}
+.light .af-acts button{background:rgba(255,255,255,.7)}
+.af-acts button.main{background:linear-gradient(180deg,#e9c982,#b88a3f);color:#2a1f0d;border-color:transparent;font-weight:600}
+.af-acts svg{width:20px;height:20px}
+.af-near{width:calc(100% - 36px);margin:20px 18px 0;font-size:12px;opacity:.85}
+.af-near h4{margin:0 4px 8px;font-size:12px;font-weight:600;opacity:.75}
+.af-row{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-radius:16px;margin-bottom:8px;background:rgba(255,255,255,.05);border:1px solid rgba(222,190,124,.2)}
+.light .af-row{background:rgba(255,255,255,.6)}
+.af-row b{font:400 22px/1.2 HLQuran,Quran,serif;color:#e8cc8c;min-width:64px}
+.light .af-row b{color:#8a6528}
+.af-row p{flex:1;margin:0;font:17px/1.85 Quran,serif}
+.af-row small{font-size:10px;opacity:.7;white-space:nowrap}
+.af-again{all:unset;cursor:pointer;margin:14px auto 0;display:flex;align-items:center;gap:8px;font-size:12px;color:#e2c27f;padding:10px 16px;border-radius:30px;border:1px solid rgba(222,190,124,.35)}
+.light .af-again{color:#8a6528}
+.af-again svg{width:16px;height:16px}
+/* entry button on the home sky */
+.af-entry-wrap{text-align:center}
+.af-entry{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:10px auto 0;padding:9px 16px 9px 12px;border-radius:30px;font-size:12.5px;font-weight:600;color:var(--sky-ink,#2b2418);background:var(--sky-glass,rgba(255,255,255,.18));border:1px solid rgba(222,190,124,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.af-entry i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 60%,#8a6328);color:#2a1f0e;box-shadow:0 0 14px rgba(230,190,110,.6)}
+.af-entry svg{width:15px;height:15px}
+
+.af-core{transform:scale(calc(1 + var(--lvl,0) * .08));transition:transform .12s}
+.af.is-listening .af-ring{animation:afPulse 2.4s ease-out infinite}
+.af.is-listening .af-ring:nth-child(2){animation-delay:.3s}.af.is-listening .af-ring:nth-child(3){animation-delay:.6s}.af.is-listening .af-ring:nth-child(4){animation-delay:.9s}
+@keyframes afPulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(var(--s));opacity:0}}
+.af.is-thinking .af-core{animation:afThink 1.2s ease-in-out infinite}
+.af.is-thinking .af-wave i{height:6px!important;opacity:.4}
+@keyframes afThink{50%{transform:scale(.92);filter:brightness(1.15)}}
+.af-empty{text-align:center;margin:90px 30px 0}
+.af-core.small{width:84px;height:84px;margin:0 auto 18px;opacity:.85}.af-core.small svg{width:34px;height:34px}
+.af-empty h3{font-size:18px;margin:0 0 8px}.af-empty p{font-size:13px;opacity:.75;margin:0}
+.af-debug{margin:18px 24px 0;font-size:11px;opacity:.6;text-align:center}
+.af-debug p{font:16px/1.8 Quran,serif;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.af *{animation:none!important}}
+
+/* sheets above the finder (tafsir, verse audio) and the listening chooser */
+body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:1002}
+.af-sheet{position:fixed;inset:0;z-index:1003;font-family:AppArabic,sans-serif;color:#f5ecd8;display:flex;align-items:flex-end;background:rgba(0,0,0,.35)}
+.af-sheet-in{width:100%;box-sizing:border-box;padding:16px 16px calc(var(--app-safe-bottom,0px) + 18px);border-radius:26px 26px 0 0;background:linear-gradient(170deg,rgba(60,50,34,.96),rgba(20,18,14,.98));border:1px solid rgba(222,190,124,.4);border-bottom:0;box-shadow:0 -18px 50px rgba(0,0,0,.4)}
+.af-sheet.light{color:#2b2418}.af-sheet.light .af-sheet-in{background:linear-gradient(170deg,rgba(255,250,238,.98),rgba(246,238,222,.99))}
+.af-sheet-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}
+.af-sheet-head b{font-size:15px}
+.af-sheet-head button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(222,190,124,.35);font-size:22px;line-height:1;color:#e2c27f}
+.af-sheet.light .af-sheet-head button{color:#8a6528}
+.af-sheet-head button svg{width:15px;height:15px}
+.af-sheet-head span{width:34px}
+.af-opt{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:13px;padding:14px;margin-bottom:9px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(222,190,124,.28)}
+.af-sheet.light .af-opt{background:rgba(255,255,255,.75)}
+.af-opt-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex-shrink:0;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 60%,#8a6328);color:#2a1f0e}
+.af-opt-ic svg{width:20px;height:20px}
+.af-opt strong{display:block;font-size:14px}
+.af-opt small{display:block;font-size:11.5px;opacity:.7;margin-top:2px}
+.af-sheet-note{text-align:center;font-size:11px;opacity:.65;margin:6px 0 0}
+.af-caution{display:flex;gap:8px;align-items:flex-start;width:calc(100% - 36px);box-sizing:border-box;margin:12px 18px 0;padding:10px 13px;border-radius:14px;font-size:11.5px;line-height:1.7;background:rgba(222,190,124,.08);border:1px dashed rgba(222,190,124,.35);opacity:.9}
+.af-caution svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:#d8b46e}
+.light .af-caution{background:rgba(255,255,255,.55)}.light .af-caution svg{color:#9a7432}
+/* entry v2: centred gold mic, label underneath, no card */
+.af-entry{flex-direction:column!important;gap:8px!important;padding:4px 10px!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-size:13px!important;color:var(--sky-ink,#2b2418)!important}
+.af-entry i{width:58px!important;height:58px!important;box-shadow:0 0 0 7px rgba(222,190,124,.14),0 0 26px rgba(230,190,110,.55)!important}
+.af-entry svg{width:26px!important;height:26px!important}
+.af-progress{width:calc(100% - 80px);height:6px;margin:22px auto 0;border-radius:6px;background:rgba(222,190,124,.18);overflow:hidden}
+.af-progress i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c99a4c,#f1d595);transition:width .3s}
+.af-pct{text-align:center;font-size:12px;opacity:.75;margin:10px 0 0}

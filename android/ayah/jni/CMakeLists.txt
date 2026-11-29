@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.18)
+project(ayahfinder C CXX)
+# whisper.cpp is fetched by the test build workflow into ../whisper.cpp
+set(WHISPER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../whisper.cpp)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+add_subdirectory(${WHISPER_DIR} whisper)
+add_library(ayahfinder SHARED ayah_jni.c)
+target_link_libraries(ayahfinder whisper log)

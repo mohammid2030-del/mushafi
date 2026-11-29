@@ -6,7 +6,7 @@ name: Android release
 on:
   workflow_dispatch:
   push:
-    branches: [main, secure-release]
+    branches: [main, secure-release, next-release]
     paths:
       - "android/**"
       - ".github/workflows/android-release.yml"
@@ -30,7 +30,9 @@ jobs:
         working-directory: android
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
+      - name: whisper.cpp for «اكتشف الآية» (pinned)
+        run: git clone -q --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp android/ayah/whisper.cpp
       - uses: actions/cache@v4
         with:
           path: |
