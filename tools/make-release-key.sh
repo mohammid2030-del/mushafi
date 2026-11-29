@@ -3,8 +3,11 @@
 # Run it in a GitHub Codespace (works from a phone browser):  bash tools/make-release-key.sh
 # Nothing is printed except the password, once, for you to write down. The key never goes into the code.
 set -euo pipefail
-OUT="$HOME/mushafi-release-key"
+# in a Codespace the backup sits in the file list so it can be downloaded; the folder is git-ignored
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null || echo "$HOME")
+OUT="$ROOT/.mushafi-release-key"
 mkdir -p "$OUT"; chmod 700 "$OUT"
+if [ "$ROOT" != "$HOME" ] && ! git -C "$ROOT" check-ignore -q "$OUT/mushafi-release.jks"; then echo "المجلد غير مستثنى من git — توقفت حتى لا يُرفع المفتاح."; exit 1; fi
 KS="$OUT/mushafi-release.jks"
 if [ -e "$KS" ]; then echo "يوجد مفتاح سابق في $KS — لن أستبدله."; exit 1; fi
 command -v keytool >/dev/null || { echo "keytool غير موجود (Java). افتح Codespace بالإعداد الافتراضي ثم أعد المحاولة."; exit 1; }
