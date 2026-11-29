@@ -44,7 +44,7 @@ const lvNativeBackBase = window.handleNativeBack;
 window.handleNativeBack = function (...args) {
   if (view === 'challenge' && !activeSheet) {
     if (document.querySelector('.lv-sheet-wrap')) { lvSheetClose(); return true; }
-    const go = {'lvBack()': lvBack, 'liveLeave()': liveLeave, 'liveCancelProfile()': liveCancelProfile}[challengeBackAction];
+    const go = {'lvBack()': lvBack, 'liveLeave()': liveLeave, 'liveCancelProfile()': liveCancelProfile, 'mjBack()': () => mjBack(), 'lvShowCurrent()': lvShowCurrent}[challengeBackAction];
     if (go) { go(); return true; }
   }
   return lvNativeBackBase.apply(this, args);
@@ -60,7 +60,7 @@ function lvHistory() { try { const h = JSON.parse(localStorage.chLiveHistory || 
 let lvClockTimer = null;
 function lvClock() { clearInterval(lvClockTimer); lvClockTimer = setInterval(() => { const els = document.querySelectorAll('[data-until-tomorrow]'); if (!els.length || view !== 'challenge') return clearInterval(lvClockTimer); const t = lvUntilTomorrow(); els.forEach(e => e.textContent = t); if (t === '00:00:00') setTimeout(() => view === 'challenge' && document.querySelector('.lv-home') && challengeHome(), 1500); }, 1000); }
 async function challengeHome() {
-  liveClose(); lvNavStack = []; lvNavCur = 'home'; lvProfileSync();
+  liveClose(); if (typeof mjClose === 'function') mjClose(); lvNavStack = []; lvNavCur = 'home'; lvProfileSync();
   if (view !== 'challenge') challengeOrigin = view === 'more' ? 'more' : 'home';
   // first visit: the player card comes first (name and picture are optional), then the challenge home
   if (!liveProfile()) { liveAfterProfile = () => challengeHome(); return liveEditProfile(true); }
@@ -79,6 +79,7 @@ async function challengeHome() {
       : mode('daily', lvCalendar(), ch('تحدّي اليوم', 'Daily challenge'), ch('10 أسئلة جديدة كل يوم', '10 new questions every day'), "lvGo('daily')")) +
     mode('friends', '👥', ch('العب مع أصدقائك', 'Play with friends'), ch('أرسل الرمز وابدأوا مع بعض', 'Share a code and start together'), "lvGo('friends')") +
     mode('quick', '⚡', ch('منافسة سريعة', 'Quick match'), ch('منافسون خلال ثوانٍ · 10 أسئلة', 'Opponents in seconds · 10 questions'), "liveStart('quick')") +
+    (typeof mjHomeCard === 'function' ? mjHomeCard(enter()) : '') +
     (s ? '<button type="button" class="lv-progress-card lv-in"' + enter() + ' onclick="lvTap(this,()=>lvGo(\'profile\'))"><span class="lv-lvl sm" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '</span></span><span class="lv-mode-text"><b>' + ch('تقدّمي وإنجازاتي', 'Progress & achievements') + '</b><small>' + lvRankTitle(s.level) + ' · ' + badges + ' ' + ch('أوسمة', 'badges') + ' · ' + hist.length + ' ' + ch('مباراة', 'matches') + '</small></span>' + chev + '</button>' : '') +
     '<p class="ch-error" id="challenge-error" role="alert"></p></div>';
   root.querySelector('.lv-home').addEventListener('pointerdown', lvRipple);

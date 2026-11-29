@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs
+      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs && node test-majlis.mjs
       - run: node cf-build.mjs
       - name: Deploy test worker
         env:
@@ -41,6 +41,7 @@ jobs:
           for i in 1 2 3 4 5 6; do H=$(curl -fsS "$URL/v2/health" || true); echo "$H"; case "$H" in *'"ok":true'*) break;; esac; sleep 5; done
           case "$H" in *'"ok":true'*) ;; *) echo "::error::health check failed"; exit 1;; esac
           node smoke-live.mjs "${URL/https/wss}"
+          node smoke-majlis.mjs "${URL/https/wss}"
           G=$(curl -fsS -X POST -H 'content-type: text/plain' --data '{"key":"ci0000000000000000000000000000000000check"}' "$URL/v2/guest"); echo "guest: $G"; case "$G" in *'لاعب '*) ;; *) echo "::error::guest name failed"; exit 1;; esac
           D=$(curl -fsS -X POST -H 'content-type: text/plain' --data "{\"key\":\"ci0000000000000000000000000000000000check\",\"name\":\"CI\",\"avatar\":\"guest\",\"day\":\"$(date -u +%F)\",\"correct\":5,\"ms\":60000}" "$URL/v2/daily"); echo "daily: $D"; case "$D" in *'"rank":'*) ;; *) echo "::error::daily rank failed"; exit 1;; esac
           S=$(curl -fsS -X POST -H 'content-type: text/plain' --data "{\"key\":\"ci0000000000000000000000000000000000check\",\"name\":\"CI\",\"avatar\":\"guest\",\"day\":\"$(date -u +%F)\"}" "$URL/v2/daily/start"); echo "daily start: ${S:0:160}"; case "$S" in *'"q":'*|*'"done":true'*) ;; *) echo "::error::daily start failed"; exit 1;; esac

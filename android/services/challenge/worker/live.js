@@ -3,6 +3,7 @@
 // No account needed: a random device key (kept on the phone) identifies a player inside a room.
 import bank from './bank.json' with {type:'json'};
 import {handleDaily} from './daily.js';
+import {handleMajlis} from './majlis.js';
 
 export const LIVE = {QUESTIONS: 10, COUNTDOWN: 3000, READ: 3000, QUESTION: 30000, REVEAL: 6000, MAX_PLAYERS: 16, QUICK_MAX: 8, QUICK_WAIT: 8000, QUICK_GIVE_UP: 30000, IDLE: 30 * 60000, KEEP_FINAL: 10 * 60000};
 export const AVATARS = ['guest', 'b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black', 'm-ghutra', 'm-glasses', 'm-dark', 'e-shemagh', 'e-ghutra', 'e-kufi'];
@@ -43,13 +44,13 @@ export function points(correct, ms, streak) {
   return 100 + Math.round(100 * left / LIVE.QUESTION) + 20 * Math.max(0, Math.min(streak, 4) - 1);
 }
 
-async function playerId(key) {
+export async function playerId(key) {
   if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{32,64}$/.test(key)) return null;
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mushafi-live:' + key)));
   return Array.from(d.slice(0, 9), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*'}});
+export const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*'}});
 export const guestNumber = n => (n * 7919 + 104729) % 900000 + 100000; // a bijection on 1…900000: unique and not sequential-looking
 const utcDay = t => new Date(t).toISOString().slice(0, 10);
 async function body(request) { if (request.method !== 'POST') return null; try { const t = await request.text(); return t.length < 2000 ? JSON.parse(t) : null; } catch { return null; } }
@@ -57,7 +58,8 @@ async function body(request) { if (request.method !== 'POST') return null; try {
 /** Worker entry for /v2/*. */
 export async function handleLive(request, env, url) {
   const path = url.pathname;
-  if (path === '/v2/health') return json({ok: !!env.LIVE, live: 1});
+  if (path === '/v2/health') return json({ok: !!env.LIVE, live: 1, majlis: !!env.MAJLIS});
+  if (path === '/v2/majlis' || path.startsWith('/m/')) return handleMajlis(request, env, url);
   if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400'}});
   if (path === '/v2/guest') {
     const b = await body(request), pid = await playerId(b?.key); if (!pid) return json({error: 'طلب غير صالح'}, 400);

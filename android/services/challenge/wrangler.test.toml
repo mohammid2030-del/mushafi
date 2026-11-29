@@ -20,6 +20,14 @@ class_name = "LiveRoom"
 name = "MATCH"
 class_name = "Matchmaker"
 
+[[durable_objects.bindings]]
+name = "MAJLIS"
+class_name = "MajlisRoom"
+
 [[migrations]]
 tag = "live-v1"
 new_sqlite_classes = ["LiveRoom", "Matchmaker"]
+
+[[migrations]]
+tag = "majlis-v1"
+new_sqlite_classes = ["MajlisRoom"]
