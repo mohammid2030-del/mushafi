@@ -7,6 +7,9 @@ const MJ_TEAM_HINTS = [['اسم الفريق الأول', 'First team name'], ['
 let mj = null; // {ws, state, offset, rtt, timer, picked:{id:option}, ready:{id:true}, sig, error, backAt}
 let mjDraft = null;
 LV_PAGES.majlis = () => mjSetup();
+// while typing in the challenge, hide the bottom bar so it never sits on top of the fields above the keyboard
+document.addEventListener('focusin', e => { if (e.target.matches?.('.challenge input[type=text],.challenge input:not([type]),.lv-sheet input')) document.documentElement.classList.add('ch-typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.('input')) document.documentElement.classList.remove('ch-typing'); }, 60));
 
 const mjLink = code => 'https://' + LIVE_HOST + '/m/' + code;
 const mjDot = t => '<i class="mj-dot" style="background:' + MJ_COLORS[t] + '"></i>';
@@ -41,7 +44,7 @@ function mjSetup() {
       tg('wheel', '🎯', ch('عجلة المجالات', 'Category wheel'), ch('تختار مجال كل 3 أسئلة', 'Picks the category every 3 questions')) +
       tg('buzz', '⚡', ch('جولة السرعة', 'Buzzer round'), ch('أول من يضغط الجرس يجاوب', 'First to buzz answers')) +
       tg('aids', '✂️', ch('المساعدات', 'Lifelines'), ch('احذف إجابتين · وقت إضافي (مرة لكل فريق)', 'Remove two · extra time (once per team)')) +
-      tg('double', '✖️2', ch('السؤال الأخير مضاعف', 'Last question counts double'), '') +
+      tg('double', '<bdi dir="ltr" class="mj-x2i">×2</bdi>', ch('السؤال الأخير مضاعف', 'Last question counts double'), '') +
       tg('age', '👶', ch('وضع الصغار', 'Little ones mode'), ch('الصغير يشوف خيارين بس', 'Kids see only two choices')) + '</div>' +
       '<label class="mj-prize">🎁<input type="text" maxlength="60" id="mj-prize" placeholder="' + ch('جائزة المجلس (اختياري)… مثلًا: الفائز يختار العشاء', 'Prize (optional)… e.g. winners pick dinner') + '" value="' + lv(d.prize) + '" oninput="mjDraft.prize=this.value"></label>' +
       '<button type="button" class="lv-gold mj-go" onclick="mjTvSheet()">📺 ' + ch('اعرض على التلفزيون', 'Show on the TV') + '</button>' +

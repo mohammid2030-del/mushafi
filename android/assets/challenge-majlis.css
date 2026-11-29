@@ -134,3 +134,11 @@
 /* presenter (mirrored to the TV): larger type */
 .mj-screen .mj-qcard p{font-size:22px!important}.mj-screen .mj-op{min-height:110px;font-size:17px!important}
 @media (min-width:700px){.mj-screen{max-width:900px;margin:0 auto}.mj-screen .mj-qcard p{font-size:30px!important}.mj-screen .mj-op{min-height:130px;font-size:22px!important}}
+/* typing: no square focus box, the rounded field itself lights up; the bottom bar steps aside for the keyboard */
+.lv .mj-tin input,.lv .mj-tin input:focus,.lv .mj-tin input:focus-visible,.lv .mj-prize input,.lv .mj-prize input:focus,.lv .mj-prize input:focus-visible,.mj-sheet .mj-inp:focus,.mj-sheet .mj-inp:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important;border:0!important;border-radius:0!important}
+.mj-sheet .mj-inp,.mj-sheet .mj-inp:focus{border:1px solid color-mix(in srgb,var(--ch-accent) 55%,transparent)!important;border-radius:16px!important}
+.mj-sheet .mj-inp:focus{border-color:var(--ch-accent)!important}
+.mj-tin:focus-within{border-style:solid;border-color:var(--ch-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ch-accent) 18%,transparent)}
+.mj-prize:focus-within{border-color:var(--ch-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ch-accent) 18%,transparent)}
+html.ch-typing .glass-nav{display:none!important}
+.mj-x2i{font-weight:800;color:var(--ch-accent);font-size:15px}
