@@ -1,0 +1,19 @@
+name: Compare with King Fahd Complex data
+# Compares the app's Mushaf with the King Fahd Complex Hafs data (published copy of the Complex's developer data):
+# verse count, the page each verse starts on, juz of every verse, and the words of every verse.
+on:
+  workflow_dispatch:
+  push:
+    branches: [next-release]
+    paths: ['tools/mushaf-check/kfgqpc_compare.py', '.github/workflows/kfgqpc-compare.yml']
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Complex data
+        run: |
+          git clone -q --depth 1 https://github.com/thetruetruth/quran-data-kfgqpc /tmp/kfgqpc || git clone -q --depth 1 https://github.com/ibnhazm/KFGQPC /tmp/kfgqpc
+          cd /tmp/kfgqpc && git log -1 --format='%H %cd' && find . -iname '*hafs*' \( -name '*.json' -o -name '*.csv' -o -name '*.sql' -o -name '*.xlsx' \) | head -20
+      - run: python3 tools/mushaf-check/kfgqpc_compare.py /tmp/kfgqpc
