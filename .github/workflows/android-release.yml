@@ -88,6 +88,25 @@ jobs:
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/android-latest" -q '.assets[] | select(.name=="Mushafi.apk") | .id')
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/current.apk"
           ls -la "$RUNNER_TEMP/current.apk"
+      - name: Emulator test script
+        run: |
+          cat > "$RUNNER_TEMP/emu-test.sh" <<'SH'
+          set -e
+          T="$1"
+          adb install "$T/current.apk" | tail -1
+          adb shell pm list packages | grep -q '^package:com.mushafi.app$'
+          echo "--- update to the new release over today's app"
+          adb install -r "$T/Mushafi.apk" | tail -1
+          adb shell dumpsys package com.mushafi.app | grep -E "versionName|pkgFlags=" | head -3
+          if adb shell dumpsys package com.mushafi.app | grep "pkgFlags=" | grep -q DEBUGGABLE; then echo "::error::still debuggable"; exit 1; fi
+          adb shell am start -W -n com.mushafi.app/.MainActivity | tail -2
+          sleep 8
+          adb shell pidof com.mushafi.app > /dev/null && echo "app running"
+          echo "--- an APK signed only with the old public key must be refused"
+          if adb install -r "$T/old-key-only.apk" > "$T/attack.txt" 2>&1; then cat "$T/attack.txt"; echo "::error::old key still accepted"; exit 1; fi
+          tail -2 "$T/attack.txt"
+          echo "ALL CHECKS PASSED"
+          SH
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -100,17 +119,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            set -e; T="$RUNNER_TEMP"; adb install "$T/current.apk" | tail -1
-            adb shell pm list packages | grep -q '^package:com.mushafi.app$'
-            echo "--- update to the new release over today's app"; adb install -r "$T/Mushafi.apk" | tail -1
-            adb shell dumpsys package com.mushafi.app | grep -E "versionName|flags=" | head -3
-            if adb shell dumpsys package com.mushafi.app | grep -q "DEBUGGABLE"; then echo "::error::still debuggable"; exit 1; fi
-            adb shell am start -W -n com.mushafi.app/.MainActivity | tail -2; sleep 8
-            adb shell pidof com.mushafi.app > /dev/null && echo "app running"
-            echo "--- an APK signed only with the old public key must be refused"
-            if adb install -r "$T/old-key-only.apk" 2>&1 | tee "$T/attack.txt" | grep -q Success; then echo "::error::old key still accepted"; exit 1; fi
-            tail -1 "$T/attack.txt"
+          script: bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }}
       - name: Private draft release (only with the real key)
         if: env.HAS_KEY == 'true'
         run: |
