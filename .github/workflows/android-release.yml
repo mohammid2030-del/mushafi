@@ -120,6 +120,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }}
+      - name: Update test on an older phone (Android 8, before key rotation existed)
+        id: old
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }}
+      - name: Older phones result
+        run: echo "Android 8 in-place update - ${{ steps.old.outcome }}"
       - name: Private draft release (only with the real key)
         if: env.HAS_KEY == 'true'
         run: |
