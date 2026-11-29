@@ -11,12 +11,19 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 
 /** «اكتشف الآية»: records a few seconds and writes what was recited, all on the phone. Audio is never saved. */
 final class AyahFinder {
     static final int PERMISSION_CODE = 93;
     private static final String MODEL = "ayah-model.bin";
+    // Downloaded once on first use and checked byte for byte (whisper-base-ar-quran, q5_0, whisper.cpp v1.9.6).
+    private static final String MODEL_URL = "https://github.com/mohammid2030-del/mushafi/releases/download/ayah-model-v1/ayah-model.bin";
+    private static final long MODEL_SIZE = 55295433L;
+    private static final String MODEL_SHA256 = "d4bcd37779afc6425d4534aadb71621c3c6483c81a3c60c63021e879fecef3cc";
     private static final int RATE = 16000, MAX_SECONDS = 9, MIN_SECONDS = 3;
     private static boolean libraryLoaded;
     static {
@@ -28,20 +35,20 @@ final class AyahFinder {
     private final Activity activity;
     private final WebView web;
     private volatile boolean stop, cancel, busy;
-    private Boolean hasModel;
 
     AyahFinder(Activity activity, WebView web) { this.activity = activity; this.web = web; }
 
-    boolean available() {
-        if (!libraryLoaded) return false;
-        if (hasModel == null) {
-            try (InputStream in = activity.getAssets().open(MODEL)) { hasModel = true; } catch (Exception e) { hasModel = false; }
-        }
-        return hasModel;
-    }
+    boolean available() { return libraryLoaded; }
+
+    private File modelFile() { return new File(activity.getFilesDir(), MODEL); }
+    boolean modelReady() { File f = modelFile(); return f.exists() && f.length() == MODEL_SIZE; }
 
     void start() {
         if (!available() || busy) return;
+        if (!modelReady()) {
+            try { send(new JSONObject().put("type", "need-model").put("size", MODEL_SIZE)); } catch (Exception ignored) { }
+            return;
+        }
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_CODE);
             return;
@@ -52,6 +59,49 @@ final class AyahFinder {
     void permissionResult() {
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) begin();
         else error("permission");
+    }
+
+    /** Fetch the speech model once (about 53 MB), verify its SHA-256, then start listening. */
+    void download() {
+        if (!available() || busy) return;
+        busy = true; cancel = false;
+        new Thread(() -> {
+            File part = new File(activity.getFilesDir(), MODEL + ".part");
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(MODEL_URL).openConnection();
+                c.setInstanceFollowRedirects(true);
+                c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                c.setRequestProperty("User-Agent", "Mushafi-Android");
+                if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
+                MessageDigest sha = MessageDigest.getInstance("SHA-256");
+                long got = 0; int lastPct = -1;
+                try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
+                    byte[] buf = new byte[1 << 16]; int r;
+                    while ((r = in.read(buf)) > 0) {
+                        if (cancel) throw new InterruptedException();
+                        out.write(buf, 0, r); sha.update(buf, 0, r); got += r;
+                        if (got > MODEL_SIZE) throw new Exception("size");
+                        int pct = (int) (got * 100 / MODEL_SIZE);
+                        if (pct != lastPct) { lastPct = pct; send(new JSONObject().put("type", "download").put("progress", pct)); }
+                    }
+                }
+                StringBuilder hex = new StringBuilder();
+                for (byte b : sha.digest()) hex.append(String.format("%02x", b));
+                if (got != MODEL_SIZE || !hex.toString().equals(MODEL_SHA256)) throw new Exception("checksum");
+                if (!part.renameTo(modelFile())) throw new Exception("rename");
+                busy = false;
+                send(new JSONObject().put("type", "model-ready"));
+            } catch (InterruptedException e) {
+                part.delete();
+            } catch (Throwable t) {
+                part.delete();
+                if (!cancel) error("download");
+            } finally {
+                if (c != null) c.disconnect();
+                busy = false;
+            }
+        }, "ayah-model").start();
     }
 
     void stop() { stop = true; }
@@ -65,16 +115,8 @@ final class AyahFinder {
 
     private void run() {
         try {
-            File model = new File(activity.getFilesDir(), MODEL);
-            if (!model.exists() || model.length() < 1000) {
-                stage("preparing");
-                File tmp = new File(activity.getFilesDir(), MODEL + ".part");
-                try (InputStream in = activity.getAssets().open(MODEL); FileOutputStream out = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[1 << 16]; int r;
-                    while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-                }
-                if (!tmp.renameTo(model)) throw new Exception("copy");
-            }
+            File model = modelFile();
+            if (!modelReady()) { error("model"); return; }
             if (cancel) return;
             if (!nativeLoad(model.getAbsolutePath())) { error("model"); return; }
             float[] pcm = record();

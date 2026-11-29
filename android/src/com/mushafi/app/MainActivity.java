@@ -107,6 +107,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
  private AyahFinder ayahFinder;private AyahFinder ayahFinder(){if(ayahFinder==null&&web!=null)ayahFinder=new AyahFinder(this,web);return ayahFinder;}
  @JavascriptInterface public boolean ayahFinderAvailable(){AyahFinder f=ayahFinder();return f!=null&&f.available();}
  @JavascriptInterface public void ayahFinderStart(){runOnUiThread(()->{AyahFinder f=ayahFinder();if(f!=null&&foreground){if(audio!=null)audio.stop();f.start();}});}
+ @JavascriptInterface public void ayahFinderDownload(){runOnUiThread(()->{AyahFinder f=ayahFinder();if(f!=null)f.download();});}
  @JavascriptInterface public void ayahFinderStop(){AyahFinder f=ayahFinder;if(f!=null)f.stop();}
  @JavascriptInterface public void ayahFinderCancel(){AyahFinder f=ayahFinder;if(f!=null)f.cancel();}
  @JavascriptInterface public void radioPlay(String id,String url,String title,String place){if(!RadioPlaybackService.allowed(url))return;runOnUiThread(()->{if(!foreground)return;try{if(audio!=null)audio.stop();stopPrayerPreview();radioAttach();Intent i=new Intent(this,RadioPlaybackService.class).setAction(RadioPlaybackService.PLAY).putExtra("id",id).putExtra("url",url).putExtra("title",title).putExtra("place",place);if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}catch(Exception e){web.evaluateJavascript("window.onNativeRadio&&window.onNativeRadio({id:'',status:'error'})",null);}});}

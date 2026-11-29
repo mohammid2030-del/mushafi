@@ -95,3 +95,6 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af-entry{flex-direction:column!important;gap:8px!important;padding:4px 10px!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-size:13px!important;color:var(--sky-ink,#2b2418)!important}
 .af-entry i{width:58px!important;height:58px!important;box-shadow:0 0 0 7px rgba(222,190,124,.14),0 0 26px rgba(230,190,110,.55)!important}
 .af-entry svg{width:26px!important;height:26px!important}
+.af-progress{width:calc(100% - 80px);height:6px;margin:22px auto 0;border-radius:6px;background:rgba(222,190,124,.18);overflow:hidden}
+.af-progress i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c99a4c,#f1d595);transition:width .3s}
+.af-pct{text-align:center;font-size:12px;opacity:.75;margin:10px 0 0}

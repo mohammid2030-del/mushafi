@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,48 +25,8 @@ jobs:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
           echo "NDK: $ANDROID_NDK_LATEST_HOME"
-      - name: whisper.cpp
-        env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          TAG=$(gh release view --repo ggml-org/whisper.cpp --json tagName -q .tagName)
-          echo "whisper.cpp $TAG"
-          git clone -q --depth 1 --branch "$TAG" https://github.com/ggml-org/whisper.cpp android/ayah/whisper.cpp
-          echo "WHISPER_TAG=$TAG" >> $GITHUB_ENV
-      - uses: actions/cache@v4
-        id: model
-        with:
-          path: /tmp/ayah-model
-          key: ayah-model-tarteel-base-q5_0-v2-${{ env.WHISPER_TAG }}
-      - name: Host tools (quantize, cli)
-        run: |
-          cmake -S android/ayah/whisper.cpp -B /tmp/wh -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_EXAMPLES=ON > /dev/null
-          cmake --build /tmp/wh -j4 --target whisper-quantize whisper-cli 2>&1 | tail -2 || cmake --build /tmp/wh -j4 2>&1 | tail -2
-          ls /tmp/wh/bin
-      - name: Convert the recitation model
-        if: steps.model.outputs.cache-hit != 'true'
-        run: |
-          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
-          pip install -q "transformers<5" huggingface_hub numpy
-          git clone -q --depth 1 https://github.com/openai/whisper /tmp/openai-whisper
-          python -c "from huggingface_hub import snapshot_download as d; print(d('tarteel-ai/whisper-base-ar-quran', local_dir='/tmp/tarteel', ignore_patterns=['runs/*','*.safetensors']))"
-          # the converter reads the text length from max_length; this fine-tune sets it to 1024, the real size is max_target_positions (448)
-          python -c "import json;p='/tmp/tarteel/config.json';c=json.load(open(p));c['max_length']=c.get('max_target_positions',448);json.dump(c,open(p,'w'))"
-          mkdir -p /tmp/conv /tmp/ayah-model
-          python android/ayah/whisper.cpp/models/convert-h5-to-ggml.py /tmp/tarteel /tmp/openai-whisper /tmp/conv
-          ls -la /tmp/conv
-          Q=$(ls /tmp/wh/bin/*quantize* | head -1)
-          "$Q" /tmp/conv/ggml-model.bin /tmp/ayah-model/ayah-model.bin q5_0
-          ls -la /tmp/ayah-model
-      - name: Check the model hears Quran
-        run: |
-          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
-          curl -sL -o /tmp/a.mp3 https://verses.quran.com/Alafasy/mp3/036082.mp3
-          ffmpeg -v error -y -i /tmp/a.mp3 -ac 1 -ar 16000 /tmp/a.wav
-          CLI=$(ls /tmp/wh/bin/whisper-cli /tmp/wh/bin/main 2>/dev/null | head -1)
-          "$CLI" -m /tmp/ayah-model/ayah-model.bin -f /tmp/a.wav -l ar -nt -t 4 -otxt -of /tmp/heard 2>&1 | tail -25; cat /tmp/heard.txt
-          test -s /tmp/heard.txt
-          mkdir -p android/ayah/assets && cp /tmp/ayah-model/ayah-model.bin android/ayah/assets/
-          du -h android/ayah/assets/ayah-model.bin
+      - name: whisper.cpp (pinned)
+        run: git clone -q --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp android/ayah/whisper.cpp
       - uses: actions/cache@v4
         with:
           path: |

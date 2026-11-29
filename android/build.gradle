@@ -16,10 +16,9 @@ android {
  // «اكتشف الآية» test build: on-phone speech model (whisper.cpp fetched by the workflow) + model file
  if (file('ayah/whisper.cpp/CMakeLists.txt').exists()) {
   def ndkHome = System.getenv('ANDROID_NDK_LATEST_HOME'); if (ndkHome) { ndkVersion new File(ndkHome).name; ndkPath ndkHome }
-  defaultConfig { ndk { abiFilters 'arm64-v8a' }; externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=Release'; cFlags '-O3'; cppFlags '-O3' } } }
+  defaultConfig { externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=Release'; cFlags '-O3'; cppFlags '-O3' } } }
   externalNativeBuild { cmake { path 'ayah/jni/CMakeLists.txt'; version '3.22.1' } }
  }
- sourceSets { debug.assets.srcDirs += ['ayah/assets'] }
  androidResources { noCompress 'bin' }
 
  packaging { resources.excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*'] }

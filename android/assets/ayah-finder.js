@@ -66,6 +66,7 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
     tafsir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/></svg>',
     follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
     again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>'
   };
@@ -80,6 +81,7 @@
     close(true);
     el = document.createElement('div');
     el.className = 'af' + (light() ? ' light' : '');
+    el.setAttribute('translate', 'no');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'اكتشف الآية');
     el.innerHTML = `<div class="af-top"><button class="af-x" aria-label="إغلاق">${I.x}</button><div class="af-title">اكتشف الآية<small>Ayah Finder</small></div><span class="af-gap"></span></div>${inner}`;
     el.querySelector('.af-x').onclick = () => close();
@@ -88,7 +90,7 @@
     return el;
   }
   function close(silent) {
-    if (state === 'listening' || state === 'thinking' || state === 'preparing') { try { AndroidReader.ayahFinderCancel() } catch (e) { } }
+    if (state === 'listening' || state === 'thinking' || state === 'preparing' || state === 'downloading') { try { AndroidReader.ayahFinderCancel() } catch (e) { } }
     state = 'idle';
     el?.remove(); el = null;
     document.body.classList.remove('af-open');
@@ -208,6 +210,7 @@
       permission: ['نحتاج إذن الميكروفون', 'اسمح لمصحفي باستخدام الميكروفون لتعمل الميزة'],
       mic: ['تعذر تشغيل الميكروفون', 'قد يكون تطبيق آخر يستخدمه'],
       model: ['تعذر تجهيز محرك التعرف', 'أعد المحاولة بعد قليل'],
+      download: ['تعذر تحميل محرك التعرف', 'تأكد من اتصال الإنترنت وجرّب مرة ثانية'],
       paused: ['توقف الاستماع', 'خرجت من التطبيق أثناء الاستماع، جرّب مرة ثانية']
     }[kind] || ['حدث خطأ', ''];
     frame(`<div class="af-empty"><span class="af-core small">${I.mic}</span><h3>${msg[0]}</h3><p>${msg[1]}</p></div>
@@ -217,8 +220,27 @@
     el.querySelector('.af-again').onclick = listen;
   }
 
+  // First use: the speech model (about 53 MB) is downloaded once, after the user agrees.
+  function needModel(size) {
+    const mb = Math.round(size / 1048576);
+    frame(`<div class="af-empty"><span class="af-core small">${I.mic}</span><h3>نحتاج تجهيز محرك التعرف</h3>
+      <p>لتعمل الميزة بدون إنترنت وبدون إرسال صوتك لأي مكان، نحمّل محرك التعرف مرة واحدة فقط (${mb} ميجا). يفضّل الاتصال بشبكة Wi-Fi.</p></div>
+      <button class="af-again af-dl">${I.down}تحميل الآن</button>
+      <div class="af-progress" hidden><i></i></div><p class="af-pct" hidden></p>`);
+    state = 'need-model';
+    el.querySelector('.af-dl').onclick = () => {
+      el.querySelector('.af-dl').style.display = 'none'; el.querySelector('.af-progress').hidden = false; el.querySelector('.af-pct').hidden = false;
+      el.querySelector('.af-pct').innerHTML = 'جارٍ التحميل… <bdi dir="ltr">0%</bdi>';
+      state = 'downloading';
+      try { AndroidReader.ayahFinderDownload() } catch (e) { fail('download') }
+    };
+  }
+
   window.onAyahFinder = function (e) {
     if (!el) return;
+    if (e.type === 'need-model') return needModel(e.size || 55e6);
+    if (e.type === 'download') { const bar = el.querySelector('.af-progress i'), pct = el.querySelector('.af-pct'); if (bar) bar.style.width = e.progress + '%'; if (pct) pct.innerHTML = `جارٍ التحميل… <bdi dir="ltr">${e.progress}%</bdi>`; return }
+    if (e.type === 'model-ready') return listen();
     if (e.type === 'level') level(e.value || 0);
     else if (e.type === 'stage') {
       state = e.stage;
@@ -238,6 +260,7 @@
     const body = document.querySelector('.hl-sky-body');
     if (!body || body.querySelector('.af-entry')) return;
     const wrap = document.createElement('div'); wrap.className = 'af-entry-wrap';
+    wrap.setAttribute('translate', 'no');
     wrap.innerHTML = `<button class="af-entry"><i>${I.mic}</i>اكتشف الآية</button>`;
     wrap.firstChild.onclick = () => window.ayahFinderOpen();
     body.appendChild(wrap);
