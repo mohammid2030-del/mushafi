@@ -41,3 +41,5 @@ jobs:
           for i in 1 2 3 4 5 6; do H=$(curl -fsS "$URL/v2/health" || true); echo "$H"; case "$H" in *'"ok":true'*) break;; esac; sleep 5; done
           case "$H" in *'"ok":true'*) ;; *) echo "::error::health check failed"; exit 1;; esac
           node smoke-live.mjs "${URL/https/wss}"
+          G=$(curl -fsS -X POST -H 'content-type: text/plain' --data '{"key":"ci0000000000000000000000000000000000check"}' "$URL/v2/guest"); echo "guest: $G"; case "$G" in *'لاعب '*) ;; *) echo "::error::guest name failed"; exit 1;; esac
+          D=$(curl -fsS -X POST -H 'content-type: text/plain' --data "{\"key\":\"ci0000000000000000000000000000000000check\",\"name\":\"CI\",\"avatar\":\"guest\",\"day\":\"$(date -u +%F)\",\"correct\":5,\"ms\":60000}" "$URL/v2/daily"); echo "daily: $D"; case "$D" in *'"rank":'*) ;; *) echo "::error::daily rank failed"; exit 1;; esac
