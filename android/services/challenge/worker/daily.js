@@ -72,7 +72,8 @@ export async function handleDaily(path, b, env, {pid, cleanName, AVATARS, json, 
   if (path === '/v2/daily/start') {
     if (b.peek) { // the intro screen: how many played today, without starting the clock
       const players = (await DB.prepare('SELECT COUNT(*) AS n FROM live_daily_runs WHERE day=?').bind(day).first()).n;
-      return json({players, started: !!run, done: !!run?.finished});
+      const avatars = ((await DB.prepare("SELECT avatar FROM live_daily_runs WHERE day=? AND avatar<>'guest' ORDER BY score DESC, ms ASC LIMIT 3").bind(day).all()).results || []).map(r => r.avatar);
+      return json({players, started: !!run, done: !!run?.finished, avatars});
     }
     if (!run) {
       const card = await DB.prepare('SELECT name, avatar, cc FROM live_players WHERE pid=?').bind(pid).first().catch(() => null);

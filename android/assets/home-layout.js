@@ -365,6 +365,48 @@ function hlHead(title, link, action) {
 function hlRow(icon, title, sub, action) {
   return `<button class="hl-item" onclick="${action}"><span class="hl-item-ico">${uiIcon(icon)}</span><span class="hl-item-text"><strong>${title}</strong>${sub ? `<small>${sub}</small>` : ''}</span><span class="hl-item-arrow">${uiIcon('arrow')}</span></button>`
 }
+/* ---------- sections under the prayer times: capsule, reading card, bento, daily trio, tools ---------- */
+function hlCap(icon, label, action) { return `<button class="hx-ci" onclick="${action}"><i>${uiIcon(icon)}</i><span>${label}</span></button>` }
+function hxIco(icon, size = '') { return `<span class="hx-ti ${size}">${uiIcon(icon)}</span>` }
+function hxTool(icon, label, action) { return `<button class="hx-tool" onclick="${action}">${hxIco(icon, 's')}<span>${label}</span></button>` }
+function hxChallengeCard() {
+  return `<button class="hx-big" id="hx-challenge" onclick="challengeHome()"><em class="hx-new">جديد</em><span class="hx-glow"></span><span class="hx-spk a">✦</span><span class="hx-spk b">✦</span><span class="hx-spk c">✧</span><span class="hx-spk d">✦</span>${hxIco('trophy', 'xl')}<b>تحدّي مصحفي</b><small id="hx-ch-sub">تحدّي اليوم جاهز · 10 أسئلة</small><span class="hx-who" id="hx-ch-who"></span></button>`
+}
+function hxWard() {
+  let st = {today: 0, goal: 5}; try { st = wardStats() } catch (e) {}
+  const p = Math.min(100, Math.round(100 * st.today / Math.max(1, st.goal)));
+  return `<button class="hx-t" onclick="wardHome()"><span class="hx-ring" data-p="${p}" style="--p:0">${uiIcon('note')}</span><b>وردي اليومي</b><small>${st.today >= st.goal ? 'أكملت هدفك ✓' : (st.today || 0) + ' من ' + st.goal + ' صفحات'}</small></button>`
+}
+function hxSebha() {
+  let n = 0; try { n = +readJSON('sebha', {count: 0}).count || 0 } catch (e) {}
+  return `<button class="hx-t" onclick="sebhaHome()"><span class="hx-count" data-n="${n}">0</span><b>المسبحة</b><small>تسبيحاتك</small></button>`
+}
+// Today's real numbers for the challenge card (players today, top three pictures, or «done»), cached for a few minutes.
+async function hxChallengeLive() {
+  const sub = document.getElementById('hx-ch-sub'), who = document.getElementById('hx-ch-who'); if (!sub || typeof lvDailyApi !== 'function') return;
+  const paint = j => { if (!sub.isConnected || !j) return;
+    if (j.done) sub.textContent = 'أكملت تحدّي اليوم ✓ · شوف ترتيبك';
+    who.innerHTML = (j.avatars || []).slice(0, 3).map(a => `<img src="images/avatars/${encodeURIComponent(a)}.webp" alt="">`).join('') + (j.players ? `<span>${j.players.toLocaleString('en-US')} لعبوه اليوم</span>` : '<span>كن أول من يلعب اليوم</span>'); };
+  let c = null; try { c = JSON.parse(sessionStorage.hxChallenge || 'null') } catch (e) {}
+  if (c && c.day === ChallengeCore.day() && Date.now() - c.t < 180000) return paint(c.j);
+  if (!navigator.onLine) return;
+  try { const j = await lvDailyApi('start', {peek: true}); sessionStorage.hxChallenge = JSON.stringify({day: ChallengeCore.day(), t: Date.now(), j}); paint(j) } catch (e) {}
+}
+// Each block comes in once when it first scrolls into view; numbers and rings fill as it appears.
+function hxReveal(root) {
+  const items = [...root.querySelectorAll('.hx-cap,.hx-read,.hx-bento>*,.hx-tri>*,.hx-tools,.hx-tools>*,.hx-play')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const run = el => {
+    el.classList.add('hx-in');
+    const ring = el.querySelector('.hx-ring'); if (ring) hxTween(600, 1200, v => ring.style.setProperty('--p', (+ring.dataset.p * v) + '%'), reduce);
+    const cnt = el.querySelector('.hx-count'); if (cnt) hxTween(600, 1200, v => cnt.textContent = Math.round(+cnt.dataset.n * v).toLocaleString('en-US'), reduce);
+  };
+  if (reduce || !('IntersectionObserver' in window)) return items.forEach(run);
+  const groups = new Map(); items.forEach(el => { const g = el.parentElement; groups.set(g, (groups.get(g) || 0) + 1); el.style.setProperty('--d', ((groups.get(g) - 1) * 0.09) + 's'); el.classList.add('hx-rv') });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); run(e.target) } }), {threshold: 0.25});
+  items.forEach(el => io.observe(el));
+}
+function hxTween(delay, ms, fn, now) { if (now) return fn(1); setTimeout(() => { const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / ms); fn(1 - Math.pow(1 - p, 3)); if (p < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }, delay) }
 function hlNode(html) { return document.createRange().createContextualFragment(html).firstElementChild }
 function hlOpenMushaf() { const tab = document.getElementById('n-quran'); if (tab) tab.click(); else showPage(+(localStorage.lastPage || 1)) }
 
@@ -381,31 +423,36 @@ function homeLayout() {
   const data = readPrayerData();
   const frag = document.createElement('div');
   frag.innerHTML = `<div class="hl-sky-slot">${hlSkyMarkup(data)}</div>
-    <div class="hl-quick">${hlTile('book', 'المصحف', 'hlOpenMushaf()')}${hlTile('clock', 'مواقيت الصلاة', 'prayerHome()')}${hlTile('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
+    <div class="hl-quick hx-cap">${hlCap('book', 'المصحف', 'hlOpenMushaf()')}${hlCap('clock', 'المواقيت', 'prayerHome()')}${hlCap('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
     <div class="hl-reading-slot"></div>
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
-    <div class="hl-grid" id="hl-features">${hlTile('kaaba', 'الحج والعمرة', "hajjHome('home')", 'جديد')}${hlTile('fajr', 'صحبة الفجر', "fajrHome('home')")}${hlTile('chart', 'ختمتي', 'khatmaHome()')}${hlTile('note', 'وردي اليومي', 'wardHome()')}${hlTile('beads', 'المسبحة', 'sebhaHome()')}${typeof challengeHome === 'function' ? hlTile('trophy', 'تحدّي مصحفي', 'challengeHome()') : ''}</div>
+    <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
+      <button class="hx-sm" onclick="fajrHome('home')">${hxIco('fajr', 's')}<span><b>صحبة الفجر</b><small>مع أصحابك</small></span></button>
+      <button class="hx-sm" onclick="khatmaHome()">${hxIco('chart', 's')}<span><b>ختمتي</b><small>خطتك وتقدمك</small></span></button></div>
+    <div class="hx-tri">${hxWard()}${hxSebha()}<button class="hx-t" onclick="hajjHome('home')">${hxIco('kaaba')}<b>الحج والعمرة</b><small>خطوة بخطوة</small></button></div>
     ${hlHead('علم وأدوات')}
-    <div class="hl-grid" id="hl-tools">${hlTile('book', 'الكتب', "booksHome('home')")}${typeof openMuslimLibrary === 'function' ? hlTile('book', 'صحيح مسلم', 'openMuslimLibrary(true)') : ''}${hlTile('bookmark', 'مكتبتي', 'libraryHome()')}${hlTile('heart', 'الأذكار', 'duaHome()')}${hlTile('grid', 'ويدجت الشاشة', 'hlWidgets()')}${typeof openPrayerSettings === 'function' ? hlTile('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
+    <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${typeof openMuslimLibrary === 'function' ? hxTool('copy', 'صحيح مسلم', 'openMuslimLibrary(true)') : ''}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${hxTool('heart', 'الأذكار', 'duaHome()')}${hxTool('grid', 'ويدجت الشاشة', 'hlWidgets()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
     <div class="hl-recitation-slot"></div>
     <div class="hl-dua-slot"></div>
     <div class="hl-charity-slot"></div>
     <div class="hl-footer-slot"></div>`;
   const put = (slot, el, head) => { const s = frag.querySelector(slot); if (!s) return; if (!el) { s.remove(); return } if (head) s.insertAdjacentHTML('beforebegin', head); s.replaceWith(el) };
   const restBox = frag.querySelector('.hl-rest'); rest.forEach(el => restBox.append(el)); if (!rest.length) restBox.remove();
-  if (smart) { smart.classList.add('hl-tile', 'hl-smart'); put('.hl-smart-slot', smart) } else put('.hl-smart-slot', hlNode(hlTile('sun', 'أذكار الصباح', "duaHome('morning')")));
+  if (smart) { const ico = smart.querySelector('.ui-icon')?.dataset.icon || 'star', label = smart.textContent.replace(/\s+/g, ' ').trim(), go = smart.getAttribute('onclick') || "duaHome('morning')"; put('.hl-smart-slot', hlNode(hlCap(ico, esc(label), go))) } else put('.hl-smart-slot', hlNode(hlCap('sun', 'أذكار الصباح', "duaHome('morning')")));
   // Big cards become quiet rows on the page background.
   let readingRow = null;
   if (reading) {
     const resume = !!localStorage.lastPage, title = reading.querySelector('h2')?.textContent || '', meta = reading.querySelector('p')?.textContent.replace(/\s+/g, ' ').trim() || '';
     const go = reading.querySelector('.hero-continue')?.getAttribute('onclick') || 'hlOpenMushaf()';
-    readingRow = hlNode(`<div class="hl-list" id="hl-reading">${hlRow('book', resume ? 'تابع القراءة' : 'ابدأ القراءة', esc(title + (meta ? ' · ' + meta : '')), go)}</div>`)
+    let last = null; try { last = lastReading() } catch (e) {}
+    readingRow = last ? hlNode(`<button class="hx-read" id="hl-reading" onclick="${go}"><span class="hx-orn">۞</span>${hxIco('book')}<span class="hx-rt"><small>${resume ? 'تابع القراءة' : 'ابدأ القراءة'} · الجزء ${last.juz}</small><span class="hx-sura">سورة ${esc(last.name)}</span><small>صفحة ${last.page} من 604</small><span class="hx-pb"><i style="--w:${Math.max(2, Math.round(last.page / 604 * 100))}%"></i></span></span><span class="hx-go">${uiIcon('arrow')}</span></button>`)
+      : hlNode(`<div class="hl-list" id="hl-reading">${hlRow('book', resume ? 'تابع القراءة' : 'ابدأ القراءة', esc(title + (meta ? ' · ' + meta : '')), go)}</div>`)
   }
   put('.hl-reading-slot', readingRow);
-  put('.hl-recitation-slot', recitation ? hlNode(`<div class="hl-list">${hlRow('headphones', 'المشغل', 'القراء والسور والتنزيلات والحفظ', 'recitationHub()')}${charity ? hlRow('charity', 'باب الخير', 'أقسام إحسان ومشاريعه وأوقافه، في مكان واحد', 'charityHome()') : ''}</div>`) : null, hlHead('استماع وعطاء'));
+  put('.hl-recitation-slot', recitation ? hlNode(`<button class="hx-play" onclick="recitationHub()">${hxIco('headphones')}<span class="hx-pt"><b>المشغل</b><small>القراء والسور والتنزيلات والحفظ</small></span><span class="hx-eq"><i></i><i></i><i></i><i></i></span>${uiIcon('arrow')}</button>`) : null, hlHead('استماع'));
   put('.hl-dua-slot', dua, hlHead('دعاء من القرآن'));
-  put('.hl-charity-slot', recitation ? null : (charity ? hlNode(`<div class="hl-list">${hlRow('charity', 'باب الخير', 'أقسام إحسان ومشاريعه وأوقافه، في مكان واحد', 'charityHome()')}</div>`) : null), recitation ? '' : hlHead('باب الخير'));
+  put('.hl-charity-slot', null);
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
   // the recitation card stays (hidden) so its player can still open from it
@@ -415,6 +462,7 @@ function homeLayout() {
   uiLocalize?.(app);
   hlLift();
   hlAnimate(app);
+  hxReveal(app); hxChallengeLive();
   hlStart()
 }
 // «تحديد الموقع» on Home asks for the location straight away, then shows prayer times.
