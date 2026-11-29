@@ -101,6 +101,7 @@ function ptPrepare(target, delta) {
 }
 function ptClearReady(keep) { for (const [k, v] of ptReady) if (!keep || !keep.includes(k)) { v.el.remove(); ptReady.delete(k) } }
 function ptPrepareAround() {
+  if (window.PT_SCROLL) return;
   if (view !== 'reader' || ptCurrent() !== 'slide' || ptDrag) return;
   const root = app.querySelector('.mushaf-reader'); if (root) root.style.willChange = 'transform';
   const ts = [1, -1].map(d => [d, bookTurnDestination(d)]).filter(x => x[1]);
@@ -119,7 +120,7 @@ const ptFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 window.MushafiSlideDrag = {
   active: () => !!ptDrag,
   move(root, dx, t) {
-    if (ptCurrent() !== 'slide' || ptSliding || activeSheet) return;
+    if (ptCurrent() !== 'slide' || ptSliding || activeSheet || root.classList.contains('pt-scroll')) return;
     if (!ptDrag) {
       const g = dx > 0 ? 1 : -1, delta = g * (root.classList.contains('ltr-book') ? -1 : 1);
       const target = bookTurnDestination(delta), ready = target && ptReady.get(target.after.join(','));

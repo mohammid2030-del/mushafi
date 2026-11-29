@@ -10,3 +10,9 @@ body.reading .mushaf-reader{will-change:auto}
 .pt-options button.on .ui-icon{color:var(--gold)}
 .pt-options button:disabled{opacity:.45}
 .pt-slide-layer>.mushaf-reader{box-shadow:0 0 28px rgba(40,30,10,.18)}
+/* page-scroll.js: the system scrolls between pages */
+.mushaf-reader.pt-scroll>.pt-track{position:absolute;inset:0;display:flex;direction:rtl;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.mushaf-reader.spread.pt-scroll>.pt-track{inset:0 10px}
+.mushaf-reader.pt-scroll>.pt-track::-webkit-scrollbar{display:none}
+.pt-track>.pt-panel{position:relative;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.spread .pt-track>.pt-panel{display:flex;direction:rtl}
