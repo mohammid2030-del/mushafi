@@ -158,7 +158,7 @@ final class EhsanPayViewController: UIViewController, WKNavigationDelegate, WKUI
         let lock = UIImageView(image: UIImage(systemName: "lock.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold)))
         lock.tintColor = .secondaryLabel
         let sub = UILabel()
-        sub.text = UiLanguage.text("منصة إحسان · دفع آمن")
+        sub.text = UiLanguage.text("إحسان · دفع آمن")
         sub.font = .systemFont(ofSize: 12, weight: .medium)
         sub.textColor = .secondaryLabel
         let subRow = UIStackView(arrangedSubviews: UiLanguage.isRTL ? [sub, lock] : [lock, sub])

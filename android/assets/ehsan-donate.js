@@ -2,7 +2,7 @@
 // الدفع نفسه يتم في صفحة إحسان الرسمية داخل التطبيق (Safari المدمج على الآيفون).
 const EHSAN_AMOUNTS = [1, 5, 10, 25, 50, 100];
 const EHSAN_FIELDS = [
-  ['publicOpportunity', 'تبرع عام', 'للحالات الأشد احتياجًا', '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],
+  ['publicOpportunity', 'تبرع عام', 'للحالات المستحقة', '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],
   ['tanfeethQuickDonation', 'تيسرت', 'سداد الفواتير والديون', '<path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M9.5 8h5M9.5 12h5"/>'],
   ['AwkaafQuickDonation', 'وقف', 'أجر جارٍ ممتد', '<path d="M4 20h16M6 20V10m4 10V10m4 10V10m4 10V10M3 10l9-6 9 6z"/>'],
   ['mosqueCareQuickDonation', 'المساجد', 'عمارة بيوت الله', '<path d="M5 20v-6a7 7 0 0 1 14 0v6zM12 7V4m-1 1h2M3 20h18M10 20v-3a2 2 0 0 1 4 0v3"/>'],
@@ -20,7 +20,7 @@ function ehsanBanner() {
   if (!ehsanAvailable()) return null;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'eh-banner'; b.setAttribute('onclick', 'ehsanOpen()');
-  b.innerHTML = `<span class="eh-lg"><img src="ehsan-logo-white.png" alt=""></span><span class="eh-tx"><b>تبرّع عبر منصة إحسان</b><small>صدقتك تصل للحالات الأشد احتياجًا</small></span><span class="eh-go">تبرّع<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>`;
+  b.innerHTML = `<span class="eh-lg"><img src="ehsan-logo-white.png" alt=""></span><span class="eh-tx"><b>تبرّع عبر إحسان</b><small>ساهم في دعم الحالات المستحقة</small></span><span class="eh-go">تبرّع<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>`;
   return b;
 }
 
@@ -43,7 +43,7 @@ function ehsanOpen() {
     <div class="eh-flds">${EHSAN_FIELDS.map(([k, n, d, p]) => `<button type="button" class="eh-fld" data-f="${k}" onclick="ehField('${k}')"><i><svg viewBox="0 0 24 24">${p}</svg></i><span><b>${n}</b><span>${d}</span></span></button>`).join('')}</div>
     <div class="eh-sum"><span class="eh-sum-f"></span><b class="eh-sum-a"></b></div>
     <button type="button" class="eh-btn" onclick="ehsanGo()">${EH_LOCK}<span>إتمام التبرع</span></button>
-    <div class="eh-ft">${EH_LOCK}<span>الدفع آمن عبر منصة إحسان · متاح داخل المملكة</span></div>
+    <div class="eh-ft">${EH_LOCK}<span>الدفع آمن عبر إحسان · متاح داخل المملكة</span></div>
   </div>`;
   bg.addEventListener('click', e => { if (e.target === bg) ehsanClose() });
   document.body.append(bg);
