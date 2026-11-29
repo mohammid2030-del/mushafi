@@ -56,31 +56,45 @@ def tap(pg, sel):
     bb = pg.query_selector(sel).bounding_box(); x, y = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
     pg.evaluate(TAP, [x, y]); pg.wait_for_timeout(250); pg.touchscreen.tap(x, y)
 
+def tap_text(pg, text):
+    try:
+        el = pg.get_by_text(text, exact=True).first; el.scroll_into_view_if_needed(timeout=3000); bb = el.bounding_box()
+        x, y = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2; pg.evaluate(TAP, [x, y]); pg.wait_for_timeout(250); pg.mouse.click(x, y); return True
+    except Exception as e: print('tap_text miss', text, e); return False
+
 def flow_direct(pg):
-    pg.evaluate(CAP, '١. بانر «تبرّع عبر إحسان» في الصفحة الرئيسية'); pg.wait_for_timeout(2600)
-    pg.evaluate(CAP, '٢. بالضغط عليه يُفتح رابط التبرع السريع في منصة إحسان مباشرة'); pg.wait_for_timeout(900)
-    tap(pg, '.eh-banner'); pg.goto(FAST, wait_until='commit', timeout=60000); pg.wait_for_timeout(3500)
-    pg.evaluate(CAP, '٢. بالضغط عليه يُفتح رابط التبرع السريع في منصة إحسان مباشرة'); pg.wait_for_timeout(2200)
-    pg.evaluate(CAP, '٣. يختار المتبرع المبلغ ويُتم الدفع في صفحة إحسان، دون أي تحصيل من التطبيق')
-    for _ in range(6): pg.mouse.wheel(0, 140); pg.wait_for_timeout(450)
-    pg.wait_for_timeout(2500)
+    pg.evaluate(CAP, '1. بانر «تبرّع عبر إحسان» في الصفحة الرئيسية'); pg.wait_for_timeout(2600)
+    pg.evaluate(CAP, '2. بالضغط عليه يُفتح رابط التبرع السريع في منصة إحسان مباشرة'); pg.wait_for_timeout(1400)
+    bb = pg.query_selector('.eh-banner').bounding_box(); pg.evaluate(TAP, [bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2]); pg.wait_for_timeout(350)
+    pg.goto(FAST, wait_until='commit', timeout=60000)
+    try: pg.wait_for_load_state('load', timeout=25000)
+    except Exception as e: print('load slow', e)
+    pg.wait_for_timeout(1500)
+    pg.evaluate(CAP, '2. بالضغط عليه يُفتح رابط التبرع السريع في منصة إحسان مباشرة'); pg.wait_for_timeout(2400)
+    pg.evaluate(CAP, '3. يختار المتبرع مجال التبرع والمبلغ في صفحة إحسان نفسها'); pg.wait_for_timeout(1200)
+    tap_text(pg, 'تبرع عام'); pg.wait_for_timeout(1000)
+    tap_text(pg, '50'); pg.wait_for_timeout(1500)
+    pg.evaluate(CAP, '4. ثم «تبرع الآن» والدفع يتم بالكامل في إحسان، دون أي تحصيل من التطبيق'); pg.wait_for_timeout(4000)
     pg.screenshot(path=f'{OUT}/direct-ehsan.png')
 
 def flow_card(pg):
-    pg.evaluate(CAP, '١. بانر «تبرّع عبر إحسان» في الصفحة الرئيسية'); pg.wait_for_timeout(2600)
+    pg.evaluate(CAP, '1. بانر «تبرّع عبر إحسان» في الصفحة الرئيسية'); pg.wait_for_timeout(2600)
     tap(pg, '.eh-banner'); pg.wait_for_timeout(700)
-    pg.evaluate(CAP, '٢. يختار المتبرع المبلغ ومجال التبرع داخل التطبيق'); pg.wait_for_timeout(1400)
+    pg.evaluate(CAP, '2. يختار المتبرع المبلغ ومجال التبرع داخل التطبيق'); pg.wait_for_timeout(1400)
     tap(pg, '.eh-amt[data-a="50"]'); pg.wait_for_timeout(700)
     tap(pg, '.eh-fld[data-f="publicOpportunity"]'); pg.wait_for_timeout(1200)
-    pg.evaluate(CAP, '٣. بالضغط على «إتمام التبرع» ينتقل مباشرة إلى صفحة الدفع الرسمية في إحسان'); pg.wait_for_timeout(1500)
+    pg.evaluate(CAP, '3. بالضغط على «إتمام التبرع» ينتقل مباشرة إلى صفحة الدفع الرسمية في إحسان'); pg.wait_for_timeout(1500)
     tap(pg, '.eh-btn')
     url = payment_url(50, 'publicOpportunity'); print('payment page host', urllib.parse.urlsplit(url).netloc)
-    try: pg.goto(url, wait_until='commit', timeout=60000)
-    except Exception as e: print('goto slow', e)
-    try: pg.wait_for_load_state('load', timeout=25000)
-    except Exception as e: print('load slow', e)
-    pg.wait_for_timeout(2500)
-    pg.evaluate(CAP, '٤. الدفع يتم بالكامل في منصة إحسان، والتطبيق لا يحصّل أي مبلغ'); pg.wait_for_timeout(4500)
+    try:
+        pg.goto(url, wait_until='commit', timeout=45000)
+        pg.wait_for_load_state('load', timeout=25000); pg.wait_for_timeout(2500)
+    except Exception as e:
+        print('payment page unreachable from CI', e)
+        pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(1500)
+        pg.evaluate("()=>{hlLaunchDone=true;home();ehsanOpen()}"); pg.wait_for_timeout(500)
+        tap(pg, '.eh-amt[data-a="50"]'); tap(pg, '.eh-fld[data-f="publicOpportunity"]'); pg.wait_for_timeout(500)
+    pg.evaluate(CAP, '4. الدفع يتم بالكامل في منصة إحسان، والتطبيق لا يحصّل أي مبلغ'); pg.wait_for_timeout(4500)
     pg.screenshot(path=f'{OUT}/card-ehsan.png')
 
 record('ehsan-1-direct-link', flow_direct)

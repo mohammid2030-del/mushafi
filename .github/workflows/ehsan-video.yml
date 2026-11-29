@@ -16,7 +16,7 @@ jobs:
       - run: |
           pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
-          curl -s -o /dev/null -w "ehsan.sa from CI: %{http_code}\n" -A "Mozilla/5.0" https://ehsan.sa/ || true
+          curl -s -m 25 -o /dev/null -w "eps from CI: %{http_code}\n" -A "Mozilla/5.0" https://eps.ehsan.sa/ || echo "eps unreachable"
       - run: |
           (cd android/assets && python -m http.server 8765 > /dev/null 2>&1 &)
           sleep 2
