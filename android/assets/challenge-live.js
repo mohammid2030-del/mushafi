@@ -669,7 +669,7 @@ function lvDailyFinish(f, animate) {
     '<div class="lv-drank"><span class="n" id="lv-drn" dir="ltr">#' + f.rank + '</span><span><b>' + ch('ترتيبك بين', 'Your rank among') + ' <bdi dir="ltr">' + Number(f.total).toLocaleString('en-US') + '</bdi> ' + ch('لاعب اليوم', 'players today') + '</b><small>' + (f.total <= 1 ? ch('أول لاعب اليوم! 🎉', 'First player today! 🎉') : pct >= 1 ? ch('أفضل من', 'Better than') + ' <bdi dir="ltr">' + pct + '%</bdi> ' + ch('من اللاعبين 🎉', 'of players 🎉') : ch('كمّل بكرة وتقدّم 💪', 'Come back tomorrow and climb 💪')) + '</small></span></div>' +
     '<div class="lv-dboard"><div class="lv-dbh"><b>🏆 ' + ch('متصدرو اليوم', 'Today’s leaders') + '</b><span>' + ch('يتحدّث مباشرة', 'live') + '</span></div>' + rows + '</div>' +
     '<div class="lv-dnext"><small>' + ch('التحدّي القادم بعد', 'Next challenge in') + '</small><b dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</b></div>' +
-    '<div class="lv-row"><button type="button" class="lv-outline" onclick="lvGo(\'board\')">' + ch('الترتيب الكامل', 'Full ranking') + '</button><button type="button" class="lv-gold" onclick="lvDailyShare()">' + ch('شارك نتيجتك', 'Share') + '</button></div>' +
+    '<div class="lv-row"><button type="button" class="lv-outline" onclick="lvGo(\'board\')">' + ch('الترتيب الكامل', 'Full ranking') + '</button><button type="button" class="lv-gold" onclick="lvShareSheet()">' + ch('شارك نتيجتك', 'Share') + '</button></div>' +
     '<button type="button" class="lv-link lv-center-text" onclick="lvGo(\'review\')">' + ch('راجع إجاباتك مع المصادر', 'Review your answers with sources') + '</button></div>';
   lvClock();
   if (!animate) return;
