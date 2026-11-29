@@ -346,7 +346,7 @@ function liveFinal(s) {
   return '<p class="lv-note lv-center-text">' + ch('مع', 'With') + ' ' + lvNum(s.players.length) + ' ' + ch('لاعبين', 'players') + (me ? ' · ' + ch('ترتيبك', 'your rank') + ' <bdi dir="ltr">' + me.rank + '</bdi>' : '') + '</p>' +
     '<div class="lv-podium">' + pod(top[1], 92, false) + pod(top[0], 128, true) + pod(top[2], 70, false) + '</div>' +
     (f.stats ? '<div class="lv-stats"><div><b><bdi dir="ltr">' + f.stats.correct + '/' + s.total + '</bdi></b><small>' + ch('صحيحة', 'correct') + '</small></div><div><b>' + lvNum(f.stats.score) + '</b><small>' + ch('نقطة', 'points') + '</small></div><div><b><bdi dir="ltr">' + avg + '</bdi> ' + ch('ث', 's') + '</b><small>' + ch('متوسط سرعتك', 'avg. speed') + '</small></div></div>' : '') +
-    '<div class="lv-row"><button type="button" class="lv-gold" onclick="liveShareResult()">' + ch('شارك النتيجة', 'Share result') + '</button><button type="button" class="lv-outline" onclick="' + (s.quick ? 'liveStart(\'quick\')' : 'liveFriends()') + '">' + ch('مباراة جديدة', 'New match') + '</button></div>' +
+    '<div class="lv-row"><button type="button" class="lv-gold" onclick="liveShareResult()">' + ch('شارك نتيجتك', 'Share result') + '</button><button type="button" class="lv-outline" onclick="' + (s.quick ? 'liveStart(\'quick\')' : 'liveFriends()') + '">' + ch('مباراة جديدة', 'New match') + '</button></div>' +
     '<button type="button" class="lv-outline lv-wide" onclick="liveReview()">' + ch('راجع الإجابات مع المصادر', 'Review answers with sources') + '</button>';
 }
 function liveReview() {
@@ -371,8 +371,10 @@ async function liveCopyCode() { const c = live?.state?.code; if (!c) return; try
 function liveShareText(text) { try { if (window.AndroidReader?.shareText) return AndroidReader.shareText(text); if (navigator.share) return navigator.share({text}); navigator.clipboard?.writeText(text); showSmallNotice(ch('نُسخ النص', 'Copied')); } catch {} }
 function liveShareCode() { const c = live?.state?.code; if (c) liveShareText(ch('تعال نتحدّى في «تحدّي مصحفي»! افتح التحدّي في تطبيق مصحفي واختر «العب مع أصدقائك» واكتب الرمز: ', 'Join my Mushafi Challenge room! Open the challenge in the Mushafi app, choose “Play with friends” and enter: ') + c + '\nhttps://mushafiapp.com'); }
 function liveShareResult() {
-  const s = live?.state || liveLastFinal; if (!s?.final?.stats) return; const me = s.players.find(p => p.id === s.me);
-  liveShareText(ch('حصلت على المركز ', 'I finished #') + me.rank + ch(' من ', ' of ') + s.players.length + ch(' في «تحدّي مصحفي» بـ ', ' in the Mushafi Challenge with ') + s.final.stats.score.toLocaleString('en-US') + ch(' نقطة و', ' points and ') + s.final.stats.correct + '/' + s.total + ch(' إجابات صحيحة 🌟\nتحدّاني: https://mushafiapp.com', ' correct 🌟\nChallenge me: https://mushafiapp.com'));
+  const s = live?.state || liveLastFinal; if (!s?.final?.stats) return; liveLastFinal = s;
+  if (typeof lvShareSheet === 'function') { const d = csLiveData(s); if (d) { challengeLoad().catch(() => {}).finally(() => lvShareSheet(d)); return; } }
+  const me = s.players.find(p => p.id === s.me);
+  liveShareText(ch('حصلت على المركز ', 'I finished #') + me.rank + ch(' من ', ' of ') + s.players.length + ch(' في «تحدّي مصحفي» بـ ', ' in the Mushafi Challenge with ') + s.final.stats.score.toLocaleString('en-US') + ch(' نقطة', ' points') + ' 🌟\nhttps://mushafiapp.com');
 }
 document.addEventListener('pointerdown', () => { if (view === 'challenge') lvAudioInit(); }, {passive: true});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && live?.ws.readyState === 1) livePing(live); });
