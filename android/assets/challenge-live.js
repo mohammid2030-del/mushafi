@@ -12,57 +12,74 @@ const lv = s => esc(String(s));
 const lvNum = n => '<bdi dir="ltr">' + lv(Number(n).toLocaleString('en-US')) + '</bdi>';
 const lvAvatar = (id, size, extra = '') => '<img class="lv-av" src="images/avatars/' + lv(id) + '.webp" alt="" width="' + size + '" height="' + size + '" style="width:' + size + 'px;height:' + size + 'px" ' + extra + '>';
 function liveKey() { let k = localStorage.chLiveKey; if (!/^[a-f0-9]{48}$/.test(k || '')) { k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.chLiveKey = k; } return k; }
-function liveProfile() { try { const p = JSON.parse(localStorage.chLiveProfile || 'null'); if (p && typeof p.name === 'string' && [...LIVE_AVATARS.boys, ...LIVE_AVATARS.girls].includes(p.avatar)) return p; } catch {} return null; }
+function liveProfile() { try { const p = JSON.parse(localStorage.chLiveProfile || 'null'); if (p && typeof p.name === 'string' && ['guest', ...LIVE_AVATARS.boys, ...LIVE_AVATARS.girls].includes(p.avatar)) return p; } catch {} return null; }
 function liveNameOk(name) { const n = name.replace(/\s+/g, ' ').trim(); return [...n].length >= 2 && [...n].length <= 16 && /^[\p{Script=Arabic}A-Za-z0-9 ._-]+$/u.test(n) ? n : null; }
 
 /* ---------- Home ---------- */
+const lvCalendar = (size = 30) => '<svg class="lv-cal" viewBox="0 0 48 48" width="' + size + '" height="' + size + '" aria-hidden="true"><rect x="7" y="10" width="34" height="31" rx="7" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M7 19h34" stroke="currentColor" stroke-width="2.6"/><path d="M16 6v8M32 6v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><text x="24" y="35.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="14" fill="currentColor">' + new Date().getDate() + '</text></svg>';
+const lvRankTitle = level => level < 4 ? ch('مستكشف المعرفة', 'Knowledge explorer') : level < 9 ? ch('باحث في المعرفة', 'Knowledge seeker') : ch('متابع متمرس', 'Seasoned learner');
+function lvUntilTomorrow() { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const t = Math.max(0, Math.floor((m - n) / 1000)); return [Math.floor(t / 3600), Math.floor(t % 3600 / 60), t % 60].map(x => String(x).padStart(2, '0')).join(':'); }
+function lvDailyToday() { try { const r = JSON.parse(localStorage.chDailyResult || 'null'); return r && r.day === ChallengeCore.day() ? r : null; } catch { return null; } }
+function lvHistory() { try { const h = JSON.parse(localStorage.chLiveHistory || '[]'); return Array.isArray(h) ? h : []; } catch { return []; } }
+let lvClockTimer = null;
+function lvClock() { clearInterval(lvClockTimer); lvClockTimer = setInterval(() => { const els = document.querySelectorAll('[data-until-tomorrow]'); if (!els.length || view !== 'challenge') return clearInterval(lvClockTimer); const t = lvUntilTomorrow(); els.forEach(e => e.textContent = t); if (t === '00:00:00') setTimeout(() => view === 'challenge' && document.querySelector('.lv-home') && challengeHome(), 1500); }, 1000); }
 async function challengeHome() {
   liveClose();
   if (view !== 'challenge') challengeOrigin = view === 'more' ? 'more' : 'home';
   const root = challengeFrame(ch('تحدّي مصحفي', 'Mushafi Challenge'), ch('نافس أصدقاءك على نفس السؤال في نفس اللحظة', 'Same question, same moment, together'), challengeOrigin === 'more' ? 'moreHome()' : 'home()');
   root.innerHTML = '<div class="ch-loading" role="status">' + ChallengeView.icon('spark') + ch('نجهّز تحدّيك…', 'Preparing your challenge…') + '</div>';
-  let p, s; try { await challengeLoad(); p = challengeProgress(); s = ChallengeCore.stats(p, challengeBank); } catch { p = null; }
+  let p = null, s = null; try { await challengeLoad(); p = challengeProgress(); s = ChallengeCore.stats(p, challengeBank); } catch {}
   if (!root.isConnected) return;
-  const me = liveProfile(), done = p && p.daily[ChallengeCore.day()];
-  const mode = (id, emoji, title, sub, action) => '<button type="button" class="lv-mode" data-mode="' + id + '" onclick="' + action + '"><span class="lv-mode-icon">' + emoji + '</span><span class="lv-mode-text"><b>' + title + '</b><small>' + sub + '</small></span><span class="lv-chev">' + ChallengeView.icon('arrow') + '</span></button>';
-  root.innerHTML = '<div class="lv">' +
-    (me ? '<button type="button" class="lv-me" onclick="liveEditProfile()">' + lvAvatar(me.avatar, 52) + '<span><b>' + lv(me.name) + '</b><small>' + ch('غيّر شخصيتك واسمك', 'Change your look and name') + '</small></span>' + ChallengeView.icon('arrow') + '</button>' : '') +
-    mode('daily', '☀️', ch('تحدّي اليوم', 'Daily challenge'), done ? ch('أكملته اليوم، أحسنت · يتجدد غدًا', 'Done for today · new set tomorrow') : ch('10 أسئلة جديدة كل يوم', '10 new questions every day'), 'challengeDaily()') +
+  const me = liveProfile(), today = p && p.daily[ChallengeCore.day()], res = lvDailyToday(), hist = lvHistory(), badges = s ? lvBadges(p, s, hist).filter(b => b.on).length : 0;
+  const chev = '<span class="lv-chev">' + ChallengeView.icon('arrow') + '</span>';
+  const mode = (id, icon, title, sub, action, cls = '') => '<button type="button" class="lv-mode ' + cls + '" data-mode="' + id + '" onclick="' + action + '"><span class="lv-mode-icon">' + icon + '</span><span class="lv-mode-text"><b>' + title + '</b><small>' + sub + '</small></span>' + chev + '</button>';
+  root.innerHTML = '<div class="lv lv-home">' +
+    '<button type="button" class="lv-me" onclick="liveEditProfile()">' + lvAvatar(me?.avatar || 'guest', 50) + '<span><b>' + (me ? lv(me.name) : ch('اختر شخصيتك واسمك', 'Pick your look and name')) + '</b><small>' + (me ? (me.avatar === 'guest' ? ch('اختر صورتك واسمك متى ما حبيت', 'Choose a look and name anytime') : ch('غيّر شخصيتك واسمك', 'Change your look and name')) : ch('اختياري · تقدر تدخل باسم عشوائي', 'Optional · or play with a random name')) + '</small></span>' + chev + '</button>' +
+    (today ? mode('daily', lvCalendar() + '<span class="lv-done-mark">✓</span>', ch('تحدّي اليوم', 'Daily challenge'), '<span class="lv-ok">' + ch('أكملته', 'Done') + (res ? ' · <bdi dir="ltr">' + res.correct + '/10</bdi>' : '') + ' · ' + ch('يتجدد بعد', 'new in') + ' <bdi dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</bdi></span>', 'challengeDaily()', 'is-done')
+      : mode('daily', lvCalendar(), ch('تحدّي اليوم', 'Daily challenge'), ch('10 أسئلة جديدة كل يوم', '10 new questions every day'), 'challengeDaily()')) +
     mode('friends', '👥', ch('العب مع أصدقائك', 'Play with friends'), ch('أرسل الرمز وابدأوا مع بعض', 'Share a code and start together'), 'liveFriends()') +
     mode('quick', '⚡', ch('منافسة سريعة', 'Quick match'), ch('منافسون خلال ثوانٍ · 10 أسئلة', 'Opponents in seconds · 10 questions'), "liveStart('quick')") +
-    (s ? '<div class="lv-stats"><div><b>' + lvNum(s.streak) + '</b><small>' + ch('أيام متتالية', 'Day streak') + '</small></div><div><b>' + lvNum(s.xp) + '</b><small>' + ch('نقاطك', 'Your points') + '</small></div><div><b>' + lvNum(s.level) + '</b><small>' + ch('المستوى', 'Level') + '</small></div></div>' : '') +
-    '<div class="lv-links"><button type="button" onclick="challengeProfile()">' + ch('تقدّمي وإنجازاتي', 'Progress & achievements') + '</button><button type="button" onclick="challengeSetup(\'solo\')">' + ch('جولة فردية بإعداداتك', 'Custom solo round') + '</button></div>' +
+    (s ? '<button type="button" class="lv-progress-card" onclick="challengeProfile()"><span class="lv-lvl sm" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '</span></span><span class="lv-mode-text"><b>' + ch('تقدّمي وإنجازاتي', 'Progress & achievements') + '</b><small>' + lvRankTitle(s.level) + ' · ' + badges + ' ' + ch('أوسمة', 'badges') + ' · ' + hist.length + ' ' + ch('مباراة', 'matches') + '</small></span>' + chev + '</button>' : '') +
     '<p class="ch-error" id="challenge-error" role="alert"></p></div>';
+  if (today) lvClock();
 }
 
-/* ---------- Player card ---------- */
+/* ---------- Player card (optional: a random numbered name and the default look are fine) ---------- */
 function liveEnsureProfile(next) { if (liveProfile()) return next(); liveAfterProfile = next; liveEditProfile(true); }
 function liveEditProfile(first = false) {
   liveClose();
   const p = liveProfile();
-  liveSetupDraft = liveSetupDraft || {name: p?.name || '', avatar: p?.avatar || ''};
+  liveSetupDraft = liveSetupDraft || {name: p && !/^لاعب \d{6}$/.test(p.name) ? p.name : '', avatar: p && p.avatar !== 'guest' ? p.avatar : ''};
   if (liveSetupDraft.avatar) liveSetupTab = LIVE_AVATARS.girls.includes(liveSetupDraft.avatar) ? 'girls' : 'boys';
-  const root = challengeFrame(first ? ch('أهلًا بك في التحدّي', 'Welcome to the challenge') : ch('شخصيتك', 'Your player'), ch('اختر شخصيتك واسمك قبل المنافسة', 'Pick your look and name before you compete'), 'liveCancelProfile()');
+  const root = challengeFrame(first ? ch('أهلًا بك في التحدّي', 'Welcome to the challenge') : ch('شخصيتك', 'Your player'), ch('اختر شخصيتك واسمك، أو ادخل باسم عشوائي', 'Pick a look and name, or play with a random name'), 'liveCancelProfile()');
   liveRenderProfile(root);
 }
 function liveRenderProfile(root = document.getElementById('challenge-root')) {
   if (!root) return; const d = liveSetupDraft, list = LIVE_AVATARS[liveSetupTab];
   root.innerHTML = '<div class="lv lv-setup">' +
-    '<div class="lv-hero">' + (d.avatar ? lvAvatar(d.avatar, 116) : '<span class="lv-hero-empty">' + ChallengeView.icon('users') + '</span>') + '</div>' +
-    '<label class="lv-name"><span>' + ch('اسمك', 'Name') + '</span><input id="lv-name" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="' + ch('مثلًا: أبو فهد', 'e.g. Sam') + '" value="' + lv(d.name) + '" oninput="liveSetupDraft.name=this.value;liveSetupCheck()"><bdi dir="ltr" id="lv-count">' + [...d.name].length + '/16</bdi></label>' +
+    '<div class="lv-hero">' + lvAvatar(d.avatar || 'guest', 108) + '</div>' +
+    '<label class="lv-name"><span>' + ch('اسمك', 'Name') + '</span><input id="lv-name" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="' + ch('اكتب اسمك (اختياري)', 'Your name (optional)') + '" value="' + lv(d.name) + '" oninput="liveSetupDraft.name=this.value;liveSetupCheck()"><bdi dir="ltr" id="lv-count">' + [...d.name].length + '/16</bdi></label>' +
     '<div class="lv-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (liveSetupTab === 'boys') + '" onclick="liveSetupTab=\'boys\';liveRenderProfile()">' + ch('أولاد', 'Boys') + '</button><button type="button" role="tab" aria-selected="' + (liveSetupTab === 'girls') + '" onclick="liveSetupTab=\'girls\';liveRenderProfile()">' + ch('بنات', 'Girls') + '</button></div>' +
-    '<div class="lv-grid">' + list.map(id => '<button type="button" class="lv-pick" aria-pressed="' + (d.avatar === id) + '" onclick="liveSetupDraft.avatar=\'' + id + '\';liveRenderProfile()">' + lvAvatar(id, 88) + '</button>').join('') + '</div>' +
+    '<div class="lv-grid">' + list.map(id => '<button type="button" class="lv-pick" aria-pressed="' + (d.avatar === id) + '" onclick="liveSetupDraft.avatar=liveSetupDraft.avatar===\'' + id + '\'?\'\':\'' + id + '\';liveRenderProfile()">' + lvAvatar(id, 84) + '</button>').join('') + '</div>' +
     '<button type="button" class="lv-gold" id="lv-save" onclick="liveSaveProfile()">' + (liveAfterProfile ? ch('ابدأ التحدّي', 'Start') : ch('حفظ', 'Save')) + '</button>' +
-    '<p class="lv-note">' + ch('الاسم والشخصية يظهران للمنافسين فقط · تقدر تغيّرها لاحقًا', 'Only other players see your name and look · change them anytime') + '</p>' +
+    '<button type="button" class="lv-outline lv-wide" onclick="liveSaveProfile(true)">🎲 ' + ch('ادخل بدون صورة وباسم عشوائي', 'Play with no picture and a random name') + '</button>' +
+    '<p class="lv-note">' + ch('الاسم العشوائي رقم خاص فيك ما يتكرر مع أحد · تقدر تغيّره لاحقًا', 'A random name is a number only you have · change it anytime') + '</p>' +
     '<p class="ch-error" id="challenge-error" role="alert"></p></div>';
   liveSetupCheck();
 }
-function liveSetupCheck() { const d = liveSetupDraft, c = document.getElementById('lv-count'), b = document.getElementById('lv-save'); if (c) c.textContent = [...d.name].length + '/16'; if (b) b.disabled = !(liveNameOk(d.name) && d.avatar); }
-function liveSaveProfile() {
-  const d = liveSetupDraft, name = liveNameOk(d.name || '');
-  if (!name) return challengeError(Error(ch('اكتب اسمًا من 2 إلى 16 حرفًا (حروف وأرقام فقط)', 'Use 2–16 letters or numbers')));
-  if (!d.avatar) return challengeError(Error(ch('اختر شخصيتك', 'Pick your look')));
-  localStorage.chLiveProfile = JSON.stringify({name, avatar: d.avatar}); liveSetupDraft = null;
+function liveSetupCheck() { const d = liveSetupDraft, c = document.getElementById('lv-count'), b = document.getElementById('lv-save'); if (c) c.textContent = [...d.name].length + '/16'; if (b) b.disabled = !!d.name.trim() && !liveNameOk(d.name); }
+async function lvGuestName() {
+  const p = liveProfile(); if (p && /^لاعب \d{6}$/.test(p.name)) return p.name;
+  const r = await fetch('https://' + LIVE_HOST + '/v2/guest', {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({key: liveKey()})});
+  const j = await r.json(); if (!r.ok || !j.name) throw Error(j.error || 'guest'); return j.name;
+}
+async function liveSaveProfile(random = false) {
+  const d = liveSetupDraft, typed = random ? '' : (d.name || '').trim();
+  let name = typed ? liveNameOk(typed) : null;
+  if (typed && !name) return challengeError(Error(ch('اكتب اسمًا من 2 إلى 16 حرفًا (حروف وأرقام فقط)', 'Use 2–16 letters or numbers')));
+  const btns = document.querySelectorAll('.lv-setup button'); btns.forEach(b => b.disabled = true);
+  if (!name) { try { name = await lvGuestName(); } catch { btns.forEach(b => b.disabled = false); return challengeError(Error(ch('تحتاج اتصالًا بالإنترنت لإعطائك اسمًا عشوائيًا', 'You need an internet connection to get a random name'))); } }
+  localStorage.chLiveProfile = JSON.stringify({name, avatar: random ? 'guest' : (d.avatar || 'guest')}); liveSetupDraft = null;
   const next = liveAfterProfile; liveAfterProfile = null; if (next) next(); else challengeHome();
 }
 function liveCancelProfile() { liveSetupDraft = null; liveAfterProfile = null; challengeHome(); }
@@ -120,7 +137,7 @@ function liveMessage(l, m) {
   if (m.t === 'notice') return showSmallNotice(m.text);
   if (m.t === 'react') return liveToast(l, m);
   if (m.t !== 'state') return;
-  if (m.phase === 'final') liveLastFinal = m;
+  if (m.phase === 'final') { liveLastFinal = m; lvRecordMatch(m); }
   if (l.rtt === 1e9) l.offset = m.now - Date.now();
   const prev = l.state; l.state = m;
   if (!prev || prev.phase !== m.phase || prev.q?.index !== m.q?.index) l.picked = m.q?.mine ?? null;
@@ -223,3 +240,107 @@ function liveShareResult() {
   liveShareText(ch('حصلت على المركز ', 'I finished #') + me.rank + ch(' من ', ' of ') + s.players.length + ch(' في «تحدّي مصحفي» بـ ', ' in the Mushafi Challenge with ') + s.final.stats.score.toLocaleString('en-US') + ch(' نقطة و', ' points and ') + s.final.stats.correct + '/' + s.total + ch(' إجابات صحيحة 🌟\nتحدّاني: https://mushafiapp.com', ' correct 🌟\nChallenge me: https://mushafiapp.com'));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && live?.ws.readyState === 1) livePing(live); });
+
+/* ---------- Match record (kept on this device) ---------- */
+function lvRecordMatch(s) {
+  const me = s.players.find(p => p.id === s.me); if (!me || !s.final?.stats) return;
+  const h = lvHistory(), id = s.code + ':' + s.players.map(p => p.id).join(','); if (h.some(x => x.id === id)) return;
+  h.unshift({id, t: Date.now(), quick: !!s.quick, players: s.players.length, rank: me.rank, score: s.final.stats.score, correct: s.final.stats.correct, avgMs: s.final.stats.avgMs, bestMs: s.final.stats.bestMs, opp: s.players.filter(p => p.id !== s.me).map(p => p.id)});
+  localStorage.chLiveHistory = JSON.stringify(h.slice(0, 100));
+}
+function lvBestStreak(p) { const days = Object.keys(p.daily).sort(); let best = 0, run = 0, prev = null; for (const d of days) { run = prev && ChallengeCore.previousDay(d) === prev ? run + 1 : 1; best = Math.max(best, run); prev = d; } return best; }
+function lvBadges(p, s, h) {
+  const best = lvBestStreak(p), month = Object.keys(p.daily).filter(d => d.startsWith(ChallengeCore.day().slice(0, 7))).length, days = Object.keys(p.daily).length;
+  const wins = h.filter(x => x.rank === 1 && x.players > 1).length, opp = new Set(h.flatMap(x => x.opp || [])).size, fast = h.some(x => x.bestMs != null && x.bestMs < 1000), perfect = h.some(x => x.correct === 10) || Object.values(p.daily).some(v => v && v.correct === 10);
+  const b = (e, n, d, on, cur, goal) => ({e, n, d, on, prog: on || goal == null ? '' : Math.min(cur, goal) + '/' + goal});
+  return [
+    b('✨', ch('المستكشف', 'Explorer'), ch('أتقن أول سؤال', 'Master a question'), s.mastered > 0),
+    b('🔥', ch('أسبوع معرفة', 'Learning week'), ch('7 أيام متتالية', '7 days in a row'), best >= 7, best, 7),
+    b('🥇', ch('البطل', 'Champion'), ch('أول مركز أول', 'Your first win'), wins >= 1),
+    b('⚡', ch('البرق', 'Lightning'), ch('إجابة صحيحة في أقل من ثانية', 'Right answer in under 1 s'), fast),
+    b('👥', ch('الاجتماعي', 'Social'), ch('العب مع 10 لاعبين', 'Play with 10 players'), opp >= 10, opp, 10),
+    b('🌙', ch('رفيق الشهر', 'Monthly companion'), ch('28 يومًا هذا الشهر', '28 days this month'), month >= 28, month, 28),
+    b('💯', ch('العلامة الكاملة', 'Perfect score'), ch('10 من 10 في جولة', '10 of 10 in a round'), perfect),
+    b('📚', ch('العالِم', 'Scholar'), ch('أتقن 100 سؤال', 'Master 100 questions'), s.mastered >= 100, s.mastered, 100),
+    b('📅', ch('المواظب', 'Steadfast'), ch('30 تحدّيًا يوميًا', '30 daily challenges'), days >= 30, days, 30),
+  ];
+}
+
+/* ---------- Daily challenge: once a day; afterwards show the result and the time to the next one ---------- */
+const lvDailyPlay = window.challengeDaily, lvResultsOld = window.challengeResults;
+window.challengeDaily = async function () {
+  try { await challengeLoad(); } catch (e) { return challengeError(e); }
+  if (challengeProgress().daily[ChallengeCore.day()]) return liveDailyDone();
+  const k = 'chDailyStart'; try { const st = JSON.parse(localStorage[k] || 'null'); if (!st || st.day !== ChallengeCore.day()) localStorage[k] = JSON.stringify({day: ChallengeCore.day(), t: Date.now()}); } catch { localStorage[k] = JSON.stringify({day: ChallengeCore.day(), t: Date.now()}); }
+  return lvDailyPlay();
+};
+window.challengeResults = function () {
+  const r = challengeRound;
+  if (r?.kind === 'daily' && r.completed) { lvSaveDaily(r); return liveDailyDone(); }
+  return lvResultsOld();
+};
+function lvSaveDaily(r) {
+  const old = lvDailyToday(); if (old && old.round?.id === r.id) return;
+  const correct = r.items.filter((x, i) => challengeBank.find(q => q.id === x.id)?.correct === r.answers[i]).length;
+  let ms = 0; try { const st = JSON.parse(localStorage.chDailyStart || 'null'); if (st?.day === r.day) ms = Math.min(3600000, Math.max(0, Date.now() - st.t)); } catch {}
+  localStorage.chDailyResult = JSON.stringify({day: r.day, correct, ms, xp: r.xpEarned || 0, round: r, rank: null});
+  lvSubmitDaily();
+}
+async function lvSubmitDaily() {
+  const res = lvDailyToday(); if (!res || res.rank) return res;
+  try {
+    const me = liveProfile() || {};
+    const r = await fetch('https://' + LIVE_HOST + '/v2/daily', {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({key: liveKey(), name: me.name || '', avatar: me.avatar || 'guest', day: res.day, correct: res.correct, ms: res.ms})});
+    const j = await r.json(); if (r.ok && j.rank) { res.rank = j.rank; res.total = j.total; localStorage.chDailyResult = JSON.stringify(res); }
+  } catch {}
+  return res;
+}
+async function liveDailyDone() {
+  liveClose();
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()');
+  try { await challengeLoad(); } catch {}
+  let res = lvDailyToday(); const p = challengeProgress(), s = ChallengeCore.stats(p, challengeBank);
+  if (!res && p.daily[ChallengeCore.day()]) { const v = p.daily[ChallengeCore.day()]; res = {day: ChallengeCore.day(), correct: typeof v === 'object' && Number.isInteger(v.correct) ? v.correct : null, xp: null, round: null}; }
+  const date = new Date().toLocaleDateString(uiLocale() === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', {weekday: 'long', day: 'numeric', month: 'long'});
+  const render = () => {
+    if (!root.isConnected) return; const c = res?.correct;
+    root.innerHTML = '<div class="lv lv-daily">' +
+      '<div class="lv-center"><div class="lv-big-emoji">🌟</div><h2>' + ch('أكملت تحدّي اليوم', 'You finished today’s challenge') + '</h2><p class="lv-note">' + lv(date) + ' · ' + ch('أسئلة جديدة كل يوم', 'New questions every day') + '</p></div>' +
+      '<div class="lv-score-ring" style="--p:' + (c == null ? 1 : c / 10) + '"><span><b><bdi dir="ltr">' + (c == null ? '✓' : c + '/10') + '</bdi></b><small>' + ch('إجابات صحيحة', 'correct') + '</small></span></div>' +
+      '<div class="lv-stats"><div><b><bdi dir="ltr">' + (res?.xp ? '+' + res.xp : '–') + '</bdi></b><small>' + ch('نقطة اليوم', 'points today') + '</small></div><div><b><bdi dir="ltr">' + s.streak + '</bdi> 🔥</b><small>' + ch('أيام متتالية', 'day streak') + '</small></div><div><b><bdi dir="ltr" id="lv-daily-rank">' + (res?.rank ? '#' + res.rank : '–') + '</bdi></b><small>' + (res?.total ? ch('ترتيبك من', 'of') + ' <bdi dir="ltr">' + res.total + '</bdi>' : ch('ترتيبك اليوم', 'your rank today')) + '</small></div></div>' +
+      '<div class="lv-next-card"><small>' + ch('التحدّي القادم بعد', 'Next challenge in') + '</small><bdi dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</bdi></div>' +
+      (res?.round ? '<button type="button" class="lv-outline lv-wide" onclick="lvDailyReview()">' + ch('راجع إجاباتك مع المصادر', 'Review your answers with sources') + '</button>' : '') +
+      '<button type="button" class="lv-gold" onclick="liveFriends()">' + ch('نافس أصدقاءك الآن', 'Challenge your friends now') + '</button></div>';
+    lvClock();
+  };
+  render();
+  if (res && res.round && !res.rank) { const r2 = await lvSubmitDaily(); if (r2?.rank) { res = r2; render(); } }
+}
+function lvDailyReview() { const res = lvDailyToday(); if (!res?.round) return; challengeRound = res.round; challengeReview(); }
+
+/* ---------- Progress & achievements ---------- */
+window.challengeProfile = async function () {
+  liveClose();
+  const root = challengeFrame(ch('تقدّمي وإنجازاتي', 'Progress & achievements'), '', 'challengeHome()');
+  try { await challengeLoad(); } catch (e) { return challengeError(e); }
+  if (!root.isConnected) return;
+  const p = challengeProgress(), s = ChallengeCore.stats(p, challengeBank), h = lvHistory(), me = liveProfile() || {name: ch('لاعب', 'Player'), avatar: 'guest'};
+  const wins = h.filter(x => x.rank === 1 && x.players > 1).length, best = lvBestStreak(p), badges = lvBadges(p, s, h), got = badges.filter(b => b.on).length;
+  const speeds = h.filter(x => x.avgMs).map(x => x.avgMs), avg = speeds.length ? (speeds.reduce((a, b) => a + b, 0) / speeds.length / 1000).toFixed(1) : '–';
+  const today = ChallengeCore.day(), days = []; let d = today; for (let i = 0; i < 7; i++) { days.unshift(d); d = ChallengeCore.previousDay(d); }
+  const wk = days.map(x => { const dt = new Date(x + 'T12:00:00'), name = dt.toLocaleDateString(uiLocale() === 'en' ? 'en-GB' : 'ar-SA', {weekday: 'short'}); return '<div><i class="' + (p.daily[x] ? 'on' : x === today ? 'today' : '') + '">' + (p.daily[x] ? '✓' : '') + '</i>' + lv(name) + '</div>'; }).join('');
+  const done = days.filter(x => p.daily[x]).length;
+  const icons = {quran: '📖', sira: '🕌', hadith: '📜', prophets: '⭐', sahaba: '🤝', history: '🏛️', fiqh: '🕋', general: '💡'};
+  const cats = Object.keys(icons).map(c => { const all = challengeBank.filter(q => q.category === c), m = all.filter(q => p.mastered[q.id]).length; return {c, m, n: all.length}; }).sort((a, b) => b.m / b.n - a.m / a.n);
+  const recRow = x => '<div class="lv-rec"><span class="lv-medal">' + (x.rank <= 3 && x.players > 1 ? ['🥇', '🥈', '🥉'][x.rank - 1] : '<bdi dir="ltr">' + x.rank + '</bdi>') + '</span><span class="lv-mode-text"><b>' + (x.quick ? ch('منافسة سريعة', 'Quick match') : ch('مع الأصدقاء', 'With friends')) + ' · <bdi dir="ltr">' + x.players + '</bdi> ' + ch('لاعبين', 'players') + '</b><small>' + lv(new Date(x.t).toLocaleDateString(uiLocale() === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', {day: 'numeric', month: 'long'})) + '</small></span><span class="lv-rec-p">' + ch('المركز', 'Place') + ' <bdi dir="ltr">' + x.rank + '</bdi><small>' + lvNum(x.score) + ' ' + ch('نقطة', 'pts') + '</small></span></div>';
+  root.innerHTML = '<div class="lv lv-prof">' +
+    '<button type="button" class="lv-prof-card" onclick="liveEditProfile()">' + lvAvatar(me.avatar, 64) + '<span class="lv-mode-text"><b>' + lv(me.name) + '</b><small class="lv-gold-text">' + lvRankTitle(s.level) + '</small><span class="lv-bar"><b style="width:' + Math.round((500 - s.next) / 5) + '%"></b></span><small><bdi dir="ltr">' + s.next + '</bdi> ' + ch('نقطة للمستوى', 'points to level') + ' <bdi dir="ltr">' + (s.level + 1) + '</bdi></small></span><span class="lv-lvl" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '<small>' + ch('المستوى', 'Level') + '</small></span></span></button>' +
+    '<div class="lv-sg"><div><span>🔥</span><span><b>' + s.streak + '</b><small>' + ch('أيام متتالية', 'day streak') + '</small></span></div><div><span>🏅</span><span><b>' + best + '</b><small>' + ch('أطول سلسلة', 'best streak') + '</small></span></div><div><span>⚔️</span><span><b>' + h.length + '</b><small>' + ch('مباراة لعبتها', 'matches played') + '</small></span></div><div><span>🥇</span><span><b>' + wins + '</b><small>' + ch('مرات المركز الأول', 'first places') + '</small></span></div></div>' +
+    '<h3 class="lv-sec">' + ch('هذا الأسبوع', 'This week') + '<small>' + done + ' ' + ch('من 7 أيام', 'of 7 days') + '</small></h3><div class="lv-week">' + wk + '</div>' +
+    '<h3 class="lv-sec">' + ch('إتقانك للمجالات', 'Your mastery') + '<small><bdi dir="ltr">' + s.mastered + '</bdi> ' + ch('من', 'of') + ' <bdi dir="ltr">' + challengeBank.length + '</bdi> ' + ch('سؤال', 'questions') + '</small></h3><div class="lv-box">' + cats.map(x => '<div class="lv-cat"><span class="lv-cat-ic">' + icons[x.c] + '</span><span class="lv-mode-text"><span class="lv-cat-row">' + lv(chLabel(x.c)) + '<bdi dir="ltr">' + x.m + '/' + x.n + '</bdi></span><span class="lv-bar"><b style="width:' + Math.round(100 * x.m / x.n) + '%"></b></span></span></div>').join('') + '</div>' +
+    '<h3 class="lv-sec">' + ch('الأوسمة', 'Badges') + '<small>' + got + ' ' + ch('من', 'of') + ' ' + badges.length + '</small></h3><div class="lv-badges">' + badges.map(b => '<div class="' + (b.on ? 'on' : 'lock') + '"><span class="lv-badge-m">' + b.e + '</span><b>' + b.n + '</b><small>' + b.d + (b.prog ? ' · <bdi dir="ltr">' + b.prog + '</bdi>' : '') + '</small></div>').join('') + '</div>' +
+    '<h3 class="lv-sec">' + ch('سجل المنافسات', 'Match record') + (h.length > 5 ? '<button type="button" class="lv-link" onclick="this.closest(\'.lv-prof\').classList.toggle(\'show-all\')">' + ch('عرض الكل', 'Show all') + '</button>' : '') + '</h3>' +
+    (h.length ? '<div class="lv-box lv-records">' + h.map(recRow).join('') + '</div><div class="lv-stats"><div><b>' + h.length + '</b><small>' + ch('مباراة', 'matches') + '</small></div><div><b><bdi dir="ltr">' + Math.round(100 * wins / h.length) + '%</bdi></b><small>' + ch('نسبة الفوز', 'win rate') + '</small></div><div><b><bdi dir="ltr">' + avg + '</bdi> ' + ch('ث', 's') + '</b><small>' + ch('متوسط سرعتك', 'avg. speed') + '</small></div></div>'
+      : '<div class="lv-box lv-empty"><span>⚔️</span><p>' + ch('ما لعبت أي مباراة للحين. نافس أصدقاءك أو جرّب منافسة سريعة، وبتظهر نتائجك هنا.', 'No matches yet. Play with friends or try a quick match and your results will show here.') + '</p><button type="button" class="lv-gold" onclick="liveFriends()">' + ch('العب مع أصدقائك', 'Play with friends') + '</button></div>') +
+    '</div>';
+};
