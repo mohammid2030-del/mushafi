@@ -60,5 +60,10 @@ if jz:
         fk=idmap[j['first_verse_id']]; pgfirst=[p for p in range(1,605) if fk in P[str(p)]['keys']][0]
         if P[str(pgfirst)]['juz']!=j['juz_number'] and P[str(pgfirst)]['keys'][0]==fk: issues['juz start page'].append((j['juz_number'],fk,pgfirst))
     print('juz entries',len(jz))
+    # the page's juz is the juz that is on the page when it ends (a juz that starts mid-page names the page, as printed)
+    def juz_of(k): return next(j['juz_number'] for j in jz if j['first_verse_id']<=vid[k]<=j['last_verse_id'])
+    vid={v['verse_key']:v['id'] for ch in C for v in ch['verses']}
+    for p in range(1,605):
+        if P[str(p)]['juz']!=juz_of(P[str(p)]['keys'][-1]): issues['page juz label'].append(p)
 for k,v in issues.items(): print('ISSUE',k,len(v),v[:6])
 if not issues: print('NO STRUCTURAL ISSUES')
