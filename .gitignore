@@ -24,3 +24,7 @@ tvos/MushafiTV.xcodeproj/
 tvos/Pages/*.webp
 tvos/Pages/ayahs.json
 tvos/shots/
+
+# Android release key backup made by tools/make-release-key.sh — never commit
+.mushafi-release-key/
+*.jks
