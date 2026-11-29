@@ -1,5 +1,5 @@
 name: Challenge test reset
-# TEST worker only: clears today's daily runs on the test database (new scoring; stored no-repeat daily sets).
+# TEST worker only: clears today's daily runs on the test database (stored no-repeat daily sets, fixed names, countries).
 on:
   push:
     branches: [challenge-v2]

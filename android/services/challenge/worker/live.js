@@ -5,7 +5,9 @@ import bank from './bank.json' with {type:'json'};
 import {handleDaily} from './daily.js';
 
 export const LIVE = {QUESTIONS: 10, COUNTDOWN: 3000, READ: 3000, QUESTION: 30000, REVEAL: 6000, MAX_PLAYERS: 16, QUICK_MAX: 8, QUICK_WAIT: 8000, QUICK_GIVE_UP: 30000, IDLE: 30 * 60000, KEEP_FINAL: 10 * 60000};
-export const AVATARS = ['guest', 'b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black'];
+export const AVATARS = ['guest', 'b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap', 'g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black', 'm-ghutra', 'm-glasses', 'm-dark', 'e-shemagh', 'e-ghutra', 'e-kufi'];
+/** Country code shown as a flag next to a name; Israel is shown as Palestine. */
+export const countryOf = raw => { const c = String(raw || '').toUpperCase(); return c === 'IL' ? 'PS' : /^[A-Z]{2}$/.test(c) && !['XX', 'T1', 'EU', 'AP'].includes(c) ? c : ''; };
 export const REACTIONS = 4;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DIFFICULTY = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
@@ -63,7 +65,22 @@ export async function handleLive(request, env, url) {
     const row = await env.DB.prepare('SELECT n FROM live_guests WHERE pid=?').bind(pid).first();
     return json({name: 'لاعب ' + guestNumber(row.n)});
   }
-  if (path.startsWith('/v2/daily/')) { const b = await body(request); return handleDaily(path, b, env, {pid: await playerId(b?.key), cleanName, AVATARS, json, utcDay}); }
+  if (path === '/v2/profile') {
+    const b = await body(request), pid = await playerId(b?.key), now = Date.now(); if (!pid) return json({error: 'طلب غير صالح'}, 400);
+    const avatar = AVATARS.includes(b.avatar) ? b.avatar : 'guest', cc = countryOf(request.cf?.country);
+    let row = await env.DB.prepare('SELECT * FROM live_players WHERE pid=?').bind(pid).first();
+    if (!row) {
+      let name = b.name == null || b.name === '' ? null : cleanName(b.name);
+      if (b.name && !name) return json({error: 'اختر اسمًا مناسبًا من 2 إلى 16 حرفًا'}, 400);
+      if (!name) { await env.DB.prepare('INSERT OR IGNORE INTO live_guests(pid, created_at) VALUES(?, ?)').bind(pid, now).run(); name = 'لاعب ' + guestNumber((await env.DB.prepare('SELECT n FROM live_guests WHERE pid=?').bind(pid).first()).n); }
+      await env.DB.prepare('INSERT OR IGNORE INTO live_players(pid, name, avatar, cc, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?)').bind(pid, name, avatar, cc, now, now).run();
+    } else await env.DB.prepare("UPDATE live_players SET avatar=?, cc=CASE WHEN cc='' THEN ? ELSE cc END, updated_at=? WHERE pid=?").bind(avatar, cc, now, pid).run();
+    row = await env.DB.prepare('SELECT name, avatar, cc FROM live_players WHERE pid=?').bind(pid).first();
+    // the new picture shows straight away in today's (and yesterday's / tomorrow's) daily ranking
+    await env.DB.prepare('UPDATE live_daily_runs SET avatar=?, name=?, cc=? WHERE pid=? AND day IN (?, ?, ?)').bind(row.avatar, row.name, row.cc, pid, utcDay(now - 864e5), utcDay(now), utcDay(now + 864e5)).run();
+    return json({name: row.name, avatar: row.avatar, cc: row.cc});
+  }
+  if (path.startsWith('/v2/daily/')) { const b = await body(request); return handleDaily(path, b, env, {pid: await playerId(b?.key), cleanName, AVATARS, json, utcDay, cc: countryOf(request.cf?.country)}); }
   if (path === '/v2/daily') {
     const b = await body(request), pid = await playerId(b?.key), now = Date.now();
     if (!pid || typeof b.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || ![utcDay(now - 864e5), utcDay(now), utcDay(now + 864e5)].includes(b.day)
@@ -95,7 +112,7 @@ export async function handleLive(request, env, url) {
     if (!r.ok) return json({error: 'المطابقة مشغولة، أعد المحاولة'}, 503);
     ({code} = await r.json()); quick = true;
   } else if (mode !== 'join' || !validCode(code)) return json({error: 'طلب غير صالح'}, 400);
-  const u = new URL('https://room/ws'); u.searchParams.set('code', code); if (quick) u.searchParams.set('quick', '1');
+  const u = new URL('https://room/ws'); u.searchParams.set('code', code); if (quick) u.searchParams.set('quick', '1'); u.searchParams.set('cc', countryOf(request.cf?.country));
   return env.LIVE.get(env.LIVE.idFromName(code)).fetch(new Request(u, request));
 }
 
@@ -137,7 +154,7 @@ export class LiveRoom {
     if (!s) return json({error: 'الغرفة غير موجودة. تأكد من الرمز'}, 404);
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
-    pair[1].serializeAttachment({pid: null});
+    pair[1].serializeAttachment({pid: null, cc: countryOf(url.searchParams.get('cc'))});
     return new Response(null, {status: 101, webSocket: pair[0]});
   }
 
@@ -152,17 +169,19 @@ export class LiveRoom {
     const now = this.now(), att = ws.deserializeAttachment() || {};
     if (m.t === 'ping') return this.send(ws, {t: 'pong', now, c: m.c});
     if (m.t === 'hello') {
-      const pid = await playerId(m.key), name = cleanName(m.name), avatar = AVATARS.includes(m.avatar) ? m.avatar : null;
+      const pid = await playerId(m.key); let name = cleanName(m.name), avatar = AVATARS.includes(m.avatar) ? m.avatar : null, cc = att.cc || '';
       if (!pid) return this.fail(ws, 'bad', 'تعذر التعرف على الجهاز');
+      const card = this.env.DB ? await this.env.DB.prepare('SELECT name, avatar, cc FROM live_players WHERE pid=?').bind(pid).first().catch(() => null) : null;
+      if (card) { name = card.name; avatar = avatar || card.avatar; cc = card.cc || cc; } // a chosen name never changes
       if (!name) return this.fail(ws, 'name', 'اختر اسمًا مناسبًا من 2 إلى 16 حرفًا');
       if (!avatar) return this.fail(ws, 'bad', 'اختر شخصيتك');
       const p = s.players[pid];
       if (!p) {
         if (s.phase !== 'lobby') return this.fail(ws, 'started', 'بدأت المباراة، انتظر الجولة القادمة');
         if (this.present().length >= (s.quick ? LIVE.QUICK_MAX : LIVE.MAX_PLAYERS)) return this.fail(ws, 'full', 'الغرفة ممتلئة');
-        s.players[pid] = {name, avatar, score: 0, streak: 0, correct: 0, ms: 0, answered: 0, left: false, joined: now};
+        s.players[pid] = {name, avatar, cc, score: 0, streak: 0, correct: 0, ms: 0, answered: 0, left: false, joined: now};
         s.order.push(pid);
-      } else { if (p.left && s.phase !== 'lobby') return this.fail(ws, 'started', 'بدأت المباراة، انتظر الجولة القادمة'); p.left = false; if (s.phase === 'lobby') { p.name = name; p.avatar = avatar; } }
+      } else { if (p.left && s.phase !== 'lobby') return this.fail(ws, 'started', 'بدأت المباراة، انتظر الجولة القادمة'); p.left = false; if (s.phase === 'lobby') { p.name = name; p.avatar = avatar; p.cc = cc; } }
       if (!s.host || s.players[s.host].left) s.host = pid;
       for (const old of this.sockets(pid)) if (old !== ws) try { old.close(4001, 'replaced'); } catch {}
       ws.serializeAttachment({pid});
@@ -269,7 +288,7 @@ export class LiveRoom {
 
   view(pid) {
     const s = this.s, now = this.now(), online = new Set(this.ctx.getWebSockets().map(w => (w.deserializeAttachment() || {}).pid));
-    const players = this.ranking().map((p, i) => ({id: p.id, name: p.name, avatar: p.avatar, score: p.score, streak: p.streak, rank: i + 1, left: p.left, online: online.has(p.id), answered: s.phase === 'question' ? !!s.answers[p.id] : undefined}));
+    const players = this.ranking().map((p, i) => ({id: p.id, name: p.name, avatar: p.avatar, cc: p.cc || '', score: p.score, streak: p.streak, rank: i + 1, left: p.left, online: online.has(p.id), answered: s.phase === 'question' ? !!s.answers[p.id] : undefined}));
     const v = {t: 'state', now, code: s.code, quick: s.quick, phase: s.phase, host: s.host, me: pid, players, startAt: s.startAt || 0, total: LIVE.QUESTIONS, questionMs: LIVE.QUESTION, readMs: LIVE.READ};
     if (s.phase === 'countdown') v.countdownTo = s.at - LIVE.READ;
     if (s.qi >= 0 && (s.phase === 'question' || s.phase === 'reveal')) {

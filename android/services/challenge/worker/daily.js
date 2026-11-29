@@ -49,11 +49,11 @@ async function rank(DB, day, run) {
   return {rank: (r.ahead || 0) + 1, total: r.total || 1};
 }
 async function board(DB, day, run) {
-  const top = (await DB.prepare('SELECT pid, name, avatar, score FROM live_daily_runs WHERE day=? ORDER BY score DESC, ms ASC LIMIT 50').bind(day).all()).results || [];
+  const top = (await DB.prepare('SELECT pid, name, avatar, cc, score FROM live_daily_runs WHERE day=? ORDER BY score DESC, ms ASC LIMIT 50').bind(day).all()).results || [];
   const me = await rank(DB, day, run);
-  const around = (await DB.prepare('SELECT pid, name, avatar, score, ms FROM live_daily_runs WHERE day=?1 AND pid<>?2 AND (score>?3 OR (score=?3 AND ms<?4)) ORDER BY score ASC, ms DESC LIMIT 1').bind(day, run.pid, run.score, run.ms).first());
-  const below = (await DB.prepare('SELECT pid, name, avatar, score, ms FROM live_daily_runs WHERE day=?1 AND pid<>?2 AND (score<?3 OR (score=?3 AND ms>=?4)) ORDER BY score DESC, ms ASC LIMIT 1').bind(day, run.pid, run.score, run.ms).first());
-  const strip = x => x && {name: x.name, avatar: x.avatar, score: x.score, me: x.pid === run.pid};
+  const around = (await DB.prepare('SELECT pid, name, avatar, cc, score, ms FROM live_daily_runs WHERE day=?1 AND pid<>?2 AND (score>?3 OR (score=?3 AND ms<?4)) ORDER BY score ASC, ms DESC LIMIT 1').bind(day, run.pid, run.score, run.ms).first());
+  const below = (await DB.prepare('SELECT pid, name, avatar, cc, score, ms FROM live_daily_runs WHERE day=?1 AND pid<>?2 AND (score<?3 OR (score=?3 AND ms>=?4)) ORDER BY score DESC, ms ASC LIMIT 1').bind(day, run.pid, run.score, run.ms).first());
+  const strip = x => x && {name: x.name, avatar: x.avatar, cc: x.cc || '', score: x.score, me: x.pid === run.pid};
   return {...me, top: top.slice(0, 50).map((x, i) => ({rank: i + 1, ...strip(x)})), above: strip(around), below: strip(below)};
 }
 function summary(run, set) {
@@ -63,16 +63,21 @@ function summary(run, set) {
 }
 
 /** Routes under /v2/daily/*. `pid`, `cleanName`, `AVATARS` and `json` come from the live module. */
-export async function handleDaily(path, b, env, {pid, cleanName, AVATARS, json, utcDay}) {
+export async function handleDaily(path, b, env, {pid, cleanName, AVATARS, json, utcDay, cc = ''}) {
   const now = Date.now(), DB = env.DB;
   if (!pid || typeof b?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || ![utcDay(now - 864e5), utcDay(now), utcDay(now + 864e5)].includes(b.day)) return json({error: 'طلب غير صالح'}, 400);
   const day = b.day, set = await dailySet(DB, day);
   let run = await DB.prepare('SELECT * FROM live_daily_runs WHERE day=? AND pid=?').bind(day, pid).first();
   if (path === '/v2/daily/board') { if (!run) return json({error: 'العب تحدّي اليوم أولًا'}, 404); return json(await board(DB, day, run)); }
   if (path === '/v2/daily/start') {
+    if (b.peek) { // the intro screen: how many played today, without starting the clock
+      const players = (await DB.prepare('SELECT COUNT(*) AS n FROM live_daily_runs WHERE day=?').bind(day).first()).n;
+      return json({players, started: !!run, done: !!run?.finished});
+    }
     if (!run) {
-      const name = cleanName(b.name) || 'لاعب', avatar = AVATARS.includes(b.avatar) ? b.avatar : 'guest';
-      await DB.prepare('INSERT OR IGNORE INTO live_daily_runs(day, pid, name, avatar, created_at) VALUES(?, ?, ?, ?, ?)').bind(day, pid, name, avatar, now).run();
+      const card = await DB.prepare('SELECT name, avatar, cc FROM live_players WHERE pid=?').bind(pid).first().catch(() => null);
+      const name = card?.name || cleanName(b.name) || 'لاعب', avatar = card?.avatar || (AVATARS.includes(b.avatar) ? b.avatar : 'guest');
+      await DB.prepare('INSERT OR IGNORE INTO live_daily_runs(day, pid, name, avatar, cc, created_at) VALUES(?, ?, ?, ?, ?, ?)').bind(day, pid, name, avatar, card?.cc || cc, now).run();
       run = await DB.prepare('SELECT * FROM live_daily_runs WHERE day=? AND pid=?').bind(day, pid).first();
     }
     const players = (await DB.prepare('SELECT COUNT(*) AS n FROM live_daily_runs WHERE day=?').bind(day).first()).n;

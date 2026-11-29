@@ -54,5 +54,15 @@ r = await call('/v2/daily/start', {key: key(1), day}); assert.equal(r.done, true
 assert.equal((await call('/v2/daily/answer', {key: key(1), day, index: 9, option: 0})).status, 409);
 assert.equal((await call('/v2/daily/start', {key: key(1), day: '2020-01-01'})).status, 400);
 const bd = await call('/v2/daily/board', {key: key(2), day}); assert.equal(bd.top.length, 3); assert.equal(bd.rank, 2);
+// player card: the first name sticks, only the picture changes, and the new picture shows in today's ranking; Israel shows as Palestine
+const callCC = async (path, b, country) => { const req = new Request('https://x' + path, {method: 'POST', body: JSON.stringify(b)}); Object.defineProperty(req, 'cf', {value: {country}}); const r = await handleLive(req, env, new URL('https://x' + path)); return {status: r.status, ...(await r.json())}; };
+let pc = await callCC('/v2/profile', {key: key(2), name: 'سارة', avatar: 'g-teal'}, 'IL'); assert.equal(pc.name, 'سارة'); assert.equal(pc.cc, 'PS');
+pc = await callCC('/v2/profile', {key: key(2), name: 'اسم ثاني', avatar: 'e-kufi'}, 'SA'); assert.equal(pc.name, 'سارة', 'name is locked'); assert.equal(pc.avatar, 'e-kufi'); assert.equal(pc.cc, 'PS');
+const bd2 = await call('/v2/daily/board', {key: key(2), day}); const mine = bd2.top.find(x => x.me); assert.equal(mine.avatar, 'e-kufi'); assert.equal(mine.name, 'سارة'); assert.equal(mine.cc, 'PS');
+pc = await callCC('/v2/profile', {key: key(9), avatar: 'm-dark'}, 'KW'); assert.match(pc.name, /^لاعب \d{6}$/); assert.equal(pc.cc, 'KW');
+assert.equal((await callCC('/v2/profile', {key: key(8), name: 'x', avatar: 'm-dark'}, 'SA')).status, 400);
+const pk = await call('/v2/daily/start', {key: key(9), day, peek: true}); assert.equal(pk.started, false); assert.equal(pk.players, 3);
+const st9 = await callCC('/v2/daily/start', {key: key(9), day, name: 'غير', avatar: 'b-cap'}, 'KW'); assert.equal(st9.status, 200);
+assert.equal((await call('/v2/daily/start', {key: key(9), day, peek: true})).started, true);
 Date.now = realNow;
-console.log('PASS daily: same set for all, server timing, speed+streak points, one answer per question, late = 0, clock survives closing the app, no replay, ranking & board, answer counts.');
+console.log('PASS daily: same set for all, server timing, speed+streak points, one answer per question, late = 0, clock survives closing the app, no replay, ranking & board, answer counts, locked names, picture sync, countries, intro peek.');

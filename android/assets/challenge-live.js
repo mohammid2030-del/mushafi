@@ -3,16 +3,52 @@
    Everyone in a room sees the same question at the same moment; the server keeps time and scores.
    No account needed: a random key stored on this device identifies the player inside a room. */
 const LIVE_HOST = 'challenge-test.mushafi.workers.dev'; // TEST worker on the challenge-v2 branch; production: challenge.mushafi.workers.dev
-const LIVE_AVATARS = {boys: ['b-ghutra', 'b-shemagh', 'b-kufi', 'b-hair', 'b-curly', 'b-cap'], girls: ['g-purple', 'g-pink', 'g-teal', 'g-white', 'g-mustard', 'g-black']};
+const LIVE_AVATAR_LIST = ['b-ghutra', 'g-white', 'b-shemagh', 'g-pink', 'b-kufi', 'g-teal', 'b-hair', 'g-purple', 'b-curly', 'g-mustard', 'b-cap', 'g-black', 'm-ghutra', 'm-glasses', 'm-dark', 'e-shemagh', 'e-ghutra', 'e-kufi'];
 const LIVE_REACTIONS = [['ما شاء الله', 'Masha’Allah'], ['👏', '👏'], ['🔥', '🔥'], ['تبارك الله', 'Tabarak Allah']];
 let live = null; // {ws, mode, state, offset, timer, picked, closing}
-let liveSetupTab = 'boys', liveSetupDraft = null, liveAfterProfile = null;
+let liveSetupDraft = null, liveAfterProfile = null, lvSheetPick = '';
 
 const lv = s => esc(String(s));
 const lvNum = n => '<bdi dir="ltr">' + lv(Number(n).toLocaleString('en-US')) + '</bdi>';
 const lvAvatar = (id, size, extra = '') => '<img class="lv-av" src="images/avatars/' + lv(id) + '.webp" alt="" width="' + size + '" height="' + size + '" style="width:' + size + 'px;height:' + size + 'px" ' + extra + '>';
 function liveKey() { let k = localStorage.chLiveKey; if (!/^[a-f0-9]{48}$/.test(k || '')) { k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.chLiveKey = k; } return k; }
-function liveProfile() { try { const p = JSON.parse(localStorage.chLiveProfile || 'null'); if (p && typeof p.name === 'string' && ['guest', ...LIVE_AVATARS.boys, ...LIVE_AVATARS.girls].includes(p.avatar)) return p; } catch {} return null; }
+function liveProfile() { try { const p = JSON.parse(localStorage.chLiveProfile || 'null'); if (p && typeof p.name === 'string' && ['guest', ...LIVE_AVATAR_LIST].includes(p.avatar)) return p; } catch {} return null; }
+/** A small flag for a country code (Israel is shown as Palestine). */
+const lvFlag = cc => { cc = String(cc || '').toUpperCase(); if (cc === 'IL') cc = 'PS'; return /^[A-Z]{2}$/.test(cc) ? '<span class="lv-flag" aria-hidden="true">' + String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) + '</span>' : ''; };
+const lvYou = () => '<span class="lv-you">' + ch('أنت', 'You') + '</span>';
+/** Saves the player card on the server: the first name sticks for good, the picture can change, the country comes from the connection. */
+async function lvProfileApi(extra) {
+  const r = await fetch('https://' + LIVE_HOST + '/v2/profile', {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({key: liveKey(), ...extra})});
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.name) throw Error(j.error || ch('تحتاج اتصالًا بالإنترنت', 'You need an internet connection'));
+  const p = {name: j.name, avatar: j.avatar, cc: j.cc || '', reg: 1}; localStorage.chLiveProfile = JSON.stringify(p); return p;
+}
+/** Cards saved on this phone before names were fixed are registered quietly with the name they already have. */
+function lvProfileSync() { const p = liveProfile(); if (p && !p.reg && navigator.onLine) lvProfileApi({name: p.name, avatar: p.avatar}).catch(() => {}); }
+
+/* ---------- Going back: every page returns to the page it was opened from ---------- */
+const LV_PAGES = {home: () => challengeHome(), profile: () => challengeProfile(), friends: () => liveFriends(), daily: () => challengeDaily(), board: () => lvDailyBoard(), review: () => lvDailyReviewV2()};
+let lvNavStack = [], lvNavCur = 'home', lvNavReturning = false;
+function lvGo(key) { if (lvNavCur && lvNavCur !== key) lvNavStack.push(lvNavCur); lvNavCur = key; LV_PAGES[key](); }
+function lvBack() {
+  if (document.querySelector('.lv-sheet-wrap')) return lvSheetClose();
+  liveClose(); const prev = lvNavStack.pop();
+  if (!prev) { lvNavCur = 'home'; return challengeOrigin === 'more' ? moreHome() : home(); }
+  lvNavCur = prev; lvNavReturning = true; try { LV_PAGES[prev](); } finally { lvNavReturning = false; }
+}
+/** Re-shows the page that opened a match or a failed connection (home or «play with friends»). */
+function lvShowCurrent() { (LV_PAGES[lvNavCur] || LV_PAGES.home)(); }
+/** A tap that feels alive: ripple + press + a soft sound, then the page opens. */
+function lvTap(el, fn) { lvAudioInit(); if (el) { el.classList.remove('press'); void el.offsetWidth; el.classList.add('press'); el.querySelector('.lv-cal')?.classList.add('flip'); } lvSound('pop', 0.6); setTimeout(fn, 230); }
+function lvRipple(e) { const b = e.target.closest('.lv-mode,.lv-me,.lv-progress-card'); if (!b) return; const r = b.getBoundingClientRect(), d = document.createElement('i'); d.className = 'lv-rip'; d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; b.appendChild(d); setTimeout(() => d.remove(), 650); }
+const lvNativeBackBase = window.handleNativeBack;
+window.handleNativeBack = function (...args) {
+  if (view === 'challenge' && !activeSheet) {
+    if (document.querySelector('.lv-sheet-wrap')) { lvSheetClose(); return true; }
+    const go = {'lvBack()': lvBack, 'liveLeave()': liveLeave, 'liveCancelProfile()': liveCancelProfile}[challengeBackAction];
+    if (go) { go(); return true; }
+  }
+  return lvNativeBackBase.apply(this, args);
+};
 function liveNameOk(name) { const n = name.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\s+/g, ' ').trim(); return [...n].length >= 2 && [...n].length <= 16 && /^[\p{Script=Arabic}A-Za-z0-9 ._-]+$/u.test(n) ? n : null; }
 
 /* ---------- Home ---------- */
@@ -24,7 +60,7 @@ function lvHistory() { try { const h = JSON.parse(localStorage.chLiveHistory || 
 let lvClockTimer = null;
 function lvClock() { clearInterval(lvClockTimer); lvClockTimer = setInterval(() => { const els = document.querySelectorAll('[data-until-tomorrow]'); if (!els.length || view !== 'challenge') return clearInterval(lvClockTimer); const t = lvUntilTomorrow(); els.forEach(e => e.textContent = t); if (t === '00:00:00') setTimeout(() => view === 'challenge' && document.querySelector('.lv-home') && challengeHome(), 1500); }, 1000); }
 async function challengeHome() {
-  liveClose();
+  liveClose(); lvNavStack = []; lvNavCur = 'home'; lvProfileSync();
   if (view !== 'challenge') challengeOrigin = view === 'more' ? 'more' : 'home';
   const root = challengeFrame(ch('تحدّي مصحفي', 'Mushafi Challenge'), ch('نافس أصدقاءك على نفس السؤال في نفس اللحظة', 'Same question, same moment, together'), challengeOrigin === 'more' ? 'moreHome()' : 'home()');
   root.innerHTML = '<div class="ch-loading" role="status">' + ChallengeView.icon('spark') + ch('نجهّز تحدّيك…', 'Preparing your challenge…') + '</div>';
@@ -32,15 +68,17 @@ async function challengeHome() {
   if (!root.isConnected) return;
   const me = liveProfile(), today = p && p.daily[ChallengeCore.day()], res = lvDailyToday(), hist = lvHistory(), badges = s ? lvBadges(p, s, hist).filter(b => b.on).length : 0;
   const chev = '<span class="lv-chev">' + ChallengeView.icon('arrow') + '</span>';
-  const mode = (id, icon, title, sub, action, cls = '') => '<button type="button" class="lv-mode ' + cls + '" data-mode="' + id + '" onclick="' + action + '"><span class="lv-mode-icon">' + icon + '</span><span class="lv-mode-text"><b>' + title + '</b><small>' + sub + '</small></span>' + chev + '</button>';
+  let k = 0; const enter = () => ' style="--i:' + (k++) + '"';
+  const mode = (id, icon, title, sub, action, cls = '') => '<button type="button" class="lv-mode lv-in ' + cls + '" data-mode="' + id + '"' + enter() + ' onclick="lvTap(this,()=>' + action + ')"><span class="lv-mode-icon">' + icon + '</span><span class="lv-mode-text"><b>' + title + '</b><small>' + sub + '</small></span>' + chev + '</button>';
   root.innerHTML = '<div class="lv lv-home">' +
-    '<button type="button" class="lv-me" onclick="liveEditProfile()">' + lvAvatar(me?.avatar || 'guest', 50) + '<span><b>' + (me ? lv(me.name) : ch('اختر شخصيتك واسمك', 'Pick your look and name')) + '</b><small>' + (me ? (me.avatar === 'guest' ? ch('اختر صورتك واسمك متى ما حبيت', 'Choose a look and name anytime') : ch('غيّر شخصيتك واسمك', 'Change your look and name')) : ch('اختياري · تقدر تدخل باسم عشوائي', 'Optional · or play with a random name')) + '</small></span>' + chev + '</button>' +
-    (today ? mode('daily', lvCalendar() + '<span class="lv-done-mark">✓</span>', ch('تحدّي اليوم', 'Daily challenge'), '<span class="lv-ok">' + ch('أكملته', 'Done') + (res ? ' · <bdi dir="ltr">' + res.correct + '/10</bdi>' : '') + ' · ' + ch('يتجدد بعد', 'new in') + ' <bdi dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</bdi></span>', 'challengeDaily()', 'is-done')
-      : mode('daily', lvCalendar(), ch('تحدّي اليوم', 'Daily challenge'), ch('10 أسئلة جديدة كل يوم', '10 new questions every day'), 'challengeDaily()')) +
-    mode('friends', '👥', ch('العب مع أصدقائك', 'Play with friends'), ch('أرسل الرمز وابدأوا مع بعض', 'Share a code and start together'), 'liveFriends()') +
+    '<button type="button" class="lv-me lv-in"' + enter() + ' onclick="lvTap(this,()=>liveEditProfile())">' + lvAvatar(me?.avatar || 'guest', 50, 'id="lv-me-av"') + '<span><b>' + (me ? lv(me.name) + lvFlag(me.cc) : ch('اختر شخصيتك واسمك', 'Pick your look and name')) + '</b><small>' + (me ? ch('غيّر صورتك', 'Change your picture') : ch('اختياري · تقدر تدخل باسم عشوائي', 'Optional · or play with a random name')) + '</small></span>' + chev + '</button>' +
+    (today ? mode('daily', lvCalendar() + '<span class="lv-done-mark">✓</span>', ch('تحدّي اليوم', 'Daily challenge'), '<span class="lv-ok">' + ch('أكملته', 'Done') + (res ? ' · <bdi dir="ltr">' + res.correct + '/10</bdi>' : '') + ' · ' + ch('يتجدد بعد', 'new in') + ' <bdi dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</bdi></span>', "lvGo('daily')", 'is-done')
+      : mode('daily', lvCalendar(), ch('تحدّي اليوم', 'Daily challenge'), ch('10 أسئلة جديدة كل يوم', '10 new questions every day'), "lvGo('daily')")) +
+    mode('friends', '👥', ch('العب مع أصدقائك', 'Play with friends'), ch('أرسل الرمز وابدأوا مع بعض', 'Share a code and start together'), "lvGo('friends')") +
     mode('quick', '⚡', ch('منافسة سريعة', 'Quick match'), ch('منافسون خلال ثوانٍ · 10 أسئلة', 'Opponents in seconds · 10 questions'), "liveStart('quick')") +
-    (s ? '<button type="button" class="lv-progress-card" onclick="challengeProfile()"><span class="lv-lvl sm" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '</span></span><span class="lv-mode-text"><b>' + ch('تقدّمي وإنجازاتي', 'Progress & achievements') + '</b><small>' + lvRankTitle(s.level) + ' · ' + badges + ' ' + ch('أوسمة', 'badges') + ' · ' + hist.length + ' ' + ch('مباراة', 'matches') + '</small></span>' + chev + '</button>' : '') +
+    (s ? '<button type="button" class="lv-progress-card lv-in"' + enter() + ' onclick="lvTap(this,()=>lvGo(\'profile\'))"><span class="lv-lvl sm" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '</span></span><span class="lv-mode-text"><b>' + ch('تقدّمي وإنجازاتي', 'Progress & achievements') + '</b><small>' + lvRankTitle(s.level) + ' · ' + badges + ' ' + ch('أوسمة', 'badges') + ' · ' + hist.length + ' ' + ch('مباراة', 'matches') + '</small></span>' + chev + '</button>' : '') +
     '<p class="ch-error" id="challenge-error" role="alert"></p></div>';
+  root.querySelector('.lv-home').addEventListener('pointerdown', lvRipple);
   if (today) lvClock();
 }
 
@@ -48,48 +86,72 @@ async function challengeHome() {
 function liveEnsureProfile(next) { if (liveProfile()) return next(); liveAfterProfile = next; liveEditProfile(true); }
 function liveEditProfile(first = false) {
   liveClose();
-  const p = liveProfile();
-  liveSetupDraft = liveSetupDraft || {name: p && !/^لاعب \d{6}$/.test(p.name) ? p.name : '', avatar: p && p.avatar !== 'guest' ? p.avatar : ''};
-  if (liveSetupDraft.avatar) liveSetupTab = LIVE_AVATARS.girls.includes(liveSetupDraft.avatar) ? 'girls' : 'boys';
-  const root = challengeFrame(first ? ch('أهلًا بك في التحدّي', 'Welcome to the challenge') : ch('شخصيتك', 'Your player'), ch('اختر شخصيتك واسمك، أو ادخل باسم عشوائي', 'Pick a look and name, or play with a random name'), 'liveCancelProfile()');
+  if (liveProfile()) return lvAvatarSheet(); // the name is fixed once chosen: only the picture can change
+  liveSetupDraft = liveSetupDraft || {name: '', avatar: ''};
+  const root = challengeFrame(ch('أهلًا بك في التحدّي', 'Welcome to the challenge'), ch('اختر شخصيتك واسمك، أو ادخل باسم عشوائي', 'Pick a look and name, or play with a random name'), 'liveCancelProfile()');
   liveRenderProfile(root);
 }
 function liveRenderProfile(root = document.getElementById('challenge-root')) {
-  if (!root) return; const d = liveSetupDraft, list = LIVE_AVATARS[liveSetupTab];
-  root.innerHTML = '<div class="lv lv-setup">' +
-    '<div class="lv-hero">' + lvAvatar(d.avatar || 'guest', 108) + '</div>' +
+  if (!root) return; const d = liveSetupDraft;
+  root.innerHTML = '<div class="lv lv-setup lv-enter">' +
+    '<div class="lv-hero"><span class="lv-hero-ring"></span>' + lvAvatar(d.avatar || 'guest', 108, 'id="lv-hero-av"') + '<span class="lv-spark" id="lv-spark"></span></div>' +
     '<label class="lv-name"><span>' + ch('اسمك', 'Name') + '</span><input id="lv-name" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="' + ch('اكتب اسمك (اختياري)', 'Your name (optional)') + '" value="' + lv(d.name) + '" oninput="lvNameInput(this)"><bdi dir="ltr" id="lv-count">' + [...d.name].length + '/16</bdi></label>' +
-    '<div class="lv-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (liveSetupTab === 'boys') + '" onclick="liveSetupTab=\'boys\';liveRenderProfile()">' + ch('أولاد', 'Boys') + '</button><button type="button" role="tab" aria-selected="' + (liveSetupTab === 'girls') + '" onclick="liveSetupTab=\'girls\';liveRenderProfile()">' + ch('بنات', 'Girls') + '</button></div>' +
-    '<div class="lv-grid">' + list.map(id => '<button type="button" class="lv-pick" aria-pressed="' + (d.avatar === id) + '" onclick="liveSetupDraft.avatar=liveSetupDraft.avatar===\'' + id + '\'?\'\':\'' + id + '\';liveRenderProfile()">' + lvAvatar(id, 84) + '</button>').join('') + '</div>' +
-    '<button type="button" class="lv-gold" id="lv-save" onclick="liveSaveProfile()">' + (liveAfterProfile ? ch('ابدأ التحدّي', 'Start') : ch('حفظ', 'Save')) + '</button>' +
+    '<div class="lv-grid lv-grid6">' + LIVE_AVATAR_LIST.map((id, i) => '<button type="button" class="lv-pick" style="--i:' + i + '" aria-pressed="' + (d.avatar === id) + '" onclick="lvPickAvatar(\'' + id + '\',this)">' + lvAvatar(id, 52) + '</button>').join('') + '</div>' +
+    '<div class="lv-lock"><span>🔒</span><span>' + ch('الاسم ما يتغير بعدين، تقدر تغيّر صورتك بس. وعلم دولتك يطلع جنب اسمك تلقائيًا.', 'Your name can’t be changed later, only your picture. Your country’s flag shows next to your name automatically.') + '</span></div>' +
+    '<button type="button" class="lv-gold" id="lv-save" onclick="liveSaveProfile()">' + ch('ابدأ التحدّي', 'Start') + '</button>' +
     '<button type="button" class="lv-outline lv-wide" onclick="liveSaveProfile(true)">🎲 ' + ch('ادخل بدون صورة وباسم عشوائي', 'Play with no picture and a random name') + '</button>' +
-    '<p class="lv-note">' + ch('الاسم العشوائي رقم خاص فيك ما يتكرر مع أحد · تقدر تغيّره لاحقًا', 'A random name is a number only you have · change it anytime') + '</p>' +
     '<p class="ch-error" id="challenge-error" role="alert"></p></div>';
-  liveSetupCheck();
+  liveSetupCheck(); lvSound('pop', 0.6);
+}
+function lvPickAvatar(id, el) {
+  const d = liveSetupDraft; d.avatar = d.avatar === id ? '' : id;
+  document.querySelectorAll('.lv-setup .lv-pick').forEach(b => b.setAttribute('aria-pressed', String(b === el && !!d.avatar)));
+  const hero = document.getElementById('lv-hero-av'); if (hero) { hero.src = 'images/avatars/' + (d.avatar || 'guest') + '.webp'; hero.classList.remove('swap'); void hero.offsetWidth; hero.classList.add('swap'); }
+  const sp = document.getElementById('lv-spark'); if (sp && d.avatar) { sp.classList.remove('go'); void sp.offsetWidth; sp.classList.add('go'); }
+  lvAudioInit(); lvSound(d.avatar ? 'star1' : 'pop', 0.8); liveBuzz('tap');
 }
 function lvNameInput(el) { const v = el.value.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); if (v !== el.value) el.value = v; liveSetupDraft.name = v; liveSetupCheck(); }
 function liveSetupCheck() { const d = liveSetupDraft, c = document.getElementById('lv-count'), b = document.getElementById('lv-save'); if (c) c.textContent = [...d.name].length + '/16'; if (b) b.disabled = !!d.name.trim() && !liveNameOk(d.name); }
-async function lvGuestName() {
-  const p = liveProfile(); if (p && /^لاعب \d{6}$/.test(p.name)) return p.name;
-  const r = await fetch('https://' + LIVE_HOST + '/v2/guest', {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({key: liveKey()})});
-  const j = await r.json(); if (!r.ok || !j.name) throw Error(j.error || 'guest'); return j.name;
-}
 async function liveSaveProfile(random = false) {
   const d = liveSetupDraft, typed = random ? '' : (d.name || '').trim();
-  let name = typed ? liveNameOk(typed) : null;
+  const name = typed ? liveNameOk(typed) : null;
   if (typed && !name) return challengeError(Error(ch('اكتب اسمًا من 2 إلى 16 حرفًا (حروف وأرقام فقط)', 'Use 2–16 letters or numbers')));
   const btns = document.querySelectorAll('.lv-setup button'); btns.forEach(b => b.disabled = true);
-  if (!name) { try { name = await lvGuestName(); } catch { btns.forEach(b => b.disabled = false); return challengeError(Error(ch('تحتاج اتصالًا بالإنترنت لإعطائك اسمًا عشوائيًا', 'You need an internet connection to get a random name'))); } }
-  localStorage.chLiveProfile = JSON.stringify({name, avatar: random ? 'guest' : (d.avatar || 'guest')}); liveSetupDraft = null;
-  const next = liveAfterProfile; liveAfterProfile = null; if (next) next(); else challengeHome();
+  try { await lvProfileApi({name: name || '', avatar: random ? 'guest' : (d.avatar || 'guest')}); }
+  catch (e) { btns.forEach(b => b.disabled = false); return challengeError(Error(navigator.onLine ? e.message : ch('تحتاج اتصالًا بالإنترنت لحفظ شخصيتك', 'You need an internet connection to save your player'))); }
+  liveSetupDraft = null; lvConfetti(); lvSound('confetti'); liveBuzz('ok');
+  const next = liveAfterProfile; liveAfterProfile = null; setTimeout(() => { if (view !== 'challenge') return; if (next) next(); else challengeHome(); }, 650);
 }
-function liveCancelProfile() { liveSetupDraft = null; liveAfterProfile = null; challengeHome(); }
+function liveCancelProfile() { liveSetupDraft = null; liveAfterProfile = null; lvBack(); }
+
+/* ---------- Change picture (name stays) ---------- */
+function lvAvatarSheet() {
+  const p = liveProfile(); if (!p) return liveEditProfile(true);
+  document.querySelector('.lv-sheet-wrap')?.remove(); lvSheetPick = p.avatar === 'guest' ? '' : p.avatar;
+  const w = document.createElement('div'); w.className = 'lv-sheet-wrap';
+  w.innerHTML = '<div class="lv-sheet" role="dialog" aria-modal="true" aria-label="' + ch('غيّر صورتك', 'Change your picture') + '"><i class="lv-grab"></i><h3>' + ch('غيّر صورتك', 'Change your picture') + '</h3>' +
+    '<div class="lv-lockname"><span>🔒</span><b>' + lv(p.name) + '</b>' + lvFlag(p.cc) + '<small>' + ch('الاسم ثابت', 'Name is fixed') + '</small></div>' +
+    '<div class="lv-grid lv-grid6">' + LIVE_AVATAR_LIST.map((id, i) => '<button type="button" class="lv-pick" style="--i:' + i + '" aria-pressed="' + (lvSheetPick === id) + '" onclick="lvSheetChoose(\'' + id + '\',this)">' + lvAvatar(id, 50) + '</button>').join('') + '</div>' +
+    '<button type="button" class="lv-gold" id="lv-sheet-save" onclick="lvSheetSave()">' + ch('حفظ الصورة', 'Save picture') + '</button><p class="ch-error" id="lv-sheet-err" role="alert"></p></div>';
+  w.addEventListener('click', e => { if (e.target === w) lvSheetClose(); });
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('up')); lvSound('pop', 0.7);
+}
+function lvSheetChoose(id, el) { lvSheetPick = lvSheetPick === id ? '' : id; document.querySelectorAll('.lv-sheet .lv-pick').forEach(b => b.setAttribute('aria-pressed', String(b === el && !!lvSheetPick))); lvSound(lvSheetPick ? 'star1' : 'pop', 0.8); liveBuzz('tap'); }
+function lvSheetClose() { const w = document.querySelector('.lv-sheet-wrap'); if (!w) return; w.classList.remove('up'); setTimeout(() => w.remove(), 260); }
+async function lvSheetSave() {
+  const btn = document.getElementById('lv-sheet-save'), err = document.getElementById('lv-sheet-err'); if (btn) btn.disabled = true;
+  try {
+    const p = await lvProfileApi({avatar: lvSheetPick || 'guest'}); lvSheetClose();
+    const av = document.getElementById('lv-me-av'); if (av) { av.src = 'images/avatars/' + p.avatar + '.webp'; av.classList.remove('swap'); void av.offsetWidth; av.classList.add('swap'); }
+    lvSound('rank'); liveBuzz('ok'); showSmallNotice(ch('تم تحديث صورتك، وبتظهر في متصدرو اليوم', 'Picture updated, it now shows in today’s leaders'));
+  } catch (e) { if (btn) btn.disabled = false; if (err) err.textContent = navigator.onLine ? e.message : ch('تحتاج اتصالًا بالإنترنت لتغيير صورتك', 'You need an internet connection to change your picture'); }
+}
 
 /* ---------- Friends: create or join ---------- */
 function liveFriends() {
   liveEnsureProfile(() => {
     liveClose();
-    const root = challengeFrame(ch('العب مع أصدقائك', 'Play with friends'), ch('غرفة برمز، وتبدأون مع بعض', 'A room code, and you start together'), 'challengeHome()');
+    const root = challengeFrame(ch('العب مع أصدقائك', 'Play with friends'), ch('غرفة برمز، وتبدأون مع بعض', 'A room code, and you start together'), 'lvBack()');
     root.innerHTML = '<div class="lv">' +
       '<button type="button" class="lv-gold" onclick="liveStart(\'create\')">' + ch('أنشئ غرفة جديدة', 'Create a room') + '</button>' +
       '<div class="lv-or"><span>' + ch('أو انضم برمز', 'or join with a code') + '</span></div>' +
@@ -127,11 +189,11 @@ function liveStart(mode, code = '') {
 function livePing(l) { const c = Date.now(); try { l.ws.send(JSON.stringify({t: 'ping', c})); } catch {} }
 function liveFailed(text, code = '') {
   if (view !== 'challenge') return;
-  const root = challengeFrame(ch('تحدّي مصحفي', 'Mushafi Challenge'), '', 'challengeHome()');
+  const root = challengeFrame(ch('تحدّي مصحفي', 'Mushafi Challenge'), '', 'liveLeave()');
   root.innerHTML = '<div class="lv lv-center"><div class="lv-big-emoji">' + (code === 'nomatch' ? '🔎' : '📡') + '</div><h2>' + lv(text) + '</h2>' +
-    (code === 'nomatch' ? '<button type="button" class="lv-gold" onclick="liveStart(\'quick\')">' + ch('حاول مرة ثانية', 'Try again') + '</button><button type="button" class="lv-outline" onclick="liveFriends()">' + ch('العب مع أصدقائك', 'Play with friends') + '</button>' : '<button type="button" class="lv-gold" onclick="challengeHome()">' + ch('العودة', 'Back') + '</button>') + '</div>';
+    (code === 'nomatch' ? '<button type="button" class="lv-gold" onclick="liveStart(\'quick\')">' + ch('حاول مرة ثانية', 'Try again') + '</button><button type="button" class="lv-outline" onclick="lvGo(\'friends\')">' + ch('العب مع أصدقائك', 'Play with friends') + '</button>' : '<button type="button" class="lv-gold" onclick="liveLeave()">' + ch('العودة', 'Back') + '</button>') + '</div>';
 }
-function liveLeave() { liveClose(); challengeHome(); }
+function liveLeave() { liveClose(); lvShowCurrent(); }
 function liveMessage(l, m) {
   if (m.t === 'pong') { const rtt = Date.now() - m.c; if (rtt < l.rtt) { l.rtt = rtt; l.offset = m.now + rtt / 2 - Date.now(); } if (!l.pings || l.pings < 3) { l.pings = (l.pings || 0) + 1; setTimeout(() => live === l && livePing(l), 300); } return; }
   if (m.t === 'error') { l.error = m; return; }
@@ -182,7 +244,7 @@ function liveTick(l) {
 }
 function liveLobby(s) {
   const me = s.players.find(p => p.id === s.me), host = s.host === s.me, many = s.players.length >= 2;
-  const people = '<div class="lv-people">' + s.players.map(p => '<div class="lv-person' + (p.id === s.host ? ' is-host' : '') + '">' + lvAvatar(p.avatar, 64) + '<span>' + lv(p.name) + '</span>' + (p.id === s.host && !s.quick ? '<small>' + ch('صاحب الغرفة', 'Host') + '</small>' : '') + '</div>').join('') + '</div>';
+  const people = '<div class="lv-people">' + s.players.map(p => '<div class="lv-person' + (p.id === s.host ? ' is-host' : '') + '">' + lvAvatar(p.avatar, 64) + '<span>' + lv(p.name) + lvFlag(p.cc) + '</span>' + (p.id === s.host && !s.quick ? '<small>' + ch('صاحب الغرفة', 'Host') + '</small>' : '') + '</div>').join('') + '</div>';
   if (s.quick) return '<div class="lv-center"><div class="lv-pulse">' + (me ? lvAvatar(me.avatar, 92) : '') + '</div><h2>' + (many ? ch('تبدأ المنافسة خلال', 'Starting in') + ' <b id="lv-starts" class="lv-gold-text"></b> ' + ch('ث', 's') : ch('نبحث عن منافسين…', 'Finding opponents…')) + '</h2><p class="lv-note">' + lvNum(s.players.length) + ' ' + ch('لاعبين في الغرفة', 'players in the room') + '</p></div>' + people;
   return '<div class="lv-code-card"><small>' + ch('رمز الغرفة', 'Room code') + '</small><bdi dir="ltr" class="lv-code">' + lv(s.code) + '</bdi><div class="lv-row"><button type="button" class="lv-outline" onclick="liveCopyCode()">' + ch('نسخ', 'Copy') + '</button><button type="button" class="lv-outline" onclick="liveShareCode()">' + ch('مشاركة', 'Share') + '</button></div></div>' +
     '<h3 class="lv-h3">' + ch('اللاعبون', 'Players') + ' <bdi dir="ltr">' + s.players.length + '/16</bdi></h3>' + people +
@@ -209,7 +271,7 @@ function liveAnswer(i, el) {
 }
 function liveBoard(s, withMove) {
   const top = s.players.slice(0, 5), me = s.players.find(p => p.id === s.me), rows = me && me.rank > 5 ? [...top, me] : top, before = withMove ? s.reveal.before : 0;
-  return '<div class="lv-board">' + rows.map(p => { let mv = ''; if (p.id === s.me && before && before !== p.rank) mv = before > p.rank ? '<em class="up">▲ ' + (before - p.rank) + '</em>' : '<em class="dn">▼ ' + (p.rank - before) + '</em>'; return '<div class="lv-brow' + (p.id === s.me ? ' me' : '') + '"><span class="n">' + p.rank + '</span>' + lvAvatar(p.avatar, 34) + '<span class="nm">' + lv(p.name) + (p.id === s.me ? ' · ' + ch('أنت', 'you') : '') + '</span>' + mv + '<b>' + lvNum(p.score) + '</b></div>'; }).join('') + '</div>';
+  return '<div class="lv-board">' + rows.map(p => { let mv = ''; if (p.id === s.me && before && before !== p.rank) mv = before > p.rank ? '<em class="up">▲ ' + (before - p.rank) + '</em>' : '<em class="dn">▼ ' + (p.rank - before) + '</em>'; return '<div class="lv-brow' + (p.id === s.me ? ' me' : '') + '"><span class="n">' + p.rank + '</span>' + lvAvatar(p.avatar, 34) + '<span class="nm">' + lv(p.name) + lvFlag(p.cc) + (p.id === s.me ? lvYou() : '') + '</span>' + mv + '<b>' + lvNum(p.score) + '</b></div>'; }).join('') + '</div>';
 }
 const lvOrdinal = n => uiLocale() === 'en' ? '#' + n : (['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'][n - 1] || '#' + n);
 function liveReveal(s, l) {
@@ -276,7 +338,7 @@ function lvSound(name, vol = 1) {
 function liveToggleSound() { localStorage.chSound = lvSoundOn() ? 'off' : 'on'; lvAudioInit(); const b = document.getElementById('lv-sound'); if (b) b.textContent = lvSoundOn() ? '🔊' : '🔇'; if (lvSoundOn()) lvSound('pop'); }
 function liveFinal(s) {
   const f = s.final, top = s.players.slice(0, 3), me = s.players.find(p => p.id === s.me);
-  const pod = (p, h, big) => p ? '<div class="lv-pod' + (big ? ' first' : '') + '">' + lvAvatar(p.avatar, big ? 76 : 60) + '<span>' + lv(p.name) + '</span><div class="lv-block" style="height:' + h + 'px">' + p.rank + '</div></div>' : '<div class="lv-pod"></div>';
+  const pod = (p, h, big) => p ? '<div class="lv-pod' + (big ? ' first' : '') + '">' + lvAvatar(p.avatar, big ? 76 : 60) + '<span>' + lv(p.name) + lvFlag(p.cc) + '</span><div class="lv-block" style="height:' + h + 'px">' + p.rank + '</div></div>' : '<div class="lv-pod"></div>';
   const avg = f.stats && f.stats.avgMs ? (f.stats.avgMs / 1000).toFixed(1) : '–';
   return '<p class="lv-note lv-center-text">' + ch('مع', 'With') + ' ' + lvNum(s.players.length) + ' ' + ch('لاعبين', 'players') + (me ? ' · ' + ch('ترتيبك', 'your rank') + ' <bdi dir="ltr">' + me.rank + '</bdi>' : '') + '</p>' +
     '<div class="lv-podium">' + pod(top[1], 92, false) + pod(top[0], 128, true) + pod(top[2], 70, false) + '</div>' +
@@ -368,7 +430,7 @@ async function lvSubmitDaily() {
 }
 async function liveDailyDone() {
   liveClose();
-  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()');
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()');
   try { await challengeLoad(); } catch {}
   let res = lvDailyToday(); const p = challengeProgress(), s = ChallengeCore.stats(p, challengeBank);
   if (!res && p.daily[ChallengeCore.day()]) { const v = p.daily[ChallengeCore.day()]; res = {day: ChallengeCore.day(), correct: typeof v === 'object' && Number.isInteger(v.correct) ? v.correct : null, xp: null, round: null}; }
@@ -381,7 +443,7 @@ async function liveDailyDone() {
       '<div class="lv-stats"><div><b><bdi dir="ltr">' + (res?.xp ? '+' + res.xp : '–') + '</bdi></b><small>' + ch('نقطة اليوم', 'points today') + '</small></div><div><b><bdi dir="ltr">' + s.streak + '</bdi> 🔥</b><small>' + ch('أيام متتالية', 'day streak') + '</small></div><div><b><bdi dir="ltr" id="lv-daily-rank">' + (res?.rank ? '#' + res.rank : '–') + '</bdi></b><small>' + (res?.total ? ch('ترتيبك من', 'of') + ' <bdi dir="ltr">' + res.total + '</bdi>' : ch('ترتيبك اليوم', 'your rank today')) + '</small></div></div>' +
       '<div class="lv-next-card"><small>' + ch('التحدّي القادم بعد', 'Next challenge in') + '</small><bdi dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</bdi></div>' +
       (res?.round ? '<button type="button" class="lv-outline lv-wide" onclick="lvDailyReview()">' + ch('راجع إجاباتك مع المصادر', 'Review your answers with sources') + '</button>' : '') +
-      '<button type="button" class="lv-gold" onclick="liveFriends()">' + ch('نافس أصدقاءك الآن', 'Challenge your friends now') + '</button></div>';
+      '<button type="button" class="lv-gold" onclick="lvGo(\'friends\')">' + ch('نافس أصدقاءك الآن', 'Challenge your friends now') + '</button></div>';
     lvClock();
   };
   render();
@@ -392,7 +454,7 @@ function lvDailyReview() { const res = lvDailyToday(); if (!res?.round) return; 
 /* ---------- Progress & achievements ---------- */
 window.challengeProfile = async function () {
   liveClose();
-  const root = challengeFrame(ch('تقدّمي وإنجازاتي', 'Progress & achievements'), '', 'challengeHome()');
+  const root = challengeFrame(ch('تقدّمي وإنجازاتي', 'Progress & achievements'), '', 'lvBack()');
   try { await challengeLoad(); } catch (e) { return challengeError(e); }
   if (!root.isConnected) return;
   const p = challengeProgress(), s = ChallengeCore.stats(p, challengeBank), h = lvHistory(), me = liveProfile() || {name: ch('لاعب', 'Player'), avatar: 'guest'};
@@ -404,25 +466,41 @@ window.challengeProfile = async function () {
   const icons = {quran: '📖', sira: '🕌', hadith: '📜', prophets: '⭐', sahaba: '🤝', history: '🏛️', fiqh: '🕋', general: '💡', scholars: '🔭'};
   const cats = Object.keys(icons).map(c => { const all = challengeBank.filter(q => q.category === c), m = all.filter(q => p.mastered[q.id]).length; return {c, m, n: all.length}; }).sort((a, b) => b.m / b.n - a.m / a.n);
   const recRow = x => '<div class="lv-rec"><span class="lv-medal">' + (x.rank <= 3 && x.players > 1 ? ['🥇', '🥈', '🥉'][x.rank - 1] : '<bdi dir="ltr">' + x.rank + '</bdi>') + '</span><span class="lv-mode-text"><b>' + (x.quick ? ch('منافسة سريعة', 'Quick match') : ch('مع الأصدقاء', 'With friends')) + ' · <bdi dir="ltr">' + x.players + '</bdi> ' + ch('لاعبين', 'players') + '</b><small>' + lv(new Date(x.t).toLocaleDateString(uiLocale() === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', {day: 'numeric', month: 'long'})) + '</small></span><span class="lv-rec-p">' + ch('المركز', 'Place') + ' <bdi dir="ltr">' + x.rank + '</bdi><small>' + lvNum(x.score) + ' ' + ch('نقطة', 'pts') + '</small></span></div>';
-  root.innerHTML = '<div class="lv lv-prof">' +
-    '<button type="button" class="lv-prof-card" onclick="liveEditProfile()">' + lvAvatar(me.avatar, 64) + '<span class="lv-mode-text"><b>' + lv(me.name) + '</b><small class="lv-gold-text">' + lvRankTitle(s.level) + '</small><span class="lv-bar"><b style="width:' + Math.round((500 - s.next) / 5) + '%"></b></span><small><bdi dir="ltr">' + s.next + '</bdi> ' + ch('نقطة للمستوى', 'points to level') + ' <bdi dir="ltr">' + (s.level + 1) + '</bdi></small></span><span class="lv-lvl" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '<small>' + ch('المستوى', 'Level') + '</small></span></span></button>' +
+  root.innerHTML = '<div class="lv lv-prof lv-anim">' +
+    '<div class="lv-prof-card">' + lvAvatar(me.avatar, 64) + '<span class="lv-mode-text"><b>' + lv(me.name) + lvFlag(me.cc) + '</b><small class="lv-gold-text">' + lvRankTitle(s.level) + '</small><span class="lv-bar"><b style="width:' + Math.round((500 - s.next) / 5) + '%"></b></span><small><bdi dir="ltr">' + s.next + '</bdi> ' + ch('نقطة للمستوى', 'points to level') + ' <bdi dir="ltr">' + (s.level + 1) + '</bdi></small></span><span class="lv-lvl" style="--p:' + ((500 - s.next) / 500) + '"><span>' + s.level + '<small>' + ch('المستوى', 'Level') + '</small></span></span></div>' +
     '<div class="lv-sg"><div><span>🔥</span><span><b>' + s.streak + '</b><small>' + ch('أيام متتالية', 'day streak') + '</small></span></div><div><span>🏅</span><span><b>' + best + '</b><small>' + ch('أطول سلسلة', 'best streak') + '</small></span></div><div><span>⚔️</span><span><b>' + h.length + '</b><small>' + ch('مباراة لعبتها', 'matches played') + '</small></span></div><div><span>🥇</span><span><b>' + wins + '</b><small>' + ch('مرات المركز الأول', 'first places') + '</small></span></div></div>' +
     '<h3 class="lv-sec">' + ch('هذا الأسبوع', 'This week') + '<small>' + done + ' ' + ch('من 7 أيام', 'of 7 days') + '</small></h3><div class="lv-week">' + wk + '</div>' +
     '<h3 class="lv-sec">' + ch('إتقانك للمجالات', 'Your mastery') + '<small><bdi dir="ltr">' + s.mastered + '</bdi> ' + ch('من', 'of') + ' <bdi dir="ltr">' + challengeBank.length + '</bdi> ' + ch('سؤال', 'questions') + '</small></h3><div class="lv-box">' + cats.map(x => '<div class="lv-cat"><span class="lv-cat-ic">' + icons[x.c] + '</span><span class="lv-mode-text"><span class="lv-cat-row">' + lv(chLabel(x.c)) + '<bdi dir="ltr">' + x.m + '/' + x.n + '</bdi></span><span class="lv-bar"><b style="width:' + Math.round(100 * x.m / x.n) + '%"></b></span></span></div>').join('') + '</div>' +
     '<h3 class="lv-sec">' + ch('الأوسمة', 'Badges') + '<small>' + got + ' ' + ch('من', 'of') + ' ' + badges.length + '</small></h3><div class="lv-badges">' + badges.map(b => '<div class="' + (b.on ? 'on' : 'lock') + '"><span class="lv-badge-m">' + b.e + '</span><b>' + b.n + '</b><small>' + b.d + (b.prog ? ' · <bdi dir="ltr">' + b.prog + '</bdi>' : '') + '</small></div>').join('') + '</div>' +
     '<h3 class="lv-sec">' + ch('سجل المنافسات', 'Match record') + (h.length > 5 ? '<button type="button" class="lv-link" onclick="this.closest(\'.lv-prof\').classList.toggle(\'show-all\')">' + ch('عرض الكل', 'Show all') + '</button>' : '') + '</h3>' +
     (h.length ? '<div class="lv-box lv-records">' + h.map(recRow).join('') + '</div><div class="lv-stats"><div><b>' + h.length + '</b><small>' + ch('مباراة', 'matches') + '</small></div><div><b><bdi dir="ltr">' + Math.round(100 * wins / h.length) + '%</bdi></b><small>' + ch('نسبة الفوز', 'win rate') + '</small></div><div><b><bdi dir="ltr">' + avg + '</bdi> ' + ch('ث', 's') + '</b><small>' + ch('متوسط سرعتك', 'avg. speed') + '</small></div></div>'
-      : '<div class="lv-box lv-empty"><span>⚔️</span><p>' + ch('ما لعبت أي مباراة للحين. نافس أصدقاءك أو جرّب منافسة سريعة، وبتظهر نتائجك هنا.', 'No matches yet. Play with friends or try a quick match and your results will show here.') + '</p><button type="button" class="lv-gold" onclick="liveFriends()">' + ch('العب مع أصدقائك', 'Play with friends') + '</button></div>') +
+      : '<div class="lv-box lv-empty"><span>⚔️</span><p>' + ch('ما لعبت أي مباراة للحين. نافس أصدقاءك أو جرّب منافسة سريعة، وبتظهر نتائجك هنا.', 'No matches yet. Play with friends or try a quick match and your results will show here.') + '</p><button type="button" class="lv-gold" onclick="lvGo(\'friends\')">' + ch('العب مع أصدقائك', 'Play with friends') + '</button></div>') +
     '</div>';
+  lvProgressEnter(root);
 };
-
+/** The progress page comes alive: the level ring fills, numbers count up, the week's days pop in, bars fill and badges flip. */
+function lvProgressEnter(root) {
+  const box = root.querySelector('.lv-prof'); if (!box) return;
+  const t = (ms, fn) => setTimeout(() => root.isConnected && fn(), ms);
+  const ring = box.querySelector('.lv-prof-card .lv-lvl'), goal = Number(getComputedStyle(ring).getPropertyValue('--p')) || 0, num = ring.querySelector('span');
+  ring.style.setProperty('--p', 0); const lvl = Number(num.firstChild.textContent) || 1; num.firstChild.textContent = '1';
+  box.querySelectorAll('.lv-bar b').forEach(b => { b.dataset.w = b.style.width; b.style.width = '0%'; });
+  const nums = [...box.querySelectorAll('.lv-sg b')].map(b => { const v = Number(b.textContent); if (Number.isFinite(v)) b.textContent = '0'; return [b, v]; });
+  requestAnimationFrame(() => box.classList.add('go')); lvSound('pop', 0.7);
+  t(250, () => { const t0 = performance.now(); const f = n => { if (!ring.isConnected) return; const p = Math.min(1, (n - t0) / 1100), e = 1 - Math.pow(1 - p, 3); ring.style.setProperty('--p', goal * e); num.firstChild.textContent = String(Math.max(1, Math.round(lvl * e))); if (p < 1) requestAnimationFrame(f); else ring.classList.add('done'); }; requestAnimationFrame(f); lvSound('seg', 0.7); });
+  t(400, () => box.querySelectorAll('.lv-prof-card .lv-bar b').forEach(b => b.style.width = b.dataset.w));
+  nums.forEach(([b, v], i) => Number.isFinite(v) && t(500 + i * 120, () => lvCount(b, 0, v, 700)));
+  [...box.querySelectorAll('.lv-week i.on, .lv-week i.today')].forEach((d, i) => t(900 + i * 120, () => { d.classList.add('pop'); lvSound('seg', 0.6); }));
+  t(1300, () => box.querySelectorAll('.lv-cat .lv-bar b').forEach((b, i) => setTimeout(() => { b.style.width = b.dataset.w; }, i * 70)));
+  [...box.querySelectorAll('.lv-badges>div')].forEach((d, i) => t(1700 + i * 110, () => { d.classList.add('flip'); if (d.classList.contains('on')) lvSound('star' + Math.min(2, i % 3), 0.55); }));
+}
 
 /* ---------- Daily, solo and review rounds in the same lively style ---------- */
 let lvSoloAnimated = '';
 window.challengeQuestion = function () {
   const r = challengeRound; if (!r) return;
   const item = r.items[r.index], q = challengeBank.find(x => x.id === item.id), mine = r.answers[r.index], answered = mine !== undefined, letters = ch('أبجد', 'ABCD');
-  const root = challengeFrame(r.kind === 'daily' ? ch('تحدّي اليوم', 'Daily challenge') : r.kind === 'review' ? ch('اختبر أخطاءك', 'Retry your mistakes') : ch('جولتك الفردية', 'Your solo round'), '', r.kind === 'daily' ? 'challengeHome()' : 'challengeHome()');
+  const root = challengeFrame(r.kind === 'daily' ? ch('تحدّي اليوم', 'Daily challenge') : r.kind === 'review' ? ch('اختبر أخطاءك', 'Retry your mistakes') : ch('جولتك الفردية', 'Your solo round'), '', 'lvBack()');
   const shown = item.order.map(i => q.options[i]), correctShown = item.order.indexOf(q.correct), mineShown = answered ? item.order.indexOf(mine) : -1, ok = answered && mine === q.correct;
   const prog = '<div class="lv-prog">' + r.items.map((_, i) => '<i class="' + (i < r.index ? 'd' : i === r.index ? 'c' : '') + '"></i>').join('') + '</div>';
   const proof = q.source?.proofs?.[0]?.label || '';
@@ -454,11 +532,14 @@ window.challengeDaily = async function () {
   try { await challengeLoad(); } catch (e) { return challengeError(e); }
   const local = challengeProgress().daily[ChallengeCore.day()], res = lvDailyToday();
   if (local && !res?.server) return liveDailyDone(); // finished offline earlier today
-  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()');
-  root.innerHTML = '<div class="ch-loading" role="status">' + ChallengeView.icon('spark') + ch('نجهّز أسئلة اليوم…', 'Getting today’s questions…') + '</div>';
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()');
+  root.innerHTML = '<div class="lv lv-dload" role="status"><div class="lv-dcal">' + lvCalendar(64) + '</div><p class="lv-shimmer">' + ch('نجهّز أسئلة اليوم…', 'Getting today’s questions…') + '</p><div class="lv-dots"><i></i><i></i><i></i></div></div>';
   let me = liveProfile();
   try {
-    if (!me) { const name = await lvGuestName(); me = {name, avatar: 'guest'}; localStorage.chLiveProfile = JSON.stringify(me); }
+    if (!me) me = await lvProfileApi({name: '', avatar: 'guest'});
+    const pk = await lvDailyApi('start', {peek: true});
+    if (!root.isConnected) return;
+    if (!pk.done && !pk.started) { await lvDailyIntro(root, pk.players); if (!root.isConnected) return; }
     const j = await lvDailyApi('start', {name: me.name, avatar: me.avatar});
     if (!root.isConnected) return;
     if (j.done) return lvDailyFinish(j.final, false);
@@ -471,10 +552,29 @@ window.challengeDaily = async function () {
     root.innerHTML = '<div class="lv lv-center"><div class="lv-big-emoji">📡</div><h2>' + ch('ما قدرنا نوصل لتحدّي اليوم', 'Couldn’t reach today’s challenge') + '</h2><p class="lv-note">' + ch('تقدر تلعبه بدون إنترنت، لكن نتيجتك ما تنحسب في ترتيب اليوم.', 'You can play offline, but your score won’t count in today’s ranking.') + '</p><button type="button" class="lv-gold" onclick="challengeDaily()">' + ch('حاول مرة ثانية', 'Try again') + '</button><button type="button" class="lv-outline lv-wide" onclick="lvDailyOffline()">' + ch('العب بدون ترتيب', 'Play without ranking') + '</button></div>';
   }
 };
+/** «أسئلة اليوم جاهزة!»: the calendar pops, today's players count up, the rules slide in, then 3-2-1-يلا. */
+function lvDailyIntro(root, players) {
+  return new Promise(done => {
+    root.innerHTML = '<div class="lv lv-dintro"><div class="lv-dcal big">' + lvCalendar(76) + '</div><h2>' + ch('أسئلة اليوم جاهزة!', 'Today’s questions are ready!') + '</h2>' +
+      '<div class="lv-dplayers">' + (players ? '👥 <b id="lv-dpn" dir="ltr">0</b> ' + ch('لعبوه اليوم', 'played today') : '🌟 ' + ch('كن أول من يلعبه اليوم!', 'Be the first to play today!')) + '</div>' +
+      '<div class="lv-dchips"><span>📝 ' + ch('10 أسئلة', '10 questions') + '</span><span>⏱ ' + ch('30 ثانية لكل سؤال', '30 s per question') + '</span><span>🌍 ' + ch('نفس الأسئلة للجميع', 'Same questions for all') + '</span></div>' +
+      '<div class="lv-dcount" id="lv-dcount" aria-live="assertive"></div></div>';
+    const t = (ms, fn) => setTimeout(() => root.isConnected ? fn() : done(), ms), box = root.querySelector('.lv-dintro');
+    lvSound('pop'); requestAnimationFrame(() => box.classList.add('go'));
+    if (players) t(450, () => lvCount(root.querySelector('#lv-dpn'), 0, players, 900));
+    [...root.querySelectorAll('.lv-dchips span')].forEach((c, i) => t(1100 + i * 180, () => { c.classList.add('in'); lvSound('chip', 0.7); }));
+    const cd = root.querySelector('#lv-dcount'), show = (txt, go) => { cd.textContent = txt; cd.classList.remove('on'); void cd.offsetWidth; cd.classList.add('on'); if (go) cd.classList.add('go'); };
+    t(2000, () => { box.classList.add('counting'); show('3'); lvSound('tick'); liveBuzz('tap'); });
+    t(2800, () => { show('2'); lvSound('tick'); liveBuzz('tap'); });
+    t(3600, () => { show('1'); lvSound('tick'); liveBuzz('tap'); });
+    t(4400, () => { show(ch('يلا!', 'Go!'), true); lvSound('tick5'); liveBuzz('ok'); });
+    t(5000, done);
+  });
+}
 function lvDailyOffline() { const k = 'chDailyStart'; localStorage[k] = JSON.stringify({day: ChallengeCore.day(), t: Date.now()}); lvDailyPlay(); }
 function lvDailyQuestion() {
   const d = lvD; if (!d) return; d.picked = null; d.pickedMs = null; d.sent = false; d.readUntil = Date.now() + (d.q.read || 0); d.deadline = d.readUntil + d.q.left; d.shownAt = d.readUntil - (d.q.ms - d.q.left);
-  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()'), q = d.q, letters = ch('أبجد', 'ABCD');
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()'), q = d.q, letters = ch('أبجد', 'ABCD');
   d.epoch = challengeViewEpoch;
   root.innerHTML = '<div class="lv lv-live" data-phase="question">' +
     '<div class="lv-top"><b>' + lvCalendar(18) + ' ' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (q.index + 1) + '/' + q.total + '</bdi></b><span class="lv-who">👥 <bdi dir="ltr">' + Number(d.players).toLocaleString('en-US') + '</bdi> ' + ch('لعبوه اليوم', 'played today') + '</span></div>' +
@@ -523,7 +623,7 @@ function lvDailyReveal(r) {
   let html = liveReveal(s, l);
   html = html.replace(/<div class="lv-reacts">[\s\S]*?<\/div><p class="lv-next-line">[\s\S]*?<\/p>/, '')
     .replace(/ترتيبك <b/, ch('ترتيبك بين لاعبي اليوم', 'Your rank today') + ' <b');
-  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()'); d.epoch = challengeViewEpoch;
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()'); d.epoch = challengeViewEpoch;
   const last = !!d.final;
   root.innerHTML = '<div class="lv lv-live" data-phase="reveal">' + html.replace(/<\/div>$/, '') + '<button type="button" class="lv-gold" id="lv-dnext" onclick="lvDailyNext()">' + (last ? ch('النتيجة', 'See result') : ch('السؤال التالي', 'Next question')) + ' <bdi dir="ltr" id="lv-dcount"></bdi></button></div></div>';
   if (r.rank && r.total) { const t = root.querySelector('.lv-rank-t'); if (t) t.insertAdjacentHTML('beforeend', ' <small class="lv-note">' + ch('من', 'of') + ' <bdi dir="ltr">' + Number(r.total).toLocaleString('en-US') + '</bdi></small>'); }
@@ -553,12 +653,12 @@ function lvDailySaveLocal(f) {
 function lvDailyFinish(f, animate) {
   lvDailySaveLocal(f); lvD = null;
   const p = challengeProgress(), s = ChallengeCore.stats(p, challengeBank), me = liveProfile() || {name: ch('أنت', 'You'), avatar: 'guest'};
-  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'challengeHome()');
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()');
   const pct = f.total > 1 ? Math.round(100 * (f.total - f.rank) / (f.total - 1)) : 100;
-  const row = (x, rank, cls = '') => '<div class="lv-drow ' + cls + '"><span class="r">' + (rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '<bdi dir="ltr">' + rank + '</bdi>') + '</span>' + lvAvatar(x.avatar, 32) + '<span class="nm">' + lv(x.name) + (cls ? ' · ' + ch('أنت', 'you') : '') + '</span><b dir="ltr">' + Number(x.score).toLocaleString('en-US') + '</b></div>';
+  const row = (x, rank, cls = '') => '<div class="lv-drow ' + cls + '"><span class="r">' + (rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '<bdi dir="ltr">' + rank + '</bdi>') + '</span>' + lvAvatar(x.avatar, 32) + '<span class="nm">' + lv(x.name) + lvFlag(x.cc) + (cls ? lvYou() : '') + '</span><b dir="ltr">' + Number(x.score).toLocaleString('en-US') + '</b></div>';
   const top3 = (f.top || []).slice(0, 3), meIn = f.rank <= 3;
   let rows = top3.map(x => row(x, x.rank, x.me ? 'me' : '')).join('');
-  if (!meIn) rows += '<div class="lv-dgap">⋮</div>' + (f.above && f.rank - 1 > 3 ? row(f.above, f.rank - 1) : '') + row({name: me.name, avatar: me.avatar, score: f.score}, f.rank, 'me') + (f.below ? row(f.below, f.rank + 1) : '');
+  if (!meIn) rows += '<div class="lv-dgap">⋮</div>' + (f.above && f.rank - 1 > 3 ? row(f.above, f.rank - 1) : '') + row({name: me.name, avatar: me.avatar, cc: me.cc, score: f.score}, f.rank, 'me') + (f.below ? row(f.below, f.rank + 1) : '');
   root.innerHTML = '<div class="lv lv-dfin' + (animate ? '' : ' static') + '">' +
     '<div class="lv-dtitle">🌟 ' + ch('أكملت تحدّي اليوم!', 'Daily challenge complete!') + '</div>' +
     '<div class="lv-dtotal"><b id="lv-dt" dir="ltr">' + (animate ? '0' : Number(f.score).toLocaleString('en-US')) + '</b><small>' + ch('مجموع نقاطك اليوم', 'your points today') + '</small></div>' +
@@ -566,8 +666,8 @@ function lvDailyFinish(f, animate) {
     '<div class="lv-drank"><span class="n" id="lv-drn" dir="ltr">#' + f.rank + '</span><span><b>' + ch('ترتيبك بين', 'Your rank among') + ' <bdi dir="ltr">' + Number(f.total).toLocaleString('en-US') + '</bdi> ' + ch('لاعب اليوم', 'players today') + '</b><small>' + (f.total <= 1 ? ch('أول لاعب اليوم! 🎉', 'First player today! 🎉') : pct >= 1 ? ch('أفضل من', 'Better than') + ' <bdi dir="ltr">' + pct + '%</bdi> ' + ch('من اللاعبين 🎉', 'of players 🎉') : ch('كمّل بكرة وتقدّم 💪', 'Come back tomorrow and climb 💪')) + '</small></span></div>' +
     '<div class="lv-dboard"><div class="lv-dbh"><b>🏆 ' + ch('متصدرو اليوم', 'Today’s leaders') + '</b><span>' + ch('يتحدّث مباشرة', 'live') + '</span></div>' + rows + '</div>' +
     '<div class="lv-dnext"><small>' + ch('التحدّي القادم بعد', 'Next challenge in') + '</small><b dir="ltr" data-until-tomorrow>' + lvUntilTomorrow() + '</b></div>' +
-    '<div class="lv-row"><button type="button" class="lv-outline" onclick="lvDailyBoard()">' + ch('الترتيب الكامل', 'Full ranking') + '</button><button type="button" class="lv-gold" onclick="lvDailyShare()">' + ch('شارك نتيجتك', 'Share') + '</button></div>' +
-    '<button type="button" class="lv-link lv-center-text" onclick="lvDailyReviewV2()">' + ch('راجع إجاباتك مع المصادر', 'Review your answers with sources') + '</button></div>';
+    '<div class="lv-row"><button type="button" class="lv-outline" onclick="lvGo(\'board\')">' + ch('الترتيب الكامل', 'Full ranking') + '</button><button type="button" class="lv-gold" onclick="lvDailyShare()">' + ch('شارك نتيجتك', 'Share') + '</button></div>' +
+    '<button type="button" class="lv-link lv-center-text" onclick="lvGo(\'review\')">' + ch('راجع إجاباتك مع المصادر', 'Review your answers with sources') + '</button></div>';
   lvClock();
   if (!animate) return;
   const t = (ms, fn) => setTimeout(() => root.isConnected && fn(), ms), box = root.querySelector('.lv-dfin');
@@ -581,17 +681,17 @@ function lvDailyFinish(f, animate) {
   t(4500, () => root.querySelectorAll('.lv-dnext,.lv-dfin .lv-row,.lv-dfin .lv-link').forEach(x => x.classList.add('in')));
 }
 async function lvDailyBoard() {
-  const root = challengeFrame(ch('ترتيب اليوم', 'Today’s ranking'), '', 'challengeDaily()');
+  const root = challengeFrame(ch('ترتيب اليوم', 'Today’s ranking'), '', 'lvBack()');
   root.innerHTML = '<div class="ch-loading">' + ChallengeView.icon('spark') + '</div>';
   try {
     const b = await lvDailyApi('board'), me = liveProfile() || {};
     root.innerHTML = '<div class="lv"><div class="lv-drank in"><span class="n" dir="ltr">#' + b.rank + '</span><span><b>' + ch('ترتيبك بين', 'Your rank among') + ' <bdi dir="ltr">' + Number(b.total).toLocaleString('en-US') + '</bdi> ' + ch('لاعب اليوم', 'players today') + '</b></span></div><div class="lv-dboard in">' +
-      b.top.map(x => '<div class="lv-drow' + (x.me ? ' me' : '') + '"><span class="r">' + (x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : '<bdi dir="ltr">' + x.rank + '</bdi>') + '</span>' + lvAvatar(x.avatar, 32) + '<span class="nm">' + lv(x.name) + (x.me ? ' · ' + ch('أنت', 'you') : '') + '</span><b dir="ltr">' + Number(x.score).toLocaleString('en-US') + '</b></div>').join('') +
-      (b.rank > b.top.length ? '<div class="lv-dgap">⋮</div><div class="lv-drow me"><span class="r"><bdi dir="ltr">' + b.rank + '</bdi></span>' + lvAvatar(me.avatar || 'guest', 32) + '<span class="nm">' + lv(me.name || '') + ' · ' + ch('أنت', 'you') + '</span><b dir="ltr">' + (lvDailyToday()?.score || 0).toLocaleString('en-US') + '</b></div>' : '') + '</div></div>';
+      b.top.map(x => '<div class="lv-drow' + (x.me ? ' me' : '') + '"><span class="r">' + (x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : '<bdi dir="ltr">' + x.rank + '</bdi>') + '</span>' + lvAvatar(x.avatar, 32) + '<span class="nm">' + lv(x.name) + lvFlag(x.cc) + (x.me ? lvYou() : '') + '</span><b dir="ltr">' + Number(x.score).toLocaleString('en-US') + '</b></div>').join('') +
+      (b.rank > b.top.length ? '<div class="lv-dgap">⋮</div><div class="lv-drow me"><span class="r"><bdi dir="ltr">' + b.rank + '</bdi></span>' + lvAvatar(me.avatar || 'guest', 32) + '<span class="nm">' + lv(me.name || '') + lvFlag(me.cc) + lvYou() + '</span><b dir="ltr">' + (lvDailyToday()?.score || 0).toLocaleString('en-US') + '</b></div>' : '') + '</div></div>';
   } catch { root.innerHTML = '<div class="lv lv-center"><h2>' + ch('تعذر تحميل الترتيب', 'Couldn’t load the ranking') + '</h2></div>'; }
 }
 function lvDailyShare() { const r = lvDailyToday(); if (!r) return; liveShareText(ch('حصلت على ', 'I scored ') + Number(r.score).toLocaleString('en-US') + ch(' نقطة في «تحدّي اليوم» من مصحفي وترتيبي #', ' points in Mushafi’s daily challenge, rank #') + r.rank + ch(' من ', ' of ') + r.total + ' 🌟\n' + ch('تحدّاني: ', 'Beat me: ') + 'https://mushafiapp.com'); }
 function lvDailyReviewV2() {
-  const f = lvDailyToday()?.final; if (!f) return; const root = challengeFrame(ch('مراجعة الإجابات', 'Review answers'), '', 'challengeDaily()');
+  const f = lvDailyToday()?.final; if (!f) return; const root = challengeFrame(ch('مراجعة الإجابات', 'Review answers'), '', 'lvBack()');
   root.innerHTML = '<div class="lv">' + f.review.map((q, i) => '<div class="lv-rev ' + (q.mine === q.correct ? 'ok' : 'bad') + '"><small>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (i + 1) + '</bdi> · ' + (q.mine === q.correct ? ch('صحيحة', 'correct') + (q.ms != null ? ' · <bdi dir="ltr">' + (q.ms / 1000).toFixed(1) + '</bdi> ' + ch('ث', 's') : '') : q.mine < 0 ? ch('لم تجب', 'no answer') : ch('خاطئة', 'wrong')) + '</small><p>' + lv(q.text) + '</p><div class="lv-rev-a">✓ ' + lv(q.options[q.correct]) + '</div>' + (q.mine >= 0 && q.mine !== q.correct ? '<div class="lv-rev-m">✗ ' + lv(q.options[q.mine]) + '</div>' : '') + '<p class="lv-src">' + lv(q.explanation) + (q.source ? ' · <bdi>' + lv(q.source) + '</bdi>' : '') + '</p></div>').join('') + '</div>';
 }
