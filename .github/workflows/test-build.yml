@@ -1,0 +1,55 @@
+name: Android test build
+# Test build only: separate app (com.mushafi.app.test, «مصحفي تجربة»), private draft release, never sent to users.
+on:
+  push:
+    branches: [page-turn-test]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: page-turn-test
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Android SDK
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
+          echo "NDK: $ANDROID_NDK_LATEST_HOME"
+      - name: whisper.cpp (pinned)
+        run: git clone -q --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp android/ayah/whisper.cpp
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-ayah-${{ hashFiles('android/build.gradle', 'android/settings.gradle') }}
+      - name: Build test APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          bash ../ios/scripts/sync-version.sh
+          ./gradlew --no-daemon --stacktrace assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Errors
+        if: failure()
+        run: grep -n -B2 -A8 -E "error:|FAILURE|What went wrong" "$RUNNER_TEMP/build.log" | head -150 || true
+      - name: Private draft release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          cp android/gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/mushafi-test.apk"
+          ls -la "$RUNNER_TEMP/mushafi-test.apk"
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "mushafi-test") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create mushafi-test-draft "$RUNNER_TEMP/mushafi-test.apk" --draft --title "mushafi-test" \
+            --notes "نسخة تجربة (${GITHUB_SHA::7}). تطبيق منفصل باسم «مصحفي تجربة»، خاصة وليست للنشر." --target "$GITHUB_SHA"
