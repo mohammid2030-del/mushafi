@@ -7,7 +7,10 @@ ENGINE=sys.argv[1]; W,H=int(sys.argv[2]),int(sys.argv[3]); tag=sys.argv[4]
 JS="""async (p)=>{
  showPage(p); 
  for(let i=0;i<80;i++){ const l=document.querySelector('.page-lines[data-page="'+p+'"]'); if(l&&l.querySelector('.qline')) break; await new Promise(r=>setTimeout(r,50)); }
- await document.fonts.load('30px Page'+p); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ await document.fonts.load('30px Page'+p);
+ // let any page-turn animation finish so positions are final
+ await Promise.race([Promise.all(document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))), new Promise(r=>setTimeout(r,2000))]);
+ let prev=null; for(let i=0;i<20;i++){ await new Promise(r=>requestAnimationFrame(r)); const l=document.querySelector('.page-lines[data-page="'+p+'"]'); const r=l&&l.getBoundingClientRect(); const k=r&&(Math.round(r.left)+','+Math.round(r.top)); if(k&&k===prev) break; prev=k; }
  const L=document.querySelector('.page-lines[data-page="'+p+'"]')||document.querySelector('.page-lines'); const out={p, words:L.querySelectorAll('.qword').length, issues:[]};
  const lr=L.getBoundingClientRect(); const vw=innerWidth;
  if(lr.left<-1||lr.right>vw+1) out.issues.push('page wider than screen '+Math.round(lr.left)+'..'+Math.round(lr.right));
