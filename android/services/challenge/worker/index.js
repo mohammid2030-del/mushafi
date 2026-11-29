@@ -2,7 +2,7 @@ import bank from './bank.json' with {type:'json'};
 import {handleLive} from './live.js';
 export {LiveRoom,Matchmaker} from './live.js';
 const PROJECT='mushafiapp-1b3d7',TTL=4*60*60*1000,STEP=23000,ANSWER=20000;
-const cats=['all','quran','prophets','sira','sahaba','history','hadith','fiqh','general'];
+const cats=['all','quran','prophets','sira','sahaba','history','hadith','fiqh','general','scholars'];
 const byId=new Map(bank.map(q=>[q.id,q]));
 const err=(status,message)=>Object.assign(new Error(message),{status});
 const randomId=()=>crypto.randomUUID();

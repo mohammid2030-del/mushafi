@@ -1,8 +1,8 @@
 'use strict';
 let challengeBank=null,challengeRound=null,challengeConfig={category:'all',difficulty:1,count:10,timer:false,mode:'duel',capacity:4},challengeOrigin='home',challengeClock=null,challengePoll=null,challengeRoom=null,challengeOffset=0,challengeRoomBusy=false,challengeRequests=new Map(),challengeRequestId=0;
 let challengeBankPromise=null,challengeViewEpoch=0,challengeBackAction='challengeHome()',challengeRoomActionSeq=0;const challengeOffsets=new WeakMap();
-const challengeLabels={all:'جميع المجالات',quran:'القرآن وعلومه',prophets:'قصص الأنبياء',sira:'السيرة النبوية',sahaba:'الصحابة والخلفاء',history:'التاريخ والغزوات',hadith:'الحديث الشريف',fiqh:'الفقه والعبادات',general:'المعرفة الإسلامية'};
-const challengeEN={all:'All categories',quran:'Quran studies',prophets:'Prophets',sira:'Prophetic biography',sahaba:'Companions',history:'Islamic history',hadith:'Hadith',fiqh:'Worship & fiqh',general:'Islamic knowledge'};
+const challengeLabels={all:'جميع المجالات',quran:'القرآن وعلومه',prophets:'قصص الأنبياء',sira:'السيرة النبوية',sahaba:'الصحابة والخلفاء',history:'التاريخ والغزوات',hadith:'الحديث الشريف',fiqh:'الفقه والعبادات',general:'المعرفة الإسلامية',scholars:'علماء المسلمين'};
+const challengeEN={all:'All categories',quran:'Quran studies',prophets:'Prophets',sira:'Prophetic biography',sahaba:'Companions',history:'Islamic history',hadith:'Hadith',fiqh:'Worship & fiqh',general:'Islamic knowledge',scholars:'Muslim scholars'};
 const ch=(a,b)=>typeof uiLocale==='function'&&uiLocale()==='en'?b:uiTranslate(a);
 const chNumber=n=>String(n); // Western digits everywhere outside the Mushaf
 const chLabel=c=>uiLocale()==='en'?challengeEN[c]:uiTranslate(challengeLabels[c]);

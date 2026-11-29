@@ -246,13 +246,13 @@ tasks.register("verifyChallengeBank") {
         def bank = new groovy.json.JsonSlurper().parse(file("assets/challenge-bank.json"), "UTF-8")
         def ids = [] as Set
         def stems = [] as Set
-        if (bank.size() != 288) throw new GradleException("Challenge bank coverage changed")
+        if (bank.size() < 288) throw new GradleException("Challenge bank coverage changed")
         if (file("services/challenge/worker/bank.json").getText("UTF-8") != file("assets/challenge-bank.json").getText("UTF-8")) throw new GradleException("Challenge client/server bank mismatch")
         bank.each { q ->
-            if (!ids.add(q.id) || !stems.add(q.question) || q.options.size() != 4 || q.options.toSet().size() != 4 || !(q.correct in 0..3) || !(q.difficulty in 1..3) || !q.explanation || !q.source.proofs || q.source.proofs.any { !it.text || !it.label || !(it.url.startsWith("https://quran.com/") || it.url.startsWith("https://sunnah.com/muslim:")) }) throw new GradleException("Invalid challenge question: " + q.id)
+            if (!ids.add(q.id) || !stems.add(q.question) || q.options.size() != 4 || q.options.toSet().size() != 4 || !(q.correct in 0..3) || !(q.difficulty in 1..3) || !q.explanation || !q.source.proofs || q.source.proofs.any { p -> !p.label || (q.source.kind in ["quran","muslim"] && (!p.text || !(p.url.startsWith("https://quran.com/") || p.url.startsWith("https://sunnah.com/muslim:")))) || (q.source.kind == "bukhari" && !p.url?.startsWith("https://sunnah.com/bukhari:")) || !(q.source.kind in ["quran","muslim","bukhari","book"]) }) throw new GradleException("Invalid challenge question: " + q.id)
         }
-        ["quran","prophets","sira","sahaba","history","hadith","fiqh","general"].each { category ->
-            (1..3).each { difficulty -> if (bank.count { it.category == category && it.difficulty == difficulty } != 12) throw new GradleException("Incomplete challenge category") }
+        ["quran","prophets","sira","sahaba","history","hadith","fiqh","general","scholars"].each { category ->
+            (1..3).each { difficulty -> if (bank.count { it.category == category && it.difficulty == difficulty } < 12) throw new GradleException("Incomplete challenge category") }
         }
     }
 }

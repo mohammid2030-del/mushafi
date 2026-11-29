@@ -1,5 +1,5 @@
 name: Challenge test reset
-# TEST worker only: clears today's daily runs on the test database so the new scoring can be tried again.
+# TEST worker only: clears today's daily runs on the test database (new scoring; stored no-repeat daily sets).
 on:
   push:
     branches: [challenge-v2]
@@ -18,4 +18,4 @@ jobs:
         run: |
           ID=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=mushafi-challenge-test" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write((JSON.parse(s).result||[]).find(x=>x.name==='mushafi-challenge-test').uuid))")
           sed -i "s/__D1_ID__/$ID/" wrangler.test.toml
-          npx --yes wrangler@4 d1 execute mushafi-challenge-test --remote -c wrangler.test.toml --command "DELETE FROM live_daily_runs; DELETE FROM live_daily_counts;"
+          npx --yes wrangler@4 d1 execute mushafi-challenge-test --remote -c wrangler.test.toml --command "DELETE FROM live_daily_runs; DELETE FROM live_daily_counts; DELETE FROM live_daily_sets;"

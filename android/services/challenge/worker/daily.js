@@ -5,13 +5,39 @@ import bank from './bank.json' with {type:'json'};
 export const DAILY = {QUESTIONS: 10, MS: 30000, READ: 3000, GRACE: 2500};
 const DIFF = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
 function seeded(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
-export function dailySet(day) {
-  const r = seeded('mushafi-daily-v2:' + day), used = new Set();
+const byId = new Map(bank.map(q => [q.id, q]));
+/** Picks a day's ten questions: never-used questions first (oldest-used once the bank runs out), the usual difficulty mix,
+ *  at most two from one category. `history` maps question id -> the day it was last used (other days only). Deterministic per day. */
+export function pickDaily(day, history = new Map()) {
+  const r = seeded('mushafi-daily-v3:' + day), used = new Set(), perCat = {};
+  const rank = q => history.has(q.id) ? history.get(q.id) : '';            // '' (never used) sorts first, then the oldest day
+  const shuffled = bank.map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   return DIFF.map(d => {
-    const pool = bank.filter(q => q.difficulty === d && !used.has(q.id)), q = pool[Math.floor(r() * pool.length)]; used.add(q.id);
+    const fresh = q => !used.has(q.id) && !history.has(q.id), spread = q => (perCat[q.category] || 0) < 2;
+    const near = [d, d === 2 ? 1 : 2, d === 2 ? 3 : (d === 1 ? 3 : 1)];   // prefer the slot's difficulty, then the nearest one
+    let pick = null;
+    for (const dd of near) { pick = shuffled.find(q => q.difficulty === dd && fresh(q) && spread(q)); if (pick) break; }
+    pick ||= shuffled.find(fresh);                                          // near the end of the bank: unused beats category spread
+    pick ||= shuffled.filter(q => !used.has(q.id)).sort((a, b) => rank(a).localeCompare(rank(b)) || spread(b) - spread(a) || (b.difficulty === d) - (a.difficulty === d))[0];
+    used.add(pick.id); perCat[pick.category] = (perCat[pick.category] || 0) + 1;
     const order = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    return {q, order};
+    return {id: pick.id, order};
   });
+}
+const hydrate = items => items.map(({id, order}) => ({q: byId.get(id), order}));
+/** The stored set for `day`, created on first request. Concurrent first requests agree because INSERT OR IGNORE keeps the first row. */
+export async function dailySet(DB, day) {
+  let row = await DB.prepare('SELECT items FROM live_daily_sets WHERE day=?').bind(day).first();
+  if (!row) {
+    const history = new Map();
+    for (const x of ((await DB.prepare('SELECT day, items FROM live_daily_sets WHERE day<>? ORDER BY day').bind(day).all()).results || []))
+      for (const it of JSON.parse(x.items)) history.set(it.id, x.day);
+    await DB.prepare('INSERT OR IGNORE INTO live_daily_sets(day, items, created_at) VALUES(?, ?, ?)').bind(day, JSON.stringify(pickDaily(day, history)), Date.now()).run();
+    row = await DB.prepare('SELECT items FROM live_daily_sets WHERE day=?').bind(day).first();
+  }
+  const set = hydrate(JSON.parse(row.items));
+  if (set.length !== DAILY.QUESTIONS || set.some(x => !x.q)) throw Error('daily set refers to a removed question');
+  return set;
 }
 export const dailyPoints = (ok, ms, streak) => ok ? 100 + Math.round(100 * Math.max(0, DAILY.MS - ms) / DAILY.MS) + 20 * Math.max(0, Math.min(streak, 4) - 1) : 0;
 export const starsFor = ms => ms < 8000 ? 3 : ms < 18000 ? 2 : 1;
@@ -40,7 +66,7 @@ function summary(run, set) {
 export async function handleDaily(path, b, env, {pid, cleanName, AVATARS, json, utcDay}) {
   const now = Date.now(), DB = env.DB;
   if (!pid || typeof b?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || ![utcDay(now - 864e5), utcDay(now), utcDay(now + 864e5)].includes(b.day)) return json({error: 'طلب غير صالح'}, 400);
-  const day = b.day, set = dailySet(day);
+  const day = b.day, set = await dailySet(DB, day);
   let run = await DB.prepare('SELECT * FROM live_daily_runs WHERE day=? AND pid=?').bind(day, pid).first();
   if (path === '/v2/daily/board') { if (!run) return json({error: 'العب تحدّي اليوم أولًا'}, 404); return json(await board(DB, day, run)); }
   if (path === '/v2/daily/start') {
