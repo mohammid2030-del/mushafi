@@ -2,12 +2,12 @@ name: Android test build
 # Test build only: separate app (com.mushafi.app.test, «مصحفي تجربة»), private draft release, never sent to users.
 on:
   push:
-    branches: [page-turn-test]
+    branches: [challenge-v2]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: page-turn-test
+  group: challenge-v2
   cancel-in-progress: true
 jobs:
   build:
@@ -48,8 +48,8 @@ jobs:
         run: |
           cp android/gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/mushafi-test.apk"
           ls -la "$RUNNER_TEMP/mushafi-test.apk"
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "mushafi-test") | .id'); do
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "mushafi-challenge-test") | .id'); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
-          gh release create mushafi-test-draft "$RUNNER_TEMP/mushafi-test.apk" --draft --title "mushafi-test" \
+          gh release create mushafi-challenge-test-draft "$RUNNER_TEMP/mushafi-test.apk" --draft --title "mushafi-challenge-test" \
             --notes "نسخة تجربة (${GITHUB_SHA::7}). تطبيق منفصل باسم «مصحفي تجربة»، خاصة وليست للنشر." --target "$GITHUB_SHA"
