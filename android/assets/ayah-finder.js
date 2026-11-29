@@ -92,6 +92,7 @@
   function close(silent) {
     if (state === 'listening' || state === 'thinking' || state === 'preparing' || state === 'downloading') { try { AndroidReader.ayahFinderCancel() } catch (e) { } }
     state = 'idle';
+    document.querySelector('.af-sheet')?.remove();
     el?.remove(); el = null;
     document.body.classList.remove('af-open');
   }
@@ -112,7 +113,7 @@
   const origBack = window.handleNativeBack;
   window.handleNativeBack = function () {
     if (el && !document.querySelector('.feature-sheet')) {
-      const pick = el.querySelector('.af-sheet');
+      const pick = document.querySelector('.af-sheet');
       if (pick) { pick.dataset.back ? pickBack(pick) : pick.remove(); } else close();
       return true;
     }
@@ -170,15 +171,16 @@
     return Object.keys(audioIndex).map(Number).find(ok) || null;
   }
   function sheet(title, options, back) {
-    el.querySelector('.af-sheet')?.remove();
-    const box = document.createElement('div'); box.className = 'af-sheet';
+    document.querySelector('.af-sheet')?.remove();
+    // on the page itself (not inside the scrolling finder), so it always sits at the bottom of the screen
+    const box = document.createElement('div'); box.className = 'af-sheet' + (light() ? ' light' : ''); box.setAttribute('translate', 'no');
     if (back) box.dataset.back = '1';
-    box.innerHTML = `<div class="af-sheet-in"><div class="af-sheet-head">${back ? '<button class="af-sheet-back" aria-label="رجوع">‹</button>' : '<span></span>'}<b>${title}</b><button class="af-sheet-x" aria-label="إغلاق">${I.x}</button></div>${options.map((o, i) => `<button class="af-opt" data-i="${i}"><span class="af-opt-ic">${o.icon}</span><span><strong>${o.title}</strong>${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`).join('')}${back && back.note ? `<p class="af-sheet-note">${back.note}</p>` : ''}</div>`;
+    box.innerHTML = `<div class="af-sheet-in"><div class="af-sheet-head">${back ? '<button class="af-sheet-back" aria-label="رجوع">›</button>' : '<span></span>'}<b>${title}</b><button class="af-sheet-x" aria-label="إغلاق">${I.x}</button></div>${options.map((o, i) => `<button class="af-opt" data-i="${i}"><span class="af-opt-ic">${o.icon}</span><span><strong>${o.title}</strong>${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`).join('')}${back && back.note ? `<p class="af-sheet-note">${back.note}</p>` : ''}</div>`;
     box.onclick = e => { if (e.target === box) box.remove() };
     box.querySelector('.af-sheet-x').onclick = () => box.remove();
     if (back) { box._back = back.go; box.querySelector('.af-sheet-back').onclick = () => back.go() }
     box.querySelectorAll('.af-opt').forEach(b => b.onclick = () => options[+b.dataset.i].go());
-    el.appendChild(box);
+    document.body.appendChild(box);
   }
   function pickBack(box) { box._back ? box._back() : box.remove() }
   function listenPick(key) {
@@ -198,7 +200,7 @@
       sheet('من وين تبدأ؟', opts, { go: whole, note: `بصوت ${fullReaderName(reader)}` });
     };
     sheet('الاستماع', [
-      { icon: I.play, title: 'هذه الآية', sub: 'مرة واحدة، وتبقى هنا', go: () => { el.querySelector('.af-sheet')?.remove(); showInlineVerseAudio(key); playInlineVerse() } },
+      { icon: I.play, title: 'هذه الآية', sub: 'مرة واحدة، وتبقى هنا', go: () => { document.querySelector('.af-sheet')?.remove(); showInlineVerseAudio(key); playInlineVerse() } },
       { icon: I.book, title: `سورة ${name} كاملة`, sub: 'مع المصحف أو في المشغل', go: whole }
     ]);
   }
