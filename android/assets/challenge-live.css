@@ -249,3 +249,11 @@
 
 .lv .lv-opt .lv-letter{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px}
 .ch-header-mark .lv-sound{display:grid;place-items:center;position:static;width:38px;height:38px}
+.lv .lv-name input,.lv .lv-name input:focus,.lv .lv-name input:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important;border:0!important}
+.lv-name:focus-within{border-color:var(--ch-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ch-accent) 18%,transparent)}
+.lv-join input:focus-visible{outline:none!important;border-color:var(--ch-accent)}
+.lv-week>div.future{opacity:.55}
+.lv-qcard.solo{margin-top:8px;padding:22px 18px}.lv-qbadge{display:inline-grid;place-items:center;color:var(--ch-accent);margin-bottom:4px}
+.lv-reveal.solo{gap:12px}.lv-reveal.solo .lv-cele{margin-top:-2px}
+.lv-solo .lv-opt.is-result small{position:relative;margin-inline-start:auto;font-size:15px}
+.lv-solo .lv-opt.ok small{color:var(--ch-good)}.lv-solo .lv-opt.bad small{color:var(--ch-bad)}

@@ -13,7 +13,7 @@ const lvNum = n => '<bdi dir="ltr">' + lv(Number(n).toLocaleString('en-US')) + '
 const lvAvatar = (id, size, extra = '') => '<img class="lv-av" src="images/avatars/' + lv(id) + '.webp" alt="" width="' + size + '" height="' + size + '" style="width:' + size + 'px;height:' + size + 'px" ' + extra + '>';
 function liveKey() { let k = localStorage.chLiveKey; if (!/^[a-f0-9]{48}$/.test(k || '')) { k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.chLiveKey = k; } return k; }
 function liveProfile() { try { const p = JSON.parse(localStorage.chLiveProfile || 'null'); if (p && typeof p.name === 'string' && ['guest', ...LIVE_AVATARS.boys, ...LIVE_AVATARS.girls].includes(p.avatar)) return p; } catch {} return null; }
-function liveNameOk(name) { const n = name.replace(/\s+/g, ' ').trim(); return [...n].length >= 2 && [...n].length <= 16 && /^[\p{Script=Arabic}A-Za-z0-9 ._-]+$/u.test(n) ? n : null; }
+function liveNameOk(name) { const n = name.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\s+/g, ' ').trim(); return [...n].length >= 2 && [...n].length <= 16 && /^[\p{Script=Arabic}A-Za-z0-9 ._-]+$/u.test(n) ? n : null; }
 
 /* ---------- Home ---------- */
 const lvCalendar = (size = 30) => '<svg class="lv-cal" viewBox="0 0 48 48" width="' + size + '" height="' + size + '" aria-hidden="true"><rect x="7" y="10" width="34" height="31" rx="7" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M7 19h34" stroke="currentColor" stroke-width="2.6"/><path d="M16 6v8M32 6v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><text x="24" y="35.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="14" fill="currentColor">' + new Date().getDate() + '</text></svg>';
@@ -58,7 +58,7 @@ function liveRenderProfile(root = document.getElementById('challenge-root')) {
   if (!root) return; const d = liveSetupDraft, list = LIVE_AVATARS[liveSetupTab];
   root.innerHTML = '<div class="lv lv-setup">' +
     '<div class="lv-hero">' + lvAvatar(d.avatar || 'guest', 108) + '</div>' +
-    '<label class="lv-name"><span>' + ch('اسمك', 'Name') + '</span><input id="lv-name" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="' + ch('اكتب اسمك (اختياري)', 'Your name (optional)') + '" value="' + lv(d.name) + '" oninput="liveSetupDraft.name=this.value;liveSetupCheck()"><bdi dir="ltr" id="lv-count">' + [...d.name].length + '/16</bdi></label>' +
+    '<label class="lv-name"><span>' + ch('اسمك', 'Name') + '</span><input id="lv-name" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="' + ch('اكتب اسمك (اختياري)', 'Your name (optional)') + '" value="' + lv(d.name) + '" oninput="lvNameInput(this)"><bdi dir="ltr" id="lv-count">' + [...d.name].length + '/16</bdi></label>' +
     '<div class="lv-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (liveSetupTab === 'boys') + '" onclick="liveSetupTab=\'boys\';liveRenderProfile()">' + ch('أولاد', 'Boys') + '</button><button type="button" role="tab" aria-selected="' + (liveSetupTab === 'girls') + '" onclick="liveSetupTab=\'girls\';liveRenderProfile()">' + ch('بنات', 'Girls') + '</button></div>' +
     '<div class="lv-grid">' + list.map(id => '<button type="button" class="lv-pick" aria-pressed="' + (d.avatar === id) + '" onclick="liveSetupDraft.avatar=liveSetupDraft.avatar===\'' + id + '\'?\'\':\'' + id + '\';liveRenderProfile()">' + lvAvatar(id, 84) + '</button>').join('') + '</div>' +
     '<button type="button" class="lv-gold" id="lv-save" onclick="liveSaveProfile()">' + (liveAfterProfile ? ch('ابدأ التحدّي', 'Start') : ch('حفظ', 'Save')) + '</button>' +
@@ -67,6 +67,7 @@ function liveRenderProfile(root = document.getElementById('challenge-root')) {
     '<p class="ch-error" id="challenge-error" role="alert"></p></div>';
   liveSetupCheck();
 }
+function lvNameInput(el) { const v = el.value.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); if (v !== el.value) el.value = v; liveSetupDraft.name = v; liveSetupCheck(); }
 function liveSetupCheck() { const d = liveSetupDraft, c = document.getElementById('lv-count'), b = document.getElementById('lv-save'); if (c) c.textContent = [...d.name].length + '/16'; if (b) b.disabled = !!d.name.trim() && !liveNameOk(d.name); }
 async function lvGuestName() {
   const p = liveProfile(); if (p && /^لاعب \d{6}$/.test(p.name)) return p.name;
@@ -395,8 +396,8 @@ window.challengeProfile = async function () {
   const p = challengeProgress(), s = ChallengeCore.stats(p, challengeBank), h = lvHistory(), me = liveProfile() || {name: ch('لاعب', 'Player'), avatar: 'guest'};
   const wins = h.filter(x => x.rank === 1 && x.players > 1).length, best = lvBestStreak(p), badges = lvBadges(p, s, h), got = badges.filter(b => b.on).length;
   const speeds = h.filter(x => x.avgMs).map(x => x.avgMs), avg = speeds.length ? (speeds.reduce((a, b) => a + b, 0) / speeds.length / 1000).toFixed(1) : '–';
-  const today = ChallengeCore.day(), days = []; let d = today; for (let i = 0; i < 7; i++) { days.unshift(d); d = ChallengeCore.previousDay(d); }
-  const wk = days.map(x => { const dt = new Date(x + 'T12:00:00'), name = dt.toLocaleDateString(uiLocale() === 'en' ? 'en-GB' : 'ar-SA', {weekday: 'short'}); return '<div><i class="' + (p.daily[x] ? 'on' : x === today ? 'today' : '') + '">' + (p.daily[x] ? '✓' : '') + '</i>' + lv(name) + '</div>'; }).join('');
+  const today = ChallengeCore.day(), days = []; { const n = new Date(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - n.getDay()); for (let i = 0; i < 7; i++) { days.push(ChallengeCore.day(n)); n.setDate(n.getDate() + 1); } }
+  const wk = days.map(x => { const dt = new Date(x + 'T12:00:00'), name = dt.toLocaleDateString(uiLocale() === 'en' ? 'en-GB' : 'ar-SA', {weekday: 'short'}); return '<div class="' + (x > today ? 'future' : '') + '"><i class="' + (p.daily[x] ? 'on' : x === today ? 'today' : '') + '">' + (p.daily[x] ? '✓' : '') + '</i>' + lv(name) + '</div>'; }).join('');
   const done = days.filter(x => p.daily[x]).length;
   const icons = {quran: '📖', sira: '🕌', hadith: '📜', prophets: '⭐', sahaba: '🤝', history: '🏛️', fiqh: '🕋', general: '💡'};
   const cats = Object.keys(icons).map(c => { const all = challengeBank.filter(q => q.category === c), m = all.filter(q => p.mastered[q.id]).length; return {c, m, n: all.length}; }).sort((a, b) => b.m / b.n - a.m / a.n);
@@ -412,3 +413,30 @@ window.challengeProfile = async function () {
       : '<div class="lv-box lv-empty"><span>⚔️</span><p>' + ch('ما لعبت أي مباراة للحين. نافس أصدقاءك أو جرّب منافسة سريعة، وبتظهر نتائجك هنا.', 'No matches yet. Play with friends or try a quick match and your results will show here.') + '</p><button type="button" class="lv-gold" onclick="liveFriends()">' + ch('العب مع أصدقائك', 'Play with friends') + '</button></div>') +
     '</div>';
 };
+
+
+/* ---------- Daily, solo and review rounds in the same lively style ---------- */
+let lvSoloAnimated = '';
+window.challengeQuestion = function () {
+  const r = challengeRound; if (!r) return;
+  const item = r.items[r.index], q = challengeBank.find(x => x.id === item.id), mine = r.answers[r.index], answered = mine !== undefined, letters = ch('أبجد', 'ABCD');
+  const root = challengeFrame(r.kind === 'daily' ? ch('تحدّي اليوم', 'Daily challenge') : r.kind === 'review' ? ch('اختبر أخطاءك', 'Retry your mistakes') : ch('جولتك الفردية', 'Your solo round'), '', r.kind === 'daily' ? 'challengeHome()' : 'challengeHome()');
+  const shown = item.order.map(i => q.options[i]), correctShown = item.order.indexOf(q.correct), mineShown = answered ? item.order.indexOf(mine) : -1, ok = answered && mine === q.correct;
+  const prog = '<div class="lv-prog">' + r.items.map((_, i) => '<i class="' + (i < r.index ? 'd' : i === r.index ? 'c' : '') + '"></i>').join('') + '</div>';
+  const proof = q.source?.proofs?.[0]?.label || '';
+  root.innerHTML = '<div class="lv lv-live lv-solo">' +
+    '<div class="lv-top"><b>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (r.index + 1) + '/' + r.items.length + '</bdi></b><span class="lv-who">' + lv(chLabel(q.category)) + '</span></div>' + prog +
+    '<div class="lv-qcard solo"><span class="lv-qbadge">' + (r.kind === 'daily' ? lvCalendar(26) : '✦') + '</span><p>' + lv(q.question) + '</p></div>' +
+    (answered ? '<div class="lv-reveal solo ' + (ok ? 'win' : 'lose') + '"><div class="lv-cele' + (ok ? '' : ' miss') + '"><div class="lv-yes' + (ok ? '' : ' miss') + '">' + (ok ? ch('صح!', 'Correct!') + ' 🎉' : mine === -1 ? ch('فاتك الوقت', 'Time’s up') + ' ⏱' : ch('قريبة!', 'So close!')) + '</div></div>' : '') +
+    '<div class="lv-opts' + (answered ? ' revealed' : '') + '">' + shown.map((o, i) => answered
+      ? '<div class="lv-opt is-result' + (i === correctShown ? ' ok' : i === mineShown ? ' bad' : '') + '"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span>' + (i === correctShown ? '<small>✓</small>' : i === mineShown ? '<small>✗</small>' : '') + '</div>'
+      : '<button type="button" class="lv-opt" onclick="lvSoloAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
+    (answered ? '<p class="lv-src">' + lv(q.explanation) + (proof ? ' · <bdi>' + lv(proof) + '</bdi>' : '') + '</p><button type="button" class="lv-gold" onclick="challengeNext()">' + (r.index === r.items.length - 1 ? ch('النتيجة', 'See result') : ch('السؤال التالي', 'Next question')) + '</button></div>' : '<p class="lv-star-note">' + ch('اختر إجابة واحدة، وتُحفظ إجابتك الأولى', 'Pick one answer; your first choice counts') + '</p>') +
+    '</div>';
+  const key = r.id + ':' + r.index;
+  if (answered && lvSoloAnimated !== key) {
+    lvSoloAnimated = key; const box = root.querySelector('.lv-reveal'); box.classList.add('go');
+    if (ok) { lvSound('correct'); liveBuzz('ok'); } else { lvSound('wrong'); liveBuzz('bad'); root.querySelector('.lv-opt.bad')?.classList.add('shake'); }
+  } else if (answered) root.querySelector('.lv-reveal')?.classList.add('go', 'static');
+};
+function lvSoloAnswer(i, el) { lvAudioInit(); el?.classList.add('press'); lvSound('lock'); setTimeout(() => challengeAnswer(i), 120); }

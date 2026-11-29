@@ -85,6 +85,8 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
    return new WebResourceResponse(mime,"UTF-8",200,"OK",headers,getAssets().open(path));
   }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<>(),new ByteArrayInputStream(new byte[0]));}
  }
+ /** «تحدّي مصحفي»: player names and the daily board (live matches use WebSockets, which this hook never sees). */
+ static boolean challengeNetwork(Uri uri){String h=uri.getHost();return "https".equals(uri.getScheme())&&uri.getPort()==-1&&("challenge.mushafi.workers.dev".equals(h)||"challenge-test.mushafi.workers.dev".equals(h))&&uri.getPath()!=null&&uri.getPath().startsWith("/v2/");}
  /** الكتب: the page may read the IslamHouse catalogue and covers (and nothing else from the web). */
  private static boolean booksNetwork(Uri uri){String h=uri.getHost();return "https".equals(uri.getScheme())&&("api3.islamhouse.com".equals(h)||"d1.islamhouse.com".equals(h)||("go.mushafi.workers.dev".equals(h)&&uri.getPath()!=null&&uri.getPath().startsWith("/cover")));}
  private WebResourceResponse denied(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",new HashMap<>(),new ByteArrayInputStream(new byte[0]));}
@@ -94,7 +96,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){if(HOME.equals(url)||MIGRATION.equals(url)){launchFrameTicket++;launchScreen.pageLoading();}}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){return !trustedPage(request.getUrl().toString());}
    @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !trustedPage(url);}
-   @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){Uri uri=request.getUrl();if("file".equals(uri.getScheme())&&uri.toString().equals(MIGRATION))return null;if(booksNetwork(uri))return null;return localAsset(uri);}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){Uri uri=request.getUrl();if("file".equals(uri.getScheme())&&uri.toString().equals(MIGRATION))return null;if(booksNetwork(uri)||challengeNetwork(uri))return null;return localAsset(uri);}
   });
   try{audio=new AudioEngine(this,web);}catch(Exception ignored){}
   try{challenge=new ChallengeClient(this,web);cloud=new CloudSyncController(this,web);}catch(Exception ignored){}

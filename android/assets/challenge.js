@@ -4,7 +4,7 @@ let challengeBankPromise=null,challengeViewEpoch=0,challengeBackAction='challeng
 const challengeLabels={all:'جميع المجالات',quran:'القرآن وعلومه',prophets:'قصص الأنبياء',sira:'السيرة النبوية',sahaba:'الصحابة والخلفاء',history:'التاريخ والغزوات',hadith:'الحديث الشريف',fiqh:'الفقه والعبادات',general:'المعرفة الإسلامية'};
 const challengeEN={all:'All categories',quran:'Quran studies',prophets:'Prophets',sira:'Prophetic biography',sahaba:'Companions',history:'Islamic history',hadith:'Hadith',fiqh:'Worship & fiqh',general:'Islamic knowledge'};
 const ch=(a,b)=>typeof uiLocale==='function'&&uiLocale()==='en'?b:uiTranslate(a);
-const chNumber=n=>uiLocale()==='en'?String(n):ar(n);
+const chNumber=n=>String(n); // Western digits everywhere outside the Mushaf
 const chLabel=c=>uiLocale()==='en'?challengeEN[c]:uiTranslate(challengeLabels[c]);
 function challengeProgress(){try{return ChallengeCore.validate(localStorage.challengeProgress||JSON.stringify(ChallengeCore.empty()))}catch{return ChallengeCore.empty()}}
 function challengeSave(p){localStorage.challengeProgress=JSON.stringify(ChallengeCore.validate(p));if(typeof cloudQueue==='function')try{cloudQueue()}catch{}}
