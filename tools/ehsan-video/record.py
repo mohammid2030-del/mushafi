@@ -59,7 +59,7 @@ def tap(pg, sel):
 def flow_direct(pg):
     pg.evaluate(CAP, '١. بانر «تبرّع عبر إحسان» في الصفحة الرئيسية'); pg.wait_for_timeout(2600)
     pg.evaluate(CAP, '٢. بالضغط عليه يُفتح رابط التبرع السريع في منصة إحسان مباشرة'); pg.wait_for_timeout(900)
-    tap(pg, '.eh-banner'); pg.goto(FAST, wait_until='domcontentloaded'); pg.wait_for_timeout(3500)
+    tap(pg, '.eh-banner'); pg.goto(FAST, wait_until='commit', timeout=60000); pg.wait_for_timeout(3500)
     pg.evaluate(CAP, '٢. بالضغط عليه يُفتح رابط التبرع السريع في منصة إحسان مباشرة'); pg.wait_for_timeout(2200)
     pg.evaluate(CAP, '٣. يختار المتبرع المبلغ ويُتم الدفع في صفحة إحسان، دون أي تحصيل من التطبيق')
     for _ in range(6): pg.mouse.wheel(0, 140); pg.wait_for_timeout(450)
@@ -75,7 +75,11 @@ def flow_card(pg):
     pg.evaluate(CAP, '٣. بالضغط على «إتمام التبرع» ينتقل مباشرة إلى صفحة الدفع الرسمية في إحسان'); pg.wait_for_timeout(1500)
     tap(pg, '.eh-btn')
     url = payment_url(50, 'publicOpportunity'); print('payment page host', urllib.parse.urlsplit(url).netloc)
-    pg.goto(url, wait_until='domcontentloaded'); pg.wait_for_timeout(3000)
+    try: pg.goto(url, wait_until='commit', timeout=60000)
+    except Exception as e: print('goto slow', e)
+    try: pg.wait_for_load_state('load', timeout=25000)
+    except Exception as e: print('load slow', e)
+    pg.wait_for_timeout(2500)
     pg.evaluate(CAP, '٤. الدفع يتم بالكامل في منصة إحسان، والتطبيق لا يحصّل أي مبلغ'); pg.wait_for_timeout(4500)
     pg.screenshot(path=f'{OUT}/card-ehsan.png')
 
