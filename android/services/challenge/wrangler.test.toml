@@ -1,0 +1,25 @@
+# TEST copy of the «تحدي مصحفي» API (challenge-v2 branch) → https://challenge-test.mushafi.workers.dev — never used by released apps.
+# Deployed by .github/workflows/challenge-test.yml.
+name = "challenge-test"
+main = "cf/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mushafi-challenge-test"
+database_id = "__D1_ID__"
+migrations_dir = "drizzle"
+
+# «تحدّي مصحفي» v2 live matches: one Durable Object per room (SQLite storage, free plan) + quick-match helper.
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+
+[[durable_objects.bindings]]
+name = "MATCH"
+class_name = "Matchmaker"
+
+[[migrations]]
+tag = "live-v1"
+new_sqlite_classes = ["LiveRoom", "Matchmaker"]

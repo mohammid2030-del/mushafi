@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node test.mjs
+      - run: node test.mjs && node test-live.mjs
       - run: node cf-build.mjs
       - name: Deploy to Cloudflare
         env:
