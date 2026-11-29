@@ -1,0 +1,30 @@
+name: Ehsan review videos
+on:
+  push:
+    branches: [ehsan-video]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
+          curl -s -o /dev/null -w "ehsan.sa from CI: %{http_code}\n" -A "Mozilla/5.0" https://ehsan.sa/ || true
+      - run: |
+          (cd android/assets && python -m http.server 8765 > /dev/null 2>&1 &)
+          sleep 2
+          python tools/ehsan-video/record.py /tmp/out
+          ls -la /tmp/out
+      - if: always()
+        run: |
+          cd /tmp/out 2>/dev/null || exit 0
+          git init -q && git checkout -q -b ehsan-video-out && git add -A
+          git -c user.name=ci -c user.email=ci@mushafiapp.com commit -qm "Ehsan videos ${{ github.run_id }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ehsan-video-out
