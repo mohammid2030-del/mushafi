@@ -463,7 +463,7 @@ function homeLayout() {
   uiLocalize?.(app);
   hlLift();
   hlAnimate(app);
-  hxReveal(app); hxChallengeLive(); if (typeof tkHomeHook === 'function') tkHomeHook();
+  hxReveal(app); hxChallengeLive(); hlLiftWatch(); if (typeof tkHomeHook === 'function') tkHomeHook();
   hlStart()
 }
 // «تحديد الموقع» on Home asks for the location straight away, then shows prayer times.
@@ -550,6 +550,24 @@ window.onMushafiResumeHome = function () {
   try { home() } catch (e) {}
   try { window.scrollTo(0, 0) } catch (e) {}
 };
+// The sky must always reach the very top edge. Layout can still shift after Home is drawn
+// (system insets, fonts, the opening screen fading), so for a few seconds watch the sky's
+// top and lift it again the moment a gap appears — no waiting for a later event.
+var hlWatchUntil = 0, hlWatchQ = 0;
+function hlLiftWatch(ms = 3000) {
+  hlWatchUntil = Math.max(hlWatchUntil, performance.now() + ms); if (hlWatchQ) return;
+  const step = () => {
+    hlWatchQ = 0; if (view !== 'home' || performance.now() > hlWatchUntil) return;
+    const slot = app.querySelector('.hl-sky-slot');
+    if (slot && Math.abs(slot.getBoundingClientRect().top + scrollY) > 0.5) hlLift();
+    hlWatchQ = requestAnimationFrame(step);
+  };
+  hlWatchQ = requestAnimationFrame(step);
+}
+addEventListener('load', () => hlLiftWatch());
+document.fonts?.ready?.then(() => { if (view === 'home') hlLiftWatch() });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home') hlLiftWatch(1500) });
+{ const hlPrevLaunch = window.onMushafiLaunchDone; window.onMushafiLaunchDone = function (...a) { const r = hlPrevLaunch?.apply(this, a); hlLiftWatch(2000); return r } }
 // When the system insets arrive after Home is drawn, run the sky up behind the status bar again.
 if (typeof window.onMushafiWindowInsets === 'function') {
   const hlPreviousInsets = window.onMushafiWindowInsets;

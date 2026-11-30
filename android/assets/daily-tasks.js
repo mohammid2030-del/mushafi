@@ -29,7 +29,7 @@
   const Store = {
     settings() {
       const s = readJSON('tkSettings', {}) || {};
-      return {on: Object.assign({am: true, sebha: true, ward: true, ch: true, pm: true, kahf: false}, s.on || {}), auto: s.auto !== false, mute: !!s.mute};
+      return {on: Object.assign({am: true, sebha: true, ward: true, ch: true, pm: true, kahf: false}, s.on || {}), auto: s.auto !== false, mute: !!s.mute, setup: !!s.setup};
     },
     saveSettings(s) { saveJSON('tkSettings', s); },
     state() {
@@ -257,50 +257,66 @@
       if (resumed) { const r = document.createElement('div'); r.className = 'tk-resume'; r.textContent = '↩︎ كمّلنا من حيث وقفت · ' + (i + 1) + ' من ' + list.length; d.appendChild(r); await frame(); r.classList.add('on'); setTimeout(() => { r.classList.remove('on'); setTimeout(() => r.remove(), 350); }, 2300); }
     },
     deckEl() { return Sheet.wrap?.querySelector('.tk-deck'); },
+    /* Every card carries the same layout (title, text, reference, counter), so a card
+       moving up the stack never re-flows. Cards behind the top one show only their
+       shell; their content fades in as they reach the front. The stack is updated in
+       place — cards are added or removed one at a time, never rebuilt. */
     card(it, depth, n) {
       const c = Adhkar.target(it), q = /^(routine-kursi|surah-)/.test(it.id), len = (it.text || '').length;
-      return '<div class="tk-card" data-d="' + depth + '"><div class="ttl"><span>' + esc(it.title) + '</span><i>' + (c > 1 ? c + ' مرات' : 'مرة واحدة') + '</i></div>' +
-        '<div class="txt' + (q ? ' q' : '') + (len > 330 ? ' xs' : len > 200 ? ' sm' : '') + '">' + esc(it.text) + '</div>' + (it.reference ? '<div class="ref">📖 ' + esc(westDigits(it.reference)) + '</div>' : '') +
-        (depth === 0 ? '<div class="tk-tap"><span class="tk-cnt" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="bg" cx="56" cy="56" r="52"/><circle class="fg" cx="56" cy="56" r="52" style="stroke-dasharray:326.73;stroke-dashoffset:' + (326.73 * (1 - n / c)).toFixed(2) + '"/></svg><span>' + n + '</span><small>/ ' + c + '</small></span></div>' : '') + '</div>';
+      return '<div class="tk-card" data-d="' + depth + '" data-key="' + esc(it.id) + '"><div class="ttl"><span>' + esc(it.title) + '</span><i>' + (c > 1 ? c + ' مرات' : 'مرة واحدة') + '</i></div>' +
+        '<div class="txt' + (q ? ' q' : '') + (len > 330 ? ' xs' : len > 200 ? ' sm' : '') + '">' + esc(it.text) + '</div>' + (it.reference ? '<div class="ref">📖 ' + esc(westDigits(it.reference)) + '</div>' : '<div class="ref"></div>') +
+        '<div class="tk-tap"><span class="tk-cnt" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="bg" cx="56" cy="56" r="52"/><circle class="fg" cx="56" cy="56" r="52" style="stroke-dasharray:326.73;stroke-dashoffset:' + (326.73 * (1 - Math.min(n, c) / c)).toFixed(2) + '"/></svg><span>' + n + '</span><small>/ ' + c + '</small></span></div></div>';
     },
-    render(doneTag) {
+    cardAt(k, depth) { const s = this.s, it = s.list[k]; if (!it) return null; const t = document.createElement('div'); t.innerHTML = this.card(it, depth, Adhkar.count(it, s.group)); return t.firstChild; },
+    top() { return this.deckEl()?.querySelector('.tk-card[data-d="0"]:not(.fly):not(.out)'); },
+    header() {
       const s = this.s, d = this.deckEl(); if (!s || !d) return;
-      d.querySelector('.tk-stack').innerHTML = [3, 2, 1, 0].map(k => s.list[s.i + k] ? this.card(s.list[s.i + k], k, k === 0 ? s.n : 0) : '').join('');
-      if (doneTag) d.querySelector('.tk-card[data-d="0"]')?.insertAdjacentHTML('beforeend', '<span class="tk-donetag">✓ قلته</span>');
-      d.querySelector('.n').textContent = (s.i + 1) + '/' + s.list.length;
+      d.querySelector('.n').textContent = Math.min(s.i + 1, s.list.length) + '/' + s.list.length;
       d.querySelector('.tk-prog i').style.width = (100 * s.i / s.list.length) + '%';
     },
+    render() {
+      const s = this.s, d = this.deckEl(); if (!s || !d) return;
+      const stack = d.querySelector('.tk-stack'); stack.textContent = '';
+      for (const k of [3, 2, 1, 0]) { const el = this.cardAt(s.i + k, k); if (el) stack.appendChild(el); }
+      this.header();
+    },
     async tick() {
-      const s = this.s, d = this.deckEl(); if (!s || s.busy || !d) return;
+      const s = this.s, card = this.top(); if (!s || s.busy || !card) return;
       const it = s.list[s.i], c = Adhkar.target(it); if (s.n >= c) return this.next();
       s.n++; Adhkar.set(it, s.group, s.n);
-      const cnt = d.querySelector('.tk-cnt'); cnt.querySelector('span').textContent = s.n; cnt.querySelector('.fg').style.strokeDashoffset = (326.73 * (1 - s.n / c)).toFixed(2);
+      const cnt = card.querySelector('.tk-cnt'); cnt.querySelector('span').textContent = s.n; cnt.querySelector('.fg').style.strokeDashoffset = (326.73 * (1 - s.n / c)).toFixed(2);
       cnt.classList.remove('tap'); void cnt.offsetWidth; cnt.classList.add('tap');
       const r = document.createElement('i'); r.className = 'tk-ripple'; cnt.parentElement.appendChild(r); setTimeout(() => r.remove(), 600);
       sound('tick', .3); buzz(10);
       if (s.n >= c) { await sleep(240); this.next(); }
     },
     async next() {
-      const s = this.s, d = this.deckEl(); if (!s || s.busy || !d) return; s.busy = true;
+      const s = this.s, d = this.deckEl(), card = this.top(); if (!s || s.busy || !d || !card) return; s.busy = true;
       Adhkar.set(s.list[s.i], s.group, Adhkar.target(s.list[s.i])); sound('lock', .5);
-      d.querySelector('.tk-card[data-d="0"]')?.classList.add('fly');
-      d.querySelectorAll('.tk-card').forEach(e => { const k = +e.dataset.d; if (k > 0) e.dataset.d = k - 1; });
-      await sleep(400); if (this.s !== s) return; s.i++; s.busy = false;
-      if (s.i >= s.list.length) return this.finish();
-      s.n = Adhkar.count(s.list[s.i], s.group); this.render();
+      const stack = d.querySelector('.tk-stack');
+      card.classList.add('fly');
+      stack.querySelectorAll('.tk-card:not(.fly)').forEach(e => { e.dataset.d = +e.dataset.d - 1; });
+      const back = this.cardAt(s.i + 4, 3); if (back) stack.prepend(back);
+      s.i++; s.n = s.i < s.list.length ? Adhkar.count(s.list[s.i], s.group) : 0; this.header();
+      if (s.i >= s.list.length) { await sleep(380); card.remove(); s.busy = false; return this.finish(); }
+      await sleep(300); if (this.s !== s) return; s.busy = false;
+      setTimeout(() => card.remove(), 250);
     },
     async back() {
       const s = this.s, d = this.deckEl(); if (!s || s.busy || s.i === 0 || !d) return; s.busy = true; sound('chip', .45);
-      d.querySelector('.tk-card[data-d="0"]')?.classList.add('out');
-      await sleep(260); if (this.s !== s) return; s.i--; s.n = Adhkar.target(s.list[s.i]); this.render(true);
-      const card = d.querySelector('.tk-card[data-d="0"]'); card.classList.add('in-left'); await frame(); card.classList.remove('in-left');
-      await sleep(380); s.busy = false;
+      const stack = d.querySelector('.tk-stack');
+      s.i--; s.n = Adhkar.target(s.list[s.i]); Adhkar.set(s.list[s.i], s.group, s.n);
+      const card = this.cardAt(s.i, 0); card.classList.add('in-left'); card.insertAdjacentHTML('beforeend', '<span class="tk-donetag">✓ قلته</span>');
+      stack.querySelectorAll('.tk-card').forEach(e => { const k = +e.dataset.d + 1; if (k > 3) e.remove(); else e.dataset.d = k; });
+      stack.appendChild(card); this.header();
+      await frame(); card.classList.remove('in-left');
+      await sleep(420); s.busy = false;
     },
     // tap anywhere on the card counts; swipe right → previous dhikr; swipe left once the count is complete → next
     bindGestures(stack) {
       let x0 = null, y0 = 0, card = null, swiped = false;
-      stack.addEventListener('click', e => { if (swiped) { swiped = false; return; } if (e.target.closest('.tk-card[data-d="0"]')) this.tick(); });
-      stack.addEventListener('touchstart', e => { swiped = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; card = stack.querySelector('.tk-card[data-d="0"]'); }, {passive: true});
+      stack.addEventListener('click', e => { if (swiped) { swiped = false; return; } const c = e.target.closest('.tk-card'); if (c && c === this.top()) this.tick(); });
+      stack.addEventListener('touchstart', e => { swiped = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; card = this.top(); }, {passive: true});
       stack.addEventListener('touchmove', e => {
         if (x0 == null || !card) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
         if (Math.abs(dy) > Math.abs(dx) * 1.2) return; if (Math.abs(dx) > 10) swiped = true;
@@ -354,6 +370,35 @@
       });
     });
   }
+  /* First meeting (new install or an update that brings daily tasks): the user picks
+     their tasks and reminders first; nothing is saved until «تأكيد وحفظ». */
+  async function showSetup() {
+    const draft = Store.settings(), kinds = safe(() => dailyKinds()) || {}, rem = {morning: !!kinds.morning, evening: !!kinds.evening};
+    let i = 0;
+    const row = (key, icon, label, on, extra = '') => '<button class="tk-row" style="--i:' + (i++) + '" data-k="' + key + '"><span class="tk-ic sm">' + uiIcon(icon) + '</span><span class="tk-rl">' + label + '</span>' + extra + '<i class="tk-sw' + (on ? '' : ' off') + '"></i></button>';
+    const html = '<div class="tk-cus setup"><span class="tk-new">✨ جديد في مصحفي</span><h3>مهامي اليومية</h3><p class="tk-sub">اختر اللي تبي تسويه كل يوم، ونذكّرك فيه أول ما تفتح التطبيق. تقدر تعدّلها بعدين من ⚙️</p><h4>المهام</h4>' +
+      DEFS.map(d => row('t-' + d.id, d.icon, d.title + (d.friday ? ' (الجمعة)' : ''), draft.on[d.id])).join('') +
+      '<h4>التذكير</h4>' + row('r-morning', 'bell', 'تذكير بأذكار الصباح', rem.morning, '<span class="tk-time">5:00 ص</span>') + row('r-evening', 'bell', 'تذكير بأذكار المساء', rem.evening, '<span class="tk-time">5:00 م</span>') +
+      '<h4>متى تطلع القائمة؟</h4>' + row('auto', 'sun', 'أول ما أفتح التطبيق (مرة في اليوم)', draft.auto) +
+      '<div class="tk-act"><button data-later>لاحقًا</button><button class="p" data-save>تأكيد وحفظ ✓</button></div></div>';
+    await Sheet.show('setup', html, body => {
+      body.querySelector('.tk-cus').addEventListener('click', e => {
+        const r = e.target.closest('.tk-row'); if (!r) return;
+        const k = r.dataset.k, sw = r.querySelector('.tk-sw'), on = sw.classList.contains('off');
+        if (k.startsWith('t-')) { const next = Object.assign({}, draft.on, {[k.slice(2)]: on}); if (!Object.values(next).some(Boolean)) return showSmallNotice('خلّ مهمة وحدة على الأقل'); draft.on = next; }
+        else if (k === 'auto') draft.auto = on; else rem[k.slice(2)] = on;
+        sw.classList.toggle('off', !on); sound('pop', .4); buzz(6);
+      });
+      body.querySelector('[data-later]').onclick = () => Sheet.close();
+      body.querySelector('[data-save]').onclick = async () => {
+        for (const k of ['morning', 'evening']) if (rem[k] !== !!kinds[k] && safe(() => setDailyKind(k, rem[k])) === false) { showSmallNotice('فعّل الإشعارات من إعدادات الجوال'); rem[k] = false; }
+        draft.setup = true; Store.saveSettings(draft); Store.patch(st => { st.shown = true; });
+        sound('lock', .5); buzz(12); refreshCapsule();
+        if (!tasks().length) return Sheet.close();
+        await showList(true);
+      };
+    });
+  }
   function leaveSettings() { if (Sheet.from === 'list') showList(false); else Sheet.close(); }
 
   /* ------------------------------------------------------------ all done */
@@ -384,9 +429,10 @@
   /* ---------------------------------------------------------- public API */
   window.tkOpen = async function (auto) {
     if (Sheet.isOpen()) return;
-    const list = tasks(); if (!list.length) return showSettings(false);
-    if (auto) Store.patch(s => { s.shown = true; });
     safe(() => lvAudioInit());
+    if (auto) Store.patch(s => { s.shown = true; });
+    if (!Store.settings().setup) { sound('pop', .5); return showSetup(); }
+    const list = tasks(); if (!list.length) return showSettings(false);
     sound('pop', .5); await showList(true);
   };
   window.tkSettings = () => showSettings(Sheet.isOpen() && Sheet.view === 'list');

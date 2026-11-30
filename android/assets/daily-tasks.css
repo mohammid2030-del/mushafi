@@ -82,8 +82,14 @@
 .tk-stack{position:relative;flex:1;touch-action:pan-y}
 .tk-card{position:absolute;inset:14px 0 0;display:flex;flex-direction:column;padding:18px 16px 16px;border-radius:26px;background:linear-gradient(170deg,#25222a,#18171c);border:1px solid rgba(214,176,106,.42);box-shadow:0 18px 40px rgba(0,0,0,.45);transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,1,.3,1),opacity .4s;will-change:transform;backface-visibility:hidden}
 .tk-card[data-d="0"]{cursor:pointer;user-select:none;-webkit-user-select:none}
-.tk-card[data-d="1"]{transform:translateY(-10px) scale(.94);opacity:.7}
-.tk-card[data-d="2"]{transform:translateY(-19px) scale(.88);opacity:.4}
+/* cards behind the top one are solid shells (no see-through text); content fades in at the front */
+.tk-card>*{transition:opacity .32s ease .12s}
+.tk-card:not([data-d="0"])>*{opacity:0;transition:opacity .16s ease}
+.tk-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:#0c0b0e;opacity:0;pointer-events:none;transition:opacity .4s}
+.tk-card[data-d="1"]::after{opacity:.3}.tk-card[data-d="2"]::after{opacity:.5}.tk-card[data-d="3"]::after{opacity:.65}
+.tk-card:not([data-d="0"]){pointer-events:none}
+.tk-card[data-d="1"]{transform:translateY(-10px) scale(.94)}
+.tk-card[data-d="2"]{transform:translateY(-19px) scale(.88)}
 .tk-card[data-d="3"]{transform:translateY(-26px) scale(.83);opacity:0}
 .tk-card.fly{transform:translateX(-120%) rotate(-14deg)!important;opacity:0!important}
 .tk-card.out{transform:translateX(115%) rotate(8deg)!important;opacity:0!important;transition:transform .28s,opacity .28s}
@@ -139,3 +145,13 @@
 .tk-all .tk-act{width:100%;max-width:420px}
 
 @media (prefers-reduced-motion:reduce){.tk-wrap *,.tk-all *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* first meeting: pick tasks, then confirm */
+.tk-cus.setup .tk-new{display:inline-block;margin-bottom:8px;padding:4px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(214,176,106,.24),rgba(214,176,106,.08));border:1px solid rgba(214,176,106,.45);color:#f0d9a4;font-size:12px;font-weight:800;animation:tkSetupIn .5s cubic-bezier(.2,1,.3,1) both}
+.tk-cus.setup h3{font-size:22px;animation:tkSetupIn .5s .06s cubic-bezier(.2,1,.3,1) both}
+.tk-cus.setup .tk-sub{line-height:1.8;animation:tkSetupIn .5s .12s cubic-bezier(.2,1,.3,1) both}
+.tk-cus.setup h4{animation:tkSetupIn .45s .16s both}
+.tk-cus.setup .tk-row{animation:tkSetupIn .45s cubic-bezier(.2,1,.3,1) both;animation-delay:calc(.2s + var(--i) * .05s)}
+.tk-cus.setup .tk-act{animation:tkSetupIn .45s .7s both}
+@keyframes tkSetupIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tk-cus.setup *{animation:none!important}}
+.tk-row:focus{outline:none}.tk-row:focus-visible{outline:2px solid rgba(214,176,106,.5);outline-offset:-2px;border-radius:10px}
