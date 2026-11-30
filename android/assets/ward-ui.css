@@ -114,3 +114,4 @@ body.dark .wx,body.dark .wx-wrap,body.dark .wx-pill{--wg:#d6b06a;--wacc:#f2dcaa;
 .wx-d i b{font-style:normal}
 .wx-cal .wx-grid,.wx-cal .wx-leg{max-width:440px;margin-inline:auto}
 @media (min-width:700px){.wx-week{justify-content:space-around}}
+.wx-d.later{opacity:.45}

@@ -66,11 +66,13 @@
   window.wardHome = function () {
     enterSection('ward', 'n-home');
     const d = info(), left = Math.max(0, d.goal - d.today), np = nextPage(), done = d.today >= d.goal;
+    // the calendar week as people say it here: Saturday on the right through Friday on the left
+    const back = (new Date().getDay() + 1) % 7; // days since Saturday
     const week = Array.from({length: 7}, (_, i) => {
-      const day = daysAgo(6 - i), n = dayCount(d.w, keyOf(day)), pc = Math.min(100, n / d.goal * 100), full = n >= d.goal, now = i === 6;
-      return '<div class="wx-d' + (full ? ' full' : '') + (now ? ' now' : '') + '"><i style="--p:' + pc + '"><b>' + (full ? '✓' : n) + '</b></i><span>' + (now ? 'اليوم' : WD[day.getDay()]) + '</span></div>';
+      const off = back - i, day = daysAgo(off), future = off < 0, n = future ? 0 : dayCount(d.w, keyOf(day)), pc = Math.min(100, n / d.goal * 100), full = n >= d.goal, now = off === 0;
+      return '<div class="wx-d' + (full ? ' full' : '') + (now ? ' now' : '') + (future ? ' later' : '') + '"><i style="--p:' + pc + '"><b>' + (full ? '✓' : future ? '' : n) + '</b></i><span>' + (now ? 'اليوم' : WD[day.getDay()]) + '</span></div>';
     }).join('');
-    const weekDone = Array.from({length: 7}, (_, i) => dayCount(d.w, keyOf(daysAgo(i))) >= d.goal).filter(Boolean).length;
+    const weekDone = Array.from({length: back + 1}, (_, i) => dayCount(d.w, keyOf(daysAgo(i))) >= d.goal).filter(Boolean).length;
     const read = new Set(d.w.pages);
     const juz = JUZ.map((start, i) => { const end = (JUZ[i + 1] || 605) - 1; let n = 0; for (let p = start; p <= end; p++) if (read.has(p)) n++; const f = n / (end - start + 1); return '<i class="' + (f >= 1 ? 'f' : f > 0 ? 'h' : '') + '" style="--f:' + Math.round(f * 100) + '%" title="الجزء ' + (i + 1) + '"></i>'; }).join('');
     app.innerHTML = '<div class="wx">' + head('وردي اليومي', 'هدفك اليوم ' + pagesWord(d.goal), 'home', '<button class="wx-ib" data-log aria-label="سجل الورد">' + icon('chart') + '</button><button class="wx-ib" data-goal aria-label="الهدف">' + icon('settings') + '</button>') +
