@@ -424,6 +424,7 @@ function homeLayout() {
   const frag = document.createElement('div');
   frag.innerHTML = `<div class="hl-sky-slot">${hlSkyMarkup(data)}</div>
     <div class="hl-quick hx-cap">${hlCap('book', 'المصحف', 'hlOpenMushaf()')}${hlCap('clock', 'المواقيت', 'prayerHome()')}${hlCap('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
+    ${typeof tkCapsuleMarkup === 'function' ? tkCapsuleMarkup() : ''}
     <div class="hl-reading-slot"></div>
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
@@ -462,7 +463,7 @@ function homeLayout() {
   uiLocalize?.(app);
   hlLift();
   hlAnimate(app);
-  hxReveal(app); hxChallengeLive();
+  hxReveal(app); hxChallengeLive(); if (typeof tkHomeHook === 'function') tkHomeHook();
   hlStart()
 }
 // «تحديد الموقع» on Home asks for the location straight away, then shows prayer times.
