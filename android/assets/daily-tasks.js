@@ -74,12 +74,13 @@
     const list = tasks(); if (!list.length) return tkSettings();
     const st = state(); if (auto) { st.shown = true; save(st); }
     const done = list.filter(t => t.done).length, next = list.find(t => !t.done && !t.lock), n = streak();
+    lock(true);
     const w = document.createElement('div'); w.className = 'tk-wrap'; w.id = 'tk-wrap';
     w.innerHTML = GRAD + '<div class="tk-sheet" role="dialog" aria-label="مهام اليوم"><div class="tk-grip"></div><div class="tk-head"><div class="tk-hl"><h3>' + greet() + '</h3><p>خطوات صغيرة اليوم… وأجرها كبير</p>' + (n ? '<span class="tk-streak"><i>🔥</i> ' + n + (n === 1 ? ' يوم' : n <= 10 ? ' أيام متتالية' : ' يومًا متتاليًا') + '</span>' : '<span class="tk-streak"><i>🔥</i> ابدأ سلسلتك اليوم</span>') + '</div>' +
       '<div class="tk-ring"><svg viewBox="0 0 78 78"><circle class="bg" cx="39" cy="39" r="33"/><circle class="fg" id="tk-ringc" cx="39" cy="39" r="33" style="' + ring(0, 1, 33) + '"/></svg><span><b id="tk-ring-n">' + done + '/' + list.length + '</b><small>مهام</small></span></div></div>' +
       '<div class="tk-list">' + list.map(t => itemHTML(t, next && t.id === next.id)).join('') + '</div>' +
       '<div class="tk-hadith">«أحبُّ الأعمالِ إلى الله أدومُها وإن قَلّ»<small>صحيح البخاري 6464 · صحيح مسلم 783</small></div>' +
-      '<div class="tk-act"><button class="tk-cfg" onclick="tkSettings()" aria-label="تخصيص">' + uiIcon('settings') + '</button><button onclick="tkClose()">لاحقًا</button><button class="p" id="tk-start">' + nextLabel(list) + '</button></div></div>';
+      '<div class="tk-act"><button class="tk-cfg" onclick="tkSettings(true)" aria-label="تخصيص">' + uiIcon('settings') + '</button><button onclick="tkClose()">لاحقًا</button><button class="p" id="tk-start">' + nextLabel(list) + '</button></div></div>';
     w.addEventListener('click', e => { if (e.target === w) tkClose(); });
     w.querySelector('.tk-list').addEventListener('click', onItem);
     w.querySelector('#tk-start').onclick = () => { const nx = tasks().find(t => !t.done && !t.lock); if (nx) runTask(nx.id); else tkClose(); };
@@ -90,7 +91,17 @@
     await sleep(200); setRing(done, list.length);
     st.seen = list.filter(t => t.done).map(t => t.id); save(st);
   };
-  window.tkClose = function () { const w = document.getElementById('tk-wrap'); if (!w) return; if (w.querySelector('.tk-deck')) return deckClose(false); w.classList.remove('up'); setTimeout(() => w.remove(), 420); refreshCapsule(); };
+  function lock(on) { document.documentElement.classList.toggle('tk-lock', !!on); }
+  function closeSettings(w) {
+    const back = w.dataset.from === 'tasks'; w.classList.remove('up');
+    setTimeout(() => { w.remove(); if (back) tkOpen(); else { lock(false); refreshCapsule(); } }, back ? 260 : 400);
+  }
+  window.tkClose = function () {
+    const w = document.getElementById('tk-wrap'); if (!w) return;
+    if (w.querySelector('.tk-cus')) return closeSettings(w);
+    if (w.querySelector('.tk-deck')) return deckClose(false);
+    w.classList.remove('up'); lock(false); setTimeout(() => w.remove(), 420); refreshCapsule();
+  };
   function setRing(n, total) {
     const c = document.getElementById('tk-ringc'); if (c) c.style.cssText = ring(n, total, 33);
     const t = document.getElementById('tk-ring-n'); if (t) t.textContent = n + '/' + total;
@@ -151,12 +162,12 @@
     const def = DEFS.find(d => d.id === id), list = items(def.group); if (!list.length) return showSmallNotice('تعذر فتح الأذكار');
     const pos = state().pos[id] || {i: 0, n: 0};
     deck = {id, list, i: Math.min(pos.i || 0, list.length - 1), n: pos.n || 0, busy: false};
-    sheet.style.height = sheet.getBoundingClientRect().height + 'px';
+    sheet.scrollTop = 0; sheet.classList.add('decking'); sheet.style.height = Math.max(sheet.getBoundingClientRect().height, Math.min(innerHeight * 0.88, 640)) + 'px';
     sheet.querySelectorAll('.tk-it').forEach((e, k) => { if (e.dataset.id !== id) setTimeout(() => e.classList.add('away'), k * 40); });
     const me = document.getElementById('tk-' + id); me.classList.add('grow'); snd('chip', .5);
     await sleep(340);
     const d = document.createElement('div'); d.className = 'tk-deck';
-    d.innerHTML = '<div class="tk-dh"><button class="x" data-x aria-label="رجوع">✕</button><div><b>' + (id === 'pm' ? 'أذكار المساء 🌙' : 'أذكار الصباح ☀️') + '</b><small>اضغط العدّاد مع كل مرة · اسحب يمين للرجوع</small></div><button class="x mu" data-mute aria-label="الصوت">' + (settings().mute ? '🔇' : '🔊') + '</button><span class="n" id="tk-dn"></span></div><div class="tk-prog"><i id="tk-dp"></i></div><div class="tk-stack" id="tk-stack"></div>';
+    d.innerHTML = '<div class="tk-dh"><button class="x" data-x aria-label="رجوع">✕</button><div><b>' + (id === 'pm' ? 'أذكار المساء 🌙' : 'أذكار الصباح ☀️') + '</b><small>اضغط العدّاد · اسحب يمين للرجوع</small></div><button class="x mu" data-mute aria-label="الصوت">' + (settings().mute ? '🔇' : '🔊') + '</button><span class="n" id="tk-dn"></span></div><div class="tk-prog"><i id="tk-dp"></i></div><div class="tk-stack" id="tk-stack"></div>';
     sheet.appendChild(d);
     d.querySelector('[data-x]').onclick = () => deckClose(false);
     d.querySelector('[data-mute]').onclick = e => { const s = settings(); s.mute = !s.mute; saveSettings(s); e.currentTarget.textContent = s.mute ? '🔇' : '🔊'; };
@@ -230,7 +241,7 @@
     const list = tasks(), t = list.find(x => x.id === id), el = document.getElementById('tk-' + id);
     if (el && t && !done) el.outerHTML = itemHTML(t, false);
     sheet.querySelectorAll('.tk-it').forEach((e, k) => { e.classList.remove('grow'); setTimeout(() => { e.classList.remove('away'); e.classList.add('in'); }, k * 50); });
-    await sleep(450); sheet.style.height = ''; setRing(list.filter(x => x.done).length, list.length);
+    await sleep(450); sheet.style.height = ''; sheet.classList.remove('decking'); setRing(list.filter(x => x.done).length, list.length);
   }
   /* ---------- all done ---------- */
   async function allDone() {
@@ -244,7 +255,7 @@
     a.innerHTML = GRAD + '<div class="tk-big"><svg viewBox="0 0 190 190"><circle class="bg" cx="95" cy="95" r="86"/><circle class="fg" id="tk-bigc" cx="95" cy="95" r="86"/></svg><span>🏆</span><div class="tk-burst">' + Array.from({length: 14}, (_, i) => '<i style="--r:' + (i * 360 / 14) + 'deg"></i>').join('') + '</div></div>' +
       '<h2>أكملت مهام اليوم! 🎉</h2><p>ما شاء الله تبارك الله، الله يتقبل منك</p><div class="tk-flip">🔥 <em id="tk-st">' + before + '</em> ' + (after === 1 ? 'يوم' : 'أيام متتالية') + '</div><div class="tk-week">' + week + '</div>' +
       '<div class="tk-act"><button data-close>إغلاق</button><button class="p" data-share>شارك إنجازك ✨</button></div>';
-    a.querySelector('[data-close]').onclick = () => { a.classList.remove('on'); setTimeout(() => a.remove(), 400); refreshCapsule(); };
+    a.querySelector('[data-close]').onclick = () => { lock(false); a.classList.remove('on'); setTimeout(() => a.remove(), 400); refreshCapsule(); };
     a.querySelector('[data-share]').onclick = () => { const txt = 'أكملت مهام اليوم في تطبيق مصحفي 🤍 🔥 ' + after + (after === 1 ? ' يوم' : ' أيام متتالية') + '\nhttps://mushafiapp.com'; try { if (typeof liveShareText === 'function') liveShareText(txt); else if (navigator.share) navigator.share({text: txt}); } catch (e) {} };
     document.body.appendChild(a); await sleep(30); a.classList.add('on'); snd('total', .8);
     await sleep(200); document.getElementById('tk-bigc').style.strokeDashoffset = 0;
@@ -254,18 +265,18 @@
     refreshCapsule();
   }
   /* ---------- settings ---------- */
-  window.tkSettings = function () {
-    document.getElementById('tk-wrap')?.remove();
+  window.tkSettings = function (fromTasks) {
+    document.getElementById('tk-wrap')?.remove(); lock(true);
     const s = settings(); let kinds = {}; try { kinds = dailyKinds(); } catch (e) {}
     const row = (id, icon, label, on, extra) => '<button class="tk-row" data-k="' + id + '"><em class="tk-ic sm">' + uiIcon(icon) + '</em><span>' + label + '</span>' + (extra || '') + '<i class="tk-sw' + (on ? '' : ' off') + '"></i></button>';
-    const w = document.createElement('div'); w.className = 'tk-wrap'; w.id = 'tk-wrap';
+    const w = document.createElement('div'); w.className = 'tk-wrap'; w.id = 'tk-wrap'; if (fromTasks) w.dataset.from = 'tasks';
     w.innerHTML = '<div class="tk-sheet tk-cus"><div class="tk-grip"></div><h3>خصّص مهامك</h3><p class="tk-sub">اختر مهامك اليومية</p><h4>المهام</h4>' +
       DEFS.map(d => row('t-' + d.id, d.icon, d.title + (d.friday ? ' (الجمعة)' : ''), s.on[d.id])).join('') +
       '<h4>التذكير</h4>' + row('r-morning', 'bell', 'تذكير بأذكار الصباح', kinds.morning, '<span class="tk-time">5:00 ص</span>') + row('r-evening', 'bell', 'تذكير بأذكار المساء', kinds.evening, '<span class="tk-time">5:00 م</span>') +
       '<h4>متى تطلع القائمة؟</h4>' + row('auto', 'sun', 'أول ما أفتح التطبيق (مرة في اليوم)', s.auto) +
       '<div class="tk-act"><button class="p" data-done>تم</button></div></div>';
     w.addEventListener('click', e => {
-      if (e.target === w || e.target.closest('[data-done]')) { w.classList.remove('up'); setTimeout(() => w.remove(), 400); refreshCapsule(); return; }
+      if (e.target === w || e.target.closest('[data-done]')) return closeSettings(w);
       const r = e.target.closest('.tk-row'); if (!r) return; const k = r.dataset.k, sw = r.querySelector('.tk-sw'), on = sw.classList.contains('off'), cur = settings();
       if (k.startsWith('t-')) { cur.on[k.slice(2)] = on; if (!Object.values(cur.on).some(Boolean)) return showSmallNotice('خلّ مهمة وحدة على الأقل'); }
       else if (k === 'auto') cur.auto = on;

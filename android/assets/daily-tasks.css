@@ -141,3 +141,9 @@
 .tk-row{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a282e;font-size:14.5px;cursor:pointer;color:#f4efe6}
 .tk-ic.sm{width:36px;height:36px;border-radius:12px}.tk-ic.sm svg{width:19px;height:19px}
 .tk-all .tk-act button{flex:1}
+/* the sheet scrolls by itself; the page behind stays still */
+html.tk-lock,html.tk-lock body{overflow:hidden!important;overscroll-behavior:none}
+.tk-wrap{overscroll-behavior:contain;touch-action:none}
+.tk-sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;max-height:90vh;max-height:90dvh}
+.tk-sheet.decking{overflow:hidden}
+.tk-stack{touch-action:pan-y}
