@@ -127,7 +127,7 @@
         this.wrap.addEventListener('click', e => { if (e.target === this.wrap) tkClose(); });
         // keep the page behind still: stop touches that are not on the sheet itself
         this.wrap.addEventListener('touchmove', e => { if (!e.target.closest('.tk-sheet')) e.preventDefault(); }, {passive: false});
-        document.body.appendChild(this.wrap);
+        document.body.appendChild(this.wrap); document.body.classList.add('tk-open');
       } else {
         this.body.classList.add('swap'); await sleep(140);
         if (!this.body) return;
@@ -138,7 +138,7 @@
     },
     async close() {
       const w = this.wrap; if (!w) return; this.wrap = this.body = null; this.view = '';
-      w.classList.remove('up'); await sleep(380); w.remove(); refreshCapsule();
+      w.classList.remove('up'); document.body.classList.remove('tk-open'); await sleep(380); w.remove(); refreshCapsule();
     },
   };
 
@@ -254,6 +254,7 @@
       d.querySelector('[data-mute]').onclick = e => { const s = Store.settings(); s.mute = !s.mute; Store.saveSettings(s); e.currentTarget.textContent = s.mute ? '🔇' : '🔊'; };
       this.render(); this.bindGestures(d.querySelector('.tk-stack'));
       await frame(); d.classList.add('on'); sound('pop', .5);
+      setTimeout(() => { if (this.deckEl() === d && d.classList.contains('on')) sheet.classList.add('deck-on'); }, 420);
       if (resumed) { const r = document.createElement('div'); r.className = 'tk-resume'; r.textContent = '↩︎ كمّلنا من حيث وقفت · ' + (i + 1) + ' من ' + list.length; d.appendChild(r); await frame(); r.classList.add('on'); setTimeout(() => { r.classList.remove('on'); setTimeout(() => r.remove(), 350); }, 2300); }
     },
     deckEl() { return Sheet.wrap?.querySelector('.tk-deck'); },
@@ -339,7 +340,7 @@
     },
     async close(done) {
       const d = this.deckEl(), body = Sheet.body, id = this.s?.id; this.s = null; if (!d || !body) return;
-      d.classList.remove('on'); await sleep(300); d.remove(); if (!Sheet.body) return;
+      body.parentElement.classList.remove('deck-on'); d.classList.remove('on'); await sleep(300); d.remove(); if (!Sheet.body) return;
       if (!done) { const t = tasks().find(x => x.id === id), el = body.querySelector('#tk-' + id); if (t && el) { el.outerHTML = itemHTML(t, false); body.querySelector('#tk-' + id).classList.add('in'); } }
       body.querySelectorAll('.tk-it').forEach((e, k) => { e.classList.remove('grow'); setTimeout(() => e.classList.remove('away'), k * 45); });
       body.parentElement.classList.remove('decking'); updateHeader();
