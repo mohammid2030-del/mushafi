@@ -75,14 +75,25 @@
       el.querySelectorAll('[data-key]').forEach(b => b.onclick = () => { const [c, v] = b.dataset.key.split(':').map(Number); safe(() => read(c, v)); });
       return r;
     }
-    // surah and hizb rows: octagon numbers, Mushaf-style names, Western digits
+    // surah rows: rebuilt with an octagon number, the name in Mushaf style, revelation and verse count,
+    // and the page and juz; a small juz heading marks where each juz begins (plain list only)
+    let prevJuz = 0;
     el.querySelectorAll('.index-row').forEach(row => {
       row.classList.add('mq-row');
-      const num = row.querySelector('.index-number'), m = (row.getAttribute('onclick') || '').match(/read\((\d+)(?:,(\d+))?\)/);
-      if (num) { const n = tab === 'surahs' && m ? +m[1] : null; num.classList.add('mq-oct'); num.innerHTML = '<b>' + (n || toWest(num.textContent)) + '</b>'; }
-      const pg = row.querySelector('.index-page'); if (pg) pg.innerHTML = '<b>' + toWest(pg.textContent) + '</b><small>صفحة</small>';
-      const small = row.querySelector('.index-title small'); if (small) small.textContent = toWest(small.textContent).replace(/^مكية/, '🕋 مكية').replace(/^مدنية/, '🕌 مدنية');
-      if (tab === 'surahs' && m && +m[1] === here) { row.classList.add('cur'); row.querySelector('.index-title strong')?.insertAdjacentHTML('beforeend', '<span class="mq-tag">هنا</span>'); }
+      const m = (row.getAttribute('onclick') || '').match(/read\((\d+)(?:,(\d+))?\)/);
+      if (tab === 'surahs' && m && row.classList.contains('row')) {
+        const c = chapters[+m[1] - 1]; if (!c) return;
+        const page = +(safe(() => chapterPages[c.id]) || 1), juz = juzOfPage(page), mk = c.revelation_place === 'makkah';
+        row.innerHTML = `<span class="index-number mq-oct"><b>${c.id}</b></span><span class="index-title mq-name"><strong>${c.name_arabic}${c.id === here ? '<span class="mq-tag">هنا</span>' : ''}</strong><small><i class="mq-rv ${mk ? 'mk' : 'md'}">${mk ? 'مكية' : 'مدنية'}</i>${c.verses_count} ${c.verses_count <= 10 && c.verses_count >= 3 ? 'آيات' : 'آية'}</small></span><span class="index-page mq-pg"><b>${page}</b><small>صفحة</small></span>`;
+        if (c.id === here) row.classList.add('cur');
+        if (!q && juz !== prevJuz) { row.insertAdjacentHTML('beforebegin', `<div class="mq-juzh"><span>الجزء ${juz}</span></div>`); }
+        prevJuz = juz;
+        return;
+      }
+      const num = row.querySelector('.index-number');
+      if (num) { num.classList.add('mq-oct'); num.innerHTML = '<b>' + toWest(num.textContent) + '</b>'; }
+      const pg = row.querySelector('.index-page'); if (pg) { pg.classList.add('mq-pg'); pg.innerHTML = '<b>' + toWest(pg.textContent) + '</b><small>صفحة</small>'; }
+      const small = row.querySelector('.index-title small'); if (small) small.textContent = toWest(small.textContent);
     });
     el.querySelectorAll('.list-count').forEach(e => { e.textContent = toWest(e.textContent); });
     return r;
