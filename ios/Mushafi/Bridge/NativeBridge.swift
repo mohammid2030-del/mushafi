@@ -156,8 +156,15 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "setReading": reading = a.bool(0); updateIdleTimer(); shell?.readingMode = reading
         case "setStoryReading": storyReading = a.bool(0); updateIdleTimer()
         case "haptic":
-            let style: UIImpactFeedbackGenerator.FeedbackStyle = a.int(0) == 1 ? .medium : .light
-            UIImpactFeedbackGenerator(style: style).impactOccurred()
+            switch a.int(0) ?? 0 {
+            case 3: UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case 2:
+                let g = UIImpactFeedbackGenerator(style: .heavy); g.impactOccurred()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) { g.impactOccurred() }
+            default:
+                let style: UIImpactFeedbackGenerator.FeedbackStyle = a.int(0) == 1 ? .medium : .light
+                UIImpactFeedbackGenerator(style: style).impactOccurred()
+            }
         case "copyText": if let text = a.string(0), text.count <= 200_000 { UIPasteboard.general.string = text }
         case "shareText": if let text = a.string(0), text.count <= 200_000 { shell?.share(text) }
 

@@ -246,7 +246,9 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
  @JavascriptInterface public int audioDownloadedCount(int r,int c,int n){return audio==null?0:audio.count(r,c,Math.max(0,Math.min(286,n)));}
  @JavascriptInterface public void audioDownload(int r,int c,int n){if(audio!=null)audio.download(r,c,n);}
  @JavascriptInterface public void audioCancelDownload(){if(audio!=null)audio.cancelDownload();}
- @JavascriptInterface public void haptic(int kind){runOnUiThread(()->web.performHapticFeedback(kind==1?HapticFeedbackConstants.LONG_PRESS:HapticFeedbackConstants.KEYBOARD_TAP));}
+ @JavascriptInterface public void haptic(int kind){runOnUiThread(()->{if(kind>=2&&patternHaptic(kind))return;web.performHapticFeedback(kind==1?HapticFeedbackConstants.LONG_PRESS:HapticFeedbackConstants.KEYBOARD_TAP);});}
+ /** 2: double pulse (every 15 in the misbaha) · 3: long strong pattern (last bead of a round). */
+ private boolean patternHaptic(int kind){try{android.os.Vibrator v=(android.os.Vibrator)getSystemService(VIBRATOR_SERVICE);if(v==null||!v.hasVibrator())return false;long[] t=kind==2?new long[]{0,38,70,38}:new long[]{0,60,60,60,60,170};if(android.os.Build.VERSION.SDK_INT>=26){int[] a=kind==2?new int[]{0,210,0,210}:new int[]{0,255,0,255,0,255};v.vibrate(android.os.VibrationEffect.createWaveform(t,a,-1));}else v.vibrate(t,-1);return true;}catch(Exception e){return false;}}
  @JavascriptInterface public void copyText(String text){if(text==null||text.length()>200000)return;runOnUiThread(()->{ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);clipboard.setPrimaryClip(ClipData.newPlainText("مصحفي",text));});}
  @JavascriptInterface public void shareText(String text){if(text==null||text.length()>200000)return;runOnUiThread(()->{Intent intent=new Intent(Intent.ACTION_SEND);intent.setType("text/plain");intent.putExtra(Intent.EXTRA_TEXT,text);startActivity(Intent.createChooser(intent,"مشاركة الآية"));});}
  private boolean recitationPlaying(){try{String state=new JSONObject(surahLastSnapshot).optString("status");return state.equals("playing")||state.equals("loading");}catch(Exception ignored){return false;}}
