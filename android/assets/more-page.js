@@ -46,7 +46,7 @@ moreHome = function () {
       ${canRate ? row('star', 'قيّم مصحفي', 'rateOpenStore()') : ''}
     </div>` : ''}
     ${H('info', 'عن مصحفي')}
-    <div class="mp-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
+    <div class="mp-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
     ${H('letter', 'المطوّر')}
     <div class="mp-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
     <div class="app-version">مصحفي · الإصدار ${ar(uiLocale() === 'ar' ? APP_VERSION.replace('.', '٫') : APP_VERSION)}</div>

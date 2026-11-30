@@ -465,7 +465,7 @@
     return launched && !document.hidden && view === 'home' && !window.activeSheet && !Sheet.isOpen()
       && !root.classList.contains('app-booting') && !root.classList.contains('welcome-pending')
       && localStorage.mushafiFirstTourPending !== '1'
-      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,#tk-all');
+      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,.t2,#tk-all');
   }
   function autoShow(delay) {
     clearTimeout(autoTimer);
@@ -496,7 +496,7 @@
   // first run: the tasks follow the app tour instead of covering it
   if (typeof window.finishFirstTour === 'function') {
     const previousTour = window.finishFirstTour;
-    window.finishFirstTour = function (...args) { const out = previousTour.apply(this, args); autoShow(900); return out; };
+    window.finishFirstTour = function (...args) { const out = previousTour.apply(this, args); autoShow(2600); return out; };
   }
 
   const previousBack = window.handleNativeBack;
