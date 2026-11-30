@@ -74,7 +74,7 @@
     const read = new Set(d.w.pages);
     const juz = JUZ.map((start, i) => { const end = (JUZ[i + 1] || 605) - 1; let n = 0; for (let p = start; p <= end; p++) if (read.has(p)) n++; const f = n / (end - start + 1); return '<i class="' + (f >= 1 ? 'f' : f > 0 ? 'h' : '') + '" style="--f:' + Math.round(f * 100) + '%" title="الجزء ' + (i + 1) + '"></i>'; }).join('');
     app.innerHTML = '<div class="wx">' + head('وردي اليومي', 'هدفك اليوم ' + pagesWord(d.goal), 'home', '<button class="wx-ib" data-log aria-label="سجل الورد">' + icon('chart') + '</button><button class="wx-ib" data-goal aria-label="الهدف">' + icon('settings') + '</button>') +
-      '<section class="wx-hero">' + (d.streak ? '<span class="wx-chip">🔥 ' + d.streak + (d.streak === 1 ? ' يوم' : d.streak === 2 ? ' يومان' : d.streak <= 10 ? ' أيام' : ' يومًا') + ' متتالية</span>' : '<span class="wx-chip">✨ ابدأ سلسلتك اليوم</span>') +
+      '<section class="wx-hero">' + (d.streak === 1 ? '<span class="wx-chip">🔥 أول يوم في سلسلتك</span>' : d.streak ? '<span class="wx-chip">🔥 ' + d.streak + (d.streak === 2 ? ' يومان متتاليان' : d.streak <= 10 ? ' أيام متتالية' : ' يومًا متتاليًا') + '</span>' : '<span class="wx-chip">✨ ابدأ سلسلتك اليوم</span>') +
       '<div class="wx-ring">' + ring(d.today, d.goal, 200) + '<div class="in"><b><span data-count="' + d.today + '">0</span><em> / ' + d.goal + '</em></b><small>' + (done ? 'أتممت ورد اليوم ✓' : 'صفحات اليوم') + '</small></div></div>' +
       '<p class="wx-left">' + (done ? 'ما شاء الله، وصلت هدفك اليوم 🤍' : 'باقي <b>' + pagesWord(left) + '</b> · قرابة ' + Math.max(1, left * 2) + ' دقائق') + '</p>' +
       '<button class="wx-btn" data-go>' + (done ? 'زد من وردك' : d.today ? 'كمّل وردك' : 'ابدأ وردك') + ' ←<small>' + surahOf(np) + ' · ص ' + np + '</small></button></section>' +
@@ -238,9 +238,9 @@
     endSession();
     return origEnter.call(this, name, ...rest);
   };
-  /* Smart counting: moving forward to the next page after reading the current one for a
-     while counts it, even without pressing «قرأتها». Quick flips through pages never count. */
-  const DWELL = 20000;
+  /* Smart counting: inside a ward session, moving forward to the next page counts the page
+     you just left as read, the same as pressing «قرأتها». */
+  const DWELL = 0;
   const dwell = () => S.acc + (S.since ? Date.now() - S.since : 0);
   function pageStart() { S.acc = 0; S.since = document.hidden ? 0 : Date.now(); }
   const origShow = window.showPage;
