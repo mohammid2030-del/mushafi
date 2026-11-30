@@ -147,3 +147,5 @@ html.tk-lock,html.tk-lock body{overflow:hidden!important;overscroll-behavior:non
 .tk-sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;max-height:90vh;max-height:90dvh}
 .tk-sheet.decking{overflow:hidden}
 .tk-stack{touch-action:pan-y}
+.tk-it.tapped{animation:tkCardTap .14s}@keyframes tkCardTap{50%{transform:scale(.985)}}
+.tk-card[data-d="0"]{cursor:pointer;user-select:none;-webkit-user-select:none}

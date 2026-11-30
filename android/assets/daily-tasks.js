@@ -23,21 +23,27 @@
   const snd = (n, v) => { if (settings().mute) return; try { lvSound(n, v); } catch (e) {} };
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   function asrTime() { try { const t = hlToday(readPrayerData()); if (t && Number.isFinite(t.asr)) return t.asr; } catch (e) {} const d = new Date(); d.setHours(15, 30, 0, 0); return +d; }
-  function items(group) { try { return (window.devotions || devotions).filter(d => (d.groups || []).includes(group)); } catch (e) { return []; } }
+  // same list and same progress store as the adhkar section, so finishing in one place shows in the other
+  function items(group) { try { if (typeof dkItems === 'function') return dkItems(group); return devotions.filter(d => (d.groups || []).includes(group)); } catch (e) { return []; } }
+  const target = d => d.count || 1;
+  function prog(d, group) { try { return devotionCount(d, group); } catch (e) { return 0; } }
+  function setProg(d, group, n) { try { const all = readJSON('devotionProgress', {}); all[devotionProgressKey(d, group)] = Math.min(target(d), Math.max(0, n)); saveJSON('devotionProgress', all); } catch (e) {} }
+  function firstOpen(group) { const list = items(group), i = list.findIndex(d => prog(d, group) < target(d)); return i < 0 ? list.length : i; }
   /** The tasks for today with their live status. */
   function tasks() {
     const st = state(), set = settings(), friday = new Date().getDay() === 5, now = Date.now();
     return DEFS.filter(d => set.on[d.id] && (!d.friday || friday) && (d.id !== 'ch' || typeof challengeHome === 'function')).map(d => {
       const t = {...d, done: !!st.done[d.id], lock: false, sub: '', bar: null, go: ''};
       if (d.group) {
-        const list = items(d.group), pos = st.pos[d.id];
+        const list = items(d.group), k = firstOpen(d.group), started = k > 0 || (list[0] && prog(list[0], d.group) > 0);
+        if (!t.done && list.length && k >= list.length) { t.done = true; st.done[d.id] = st.done[d.id] || Date.now(); save(st); }
         if (d.id === 'pm' && now < asrTime() && !t.done) { t.lock = true; t.sub = 'تفتح بعد صلاة العصر · ' + clock(asrTime()); }
         else if (t.done) t.sub = 'تمّت الساعة ' + clock(st.done[d.id]);
-        else if (pos && (pos.i || pos.n)) { t.sub = 'وصلت ' + pos.i + ' من ' + list.length + ' · كمّل من مكانك'; t.bar = Math.round(100 * pos.i / Math.max(1, list.length)); t.go = 'كمّل'; }
+        else if (started) { t.sub = 'وصلت ' + k + ' من ' + list.length + ' · كمّل من مكانك'; t.bar = Math.round(100 * k / Math.max(1, list.length)); t.go = 'كمّل'; }
         else { t.sub = (d.id === 'am' ? 'وقتها الصباح' : 'وقتها المساء') + ' · ' + list.length + ' ذكرًا'; t.go = 'ابدأ'; }
       } else if (d.id === 'sebha') {
         const n = Math.min(d.target, st.sebha || 0); t.done = t.done || n >= d.target;
-        t.sub = t.done ? 'تمّت ✓ الله يتقبّل' : 'حُطّت خطاياه ولو كانت مثل زبد البحر'; t.bar = t.done ? null : n;
+        t.sub = t.done ? 'تمّت ✓ الله يتقبّل' : n ? 'اضغط على البطاقة للتسبيح · ' + n + ' من 100' : 'اضغط على البطاقة وسبّح'; t.bar = t.done ? null : n;
       } else if (d.id === 'ward') {
         let w = {today: 0, goal: 5}; try { w = wardStats(); } catch (e) {}
         t.done = w.today >= w.goal; t.sub = Math.min(w.today, w.goal) + ' من ' + w.goal + ' صفحات' + (t.done ? ' ✓' : ''); t.bar = t.done ? null : Math.round(100 * w.today / Math.max(1, w.goal)); t.go = t.done ? '' : (w.today ? 'كمّل' : 'اقرأ');
@@ -111,7 +117,7 @@
   function onItem(e) {
     const it = e.target.closest('.tk-it'); if (!it) return; const id = it.dataset.id;
     if (e.target.closest('[data-chk]') && id === 'kahf') return markDone('kahf');
-    if (e.target.closest('.tk-sb')) return;
+    if (id === 'sebha') { const t = tasks().find(x => x.id === 'sebha'); if (t && !t.done) { if (!document.querySelector('#tk-sebha .tk-sebha')) sebhaInline(); sebhaCount(); } return; }
     runTask(id);
   }
   function runTask(id) {
@@ -145,29 +151,30 @@
   function sebhaInline() {
     const it = document.getElementById('tk-sebha'); if (!it || it.querySelector('.tk-sebha')) return;
     const st = state(), small = it.querySelector('.tk-t small');
-    small.insertAdjacentHTML('afterend', '<span class="tk-sebha"><span class="tk-sb" role="button" tabindex="0">سبحان الله وبحمده</span><b id="tk-sbn">' + (st.sebha || 0) + '</b><small>/ 100</small></span>');
+    small.insertAdjacentHTML('afterend', '<span class="tk-sebha"><span class="tk-sb">سبحان الله وبحمده</span><b id="tk-sbn">' + (st.sebha || 0) + '</b><small>/ 100</small></span>');
     small.style.display = 'none';
-    const btn = it.querySelector('.tk-sb'); snd('chip', .5);
-    btn.addEventListener('click', e => {
-      e.stopPropagation(); const s = state(); if (s.sebha >= 100) return; s.sebha = (s.sebha || 0) + 1; save(s);
-      document.getElementById('tk-sbn').textContent = s.sebha; const bar = it.querySelector('.tk-bar i'); if (bar) bar.style.width = s.sebha + '%';
-      btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap'); buzz(8); if (s.sebha % 10 === 0) snd('tick', .3);
-      if (s.sebha >= 100) markDone('sebha', ['ما شاء الله! 🌟', 'حُطّت خطاياك بإذن الله']);
-    });
+    snd('chip', .5);
+  }
+  function sebhaCount() {
+    const it = document.getElementById('tk-sebha'), btn = it?.querySelector('.tk-sb'); if (!btn) return;
+    const s = state(); if (s.sebha >= 100) return; s.sebha = (s.sebha || 0) + 1; save(s);
+    document.getElementById('tk-sbn').textContent = s.sebha; const bar = it.querySelector('.tk-bar i'); if (bar) bar.style.width = s.sebha + '%';
+    btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap'); it.classList.remove('tapped'); void it.offsetWidth; it.classList.add('tapped'); buzz(8); if (s.sebha % 10 === 0) snd('tick', .3);
+    if (s.sebha >= 100) markDone('sebha', ['ما شاء الله! 🌟', 'حُطّت خطاياك بإذن الله']);
   }
   /* ---------- the adhkar deck, in the same sheet ---------- */
   let deck = null;
   async function deckOpen(id) {
     const sheet = document.querySelector('.tk-sheet'); if (!sheet) return;
     const def = DEFS.find(d => d.id === id), list = items(def.group); if (!list.length) return showSmallNotice('تعذر فتح الأذكار');
-    const pos = state().pos[id] || {i: 0, n: 0};
-    deck = {id, list, i: Math.min(pos.i || 0, list.length - 1), n: pos.n || 0, busy: false};
+    const start = Math.min(firstOpen(def.group), list.length - 1), pos = {i: start, n: prog(list[start], def.group)};
+    deck = {id, group: def.group, list, i: pos.i, n: pos.n, busy: false};
     sheet.scrollTop = 0; sheet.classList.add('decking'); sheet.style.height = Math.max(sheet.getBoundingClientRect().height, Math.min(innerHeight * 0.88, 640)) + 'px';
     sheet.querySelectorAll('.tk-it').forEach((e, k) => { if (e.dataset.id !== id) setTimeout(() => e.classList.add('away'), k * 40); });
     const me = document.getElementById('tk-' + id); me.classList.add('grow'); snd('chip', .5);
     await sleep(340);
     const d = document.createElement('div'); d.className = 'tk-deck';
-    d.innerHTML = '<div class="tk-dh"><button class="x" data-x aria-label="رجوع">✕</button><div><b>' + (id === 'pm' ? 'أذكار المساء 🌙' : 'أذكار الصباح ☀️') + '</b><small>اضغط العدّاد · اسحب يمين للرجوع</small></div><button class="x mu" data-mute aria-label="الصوت">' + (settings().mute ? '🔇' : '🔊') + '</button><span class="n" id="tk-dn"></span></div><div class="tk-prog"><i id="tk-dp"></i></div><div class="tk-stack" id="tk-stack"></div>';
+    d.innerHTML = '<div class="tk-dh"><button class="x" data-x aria-label="رجوع">✕</button><div><b>' + (id === 'pm' ? 'أذكار المساء 🌙' : 'أذكار الصباح ☀️') + '</b><small>اضغط على البطاقة للعدّ · اسحب يمين للرجوع</small></div><button class="x mu" data-mute aria-label="الصوت">' + (settings().mute ? '🔇' : '🔊') + '</button><span class="n" id="tk-dn"></span></div><div class="tk-prog"><i id="tk-dp"></i></div><div class="tk-stack" id="tk-stack"></div>';
     sheet.appendChild(d);
     d.querySelector('[data-x]').onclick = () => deckClose(false);
     d.querySelector('[data-mute]').onclick = e => { const s = settings(); s.mute = !s.mute; saveSettings(s); e.currentTarget.textContent = s.mute ? '🔇' : '🔊'; };
@@ -187,9 +194,8 @@
     if (doneTag) st.querySelector('.tk-card[data-d="0"]')?.insertAdjacentHTML('beforeend', '<span class="tk-donetag">✓ قلته</span>');
     document.getElementById('tk-dn').textContent = (deck.i + 1) + '/' + deck.list.length;
     document.getElementById('tk-dp').style.width = (100 * deck.i / deck.list.length) + '%';
-    document.getElementById('tk-cnt').onclick = tick;
   }
-  function keepPos() { if (!deck) return; const s = state(); s.pos[deck.id] = {i: deck.i, n: deck.n}; save(s); }
+  function keepPos() { if (!deck) return; const it = deck.list[deck.i]; if (it) setProg(it, deck.group, deck.n); const s = state(); s.pos[deck.id] = {i: deck.i, n: deck.n}; save(s); }
   async function tick() {
     if (!deck || deck.busy) return; const it = deck.list[deck.i], c = it.count || 1, b = document.getElementById('tk-cnt');
     if (deck.n >= c) return next();
@@ -199,7 +205,7 @@
     if (deck.n >= c) { await sleep(240); next(); }
   }
   async function next() {
-    if (!deck || deck.busy) return; deck.busy = true; snd('lock', .5);
+    if (!deck || deck.busy) return; deck.busy = true; snd('lock', .5); const cur = deck.list[deck.i]; if (cur) setProg(cur, deck.group, target(cur));
     const top = document.querySelector('.tk-card[data-d="0"]'); top?.classList.add('fly');
     document.querySelectorAll('.tk-card').forEach(e => { const k = +e.dataset.d; if (k > 0) e.dataset.d = k - 1; });
     await sleep(400); deck.i++; deck.n = 0; deck.busy = false;
@@ -216,11 +222,12 @@
   }
   // swipe right on the card → previous dhikr; swipe left after the count is complete → next
   function swipe(el) {
-    let x0 = null, y0 = 0, card = null;
-    el.addEventListener('touchstart', e => { if (e.target.closest('#tk-cnt')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; card = el.querySelector('.tk-card[data-d="0"]'); if (card) card.style.transition = 'none'; }, {passive: true});
-    el.addEventListener('touchmove', e => { if (x0 == null || !card) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.abs(dy) > Math.abs(dx) * 1.2) return; card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 25) + 'deg)'; }, {passive: true});
+    let x0 = null, y0 = 0, card = null, moved = false;
+    el.addEventListener('click', e => { if (moved) { moved = false; return; } if (e.target.closest('.tk-card[data-d="0"]')) tick(); });
+    el.addEventListener('touchstart', e => { moved = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; card = el.querySelector('.tk-card[data-d="0"]'); if (card) card.style.transition = 'none'; }, {passive: true});
+    el.addEventListener('touchmove', e => { if (x0 == null || !card) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.abs(dy) > Math.abs(dx) * 1.2) return; if (Math.abs(dx) > 10) moved = true; card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 25) + 'deg)'; }, {passive: true});
     el.addEventListener('touchend', e => {
-      if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (card) { card.style.transition = ''; card.style.transform = ''; }
+      if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 10) { moved = true; setTimeout(() => { moved = false; }, 350); } if (card) { card.style.transition = ''; card.style.transform = ''; }
       if (dx > 70) back(); else if (dx < -70 && deck && deck.n >= (deck.list[deck.i].count || 1)) next();
     });
   }
