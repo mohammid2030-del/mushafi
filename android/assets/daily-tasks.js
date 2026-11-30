@@ -407,9 +407,50 @@
       setTimeout(() => toast(DONE_TEXT[t.id] || ('أكملت ' + t.title + ' ✓'), left ? 'باقي ' + left + (left === 1 ? ' مهمة' : ' مهام') : 'أكملت كل المهام 🎉'), 500);
     }
     Store.patch(s => { s.seen = list.filter(t => t.done).map(t => t.id); });
-    if (list.every(t => t.done) && !st.celebrated) return setTimeout(celebrate, 1200);
-    if (Store.settings().auto && !st.shown && list.some(t => !t.done)) setTimeout(() => { if (view === 'home' && !window.activeSheet && !document.querySelector('.feature-sheet,.dev-intro')) tkOpen(true); }, 1100);
+    autoShow(launched ? 700 : 0);
   };
+
+  /* The automatic open (and the all-done celebration) waits for the opening
+     screen: it plays only once the curtain has faded, never under it. */
+  let launched = typeof hlLaunchDone !== 'undefined' && hlLaunchDone, autoTimer = 0;
+  function homeFree() {
+    const root = document.documentElement;
+    return launched && !document.hidden && view === 'home' && !window.activeSheet && !Sheet.isOpen()
+      && !root.classList.contains('app-booting') && !root.classList.contains('welcome-pending')
+      && localStorage.mushafiFirstTourPending !== '1'
+      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,#tk-all');
+  }
+  function autoShow(delay) {
+    clearTimeout(autoTimer);
+    if (!launched) return;
+    autoTimer = setTimeout(() => {
+      if (!homeFree()) return;
+      const list = tasks(); if (!list.length) return;
+      const st = Store.state();
+      if (list.every(t => t.done)) { if (!st.celebrated) celebrate(); return; }
+      if (Store.settings().auto && !st.shown) tkOpen(true);
+    }, delay);
+  }
+  const previousLaunch = window.onMushafiLaunchDone;
+  window.onMushafiLaunchDone = function (...args) {
+    const out = previousLaunch ? previousLaunch.apply(this, args) : undefined;
+    launched = true; autoShow(450);
+    return out;
+  };
+  if (previousLaunch && previousLaunch.devIntro) window.onMushafiLaunchDone.devIntro = true;
+  const previousResume = window.onMushafiResumeHome;
+  // called by the native shell when the opening screen comes back after a long absence
+  window.onMushafiResumeHome = function (...args) {
+    launched = false; clearTimeout(autoTimer);
+    if (document.getElementById('tk-all')) closeCelebration();
+    if (Sheet.isOpen()) Sheet.close();
+    return previousResume ? previousResume.apply(this, args) : undefined;
+  };
+  // first run: the tasks follow the app tour instead of covering it
+  if (typeof window.finishFirstTour === 'function') {
+    const previousTour = window.finishFirstTour;
+    window.finishFirstTour = function (...args) { const out = previousTour.apply(this, args); autoShow(900); return out; };
+  }
 
   const previousBack = window.handleNativeBack;
   window.handleNativeBack = function (...args) {
