@@ -109,3 +109,6 @@
 .wx-act button{all:unset;flex:1;height:52px;border-radius:17px;display:grid;place-items:center;font-weight:900;font-size:15px;border:1px solid #3a3640;background:#1b1a1e;cursor:pointer}
 .wx-act button.p{background:linear-gradient(180deg,#f0d9a2,#c79b4f);color:#1a140a;border:0}
 @media (prefers-reduced-motion:reduce){.wx *,.wx-pill,.wx-all *{animation:none!important;transition-duration:.01ms!important}}
+.wx-d i b{font-style:normal}
+.wx-cal .wx-grid,.wx-cal .wx-leg{max-width:440px;margin-inline:auto}
+@media (min-width:700px){.wx-week{justify-content:space-around}}

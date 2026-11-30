@@ -81,7 +81,7 @@
       '<div class="wx-sec"><h3>هذا الأسبوع</h3><span>' + weekDone + ' من 7 أيام</span></div><div class="wx-week">' + week + '</div>' +
       '<div class="wx-sec"><h3>طريقك للختمة</h3><span>كل مربع جزء</span></div><div class="wx-card"><div class="wx-khr"><span><b>' + d.total + '</b> من 604 صفحة</span><span>' + Math.floor(d.total / 6.04) + '%' + (d.remaining ? ' · تختم بعد ' + Math.ceil(d.remaining / d.goal) + ' يوم' : ' · ختمت ✓') + '</span></div><div class="wx-juz">' + juz + '</div></div>' +
       '<div class="wx-stats"><div><b>' + d.days + '</b><span>يوم قراءة</span></div><div><b>' + d.best + '</b><span>أطول سلسلة</span></div><div><b>' + d.avg + '</b><span>معدل يومي</span></div></div>' +
-      '<p class="wx-note">داخل جلسة الورد: اقرأ الصفحة ثم اضغط «قرأتها ✓». الشريط يختفي وأنت تقرأ، والمسة على الصفحة ترجّعه.</p></div>';
+      '<p class="wx-note">داخل جلسة الورد: اضغط «قرأتها ✓» أو اقلب للصفحة التالية بعد قراءتها وتنحسب لك تلقائيًا. الشريط يختفي وأنت تقرأ، ولمسة على الصفحة ترجّعه.</p></div>';
     const root = app.querySelector('.wx');
     root.querySelector('[data-back]').onclick = () => home();
     root.querySelector('[data-go]').onclick = () => startSession();
@@ -158,10 +158,10 @@
   }
 
   /* -------------------------------------------------- session inside the Mushaf */
-  const S = {on: false, timer: 0, el: null};
+  const S = {on: false, timer: 0, el: null, acc: 0, since: 0};
   function startSession() {
     S.on = true; sound('pop', .5);
-    showPage(nextPage());
+    showPage(nextPage()); pageStart();
     setTimeout(() => showPill(), 450);
   }
   function endSession() { S.on = false; clearTimeout(S.timer); S.el?.remove(); S.el = null; }
@@ -178,7 +178,7 @@
     const el = pillEl(), d = info(), p = pageNumber, counted = countedToday(p), f = Math.min(1, d.today / d.goal), c = 131.95;
     el.querySelector('.wx-mr .fg').style.strokeDashoffset = (c * (1 - f)).toFixed(2);
     el.querySelector('.wx-mr b').textContent = d.today + '/' + d.goal;
-    el.querySelector('.wx-pt small').textContent = 'ص ' + p + (counted ? ' · محسوبة اليوم' : ' · اقرأها ثم اضغط');
+    el.querySelector('.wx-pt small').textContent = 'ص ' + p + (counted ? ' · محسوبة اليوم' : ' · اقرأها ثم اقلب');
     const b = el.querySelector('[data-done]'); b.textContent = counted ? 'التالية ←' : 'قرأتها ✓'; b.classList.toggle('soft', counted);
     el.classList.toggle('lift', !!document.querySelector('.reader-controls:not(.hidden) .reader-bottom, .reader-bottom:not(.hidden)') && safe(() => controlsVisible));
   }
@@ -238,12 +238,31 @@
     endSession();
     return origEnter.call(this, name, ...rest);
   };
+  /* Smart counting: moving forward to the next page after reading the current one for a
+     while counts it, even without pressing «قرأتها». Quick flips through pages never count. */
+  const DWELL = 20000;
+  const dwell = () => S.acc + (S.since ? Date.now() - S.since : 0);
+  function pageStart() { S.acc = 0; S.since = document.hidden ? 0 : Date.now(); }
   const origShow = window.showPage;
   window.showPage = function (...args) {
+    const prev = typeof pageNumber === 'number' ? pageNumber : 0, read = view === 'reader' ? dwell() : 0;
     const r = origShow.apply(this, args);
-    if (S.on) requestAnimationFrame(() => { if (view === 'reader') { if (S.el?.classList.contains('on')) paintPill(); } else endSession(); });
+    if (!S.on) return r;
+    const now = pageNumber;
+    if (view === 'reader' && now === prev + 1 && read >= DWELL && !countedToday(prev)) autoCount(prev);
+    if (now !== prev) pageStart();
+    requestAnimationFrame(() => { if (view === 'reader') { if (S.el?.classList.contains('on')) paintPill(); } else endSession(); });
     return r;
   };
+  async function autoCount(p) {
+    const before = wardStats().today;
+    if (!countPage(p)) return;
+    const now = wardStats();
+    sound('tick', .4);
+    toast('✓ حُسبت ص ' + p + ' تلقائيًا', now.today >= now.goal ? 'وصلت هدفك اليوم 🎉' : 'باقي ' + pagesWord(now.goal - now.today));
+    setTimeout(() => { showPill(); burst('+1'); }, 180);
+    if (before < now.goal && now.today >= now.goal && X.get().celebrated !== localDay()) { await sleep(900); if (S.on && view === 'reader') celebrate(); }
+  }
   const origToggle = window.toggleControls;
   window.toggleControls = function (force) {
     const r = origToggle.apply(this, arguments);
@@ -258,6 +277,9 @@
     if (view === 'ward-log') { logMonth = null; wardHome(); return true; }
     return prevBack ? prevBack.apply(this, args) : false;
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.el) S.el.classList.remove('on'); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (S.since) { S.acc += Date.now() - S.since; S.since = 0; } S.el?.classList.remove('on'); }
+    else if (S.on && !S.since) S.since = Date.now();
+  });
   window.wardSession = {start: startSession, end: endSession, active: () => S.on};
 })();
