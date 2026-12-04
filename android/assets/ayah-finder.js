@@ -136,7 +136,7 @@
   function listen() {
     returnTo = null;
     const rings = [1.18, 1.42, 1.7, 2.0].map((s, i) => `<i class="af-ring" style="--s:${s};--o:${[.5, .3, .16, .07][i]}"></i>`).join('');
-    frame(`${floaters(22)}<button class="af-orb" aria-label="أوقف الاستماع">${rings}<i class="af-arc"></i><span class="af-core">${I.mic}</span></button>
+    frame(`${floaters(22)}<button class="af-orb" aria-label="أوقف الاستماع">${rings}<i class="af-arc"></i><span class="af-gorb"><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-g-eq">${Array.from({ length: 7 }, (_, i) => `<i style="animation-delay:${(i * .11).toFixed(2)}s"></i>`).join('')}</span></span>${[[-6, 20, 0, 12], [150, 4, .8, 9], [158, 128, 1.6, 8], [4, 140, 1.1, 7]].map(([x, y, d, z]) => `<i class="af-e-sp" style="left:${x}px;top:${y}px;width:${z}px;height:${z}px;animation-delay:${d}s"></i>`).join('')}</button>
       <div class="af-wave">${Array.from({ length: 26 }, () => '<i></i>').join('')}</div>
       <div class="af-hint">نسمعك… قرّب الجوال من الصوت</div><div class="af-sub">يكفي 5 إلى 10 ثوانٍ من أي قارئ أو صوتك</div>${steps(0)}
       <div class="af-privacy">${I.lock}الصوت يُعالج في جوالك ولا يُحفظ</div>`);
@@ -151,6 +151,7 @@
     const bars = el.querySelectorAll('.af-wave i'), t = Date.now() / 140;
     bars.forEach((b, i) => { const h = 8 + Math.min(1, v * 3.2) * 46 * (0.45 + 0.55 * Math.abs(Math.sin(t + i * .9))); b.style.height = h.toFixed(0) + 'px' });
     el.style.setProperty('--lvl', Math.min(1, v * 3).toFixed(2));
+    el.querySelectorAll('.af-g-eq i').forEach((b, i) => { const h = .25 + Math.min(1, v * 3.4) * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.3 + i * 1.1))); b.style.transform = `scaleY(${h.toFixed(2)})` });
   }
 
   function result(heard, found) {
