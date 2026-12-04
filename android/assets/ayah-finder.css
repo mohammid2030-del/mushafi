@@ -98,3 +98,50 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af-progress{width:calc(100% - 80px);height:6px;margin:22px auto 0;border-radius:6px;background:rgba(222,190,124,.18);overflow:hidden}
 .af-progress i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c99a4c,#f1d595);transition:width .3s}
 .af-pct{text-align:center;font-size:12px;opacity:.75;margin:10px 0 0}
+
+/* ---------- redesign: rising verses, orb arc, steps, result burst, glass entry ---------- */
+@font-face{font-family:AfQuran;src:url(quran.ttf)}
+.af>*:not(.af-flo):not(.af-burst){position:relative;z-index:2}
+.af-flo{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.af-fv{position:absolute;white-space:nowrap;font-family:AfQuran,serif;color:#f2d79a;opacity:0;animation:afRise var(--d) linear infinite;animation-delay:var(--dl);text-shadow:0 0 18px rgba(242,215,154,.25)}
+.af.light .af-fv{color:#8a6224;text-shadow:none}
+@keyframes afRise{0%{opacity:0;transform:translateY(60px) scale(.92);filter:blur(3px)}18%{opacity:var(--o);filter:blur(0)}70%{opacity:var(--o)}100%{opacity:0;transform:translateY(-220px) scale(1.04);filter:blur(4px)}}
+.af.is-result .af-flo{opacity:.35}
+.af-arc{position:absolute;inset:44px;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,transparent 0 70%,rgba(242,215,154,.95) 85%,transparent 100%);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%,#000 67%,transparent 68%);mask:radial-gradient(circle,transparent 62%,#000 63%,#000 67%,transparent 68%);animation:afSpin 2.2s linear infinite;transition:opacity .3s}
+.af.is-thinking .af-arc{opacity:1}
+@keyframes afSpin{to{transform:rotate(360deg)}}
+.af-steps{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.af-steps span{display:flex;align-items:center;padding:6px 11px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid rgba(226,193,121,.25);color:#cbb27a;transition:.25s}
+.af-steps span.on{background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c;border-color:transparent}
+.af-steps span.done{color:#9ff3d0;border-color:rgba(140,240,201,.35)}
+.af.light .af-steps span{color:#8a6224}.af.light .af-steps span.on{color:#1a140c}.af.light .af-steps span.done{color:#1d8a5c;border-color:rgba(30,140,90,.35)}
+.af-hint{font-size:19px!important;font-weight:800!important;background:linear-gradient(170deg,#fff3d6,#f2d79a 40%,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.af.light .af-hint{background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text}
+.af-burst{position:absolute;left:50%;top:200px;width:10px;height:10px;z-index:3;pointer-events:none}
+.af-burst i{position:absolute;width:6px;height:6px;border-radius:50%;background:#f2d79a;opacity:0;animation:afBurst 1.4s ease-out forwards}
+@keyframes afBurst{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+.af.is-result .af-card{animation:afPop .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes afPop{from{transform:scale(.92);opacity:0}}
+.af-conf{display:flex;justify-content:center;align-items:center;gap:8px;margin:6px 0 10px;font-size:11.5px;font-weight:700;color:#9ff3d0}
+.af.light .af-conf{color:#1d8a5c}
+.af-conf i{width:90px;height:5px;border-radius:9px;background:rgba(140,240,201,.18);overflow:hidden;position:relative}
+.af-conf i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:#5fe0b0;border-radius:9px}
+/* entry on the home sky: glass orb with a turning gold aura */
+.af-entry2{all:unset;cursor:pointer;position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:8px;margin:12px auto 0;-webkit-tap-highlight-color:transparent}
+.af-e-orb{position:relative;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;overflow:hidden;transition:transform .15s}
+.af-entry2:active .af-e-orb{transform:scale(.94)}
+.af-e-aura{position:absolute;inset:-30%;background:conic-gradient(from 0deg,rgba(242,215,154,0),rgba(242,215,154,.75),rgba(255,255,255,0),rgba(214,176,106,.6),rgba(242,215,154,0));animation:afSpin 4s linear infinite;filter:blur(8px)}
+.af-e-glass,.af-e-t{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,248,232,.32));-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.75);box-shadow:0 14px 34px rgba(120,90,40,.16),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(214,176,106,.35)}
+.af-e-glass{position:absolute;inset:4px;border-radius:50%}
+.af-e-sh{position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:afShine 3.2s ease-in-out infinite}
+@keyframes afShine{0%{transform:translateX(130%) skewX(-20deg)}55%,100%{transform:translateX(-160%) skewX(-20deg)}}
+.af-e-rg{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(214,176,106,.55);animation:afEntryRing 2.8s infinite}
+@keyframes afEntryRing{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+.af-e-eq{position:relative;z-index:2;display:flex;gap:3px;align-items:center;height:26px}
+.af-e-eq i{display:block;width:3.5px;border-radius:9px;background:linear-gradient(180deg,#f2d79a,#b48f48);animation:afEq 1.05s ease-in-out infinite}
+@keyframes afEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.af-e-t{font-size:13px;font-weight:800;padding:3px 12px;border-radius:99px;color:#8a6224}
+.af-e-sp{position:absolute;width:9px;height:9px;background:#f6e3b4;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:afTw 2.4s ease-in-out infinite}
+@keyframes afTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.af-fv,.af-e-aura,.af-e-sh,.af-e-rg,.af-e-eq i,.af-arc{animation:none!important}.af-fv{display:none}}
+.af.is-result .af-found{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:99px;background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c!important;font-size:13px;font-weight:900;box-shadow:0 8px 18px rgba(214,176,106,.35);margin-top:6px}

@@ -75,6 +75,19 @@
   const ayahNo = k => +k.split(':')[1];
   const juzOf = k => { const [c, v] = k.split(':').map(Number), id = chapters[c - 1].verses[v - 1].id; return (typeof juzIndex !== 'undefined' && juzIndex.find(j => id >= j.first_verse_id && id <= j.last_verse_id)?.juz_number) || '' };
   const light = () => !document.body.classList.contains('dark');
+  // verse fragments that rise and fade behind the orb while listening
+  const FLOAT_KEYS = ['2:255', '1:2', '112:1', '36:58', '55:13', '94:5', '2:286', '3:8', '67:1', '20:114', '17:24', '13:28', '39:53', '2:152', '65:3', '93:5', '2:201', '59:22'];
+  function floaters(n) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const k = FLOAT_KEYS[i % FLOAT_KEYS.length], t = verseText(k).split(' ').slice(0, 4).join(' ');
+      const x = 6 + ((i * 37) % 68), y = 14 + ((i * 113) % 66), sz = 14 + (i % 4) * 4, o = (.16 + ((i * 7) % 5) / 15).toFixed(2), d = (7 + (i % 5) * 1.6).toFixed(1), dl = (-(i * 1.3) % 9).toFixed(1);
+      out += `<span class="af-fv" style="right:${x}%;top:${y}%;font-size:${sz}px;--o:${o};--d:${d}s;--dl:${dl}s">${t}</span>`;
+    }
+    return `<div class="af-flo" aria-hidden="true">${out}</div>`;
+  }
+  const steps = n => `<div class="af-steps">${['نسمع', 'نفهم', 'نجد الآية'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i + 1} ${t}</span>`).join('')}</div>`;
+  function setStep(n) { const b = el?.querySelector('.af-steps'); if (b) b.outerHTML = steps(n) }
   let el = null, state = 'idle', last = null, returnTo = null;
 
   function frame(inner) {
@@ -123,9 +136,9 @@
   function listen() {
     returnTo = null;
     const rings = [1.18, 1.42, 1.7, 2.0].map((s, i) => `<i class="af-ring" style="--s:${s};--o:${[.5, .3, .16, .07][i]}"></i>`).join('');
-    frame(`<button class="af-orb" aria-label="أوقف الاستماع">${rings}<span class="af-core">${I.mic}</span></button>
-      <div class="af-wave">${Array.from({ length: 20 }, () => '<i></i>').join('')}</div>
-      <div class="af-hint">قرّب الجوال من الصوت</div><div class="af-sub">يكفي 5 إلى 10 ثوانٍ من أي قارئ أو صوتك</div>
+    frame(`${floaters(22)}<button class="af-orb" aria-label="أوقف الاستماع">${rings}<i class="af-arc"></i><span class="af-core">${I.mic}</span></button>
+      <div class="af-wave">${Array.from({ length: 26 }, () => '<i></i>').join('')}</div>
+      <div class="af-hint">نسمعك… قرّب الجوال من الصوت</div><div class="af-sub">يكفي 5 إلى 10 ثوانٍ من أي قارئ أو صوتك</div>${steps(0)}
       <div class="af-privacy">${I.lock}الصوت يُعالج في جوالك ولا يُحفظ</div>`);
     el.classList.add('is-listening');
     el.querySelector('.af-orb').onclick = () => { if (state === 'listening') try { AndroidReader.ayahFinderStop() } catch (e) { } };
@@ -145,15 +158,20 @@
     const range = all.length > 1 ? `الآيات ${ayahNo(all[0])}–${ayahNo(all[all.length - 1])}` : `آية ${ayahNo(key)}`;
     const heardWords = new Set(normText(heard));
     const text = all.map(k => verseText(k).split(' ').map(w => heardWords.has(normWord(w)) ? `<mark>${w}</mark>` : w).join(' ')).join(' ۝ ');
-    const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p>${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])}</small></button>`).join('');
-    frame(`<div class="af-found">${I.check}وجدناها</div>
+    const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
+    const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p>${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])} · ${pc(f.score)}%</small></button>`).join('');
+    const strength = best.score >= .8 ? 'تطابق قوي' : best.score >= .65 ? 'تطابق جيد' : 'تطابق تقريبي';
+    const burst = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283; return `<i style="--x:${(Math.cos(a) * 150).toFixed(0)}px;--y:${(Math.sin(a) * 110).toFixed(0)}px;animation-delay:${(i % 3) * .05}s"></i>` }).join('');
+    frame(`${floaters(8)}<div class="af-burst" aria-hidden="true">${burst}</div><div class="af-found">✨ وجدناها</div>
+      <div class="af-conf">${strength} <i style="--p:${pc(best.score)}%"></i> <bdi dir="ltr">${pc(best.score)}%</bdi></div>
       <div class="af-card"><div class="af-sura"><b>سورة ${suraName(key)}</b><div class="af-meta"><span>${range}</span><span>صفحة ${versePages[key] || ''}</span>${juzOf(key) ? `<span>الجزء ${juzOf(key)}</span>` : ''}</div></div>
       <div class="af-verse">${text}</div>
       <div class="af-acts"><button class="main" data-act="open">${I.book}المصحف</button><button data-act="listen">${I.play}استمع</button><button data-act="tafsir">${I.tafsir}التفسير</button><button data-act="follow">${I.follow}تابع معه</button></div></div>
       <p class="af-caution">${I.info}التعرّف على الآية آلي وقد يخطئ أحيانًا، فتأكّد من الآية في المصحف قبل الاعتماد عليها.</p>
-      ${near ? `<div class="af-near"><h4>آيات قريبة منها في اللفظ</h4>${near}</div>` : ''}
+      ${near ? `<div class="af-near"><h4>قد تكون أيضاً</h4>${near}</div>` : ''}
       <button class="af-again">${I.again}اسمع مرة ثانية</button>`);
     state = 'result'; last = { heard, found };
+    el.classList.add('is-result'); try { if (typeof tactile === 'function') tactile(1) } catch (e) { }
     el.querySelector('[data-act=open]').onclick = () => leave(() => showPage(versePages[key], key));
     el.querySelector('[data-act=listen]').onclick = () => listenPick(key);
     el.querySelector('[data-act=tafsir]').onclick = () => showTafsir(key);
@@ -245,8 +263,8 @@
     else if (e.type === 'stage') {
       state = e.stage;
       if (e.stage === 'preparing') setText('نجهّز محرك التعرف', 'أول مرة فقط، ثوانٍ قليلة');
-      if (e.stage === 'listening') setText('أسمع التلاوة…', 'المس الدائرة إذا انتهى المقطع');
-      if (e.stage === 'thinking') { el.classList.remove('is-listening'); el.classList.add('is-thinking'); setText('نبحث في المصحف…', '') }
+      if (e.stage === 'listening') { setText('نسمعك… قرّب الجوال من الصوت', 'المس الدائرة إذا انتهى المقطع'); setStep(0) }
+      if (e.stage === 'thinking') { el.classList.remove('is-listening'); el.classList.add('is-thinking'); setText('نطابق ما سمعناه مع المصحف…', 'نبحث في 6236 آية'); setStep(1) }
     } else if (e.type === 'heard') {
       const found = find(e.text);
       if (found.length && found[0].score >= 0.5) result(e.text, found); else fail(normText(e.text).length < 2 ? 'quiet' : 'none', e.text);
@@ -258,10 +276,11 @@
   function addEntry() {
     if (!native()) return;
     const body = document.querySelector('.hl-sky-body');
-    if (!body || body.querySelector('.af-entry')) return;
+    if (!body || body.querySelector('.af-entry2')) return;
     const wrap = document.createElement('div'); wrap.className = 'af-entry-wrap';
     wrap.setAttribute('translate', 'no');
-    wrap.innerHTML = `<button class="af-entry"><i>${I.mic}</i>اكتشف الآية</button>`;
+    const eq = Array.from({ length: 5 }, (_, i) => `<i style="height:${(26 * (.5 + ((i * 37) % 50) / 100)).toFixed(0)}px;animation-delay:${(i * .12).toFixed(2)}s"></i>`).join('');
+    wrap.innerHTML = `<button class="af-entry2" aria-label="اكتشف الآية"><span class="af-e-orb"><i class="af-e-rg"></i><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-e-eq">${eq}</span></span><span class="af-e-t">اكتشف الآية</span><i class="af-e-sp" style="left:-12px;top:6px"></i><i class="af-e-sp" style="left:74px;top:-4px;animation-delay:.8s;width:7px;height:7px"></i><i class="af-e-sp" style="left:80px;top:58px;animation-delay:1.6s;width:6px;height:6px"></i></button>`;
     wrap.firstChild.onclick = () => window.ayahFinderOpen();
     body.appendChild(wrap);
   }
