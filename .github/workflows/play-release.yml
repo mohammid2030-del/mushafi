@@ -67,6 +67,7 @@ jobs:
           curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
           java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$AAB" > "$RUNNER_TEMP/manifest.xml"
           grep -o 'versionCode="[0-9]*"\|versionName="[^"]*"' "$RUNNER_TEMP/manifest.xml" | head -2
+          grep -q 'package="com.mohammedasif.mushafi"' "$RUNNER_TEMP/manifest.xml" || { echo "::error::Play bundle must be com.mohammedasif.mushafi"; exit 1; }
           if grep -q 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/manifest.xml"; then echo "::error::REQUEST_INSTALL_PACKAGES is still in the Play bundle"; exit 1; fi
           if grep -q 'android:debuggable="true"' "$RUNNER_TEMP/manifest.xml"; then echo "::error::Play bundle is debuggable"; exit 1; fi
           echo "Permissions in the Play build:"; grep -o 'uses-permission[^>]*name="[^"]*"' "$RUNNER_TEMP/manifest.xml" | sed 's/.*name=//'
