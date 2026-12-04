@@ -102,7 +102,7 @@
 
   /* ================= controls on tap ================= */
   let rcOn = false;
-  function wardToday() { return safe(() => { const w = wardData(); return { n: (w.days[localDay()] || []).length, goal: w.goal || 5 } }) || null }
+  function wardToday() { return safe(() => { const s = wardStats(); return { n: s.today, goal: s.goal } }) || null }
   function rcMarkup() {
     const p = pageNumber, ch = chapterOf(p), info = mushafPages[p] || {}, key = firstKey(p), marked = safe(() => saved.includes(key)), wd = wardToday();
     return `<div class="rc2-top"><button type="button" class="rc2-b" data-rc="back" aria-label="الخروج من المصحف">${ic('back')}</button>
@@ -115,7 +115,7 @@
       <button type="button" class="rc2-q" data-rc="index"><span>${ic('list')}</span>الفهرس</button>
       <button type="button" class="rc2-q" data-rc="ward"><span>${ic('ward')}</span>وردي</button>
       <button type="button" class="rc2-q" data-rc="settings"><span>${ic('gear')}</span>القراءة</button></div>
-    <div class="rc2-bot"><div class="rc2-bl"><span>صفحة <b>${W(p)}</b> من 604</span>${wd ? `<span>وردي اليوم: <b>${W(wd.n)} / ${W(wd.goal)}</b> صفحات</span>` : ''}</div>
+    <div class="rc2-bot"><div class="rc2-bl"><span>صفحة <b>${W(p)}</b> من 604</span>${wd ? `<button type="button" class="rc2-ward ${safe(() => wardCountedNow()) ? 'on' : ''}" data-rc="count"><span>وردي <b>${W(wd.n)} / ${W(wd.goal)}</b></span><em>${safe(() => wardCountedNow()) ? '✓ محسوبة' : 'قرأتها ✓'}</em></button>` : ''}</div>
       <div class="rc2-scrub"><div class="rc2-ticks">${Array.from({ length: 30 }, (_, i) => `<i style="right:${(i / 29 * 100).toFixed(2)}%"></i>`).join('')}</div>
         <input type="range" class="rc2-range" min="1" max="604" value="${p}" aria-label="اختيار الصفحة" dir="rtl" style="--v:${((p - 1) / 603 * 100).toFixed(2)}%">
         <div class="rc2-bubble" hidden></div></div></div>`;
@@ -146,6 +146,7 @@
       case 'index': rcSet(false); safe(() => openQuran()); break;
       case 'ward': rcSet(false); safe(() => wardHome()); break;
       case 'settings': safe(() => showReadingSettings()); break;
+      case 'count': safe(() => wardCountNow()); setTimeout(rcRender, 60); break;
     }
   }
   function rcSet(on) { rcOn = on; rcRender() }

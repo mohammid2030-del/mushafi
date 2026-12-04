@@ -50,9 +50,21 @@
     if (before.includes(p)) return false;
     w.days[key] = [...before, p]; if (!w.pages.includes(p)) w.pages.push(p);
     saveJSON('wardData', w); X.set({last: p}); safe(() => tactile(1));
+    rollKhatma();
     return true;
   }
+  // all 604 pages read: record the khatma and start the next one (the daily log is kept)
+  function rollKhatma() {
+    const w = wardData(); if (new Set(w.pages).size < 604) return false;
+    const x = X.get(), list = Array.isArray(x.khatmas) ? x.khatmas : [];
+    list.push(localDay()); X.set({khatmas: list});
+    w.pages = []; saveJSON('wardData', w);
+    setTimeout(() => khatmaDone(list.length), 700);
+    return true;
+  }
+  const khatmaCount = () => (Array.isArray(X.get().khatmas) ? X.get().khatmas.length : 0);
   const countedToday = p => (wardData().days[localDay()] || []).includes(+p);
+  if (typeof recordWardPage === 'function') { const prevRecord = recordWardPage; window.recordWardPage = recordWardPage = function (...a) { const r = prevRecord.apply(this, a); rollKhatma(); return r } }
 
   /* ------------------------------------------------------------------ page */
   function ring(today, goal, size) {
@@ -81,9 +93,9 @@
       '<p class="wx-left">' + (done ? 'ما شاء الله، وصلت هدفك اليوم 🤍' : 'باقي <b>' + pagesWord(left) + '</b> · قرابة ' + Math.max(1, left * 2) + ' دقائق') + '</p>' +
       '<button class="wx-btn" data-go>' + (done ? 'زد من وردك' : d.today ? 'كمّل وردك' : 'ابدأ وردك') + ' ←<small>' + surahOf(np) + ' · ص ' + np + '</small></button></section>' +
       '<div class="wx-sec"><h3>هذا الأسبوع</h3><span>' + weekDone + ' من 7 أيام</span></div><div class="wx-week">' + week + '</div>' +
-      '<div class="wx-sec"><h3>طريقك للختمة</h3><span>كل مربع جزء</span></div><div class="wx-card"><div class="wx-khr"><span><b>' + d.total + '</b> من 604 صفحة</span><span>' + Math.floor(d.total / 6.04) + '%' + (d.remaining ? ' · تختم بعد ' + Math.ceil(d.remaining / d.goal) + ' يوم' : ' · ختمت ✓') + '</span></div><div class="wx-juz">' + juz + '</div></div>' +
-      '<div class="wx-stats"><div><b>' + d.days + '</b><span>يوم قراءة</span></div><div><b>' + d.best + '</b><span>أطول سلسلة</span></div><div><b>' + d.avg + '</b><span>معدل يومي</span></div></div>' +
-      '<p class="wx-note">داخل جلسة الورد: اضغط «قرأتها ✓» أو اقلب للصفحة التالية بعد قراءتها وتنحسب لك تلقائيًا. الشريط يختفي وأنت تقرأ، ولمسة على الصفحة ترجّعه.</p></div>';
+      '<div class="wx-sec"><h3>' + (khatmaCount() ? 'طريقك للختمة ' + (khatmaCount() + 1) : 'طريقك للختمة') + '</h3><span>كل مربع جزء</span></div><div class="wx-card"><div class="wx-khr"><span><b>' + d.total + '</b> من 604 صفحة</span><span>' + '<bdi dir="ltr">' + Math.floor(d.total / 6.04) + '%</bdi>' + (d.remaining ? ' · تختم بعد ' + Math.ceil(d.remaining / d.goal) + ' يوم' : ' · ختمت ✓') + '</span></div><div class="wx-juz">' + juz + '</div></div>' +
+      '<div class="wx-stats"><div><b>' + d.days + '</b><span>يوم قراءة</span></div><div><b>' + d.best + '</b><span>أطول سلسلة</span></div><div><b>' + d.avg + '</b><span>معدل يومي</span></div><div><b>' + khatmaCount() + '</b><span>' + (khatmaCount() === 1 ? 'ختمة' : 'ختمات') + '</span></div></div>' +
+      '<p class="wx-note">أي صفحة تقرأها في المصحف تنحسب لك تلقائيًا إذا بقيت عليها ' + DWELL_S + ' ثوانٍ على الأقل ثم قلّبت للتالية، والتقليب السريع لا يُحسب. وتقدر تحسبها فورًا بزر «قرأتها ✓».</p></div>';
     const root = app.querySelector('.wx');
     root.querySelector('[data-back]').onclick = () => home();
     root.querySelector('[data-go]').onclick = () => startSession();
@@ -193,9 +205,9 @@
   }
   async function confirmRead() {
     const p = pageNumber;
-    if (!countedToday(p)) {
+    if (!shownPages().every(countedToday)) {
       const before = wardStats().today;
-      if (countPage(p)) {
+      if (shownPages().filter(x => !countedToday(x)).map(countPage).some(Boolean)) {
         sound('tick', .5); burst('+1');
         const now = wardStats();
         toast('✓ حُسبت ص ' + p, now.today >= now.goal ? 'وصلت هدفك اليوم 🎉' : 'باقي ' + pagesWord(now.goal - now.today));
@@ -242,28 +254,71 @@
   };
   /* Smart counting: inside a ward session, moving forward to the next page counts the page
      you just left as read, the same as pressing «قرأتها». */
-  const DWELL = 0;
+  /* Smart counting, anywhere in the Mushaf: a page counts when you stay on it at least DWELL_S seconds
+     (time with the app in the background does not count) and then move forward to the next page.
+     On a two-page spread both pages count. Flipping quickly to find a place counts nothing. */
+  const DWELL_S = 6, DWELL = DWELL_S * 1000;
   const dwell = () => S.acc + (S.since ? Date.now() - S.since : 0);
-  function pageStart() { S.acc = 0; S.since = document.hidden ? 0 : Date.now(); }
+  const shownPages = () => safe(() => visiblePageNumbers()) || [pageNumber];
+  function pageStart() { S.acc = 0; S.since = document.hidden ? 0 : Date.now(); S.shown = view === 'reader' ? shownPages() : [] }
   const origShow = window.showPage;
   window.showPage = function (...args) {
-    const prev = typeof pageNumber === 'number' ? pageNumber : 0, read = view === 'reader' ? dwell() : 0;
+    const wasReader = view === 'reader', shown = (S.shown || []).slice(), read = wasReader ? dwell() : 0;
     const r = origShow.apply(this, args);
-    if (!S.on) return r;
-    const now = pageNumber;
-    if (view === 'reader' && now === prev + 1 && read >= DWELL && !countedToday(prev)) autoCount(prev);
-    if (now !== prev) pageStart();
-    requestAnimationFrame(() => { if (view === 'reader') { if (S.el?.classList.contains('on')) paintPill(); } else endSession(); });
+    const after = () => {
+      if (view === 'reader') {
+        const now = shownPages(), last = shown.length ? Math.max(...shown) : 0;
+        const forward = wasReader && shown.length && Math.min(...now) === last + 1;
+        if (forward && read >= DWELL * shown.length) autoCount(shown.filter(p => !countedToday(p)));
+        if (now.join() !== shown.join()) pageStart();
+        if (S.on && S.el?.classList.contains('on')) paintPill();
+      } else { S.shown = []; if (S.on) endSession() }
+    };
+    Promise.resolve(r).then(() => requestAnimationFrame(after), () => {});
     return r;
   };
-  async function autoCount(p) {
+  async function autoCount(pages) {
+    if (!pages.length) return;
     const before = wardStats().today;
-    if (!countPage(p)) return;
+    const done = pages.filter(p => countPage(p));
+    if (!done.length) return;
     const now = wardStats();
     sound('tick', .4);
-    toast('✓ حُسبت ص ' + p + ' تلقائيًا', now.today >= now.goal ? 'وصلت هدفك اليوم 🎉' : 'باقي ' + pagesWord(now.goal - now.today));
-    setTimeout(() => { showPill(); burst('+1'); }, 180);
-    if (before < now.goal && now.today >= now.goal && X.get().celebrated !== localDay()) { await sleep(900); if (S.on && view === 'reader') celebrate(); }
+    if (S.on) { toast('✓ حُسبت ' + (done.length > 1 ? 'ص ' + done.join(' و ') : 'ص ' + done[0]) + ' تلقائيًا', now.today >= now.goal ? 'وصلت هدفك اليوم 🎉' : 'باقي ' + pagesWord(now.goal - now.today)); setTimeout(() => { showPill(); burst('+' + done.length); }, 180) }
+    else chip(done.length, now);
+    if (before < now.goal && now.today >= now.goal && X.get().celebrated !== localDay()) { await sleep(900); if (view === 'reader') celebrate(); }
+  }
+  // the quiet confirmation outside a session: a small gold ring that fills, then leaves
+  function chip(n, now) {
+    document.querySelector('.wx-chipT')?.remove();
+    const f = Math.min(1, now.today / now.goal), c = 75.4, done = now.today >= now.goal;
+    const el = document.createElement('div'); el.className = 'wx-chipT' + (done ? ' done' : ''); el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="wx-cr"><svg viewBox="0 0 30 30"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12" style="stroke-dashoffset:' + (c * (1 - Math.min(1, (now.today - n) / now.goal))).toFixed(1) + '"/></svg><b><bdi dir="ltr">' + (n ? '+' + n : '✓') + '</bdi></b></span><span><b>وردك ' + now.today + ' / ' + now.goal + '</b><small>' + (n ? (done ? 'أتممت هدف اليوم 🤍' : 'باقي ' + pagesWord(now.goal - now.today)) : 'هذه الصفحة محسوبة اليوم') + '</small></span>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => { el.classList.add('on'); setTimeout(() => { const fg = el.querySelector('.fg'); if (fg) fg.style.strokeDashoffset = (c * (1 - f)).toFixed(1) }, 260) });
+    setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 350) }, 2600);
+  }
+  // manual: count the page(s) on screen now (from the reader's controls)
+  window.wardCountNow = function () {
+    if (view !== 'reader') return;
+    const pages = shownPages().filter(p => !countedToday(p));
+    if (!pages.length) { chip(0, wardStats()); return }
+    const before = wardStats().today; pages.forEach(countPage); const now = wardStats();
+    sound('tick', .5); chip(pages.length, now);
+    if (before < now.goal && now.today >= now.goal && X.get().celebrated !== localDay()) setTimeout(celebrate, 900);
+  };
+  window.wardCountedNow = () => shownPages().every(countedToday);
+  async function khatmaDone(n) {
+    if (document.getElementById('wx-all')) return;
+    const a = document.createElement('div'); a.className = 'wx-all'; a.id = 'wx-all';
+    a.innerHTML = '<div class="wx-big"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" class="bg"/><circle cx="100" cy="100" r="86" class="fg"/></svg><span>📖</span></div>' +
+      '<h2>ختمت القرآن الكريم 🤍</h2><p>' + (n === 1 ? 'ختمتك الأولى' : 'الختمة رقم ' + n) + ' · تقبّل الله منك</p>' +
+      '<div class="wx-q">«الماهرُ بالقرآنِ مع السَّفَرةِ الكرامِ البَرَرة»<small>متفق عليه</small></div>' +
+      '<div class="wx-act"><button data-close>متابعة</button><button class="p" data-again>ابدأ ختمة جديدة</button></div>';
+    document.body.appendChild(a);
+    a.querySelector('[data-close]').onclick = closeCelebration;
+    a.querySelector('[data-again]').onclick = () => { closeCelebration(); X.set({last: 0}); if (view === 'reader') showPage(1); else startSession() };
+    await frame(); a.classList.add('on'); sound('total', .7);
   }
   const origToggle = window.toggleControls;
   window.toggleControls = function (force) {

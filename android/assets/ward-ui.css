@@ -115,3 +115,21 @@ body.dark .wx,body.dark .wx-wrap,body.dark .wx-pill{--wg:#d6b06a;--wacc:#f2dcaa;
 .wx-cal .wx-grid,.wx-cal .wx-leg{max-width:440px;margin-inline:auto}
 @media (min-width:700px){.wx-week{justify-content:space-around}}
 .wx-d.later{opacity:.45}
+
+/* quiet counting confirmation outside a ward session */
+.wx-chipT{position:fixed;left:50%;bottom:calc(26px + var(--app-safe-bottom,0px));z-index:60;display:flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border-radius:99px;transform:translate(-50%,16px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s;pointer-events:none;
+ background:rgba(255,252,244,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(180,143,72,.32);box-shadow:0 14px 30px rgba(120,90,40,.22);color:#2a2116;font-family:var(--ui-font,AppArabic),sans-serif;white-space:nowrap}
+body.dark .wx-chipT{background:rgba(28,24,18,.92);border-color:rgba(226,193,121,.25);color:#f3e8d0;box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.wx-chipT.on{transform:translate(-50%,0);opacity:1}
+.wx-cr{position:relative;width:38px;height:38px;display:grid;place-items:center}
+.wx-cr svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.wx-cr circle{fill:none;stroke-width:3}.wx-cr .bg{stroke:rgba(180,143,72,.2)}
+.wx-cr .fg{stroke:#c9a35c;stroke-linecap:round;stroke-dasharray:75.4;transition:stroke-dashoffset .9s cubic-bezier(.3,.8,.3,1)}
+.wx-chipT.done .wx-cr .fg{stroke:#2fb07c}
+.wx-cr b{position:relative;font-size:12px;font-weight:900;color:#8a6224}
+body.dark .wx-cr b{color:#f2d79a}
+.wx-chipT>span:last-child b{display:block;font-size:13px;font-weight:800}
+.wx-chipT small{display:block;font-size:11px;color:#8a7658}
+body.dark .wx-chipT small{color:rgba(243,232,208,.6)}
+body.rc2-on .wx-chipT{bottom:auto;top:calc(82px + var(--app-safe-top,0px))}
+.wx-stats{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}.wx-stats>div{padding-left:4px!important;padding-right:4px!important}
