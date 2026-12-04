@@ -33,6 +33,19 @@
     if (c >= t) setTimeout(() => pill.classList.add('done'), t > 1 ? 180 : 0);
   }
 
+  // التسبيح والاستغفار now opens in the same deck (it used to fall back to the old list page)
+  window.dkEligible = dkEligible = function (group) { return !!group && !['all', 'variants', 'me'].includes(group) && devotionItemsForGroup(group).length > 0; };
+  // any single dhikr opened from search, suggestions or shortcuts lands in the deck at that dhikr
+  const prevOpenDevotion = window.openDevotion;
+  window.openDevotion = openDevotion = function (id, group) {
+    const item = devotionById[id], g = group === 'favorites' ? 'favorites' : (group && group !== 'all' ? group : item?.groups?.find(x => dkEligible(x)));
+    if (item && g && dkEligible(g)) {
+      const i = dkItems(g).findIndex(d => d.id === id || (DK_TAHLIL.includes(id) && DK_TAHLIL.includes(d.id)));
+      if (i >= 0) { dkMemory[g] = i; dk.group = g; return dhikrDeck(g); }
+    }
+    return prevOpenDevotion.apply(this, arguments);
+  };
+
   window.dhikrDeck = dhikrDeck = function (group) {
     enterSection('dua-category', 'n-dua');
     const items = dkItems(group);
@@ -46,7 +59,7 @@
       <div class="dv-head">
         <button class="dv-back" onclick="duaHome()" aria-label="رجوع">${uiIcon('back')}</button>
         <div class="dv-tt"><h1>${esc(title)}</h1><small id="dv-sub"></small></div>
-        <span class="dv-pct" id="dv-pct"></span>
+        ${group === 'tasbih' ? `<button class="dv-back dv-sebha" onclick="sebhaHome()" aria-label="المسبحة الإلكترونية">${uiIcon('beads')}</button>` : ''}<span class="dv-pct" id="dv-pct"></span>
       </div>
       <div class="dv-path" id="dv-path" role="tablist" aria-label="الأذكار في هذا القسم"></div>
       <div class="dk-top dv-hidden"><button id="dk-prev"></button><span id="dk-pos"></span><i id="dk-bar"></i><button id="dk-next"></button></div>

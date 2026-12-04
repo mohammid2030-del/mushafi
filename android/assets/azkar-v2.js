@@ -162,5 +162,5 @@
     el.classList.add('az2-came'); setTimeout(() => el.classList.remove('az2-came'), 1600);
   };
   const prev = window.duaHome;
-  window.duaHome = duaHome = function (group) { if (group) return prev.apply(this, arguments); showMe = null; render(); };
+  window.duaHome = duaHome = function (group) { if (group && group !== 'me') return prev.apply(this, arguments); showMe = null; render(); };
 })();
