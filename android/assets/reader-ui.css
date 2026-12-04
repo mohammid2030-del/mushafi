@@ -5,22 +5,6 @@
 body.reading.paper-cream:not(.dark),body.paper-cream:not(.dark) .mushaf-reader,body.paper-cream:not(.dark) .mushaf-reader .page-leaf{background:#f6edd8!important}
 body.reading.paper-antique:not(.dark),body.paper-antique:not(.dark) .mushaf-reader,body.paper-antique:not(.dark) .mushaf-reader .page-leaf{background:#e9e0cc!important}
 
-/* ---------- mushaf frame (single and spread pages) ---------- */
-body.mushaf-frame .mushaf-reader .page-stage{inset:66px 30px 64px;isolation:isolate}
-body.mushaf-frame .mushaf-reader .page-stage::before{content:'';position:absolute;inset:-22px -20px;z-index:-1;border:2.5px solid #b48f48;border-radius:6px;box-shadow:inset 0 0 0 4px var(--fr-bg,#fbf5e6),inset 0 0 0 5.5px #0f6b57,inset 0 0 0 8px var(--fr-bg,#fbf5e6),inset 0 0 0 9px #b48f48;pointer-events:none}
-body.mushaf-frame .mushaf-reader .page-stage::after{content:'';position:absolute;inset:-29px -27px;z-index:-1;border:1px solid rgba(180,143,72,.55);border-radius:10px;pointer-events:none}
-body.mushaf-frame:not(.dark) .mushaf-reader{--fr-bg:#fbf5e6}
-body.mushaf-frame.paper-cream:not(.dark) .mushaf-reader{--fr-bg:#f6edd8}
-body.mushaf-frame.paper-antique:not(.dark) .mushaf-reader{--fr-bg:#e9e0cc}
-body.mushaf-frame:not(.paper-cream):not(.paper-antique):not(.dark) .mushaf-reader .page-leaf{background:#fffdf7}
-body.mushaf-frame:not(.paper-cream):not(.paper-antique):not(.dark) .mushaf-reader{--fr-bg:#fffdf7}
-body.mushaf-frame.dark .mushaf-reader{--fr-bg:#101013}
-body.mushaf-frame .mushaf-reader .page-meta{top:12px;left:26px;right:26px;font-size:12px;font-weight:700;color:#7a5a24}
-body.mushaf-frame.dark .mushaf-reader .page-meta{color:#d9b871}
-body.mushaf-frame .mushaf-reader .page-meta span{padding:2px 12px;border:1px solid rgba(180,143,72,.55);border-radius:99px;background:var(--fr-bg)}
-@media (min-width:700px){body.mushaf-frame .mushaf-reader .page-stage{inset:58px 34px 56px}}
-body.mushaf-frame .mt-scene{--fr-bg:var(--mt-paper)}
-
 /* ---------- tap controls ---------- */
 body.rc2-on .reader-controls{visibility:hidden!important;pointer-events:none!important}
 .rc2{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:var(--ui-font,AppArabic),sans-serif;color:#2a2116}

@@ -26,7 +26,7 @@
   /* ================= preferences ================= */
   const pref = {
     get paper() { const v = localStorage.mushafPaper; return ['white', 'cream', 'antique', 'night'].includes(v) ? v : 'white' },
-    get frame() { return localStorage.mushafFrame === '1' },
+    get frame() { return false },
     get awake() { return localStorage.readingKeepAwake !== '0' },
     get autoNight() { return localStorage.readingAutoNight === '1' },
   };
@@ -71,7 +71,6 @@
         ${reduced ? '<p class="ru-note">تقليل الحركة مفعّل من إعدادات جهازك، فالتقليب يكون بدون حركة.</p>' : ''}
         <div class="ru-lbl">راحة القراءة</div>
         <div class="ru-rows">
-          ${row('frame', 'frame', 'إطار المصحف', 'زخرفة حول الصفحة مثل المطبوع', pref.frame)}
           ${row('haptics', 'vib', 'اهتزاز خفيف', 'عند التقليب والضغط المطوّل وحفظ العلامة', readingPrefs.haptics)}
           ${row('awake', 'sun', 'إبقاء الشاشة مضيئة', 'أثناء القراءة في المصحف', pref.awake)}
           ${row('night', 'moon', 'الوضع الليلي تلقائياً', 'بعد المغرب حتى الشروق، حسب مدينتك', pref.autoNight)}
