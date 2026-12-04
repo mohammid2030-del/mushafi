@@ -141,12 +141,12 @@
     const key = firstKey(pageNumber);
     switch (a) {
       case 'back': $('.reader-controls .reader-exit')?.click(); break;
-      case 'search': rcSet(false); safe(() => globalSearch('quran')); break;
+      case 'search': rcSet(false); window.__rcFrom = Date.now(); safe(() => globalSearch('quran')); break;
       case 'mark': safe(() => saveFeatureVerse(key)); tick(); rcRender(); break;
       case 'listen': rcSet(false); const l = $('.reader-controls .listen-now'); if (l) l.click(); else safe(() => openAudio(key)); break;
       case 'tafsir': rcSet(false); showTafsir(key); break;
-      case 'index': rcSet(false); safe(() => openQuran()); break;
-      case 'ward': rcSet(false); safe(() => wardHome()); break;
+      case 'index': rcSet(false); window.__rcFrom = Date.now(); safe(() => openQuran()); break;
+      case 'ward': rcSet(false); window.__rcFrom = Date.now(); safe(() => wardHome()); break;
       case 'settings': safe(() => showReadingSettings()); break;
       case 'count': safe(() => wardCountNow()); setTimeout(rcRender, 60); break;
     }
@@ -306,4 +306,25 @@
   };
   const prevLeave = leaveReading;
   leaveReading = function (...a) { rcOn = false; rcRender(); const r = prevLeave.apply(this, a); if (forcedDark) { forcedDark = false; safe(() => applyAppTheme()) } return r };
+})();
+
+/* Pages opened from inside the Mushaf (index, search, «وردي») go back to the same Mushaf page, not to the home screen. */
+(function () {
+  if (typeof systemBackRoute !== 'function') return;
+  const prevRoute = systemBackRoute;
+  window.systemBackRoute = systemBackRoute = function () {
+    if (view === 'reader' && Date.now() - (window.__rcFrom || 0) < 2000 && typeof surahReading !== 'undefined' && !surahReading && !(typeof smartReading !== 'undefined' && smartReading)) {
+      const p = pageNumber;
+      const r = typeof khatmaReading !== 'undefined' && khatmaReading ? () => openKhatmaReading() : () => showPage(p);
+      r.fromReader = true; return r;
+    }
+    return prevRoute.apply(this, arguments);
+  };
+  // once you are back in the Mushaf (or open another page of it), those "back to the Mushaf" links are spent;
+  // otherwise the index and the Mushaf would keep sending you to each other
+  const prevShow = window.showPage;
+  window.showPage = showPage = function (...a) {
+    if (view !== 'reader' && typeof systemBackParents !== 'undefined') for (const [k, fn] of [...systemBackParents]) if (fn && fn.fromReader) systemBackParents.delete(k);
+    return prevShow.apply(this, a);
+  };
 })();

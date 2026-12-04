@@ -66,6 +66,49 @@
     return r;
   };
 
+  /* ---------- getting back from the listening screen ----------
+     Listening opened from the reciter page returns to that reciter page over «المشغل» (not over the home screen);
+     listening opened from «المشغل» itself returns to «المشغل». The old surah index / reciters pages are not used any more. */
+  let listenFrom = null;
+  function openReciterPage(stage, reader, chapter) {
+    recitationHub();
+    openHomeRecitation(stage === 'readers' ? 'readers' : 'chapters');
+    const s = homeRecitationSession; if (!s) return;
+    if (reader && surahCatalog[reader]) s.reader = reader;
+    if (chapter) s.chapter = chapter;
+    if (stage !== 'readers') renderHomeRecitation(stage);
+  }
+  const prevPlayerHome = window.fullSurahPlayerHome;
+  window.fullSurahPlayerHome = fullSurahPlayerHome = function (...a) {
+    const s = typeof homeRecitationSession !== 'undefined' ? homeRecitationSession : null;
+    if (s) listenFrom = { via: 'reciter', origin: s.originView, reader: s.reader, chapter: s.chapter };
+    else if (view === 'recitation') listenFrom = { via: 'hub' };
+    else if (view !== 'surah-listen') listenFrom = null;
+    const r = prevPlayerHome.apply(this, a);
+    const back = document.getElementById('listen-back'); if (back && listenFrom) back.onclick = () => leaveListening();
+    const stop = document.getElementById('full-player-stop'); if (stop && listenFrom) stop.onclick = () => { stopFullSurah(); leaveListening(); };
+    return r;
+  };
+  function leaveListening() {
+    const f = listenFrom; listenFrom = null; homeRecitationFullscreen = null;
+    if (f && f.via === 'reciter' && f.origin === 'recitation') { openReciterPage('chapters', f.reader); return true; }
+    if (f && f.via === 'reciter') { returnHomeRecitationOld(); return true; }
+    recitationHub(); return true;
+  }
+  const returnHomeRecitationOld = () => { home(); openHomeRecitation('chapters'); };
+  window.returnHomeRecitation = returnHomeRecitation = function () { if (listenFrom) return leaveListening(); returnHomeRecitationOld(); };
+  const prevBack = window.handleBack;
+  window.handleBack = handleBack = function (...a) {
+    if (view === 'surah-listen' && !activeSheet && !selectedVerseKey && !(typeof reciterPicker !== 'undefined' && reciterPicker) && !(typeof homeRecitationSession !== 'undefined' && homeRecitationSession)) { leaveListening(); return; }
+    return prevBack.apply(this, a);
+  };
+  // the old surah index and reciters pages now open the new reciter page / reciters grid
+  window.surahIndex = surahIndex = function (reader) { openReciterPage('chapters', reader || surahState?.reader); };
+  window.surahReadersHome = surahReadersHome = function () { openReciterPage('readers'); };
+
+  const prevEnter = window.enterSection;
+  window.enterSection = enterSection = function (name, ...r) { document.body.classList.toggle('pv-on', name === 'recitation'); return prevEnter.call(this, name, ...r); };
+
   window.recitationHub = recitationHub = function () {
     enterSection('recitation', 'n-player');
     const readers = audioReaderOrder.filter(id => surahCatalog[id]), mine = surahCatalog[surahReader] ? surahReader : null;
@@ -87,6 +130,7 @@
         <div class="pv-radios short" id="rh-radios">${rhRadios.map(rhRadioCard).join('')}</div><button class="pv-allr" onclick="this.previousElementSibling.classList.remove('short');this.remove()">كل الإذاعات (${rhRadios.length})</button></section>
       ${recent.length ? `<section class="pv-sec"><div class="pv-sec-h"><h2>شغّلتها مؤخرًا</h2></div><div class="pv-recent">${recent.map(v => `<button onclick="startFullSurah(${v.reader},${v.chapter},'listen')">${face(v.reader, 'round sm')}<span><strong>سورة ${chapters[v.chapter - 1].name_arabic}</strong><small>${esc(name(v.reader))}</small></span><i>${ic('play')}</i></button>`).join('')}</div></section>` : ''}
     </div>`;
+    document.body.classList.add('pv-on');
     safe(() => uiLocalize(app)); safe(revealSection);
     if (!readers.length && typeof surahReady !== 'undefined') surahReady.then(() => { if (view === 'recitation' && Object.keys(surahCatalog).length) recitationHub(); }).catch(() => {});
   };
