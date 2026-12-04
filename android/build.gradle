@@ -13,7 +13,7 @@ android {
  buildFeatures { buildConfig true }
  defaultConfig { buildConfigField 'boolean', 'PLAY_STORE', playBuild ? 'true' : 'false' }
  // com.mushafi.app is taken on Google Play by another developer: the Play app is com.mohammedasif.mushafi (same id as on the App Store).
- if (playBuild) { defaultConfig { applicationId 'com.mohammedasif.mushafi' }; sourceSets { release { manifest.srcFile 'play/AndroidManifest.xml'; res.srcDirs += ['play/res'] } } }
+ if (playBuild) { defaultConfig { applicationId 'com.mohammedasif.mushafi'; minSdk 24 }; sourceSets { release { manifest.srcFile 'play/AndroidManifest.xml'; res.srcDirs += ['play/res'] } } }
  def releaseProperties = new Properties()
  def releasePropertiesFile = file(System.getenv('MUSHAFI_SIGNING_PROPERTIES') ?: 'signing/upload.properties')
  if (releasePropertiesFile.exists()) releasePropertiesFile.withInputStream { releaseProperties.load(it) }
