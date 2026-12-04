@@ -6,6 +6,7 @@
   const JUZ = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
   const GOALS = [[2, 'صفحتان'], [5, 'صفحات'], [10, 'نصف جزء'], [20, 'جزء'], [30, 'جزء ونصف']];
   const WD = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  const WDF = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -82,7 +83,7 @@
     const back = (new Date().getDay() + 1) % 7; // days since Saturday
     const week = Array.from({length: 7}, (_, i) => {
       const off = back - i, day = daysAgo(off), future = off < 0, n = future ? 0 : dayCount(d.w, keyOf(day)), pc = Math.min(100, n / d.goal * 100), full = n >= d.goal, now = off === 0;
-      return '<div class="wx-d' + (full ? ' full' : '') + (now ? ' now' : '') + (future ? ' later' : '') + '"><i style="--p:' + pc + '"><b>' + (full ? '✓' : future ? '' : n) + '</b></i><span>' + WD[day.getDay()] + '</span>' + (now ? '<em class="wx-today">اليوم</em>' : '') + '</div>';
+      return '<div class="wx-d' + (full ? ' full' : '') + (now ? ' now' : '') + (future ? ' later' : '') + '"><i style="--p:' + pc + '"><b>' + (full ? '✓' : future ? '' : n) + '</b></i><span>' + WDF[day.getDay()] + '</span>' + (now ? '<em class="wx-today">اليوم</em>' : '') + '</div>';
     }).join('');
     const weekDone = Array.from({length: back + 1}, (_, i) => dayCount(d.w, keyOf(daysAgo(i))) >= d.goal).filter(Boolean).length;
     const read = new Set(d.w.pages);

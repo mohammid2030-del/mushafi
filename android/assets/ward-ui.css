@@ -134,3 +134,4 @@ body.dark .wx-chipT small{color:rgba(243,232,208,.6)}
 body.rc2-on .wx-chipT{bottom:auto;top:calc(82px + var(--app-safe-top,0px))}
 .wx-stats{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}.wx-stats>div{padding-left:4px!important;padding-right:4px!important}
 .wx-today{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:var(--wacc,#9a7232);margin-top:1px}
+.wx-d span{white-space:nowrap;font-size:10.5px!important;letter-spacing:-.2px}
