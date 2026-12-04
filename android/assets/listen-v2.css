@@ -1,0 +1,65 @@
+/* listening screen — Mushafi identity */
+.lv2{--lg1:#f6e3b4;--lg2:#c9a35c;--lg3:#a8803c;--link:#2a2116;--lmut:#8a7658;--lcard:rgba(255,253,247,.86);--lln:rgba(180,143,72,.22);position:relative;isolation:isolate}
+body.dark .lv2{--link:#f3e8d0;--lmut:rgba(243,232,208,.62);--lcard:rgba(28,24,18,.86);--lln:rgba(226,193,121,.18)}
+.lv2-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 70% at 50% 0%,#fff8e6,#f6efe0 55%,#efe4cc)}
+body.dark .lv2-bg{background:radial-gradient(120% 70% at 50% 0%,#2e261a,#15110c 55%,#0b0907)}
+.lv2-bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;animation:lv2Drift 18s infinite alternate ease-in-out}
+.lv2-bg i:nth-child(1){width:70vw;height:70vw;top:-20vw;right:-20vw;background:#f0d49a}
+.lv2-bg i:nth-child(2){width:60vw;height:60vw;bottom:10vh;left:-25vw;background:#e9cf9b;animation-duration:24s;opacity:.3}
+body.dark .lv2-bg i{opacity:.14}
+/* header */
+.lv2 .listen-header{border:0!important;background:none!important;box-shadow:none!important}
+.lv2 .listen-icon-button{width:44px;height:44px;border-radius:15px;border:1px solid var(--lln)!important;background:var(--lcard)!important;color:var(--lg3)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.dark .lv2 .listen-icon-button{color:#e2c179!important}
+.lv2 .listen-heading small{display:inline-flex!important;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;background:rgba(201,163,92,.14);color:var(--lg3)!important;font-size:11.5px!important;font-weight:800!important}
+body.dark .lv2 .listen-heading small{color:#e2c179!important}
+.lv2-live{display:none;width:7px;height:7px;border-radius:50%;background:#2fd08a;animation:lv2Live 1.6s infinite}
+.lv2.lv2-on .lv2-live{display:inline-block}
+.lv2 .listen-heading h1{font-family:ReadingNaskh,serif!important;font-size:32px!important;color:var(--link)!important;margin-top:6px!important}
+.lv2 .listen-heading p{color:var(--lmut)!important;font-weight:700}
+/* portrait view */
+.lv2 .recitation-portrait-art{position:relative}
+.lv2 .recitation-portrait-art::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:conic-gradient(from 0deg,#f6e3b4,#c9a35c,rgba(201,163,92,.08),#f6e3b4);-webkit-mask:radial-gradient(circle,transparent calc(50% - 4px),#000 calc(50% - 3px));mask:radial-gradient(circle,transparent calc(50% - 4px),#000 calc(50% - 3px));animation:lv2Spin 16s linear infinite;animation-play-state:paused}
+.lv2.lv2-on .recitation-portrait-art::before{animation-play-state:running;animation-duration:7s}
+.lv2 .recitation-portrait-halo{background:radial-gradient(circle,rgba(226,193,121,.45),rgba(226,193,121,0) 68%)!important}
+.lv2 [data-recitation-name]{color:var(--link)!important;font-size:21px!important;font-weight:800!important}
+.lv2 [data-recitation-reference]{color:var(--lg3)!important;font-weight:700}
+.lv2 .recitation-audio-wave i{background:linear-gradient(180deg,#f6e3b4,#c9a35c)!important}
+/* verse view */
+.lv2 .full-surah-verse-content{border-radius:28px;padding:20px 18px 16px!important;background:var(--lcard);border:1px solid var(--lln);box-shadow:0 20px 40px -26px rgba(80,60,20,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lv2 .full-surah-verse-text{color:var(--link)!important}
+.lv2 .full-surah-verse-number{display:inline-block!important;margin-top:8px;padding:3px 12px;border-radius:99px;background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c!important;font-size:12px!important;font-weight:800!important}
+.lv2 .listening-tafsir{margin-top:14px!important;padding:12px 14px!important;border-radius:20px!important;background:rgba(201,163,92,.08)!important;border:1px solid var(--lln)!important}
+.lv2 .listening-tafsir-heading span{color:var(--lg3)!important;font-weight:800!important}
+.lv2 .listening-tafsir-heading button,.lv2 .listening-tafsir-more{color:var(--lg3)!important;font-weight:700!important}
+.lv2 .listening-tafsir-preview{color:var(--lmut)!important}
+/* controls panel */
+.lv2 .listen-controls{border-radius:30px!important;background:var(--lcard)!important;border:1px solid var(--lln)!important;box-shadow:0 -10px 40px -24px rgba(80,60,20,.4)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.lv2 .recitation-mode-trigger{border:1px solid var(--lln)!important;border-radius:99px!important;padding:0 12px!important;height:36px;color:var(--lg3)!important;background:transparent!important;font-weight:800!important}
+body.dark .lv2 .recitation-mode-trigger{color:#e2c179!important}
+.lv2 .recitation-view-switch{position:relative;background:rgba(201,163,92,.1)!important;border-color:var(--lln)!important;border-radius:99px!important}
+.lv2 .recitation-view-switch button{border-radius:99px!important;color:var(--lmut)!important;transition:background .25s,color .25s}
+.lv2 .recitation-view-switch button[aria-pressed=true]{background:linear-gradient(135deg,#f6e3b4,#c9a35c)!important;color:#1a140c!important;box-shadow:0 6px 14px -6px rgba(160,120,50,.6)}
+.lv2 .full-surah-status{color:var(--lg3)!important;font-weight:700}
+.lv2 .full-surah-seek{accent-color:#c9a35c}
+.lv2 .full-surah-seek::-webkit-slider-runnable-track{background:linear-gradient(90deg,#c9a35c var(--seek-progress,0%),rgba(201,163,92,.2) var(--seek-progress,0%))!important;height:6px!important;border-radius:9px!important}
+.lv2 .full-surah-seek::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#fff6dc,#d6b06a 60%,#a8803c)!important;border:0!important;box-shadow:0 3px 10px rgba(168,128,60,.55)!important}
+.lv2 .full-surah-times span{color:var(--lmut)!important;font-weight:700;direction:ltr}
+.lv2 .full-surah-buttons>button{background:transparent!important;border:1px solid var(--lln)!important;color:var(--lg3)!important;box-shadow:none!important}
+body.dark .lv2 .full-surah-buttons>button{color:#e2c179!important}
+.lv2 .full-surah-buttons [data-full-back],.lv2 .full-surah-buttons [data-full-forward]{position:relative;display:grid!important;place-items:center}
+.lv2-skip{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.lv2 .full-surah-buttons [data-full-back] b,.lv2 .full-surah-buttons [data-full-forward] b{position:absolute;font-size:11px;font-weight:900;line-height:1}
+.lv2 .full-surah-buttons>.full-surah-toggle{background:linear-gradient(135deg,#fff3d1,#d6b06a)!important;border:0!important;color:#1a140c!important;box-shadow:0 14px 28px -10px rgba(214,176,106,.85)!important;position:relative}
+.lv2 .full-surah-toggle svg{stroke:#1a140c!important;color:#1a140c!important}
+.lv2.lv2-on .full-surah-buttons>.full-surah-toggle::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(214,176,106,.45);animation:lv2Pulse 1.8s infinite ease-out}
+.lv2 .full-open-mushaf{border:1px solid var(--lln)!important;border-radius:99px!important;background:transparent!important;color:var(--lg3)!important;font-weight:800!important}
+body.dark .lv2 .full-open-mushaf{color:#e2c179!important}
+@keyframes lv2Drift{to{transform:translate(-8vw,6vh) scale(1.12)}}
+@keyframes lv2Spin{to{transform:rotate(360deg)}}
+@keyframes lv2Live{70%{box-shadow:0 0 0 7px rgba(47,208,138,0)}0%{box-shadow:0 0 0 0 rgba(47,208,138,.6)}}
+@keyframes lv2Pulse{from{transform:scale(1);opacity:1}to{transform:scale(1.22);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lv2 *,.lv2-bg i{animation:none!important}}
+
+.lv2 .recitation-view-switch button[aria-pressed=true] svg{stroke:#1a140c!important;color:#1a140c!important}
+.lv2 .listening-tafsir-preview{background:none!important;-webkit-mask:none!important;mask:none!important}
