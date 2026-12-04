@@ -159,3 +159,39 @@
 .tk-sheet.deck-on>.tk-body{visibility:hidden}
 body.tk-open #app *,body.tk-open #app *::before,body.tk-open #app *::after{animation-play-state:paused!important}
 .tk-wrap button:focus:not(:focus-visible){outline:none}
+
+/* ---------- light theme: cream paper, warm ink, the same gold ---------- */
+body:not(.dark) .tk-wrap{color:#2a2116}
+body:not(.dark) .tk-sheet{background:linear-gradient(180deg,#fffaf0,#f6edd9);border-top-color:rgba(180,143,72,.45);box-shadow:0 -20px 60px rgba(60,40,10,.25)}
+body:not(.dark) .tk-grip{background:rgba(150,115,50,.3)}
+body:not(.dark) .tk-head p,body:not(.dark) .tk-ring small,body:not(.dark) .tk-t small,body:not(.dark) .tk-sebha small,body:not(.dark) .tk-dt small,body:not(.dark) .tk-toast small,body:not(.dark) .tk-cus .tk-sub,body:not(.dark) .tk-cus h4{color:#8a7658}
+body:not(.dark) .tk-hadith small,body:not(.dark) .tk-card .ref{color:#9a8466}
+body:not(.dark) .tk-ring .bg,body:not(.dark) .tk-big .bg{stroke:#eadfc6}
+body:not(.dark) .tk-it{background:#fff;border-color:rgba(180,143,72,.22);color:#2a2116;box-shadow:0 4px 12px rgba(150,110,40,.06)}
+body:not(.dark) .tk-it.done{background:linear-gradient(90deg,rgba(40,170,120,.08),#fff);border-color:rgba(40,160,110,.35)}
+body:not(.dark) .tk-ic,body:not(.dark) .tk-it .go{background:rgba(180,143,72,.12);color:#8a6224}
+body:not(.dark) .tk-bar,body:not(.dark) .tk-prog{background:#eee3cb}
+body:not(.dark) .tk-hadith{background:rgba(180,143,72,.08);color:#4a3a22}
+body:not(.dark) .tk-act button{color:#8a6224;border-color:rgba(180,143,72,.5)}
+body:not(.dark) .tk-act .p{color:#1a150b}
+body:not(.dark) .tk-new{color:#8a6224;background:#fbf1da}
+body:not(.dark) .tk-toast{background:#fffaf0;color:#2a2116;box-shadow:0 12px 30px rgba(60,40,10,.2)}
+body:not(.dark) .tk-deck{background:linear-gradient(180deg,#fffaf0,#f6edd9)}
+body:not(.dark) .tk-dh .x{border-color:rgba(180,143,72,.35);color:#8a6224}
+body:not(.dark) .tk-dh .n,body:not(.dark) .tk-card .ttl{color:#8a6224}
+body:not(.dark) .tk-card{background:linear-gradient(170deg,#fffdf7,#fbf3df);border-color:rgba(180,143,72,.42);box-shadow:0 10px 24px rgba(150,110,40,.14)}
+body:not(.dark) .tk-card:not([data-d="0"]){background:#f8f0dd}
+body:not(.dark) .tk-card .txt{color:#1d160d}
+body:not(.dark) .tk-resume{background:#fff7e4;color:#7a5a24}
+body:not(.dark) .tk-fin{background:radial-gradient(90% 70% at 50% 35%,rgba(214,176,106,.3),#fbf3df 70%)}
+body:not(.dark) .tk-fin p,body:not(.dark) .tk-all p{color:#6e5a3c}
+body:not(.dark) .tk-row{color:#2a2116;border-bottom-color:#eadfc6}
+body:not(.dark) .tk-sw.off{background:#e3d8c0}
+body:not(.dark) .tk-sw::after{background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+body:not(.dark) .tk-time{background:#f3e6c6;color:#7a5a24}
+body:not(.dark) .tk-all{color:#2a2116;background:radial-gradient(80% 60% at 50% 40%,rgba(214,176,106,.3),transparent 70%),rgba(255,250,240,.97)}
+body:not(.dark) .tk-week i{background:#eee3cb;color:#9a8466}
+body:not(.dark) .tk-week i.on{color:#2a1606}
+body:not(.dark) .tk-ring b{color:#7a5a24}
+body:not(.dark) .tk-streak{color:#b05a10;background:rgba(255,140,40,.1)}
+body:not(.dark) .tk-new{color:#7a5a24!important;background:#f6e6c0!important;border-color:rgba(180,143,72,.55)}
