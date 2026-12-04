@@ -126,7 +126,7 @@
   /* ------------------------------------------------------------------- page */
   let st = null, geo = null, busy = null, overlay = null;
   const visual = n => n > 0 && n % N === 0 ? N : n % N; // beads shown as passed for a count
-  function stageSize() { const vw = Math.min(document.documentElement.clientWidth, 560), vh = window.innerHeight || 800; return {w: Math.max(260, Math.min(380, vw - 32)), h: Math.max(330, Math.min(520, Math.round((vw - 32) * 1.36), vh - 390))}; }
+  function stageSize() { const vw = Math.min(document.documentElement.clientWidth, 560), vh = window.innerHeight || 800; const w0 = Math.max(260, Math.min(380, vw - 32)), h = Math.max(320, Math.min(520, Math.round(w0 * 1.36), vh - 470)); return {w: Math.min(w0, Math.round(h / 1.3)), h}; }
   function drawStage(c = visual(st.count)) {
     const box = app.querySelector('.sb-loop'); if (!box) return;
     const {w, h} = stageSize(); geo = layout(st.mat, w, h, c);
@@ -136,35 +136,99 @@
     const n = app.querySelector('.sb-num'); if (!n) return;
     n.textContent = st.count; if (pop) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
     app.querySelector('.sb-of').textContent = st.target ? 'من ' + st.target : 'عدّ مفتوح';
-    app.querySelector('.sb-round').textContent = 'الدورة ' + (st.rounds + 1) + ' · المجموع اليوم ' + st.todayTotal;
+    const set = (k, v) => { const e = app.querySelector(`[data-st="${k}"]`); if (e && e.textContent !== String(v)) { e.textContent = v; if (pop) { e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); } } };
+    set('today', st.todayTotal); set('rounds', st.rounds); set('ph', st.count);
     const done = st.target && st.count >= st.target; app.querySelector('.sb-center').classList.toggle('done', !!done);
   }
+  const SVG = d => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICO = {
+    reset: SVG('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/>'),
+    on: SVG('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+    off: SVG('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="m16 10 4 4M20 10l-4 4"/>'),
+    beads: SVG('<circle cx="12" cy="5" r="2"/><circle cx="6.5" cy="8" r="2"/><circle cx="17.5" cy="8" r="2"/><circle cx="5" cy="14" r="2"/><circle cx="19" cy="14" r="2"/><path d="M12 15v5M10.5 20h3"/>')
+  };
+  /* أذكار بعد الصلاة: سبحان الله 33، الحمد لله 33، الله أكبر 33، وتمام المائة (صحيح مسلم 597) */
+  const SEQ = ['سبحان الله', 'الحمد لله', 'الله أكبر'];
+  function paintSeq() {
+    const root = app.querySelector('.sb'); if (!root) return;
+    root.classList.toggle('seq', st.seq != null);
+    root.querySelector('[data-seq]')?.classList.toggle('on', st.seq != null);
+    root.querySelectorAll('.sb-steps i').forEach((e, i) => { e.className = (st.seq != null && i < st.seq ? 'd' : '') + (st.seq === i ? ' c' : ''); });
+  }
+  function choose(p, quiet) {
+    if (p === st.phrase) return; save(st); st.phrase = p; st.count = +st.counts[st.phrase] || 0; save(st);
+    app.querySelectorAll('.sb-ci').forEach(x => x.classList.toggle('on', x.dataset.p === p));
+    const ph = app.querySelector('.sb-ph'); if (ph) { ph.textContent = p; ph.classList.remove('swap'); void ph.offsetWidth; ph.classList.add('swap'); }
+    if (!quiet) sound(st, 'chip', .4);
+    buzz(0, st); clearDone(); drawStage(); paintNumbers(false);
+  }
+  function centerPhrase(smooth) {
+    const car = app.querySelector('.sb-car'), on = car?.querySelector('.sb-ci.on'); if (!on) return;
+    const left = on.offsetLeft - (car.clientWidth - on.offsetWidth) / 2;
+    car.scrollTo({left, behavior: smooth ? 'smooth' : 'instant'}); shade(car);
+  }
+  function shade(car) {
+    const mid = car.getBoundingClientRect().left + car.clientWidth / 2;
+    car.querySelectorAll('.sb-ci').forEach(b => { const r = b.getBoundingClientRect(), d = Math.min(1, Math.abs(r.left + r.width / 2 - mid) / (car.clientWidth / 2)); b.style.setProperty('--d', d.toFixed(3)); });
+  }
+  function bindCarousel(root) {
+    const car = root.querySelector('.sb-car'); let t = 0;
+    car.addEventListener('scroll', () => {
+      shade(car); clearTimeout(t);
+      t = setTimeout(() => {
+        if (st.seq != null) { centerPhrase(true); return; }
+        const mid = car.getBoundingClientRect().left + car.clientWidth / 2; let best = null, bd = 1e9;
+        car.querySelectorAll('.sb-ci').forEach(b => { const r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = b; } });
+        if (best) choose(best.dataset.p);
+      }, 140);
+    }, {passive: true});
+    car.querySelectorAll('.sb-ci').forEach(b => b.onclick = () => { if (st.seq != null) return; choose(b.dataset.p); centerPhrase(true); });
+  }
+  function startSeq() {
+    st.seq = 0; SEQ.forEach(p => { st.counts[p] = 0; }); st.target = 33; st.count = 0; save(st);
+    const p = SEQ[0]; if (st.phrase !== p) choose(p, true); else { drawStage(); paintNumbers(false); }
+    centerPhrase(true); paintSeq(); sound(st, 'lock', .5);
+  }
+  function advanceSeq() {
+    const next = st.seq + 1;
+    if (next < SEQ.length) {
+      setTimeout(() => { if (view !== 'sebha' || st.seq == null) return; st.seq = next; st.counts[SEQ[next]] = 0; save(st); choose(SEQ[next], true); centerPhrase(true); paintSeq(); }, 900);
+      return;
+    }
+    st.seq = null; save(st); paintSeq();
+    const c = app.querySelector('.sb'); if (!c) return;
+    const box = document.createElement('div'); box.className = 'sb-fin';
+    box.innerHTML = `<div class="sb-fin-c"><span class="sb-fin-ring">✓</span><h3>أتممت تسعًا وتسعين</h3><p>وقل تمام المائة:</p><p class="sb-fin-t">لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير</p><small>صحيح مسلم 597</small><button data-ok>تمّ</button></div>`;
+    c.appendChild(box); requestAnimationFrame(() => box.classList.add('on'));
+    box.querySelector('[data-ok]').onclick = () => { box.classList.remove('on'); setTimeout(() => box.remove(), 300); };
+  }
+
   window.sebhaHome = function () {
-    enterSection('sebha', 'n-home');
+    enterSection('sebha', 'n-dua');
     st = load();
     app.innerHTML = `<div class="sb">
-      <div class="sb-head"><button class="sb-ib" data-back aria-label="رجوع">${safe(() => uiIcon('back')) || '→'}</button><div class="sb-ht"><h1>المسبحة</h1><small>سبحة ${MATS[st.mat].name}</small></div><button class="sb-ib" data-reset aria-label="تصفير">↺</button><button class="sb-ib" data-snd aria-label="الصوت">${st.sound ? '🔊' : '🔇'}</button></div>
-      <div class="sb-chips">${PHRASES.map(p => `<button class="sb-chip${p === st.phrase ? ' on' : ''}" data-p="${p}">${p}</button>`).join('')}</div>
-      <p class="sb-hint">المس في أي مكان أو اسحب الخرزة بإصبعك</p>
+      <div class="sb-head"><button class="sb-ib" data-back aria-label="رجوع">${safe(() => uiIcon('back')) || '→'}</button><div class="sb-ht"><h1>المسبحة</h1><small>سبحة ${MATS[st.mat].name}</small></div><button class="sb-ib" data-reset aria-label="تصفير">${ICO.reset}</button><button class="sb-ib" data-snd aria-label="الصوت">${st.sound ? ICO.on : ICO.off}</button></div>
+      <div class="sb-car" dir="rtl">${PHRASES.map(p => `<button class="sb-ci${p === st.phrase ? ' on' : ''}" data-p="${p}"><span>${p}</span></button>`).join('')}</div>
+      <div class="sb-modes"><button class="sb-seqb${st.seq != null ? ' on' : ''}" data-seq><i></i>أذكار بعد الصلاة <small>33 × 3</small></button><span class="sb-steps">${SEQ.map((p, i) => `<i class="${st.seq != null && i < st.seq ? 'd' : ''}${st.seq === i ? ' c' : ''}"></i>`).join('')}</span></div>
       <div class="sb-stage" role="button" aria-label="تسبيحة"><div class="sb-loop"></div>
-        <div class="sb-center"><div class="sb-ph">${esc(st.phrase)}</div><b class="sb-num">0</b><small class="sb-of"></small><span class="sb-round"></span></div></div>
-      <button class="sb-pick" data-pick>✨ اختر سبحتك</button>
+        <div class="sb-center"><div class="sb-ph">${esc(st.phrase)}</div><b class="sb-num">0</b><small class="sb-of"></small></div></div>
+      <div class="sb-stats"><div><b data-st="today">0</b><span>اليوم</span></div><div><b data-st="rounds">0</b><span>دورات</span></div><div><b data-st="ph">0</b><span>هذا الذكر</span></div></div>
+      <p class="sb-hint">المس في أي مكان أو اسحب الخرزة بإصبعك</p>
+      <button class="sb-pick" data-pick>${ICO.beads} اختر سبحتك</button>
     </div>`;
     const root = app.querySelector('.sb');
     root.querySelector('[data-back]').onclick = () => { const p = safe(() => systemBackParents.get('sebha')); if (p) safe(() => systemBackNavigate(p)); else home(); };
-    root.querySelector('[data-snd]').onclick = e => { st.sound = !st.sound; save(st); e.currentTarget.textContent = st.sound ? '🔊' : '🔇'; };
-    root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-      if (b.dataset.p === st.phrase) return; save(st); st.phrase = b.dataset.p; st.count = +st.counts[st.phrase] || 0; save(st);
-      root.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); root.querySelector('.sb-ph').textContent = st.phrase;
-      sound(st, 'chip', .4); drawStage(); paintNumbers(false);
-    });
+    root.querySelector('[data-snd]').onclick = e => { st.sound = !st.sound; save(st); e.currentTarget.innerHTML = st.sound ? ICO.on : ICO.off; };
+    bindCarousel(root);
+    root.querySelector('[data-seq]').onclick = () => { if (st.seq != null) { st.seq = null; save(st); paintSeq(); return; } startSeq(); };
     root.querySelector('[data-reset]').onclick = () => {
       if (!st.count) return; const prev = st.count; st.count = 0; save(st); drawStage(); paintNumbers(false); sound(st, 'chip', .4);
       safe(() => showSmallNotice('صُفّر العدّاد', () => { st.count = prev; save(st); if (view === 'sebha') { drawStage(); paintNumbers(false); } }));
     };
     root.querySelector('[data-pick]').onclick = () => openPicker();
     bindStage(root.querySelector('.sb-stage'));
-    drawStage(); paintNumbers(false);
+    drawStage(); paintNumbers(false); paintSeq();
+    requestAnimationFrame(() => centerPhrase(false));
     root.classList.add('in');
   };
   // tap anywhere on the stage, or drag a finger along it: each stroke of about one bead passes one bead
@@ -178,6 +242,7 @@
   async function count() {
     if (!st || view !== 'sebha') return;
     if (busy) busy.finish();
+    if (st.seq != null && st.target && st.count >= st.target) return; // moving to the next phrase of the sequence
     if (st.target && st.count >= st.target) { st.count = 0; st.rounds++; clearDone(); } // the tap after a full round starts again from 1
     if (visual(st.count) === N || st.count === 0) drawStage(0); // a full loop of beads: start passing them again
     st.count++; st.todayTotal++; save(st);
@@ -211,9 +276,10 @@
   function celebrate() {
     const c = app.querySelector('.sb'); if (!c) return;
     clearDone();
-    const pop = document.createElement('div'); pop.className = 'sb-done'; pop.innerHTML = '✨ اكتملت الدورة <em>' + st.target + '</em> · المس للبدء من جديد';
+    const stage = c.querySelector('.sb-stage'); stage?.classList.remove('glow'); void stage?.offsetWidth; stage?.classList.add('glow');
+    if (st.seq != null) { advanceSeq(); return; }
+    const pop = document.createElement('div'); pop.className = 'sb-done'; pop.innerHTML = 'اكتملت الدورة <em>' + st.target + '</em> · المس للبدء من جديد';
     c.appendChild(pop); requestAnimationFrame(() => pop.classList.add('on'));
-    safe(() => lvConfetti());
   }
   function clearDone() { app.querySelectorAll('.sb-done').forEach(e => e.remove()); }
 
@@ -233,7 +299,7 @@
     sheet.innerHTML = `<div class="sb-sheet" role="dialog" aria-modal="true"><div class="sb-grip"></div><h2>اختر سبحتك</h2><p>كل سبحة لها ملمسها ولمعتها</p>
       <div class="sb-grid">${Object.keys(MATS).map(k => `<button class="sb-card${k === mat ? ' on' : ''}" data-m="${k}">${strand(k)}<b>${MATS[k].name}</b><span>${MATS[k].sub}</span></button>`).join('')}</div>
       <div class="sb-lab">عدد الخرز في الدورة</div><div class="sb-seg">${TARGETS.map(([v, l]) => `<button data-t="${v}" class="${v === target ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <button class="sb-tg" data-vib><span>📳 اهتزاز مميز كل 15 وعند آخر خرزة</span><i class="sb-sw${vib ? '' : ' off'}"></i></button>
+      <button class="sb-tg" data-vib><span>اهتزاز مميز كل 15 وعند آخر خرزة</span><i class="sb-sw${vib ? '' : ' off'}"></i></button>
       <button class="sb-save" data-save>اعتمد هذي السبحة</button></div>`;
     document.body.appendChild(sheet);
     sheet.addEventListener('click', e => { if (e.target === sheet) closePicker(); });
