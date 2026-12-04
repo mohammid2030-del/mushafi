@@ -82,7 +82,7 @@
     const back = (new Date().getDay() + 1) % 7; // days since Saturday
     const week = Array.from({length: 7}, (_, i) => {
       const off = back - i, day = daysAgo(off), future = off < 0, n = future ? 0 : dayCount(d.w, keyOf(day)), pc = Math.min(100, n / d.goal * 100), full = n >= d.goal, now = off === 0;
-      return '<div class="wx-d' + (full ? ' full' : '') + (now ? ' now' : '') + (future ? ' later' : '') + '"><i style="--p:' + pc + '"><b>' + (full ? '✓' : future ? '' : n) + '</b></i><span>' + (now ? 'اليوم' : WD[day.getDay()]) + '</span></div>';
+      return '<div class="wx-d' + (full ? ' full' : '') + (now ? ' now' : '') + (future ? ' later' : '') + '"><i style="--p:' + pc + '"><b>' + (full ? '✓' : future ? '' : n) + '</b></i><span>' + WD[day.getDay()] + '</span>' + (now ? '<em class="wx-today">اليوم</em>' : '') + '</div>';
     }).join('');
     const weekDone = Array.from({length: back + 1}, (_, i) => dayCount(d.w, keyOf(daysAgo(i))) >= d.goal).filter(Boolean).length;
     const read = new Set(d.w.pages);
