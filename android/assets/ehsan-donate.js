@@ -10,17 +10,33 @@ const EHSAN_FIELDS = [
 const EH_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const ehNum = n => typeof ar === 'function' ? ar(n) : String(n);
 
-// Ehsan's quick donation is available inside Saudi Arabia only.
-function ehsanAvailable() {
-  try { if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Riyadh') return true } catch (e) {}
-  try { return JSON.parse(localStorage.prayerSettings || '{}').timezone === 'Asia/Riyadh' } catch (e) { return false }
+// إحسان متاح داخل المملكة العربية السعودية فقط، حسب مكان الجهاز الآن لا جنسيته أو لغته:
+// منطقة الجهاز الزمنية يجب أن تكون Asia/Riyadh (تتغير تلقائيًا عند دخول المملكة أو الخروج منها)،
+// وإذا كان موقع الصلاة محددًا فعلًا (موقعي الحالي أو مدينة مختارة) فيجب أن يقع داخل حدود المملكة.
+const EHSAN_KSA = [[34.9,29.36],[36.07,29.19],[37.0,29.9],[37.5,30.3],[37.0,31.5],[39.2,32.15],[40.4,31.9],[41.5,31.2],[42.8,30.5],[44.7,29.2],[46.55,29.1],[47.7,28.53],[48.42,28.54],[48.8,27.9],[49.9,27.0],[50.3,26.4],[50.25,25.8],[50.6,25.0],[50.8,24.75],[51.25,24.45],[51.6,24.25],[52.58,22.94],[55.13,22.63],[55.67,22.0],[55.0,20.0],[52.0,19.0],[49.1,18.6],[48.2,18.2],[47.0,16.95],[46.3,17.25],[45.4,17.4],[44.1,17.4],[43.4,17.5],[43.2,16.7],[42.8,16.35],[41.5,16.6],[41.5,17.2],[40.8,19.1],[38.9,21.5],[37.8,24.1],[36.2,26.2],[35.4,27.4],[34.5,28.0],[34.75,28.9]];
+function ehsanInKsa(lat, lng) {
+  let inside = false;
+  for (let i = 0, j = EHSAN_KSA.length - 1; i < EHSAN_KSA.length; j = i++) {
+    const [xi, yi] = EHSAN_KSA[i], [xj, yj] = EHSAN_KSA[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
-
+function ehsanAvailable() {
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) {}
+  if (zone !== 'Asia/Riyadh') return false;
+  try {
+    const s = JSON.parse(localStorage.prayerSettings || 'null');
+    if (s && s.confirmed && isFinite(s.latitude) && isFinite(s.longitude)) return ehsanInKsa(+s.latitude, +s.longitude);
+  } catch (e) {}
+  return true;
+}
 function ehsanBanner() {
   if (!ehsanAvailable()) return null;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'eh-banner'; b.setAttribute('onclick', 'ehsanOpen()');
-  b.innerHTML = `<span class="eh-lg"><img src="ehsan-logo-white.png" alt=""></span><span class="eh-tx"><b>تبرّع عبر إحسان</b><small>ساهم في دعم الحالات المستحقة</small></span><span class="eh-go">تبرّع<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>`;
+  b.innerHTML = `<img class="eh-lg" src="ehsan-logo-color.png" alt="إحسان"><span class="eh-tx"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل عبر إحسان</small></span><span class="eh-go">تبرّع<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span>`;
   return b;
 }
 
@@ -79,3 +95,14 @@ window.onEhsanDonate = ok => {
   ehsanClose();
   if (!ok) showSmallNotice('تعذّر تجهيز التبرع، فتحنا لك صفحة إحسان');
 };
+// عند الرجوع للتطبيق (بعد السفر مثلًا) نعيد التحقق: يظهر البانر عند دخول المملكة ويختفي عند الخروج منها.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  setTimeout(() => {
+    if (typeof view === 'undefined' || view !== 'home') return;
+    const shown = !!document.querySelector('.eh-banner');
+    if (shown === ehsanAvailable()) return;
+    if (!ehsanAvailable()) { document.querySelector('.eh-banner')?.remove(); ehsanClose(); }
+    else if (typeof home === 'function') home();
+  }, 1200);
+});

@@ -1,17 +1,15 @@
 /* إحسان — بانر الرئيسية وبطاقة التبرع (ألوان إحسان بزجاج مصحفي) */
 :root{--eh1:#0a8a72;--eh2:#0b6b6f;--eh3:#0d3a63}
-.eh-banner{all:unset;box-sizing:border-box;margin:14px 0 4px;position:relative;border-radius:22px;overflow:hidden;display:flex;align-items:center;gap:13px;padding:15px 14px 15px 12px;cursor:pointer;color:#fff;width:100%;
- background:linear-gradient(120deg,rgba(10,138,114,.80),rgba(11,107,111,.74) 45%,rgba(13,58,99,.84));-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
- border:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.12),0 14px 30px rgba(13,58,99,.22);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.eh-banner{all:unset;box-sizing:border-box;margin:14px 0 4px;position:relative;border-radius:22px;overflow:hidden;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 12px;cursor:pointer;width:100%;
+ background:linear-gradient(120deg,#ffffff 0%,#f3faf8 55%,#e7f1f6 100%);border:1px solid rgba(0,143,115,.28);box-shadow:0 14px 30px rgba(0,63,106,.14),inset 0 1px 0 #fff;-webkit-tap-highlight-color:transparent;transition:transform .15s}
 .eh-banner:active{transform:scale(.985)}
-.eh-banner::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 48%);pointer-events:none}
-.eh-banner::after{content:"";position:absolute;inset-inline-end:-30px;bottom:-40px;width:150px;height:150px;background:url(ehsan-logo-white.png) center/contain no-repeat;opacity:.10;pointer-events:none}
-.eh-banner .eh-lg{flex:none;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-.eh-banner .eh-lg img,.eh-card .eh-lg img{width:40px;height:40px;object-fit:contain}
+.eh-banner::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,#003f6a,#008f73);pointer-events:none}
+.eh-banner::after{content:"";position:absolute;inset-inline-end:-36px;bottom:-46px;width:150px;height:150px;background:url(ehsan-logo-color.png) center/contain no-repeat;opacity:.07;pointer-events:none}
+.eh-banner .eh-lg{flex:none;width:62px;height:60px;object-fit:contain;position:relative}
 .eh-banner .eh-tx{flex:1;min-width:0;position:relative}
-.eh-banner b{display:block;font-size:16px;font-weight:800;line-height:1.35;color:#fff}
-.eh-banner small{display:block;margin-top:3px;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.86)}
-.eh-banner .eh-go{position:relative;flex:none;font-size:13px;font-weight:800;padding:9px 15px;border-radius:99px;display:flex;align-items:center;gap:5px;background:#fff;color:#0d3a63;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.eh-banner b{display:block;font-size:16px;font-weight:800;line-height:1.35;color:#003f6a}
+.eh-banner small{display:block;margin-top:3px;font-size:12.5px;line-height:1.55;color:#4b6575}
+.eh-banner .eh-go{position:relative;z-index:1;flex:none;font-size:13px;font-weight:800;padding:9px 15px;border-radius:99px;display:flex;align-items:center;gap:5px;background:linear-gradient(120deg,#008f73,#003f6a);color:#fff;box-shadow:0 8px 18px rgba(0,63,106,.25)}
 .eh-banner svg,.eh-card svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .eh-banner .eh-go svg{width:14px;height:14px;stroke-width:2.4}
 .eh-bg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(10,8,5,.42);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);display:flex;padding:18px;overflow-y:auto;overflow-x:hidden;animation:ehFade .2s ease}
