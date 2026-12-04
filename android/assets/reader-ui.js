@@ -246,6 +246,54 @@
   const prevClose = closeFeatureSheet;
   closeFeatureSheet = function (...a) { if (activeSheet === 'tafsir') stopVerse(); return prevClose.apply(this, a) };
 
+
+  /* ================= long press on a verse ================= */
+  function lpText(key) { const t = tafsirMuyassar[key] || ''; return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t }
+  selectVerse = function (key, anchor) {
+    if (!versePages[key]) return;
+    safe(() => closeFeatureSheet()); highlightVerse(key); hideVerseToolbar();
+    selectionAnchor = anchor || document.querySelector('.qword[data-key="' + key + '"]');
+    const [c, v] = key.split(':').map(Number), ch = chapters[c - 1], p = versePages[key], info = mushafPages[p] || {};
+    const marked = safe(() => saved.includes(key)), tx = lpText(key);
+    const bar = document.createElement('div');
+    bar.className = 'verse-toolbar lp2'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'خيارات ' + safe(() => verseReference(key)));
+    bar.innerHTML = `<div class="lp2-h"><span class="lp2-m">${W(v)}</span><div class="lp2-t"><b>سورة ${ch.name_arabic} · الآية ${W(v)}</b><small>الجزء ${W(info.juz || '')} · الحزب ${W(info.hizb || '')} · صفحة ${W(p)}</small></div><button type="button" class="lp2-x selection-close" aria-label="إلغاء تحديد الآية">${ic('x', 15)}</button></div>
+      <div class="lp2-a"><button type="button" class="main" data-lp="tafsir"><i>${ic('tafsir', 24)}</i>تفسير</button><button type="button" data-lp="audio"><i>${ic('head', 24)}</i>استماع</button><button type="button" data-lp="mark" class="${marked ? 'on' : ''}"><i>${ic('mark', 24)}</i>${marked ? 'محفوظة' : 'علامة'}</button><button type="button" data-lp="share"><i>${ic('share', 24)}</i>مشاركة</button></div>
+      ${tx ? `<button type="button" class="lp2-q" data-lp="tafsir"><b>من التفسير الميسر</b>${tx.replace(/[<>&]/g, '')}</button>` : ''}
+      <div class="lp2-c"><button type="button" data-lp="copy">${ic('copy', 15)}نسخ</button><button type="button" data-lp="card">${ic('frame', 15)}بطاقة للمشاركة</button><button type="button" data-lp="repeat">${ic('head', 15)}تكرار ×3</button></div>
+      <i class="lp2-arrow"></i>`;
+    bar.querySelector('.lp2-x').onclick = clearVerseSelection;
+    bar.querySelectorAll('[data-lp]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      switch (b.dataset.lp) {
+        case 'tafsir': showTafsir(key); break;
+        case 'audio': hideVerseToolbar(); safe(() => openAudio(key)); break;
+        case 'mark': safe(() => saveFeatureVerse(key)); tick(); { const m = !!safe(() => saved.includes(key)); b.classList.toggle('on', m); b.lastChild.textContent = m ? 'محفوظة' : 'علامة' } break;
+        case 'share': case 'card': safe(() => shareSelectedVerse(key)); break;
+        case 'copy': safe(() => copySelectedVerse(key)); tick(); break;
+        case 'repeat': safe(() => { inlineVerse.count = 3; localStorage.verseRepeat = '3'; showInlineVerseAudio(key); playInlineVerse() }); break;
+      }
+    });
+    ['pointerdown', 'click'].forEach(t => bar.addEventListener(t, e => e.stopPropagation()));
+    safe(() => uiLocalize(bar));
+    document.body.append(bar);
+    positionVerseToolbar();
+    safe(() => tactile(1));
+  };
+  const prevPos = positionVerseToolbar;
+  positionVerseToolbar = function () {
+    const bar = document.querySelector('.verse-toolbar.lp2'); if (!bar) return prevPos();
+    const words = [...document.querySelectorAll('.mushaf-reader .qword[data-key="' + selectedVerseKey + '"]')];
+    if (!words.length) return prevPos();
+    let t = Infinity, b = -Infinity; words.forEach(w => { const r = w.getBoundingClientRect(); t = Math.min(t, r.top); b = Math.max(b, r.bottom) });
+    const h = bar.offsetHeight, m = 12, safeTop = 12 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-safe-top')) || 0);
+    let top, below = false;
+    if (t - h - 16 >= safeTop) top = t - h - 16; else if (b + h + 16 <= innerHeight - m) { top = b + 16; below = true } else top = Math.max(safeTop, Math.min(innerHeight - h - m, t - h - 16));
+    bar.style.top = top + 'px'; bar.classList.toggle('below', below);
+    const anchor = selectionAnchor?.getBoundingClientRect?.(), ax = anchor ? (anchor.left + anchor.right) / 2 : innerWidth / 2;
+    const br = bar.getBoundingClientRect();
+    bar.querySelector('.lp2-arrow').style.left = Math.max(26, Math.min(br.width - 26, ax - br.left)) + 'px';
+  };
   /* ================= hooks ================= */
   const prevShow = showPage;
   showPage = function (...a) {
