@@ -158,12 +158,16 @@
     const best = found[0], key = best.keys[0], all = best.keys;
     const range = all.length > 1 ? `الآيات ${ayahNo(all[0])}–${ayahNo(all[all.length - 1])}` : `آية ${ayahNo(key)}`;
     const heardWords = new Set(normText(heard));
-    const text = all.map(k => verseText(k).split(' ').map(w => heardWords.has(normWord(w)) ? `<mark>${w}</mark>` : w).join(' ')).join(' ۝ ');
+    let wi = 0;
+    const joinMarks = ws => ws.reduce((o, w) => { if (o.length && /^[\u06D6-\u06ED\u08D3-\u08FF]+$/.test(w)) o[o.length - 1] += ' ' + w; else o.push(w); return o }, []);
+    const text = all.map(k => joinMarks(verseText(k).split(' ')).map(w => { const d = (wi++ * .06).toFixed(2); return heardWords.has(normWord(w)) ? `<mark class="af-w" style="--d:${d}s">${w}</mark>` : `<span class="af-w" style="--d:${d}s">${w}</span>` }).join(' ')).join(' ۝ ');
+    const wordsEnd = wi * .06;
     const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
     const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p>${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])} · ${pc(f.score)}%</small></button>`).join('');
     const strength = best.score >= .8 ? 'تطابق قوي' : best.score >= .65 ? 'تطابق جيد' : 'تطابق تقريبي';
-    const burst = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283; return `<i style="--x:${(Math.cos(a) * 150).toFixed(0)}px;--y:${(Math.sin(a) * 110).toFixed(0)}px;animation-delay:${(i % 3) * .05}s"></i>` }).join('');
-    frame(`${floaters(8)}<div class="af-burst" aria-hidden="true">${burst}</div><div class="af-found">✨ وجدناها</div>
+    // calm reveal: a glass medallion draws its ring and shows the verse number, then the verse is written word by word
+    const medal = `<div class="af-medal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="af-medal-ring" cx="32" cy="32" r="29"/></svg><span class="af-medal-glass"></span><b>${ayahNo(key)}</b></div>`;
+    frame(`${medal}<div class="af-found">وجدناها في سورة ${suraName(key)}</div>
       <div class="af-conf">${strength} <i style="--p:${pc(best.score)}%"></i> <bdi dir="ltr">${pc(best.score)}%</bdi></div>
       <div class="af-card"><div class="af-sura"><b>سورة ${suraName(key)}</b><div class="af-meta"><span>${range}</span><span>صفحة ${versePages[key] || ''}</span>${juzOf(key) ? `<span>الجزء ${juzOf(key)}</span>` : ''}</div></div>
       <div class="af-verse">${text}</div>
@@ -172,7 +176,7 @@
       ${near ? `<div class="af-near"><h4>قد تكون أيضاً</h4>${near}</div>` : ''}
       <button class="af-again">${I.again}اسمع مرة ثانية</button>`);
     state = 'result'; last = { heard, found };
-    el.classList.add('is-result'); try { if (typeof tactile === 'function') tactile(1) } catch (e) { }
+    el.classList.add('is-result'); el.style.setProperty('--words-end', wordsEnd.toFixed(2) + 's'); try { if (typeof tactile === 'function') tactile(1) } catch (e) { }
     el.querySelector('[data-act=open]').onclick = () => leave(() => showPage(versePages[key], key));
     el.querySelector('[data-act=listen]').onclick = () => listenPick(key);
     el.querySelector('[data-act=tafsir]').onclick = () => showTafsir(key);

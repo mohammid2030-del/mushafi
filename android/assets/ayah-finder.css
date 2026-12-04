@@ -117,11 +117,8 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af.light .af-steps span{color:#8a6224}.af.light .af-steps span.on{color:#1a140c}.af.light .af-steps span.done{color:#1d8a5c;border-color:rgba(30,140,90,.35)}
 .af-hint{font-size:19px!important;font-weight:800!important;background:linear-gradient(170deg,#fff3d6,#f2d79a 40%,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .af.light .af-hint{background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text}
-.af-burst{position:absolute;left:50%;top:200px;width:10px;height:10px;z-index:3;pointer-events:none}
-.af-burst i{position:absolute;width:6px;height:6px;border-radius:50%;background:#f2d79a;opacity:0;animation:afBurst 1.4s ease-out forwards}
-@keyframes afBurst{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y))}}
-.af.is-result .af-card{animation:afPop .5s cubic-bezier(.2,1.3,.4,1)}
-@keyframes afPop{from{transform:scale(.92);opacity:0}}
+.af.is-result .af-card{animation:afRiseIn .6s cubic-bezier(.2,.8,.2,1) .35s both}
+@keyframes afRiseIn{from{transform:translateY(18px);opacity:0}}
 .af-conf{display:flex;justify-content:center;align-items:center;gap:8px;margin:6px 0 10px;font-size:11.5px;font-weight:700;color:#9ff3d0}
 .af.light .af-conf{color:#1d8a5c}
 .af-conf i{width:90px;height:5px;border-radius:9px;background:rgba(140,240,201,.18);overflow:hidden;position:relative}
@@ -144,7 +141,6 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af-e-sp{position:absolute;width:9px;height:9px;background:#f6e3b4;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:afTw 2.4s ease-in-out infinite}
 @keyframes afTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.af-fv,.af-e-aura,.af-e-sh,.af-e-rg,.af-e-eq i,.af-arc{animation:none!important}.af-fv{display:none}}
-.af.is-result .af-found{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:99px;background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c!important;font-size:13px;font-weight:900;box-shadow:0 8px 18px rgba(214,176,106,.35);margin-top:6px}
 /* listening orb = the home entry orb, larger and live */
 .af-gorb{position:relative;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;overflow:hidden;transform:scale(calc(1 + var(--lvl,0) * .07));transition:transform .12s;box-shadow:0 0 50px rgba(230,190,110,calc(.25 + var(--lvl,0) * .4))}
 .af-gorb .af-e-aura{animation-duration:calc(4s - var(--lvl,0) * 2.4s)}
@@ -156,3 +152,34 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af.is-thinking .af-gorb .af-e-aura{animation-duration:1.4s}
 .af-orb .af-e-sp{z-index:3}
 .af-ring{border-color:rgba(214,176,106,.5)}
+
+/* ---------- result reveal: calm and respectful ---------- */
+.af-medal{position:relative;flex-shrink:0;width:64px;height:64px;margin:14px auto 6px;display:grid;place-items:center;animation:afFadeUp .5s ease both}
+.af-medal svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.af-medal-ring{fill:none;stroke:#d6b06a;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:183;stroke-dashoffset:183;animation:afRing .9s cubic-bezier(.6,0,.3,1) .1s forwards}
+@keyframes afRing{to{stroke-dashoffset:0}}
+.af-medal-glass{position:absolute;inset:6px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(255,248,232,.25));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(214,176,106,.35),0 10px 26px rgba(214,176,106,.25)}
+.af:not(.light) .af-medal-glass{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,248,232,.04));border-color:rgba(255,255,255,.22)}
+.af-medal b{position:relative;z-index:1;line-height:1;font-size:19px;font-weight:900;background:linear-gradient(170deg,#fff3d6,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:afFadeUp .4s ease .7s forwards}
+.af.light .af-medal b{background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text}
+@keyframes afFadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.af.is-result .af-found{font-size:14px!important;font-weight:800!important;opacity:0;animation:afFadeUp .45s ease .55s forwards}
+.af.is-result .af-flo{animation:afCalm 1.2s ease forwards}
+@keyframes afCalm{to{opacity:0}}
+.af-verse .af-w{display:inline;opacity:0;filter:blur(4px);animation:afWord .55s ease calc(.9s + var(--d)) forwards}
+@keyframes afWord{to{opacity:1;filter:blur(0)}}
+.af-verse mark.af-w{background:none;color:inherit;background-image:linear-gradient(transparent 62%,rgba(214,176,106,.38) 62%);background-repeat:no-repeat;background-size:0% 100%;background-position:right;animation:afWord .55s ease calc(.9s + var(--d)) forwards,afMark .6s ease calc(1.4s + var(--words-end,1s) + var(--d) * .5) forwards;border-radius:3px}
+@keyframes afMark{to{background-size:100% 100%}}
+.af.is-result .af-card{position:relative;overflow:hidden;flex-shrink:0}
+.af.is-result .af-verse{opacity:0;animation:afFadeUp .3s ease .85s forwards}
+.af.is-result .af-card::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,236,190,.22) 50%,transparent 60%);transform:translateX(120%);animation:afSweep 1.6s ease calc(1.2s + var(--words-end,1s)) forwards}
+@keyframes afSweep{to{transform:translateX(-120%)}}
+.af.is-result .af-acts button{opacity:0;animation:afFadeUp .4s ease forwards}
+.af.is-result .af-acts button:nth-child(1){animation-delay:calc(1s + var(--words-end,1s))}
+.af.is-result .af-acts button:nth-child(2){animation-delay:calc(1.08s + var(--words-end,1s))}
+.af.is-result .af-acts button:nth-child(3){animation-delay:calc(1.16s + var(--words-end,1s))}
+.af.is-result .af-acts button:nth-child(4){animation-delay:calc(1.24s + var(--words-end,1s))}
+.af.is-result .af-conf,.af.is-result .af-caution,.af.is-result .af-near,.af.is-result .af-again{opacity:0;animation:afFadeUp .5s ease calc(1.3s + var(--words-end,1s)) forwards}
+.af.is-result .af-conf i::after{width:0;animation:afFill 1s ease calc(1.4s + var(--words-end,1s)) forwards}
+@keyframes afFill{to{width:var(--p)}}
+@media(prefers-reduced-motion:reduce){.af-medal,.af-medal b,.af-medal-ring,.af-verse .af-w,.af.is-result *{animation:none!important;opacity:1!important;filter:none!important;stroke-dashoffset:0!important}.af-verse mark.af-w{background-size:100% 100%}.af.is-result .af-conf i::after{width:var(--p)}}
