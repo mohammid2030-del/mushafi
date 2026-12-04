@@ -26,7 +26,7 @@
   /* ================= preferences ================= */
   const pref = {
     get paper() { const v = localStorage.mushafPaper; return ['white', 'cream', 'antique', 'night'].includes(v) ? v : 'white' },
-    get frame() { return localStorage.mushafFrame !== '0' },
+    get frame() { return localStorage.mushafFrame === '1' },
     get awake() { return localStorage.readingKeepAwake !== '0' },
     get autoNight() { return localStorage.readingAutoNight === '1' },
   };
