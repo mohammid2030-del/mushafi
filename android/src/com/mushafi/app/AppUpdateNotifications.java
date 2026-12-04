@@ -13,6 +13,7 @@ public final class AppUpdateNotifications {
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("app-update-notifications",0);}
  static void channel(Context c){if(Build.VERSION.SDK_INT>=26){NotificationChannel channel=new NotificationChannel(CHANNEL,UiLocale.text(c,"تحديثات مصحفي"),NotificationManager.IMPORTANCE_DEFAULT);channel.setDescription(UiLocale.text(c,"إشعار عند توفر إصدار جديد من التطبيق"));((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(channel);}}
  public static void schedule(Context c,boolean immediate){try{
+  if(BuildConfig.PLAY_STORE){JobScheduler jobs=(JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE);jobs.cancel(PERIODIC);jobs.cancel(IMMEDIATE);return;}
   JobScheduler jobs=(JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE);channel(c);clearInstalled(c);AppUpdatePush.sync(c,false);
   if(!permitted(c)||!PrayerScheduler.channelEnabled(c,CHANNEL)){jobs.cancel(PERIODIC);jobs.cancel(IMMEDIATE);return;}
   boolean periodic=false,queued=false;for(JobInfo job:jobs.getAllPendingJobs()){if(job.getId()==PERIODIC)periodic=true;if(job.getId()==IMMEDIATE)queued=true;}
@@ -22,6 +23,7 @@ public final class AppUpdateNotifications {
  }catch(Exception ignored){}}
  static void clearInstalled(Context c){try{if(prefs(c).getLong("notifiedCode",0)<=installed(c))((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTICE);}catch(Exception ignored){}}
  static synchronized void deliver(Context c,AppUpdatePolicy release,boolean available)throws Exception{
+  if(BuildConfig.PLAY_STORE)return;
   channel(c);long installed=installed(c);NotificationManager manager=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
   if(!available||!release.newerThan(installed,Build.VERSION.SDK_INT)){manager.cancel(NOTICE);return;}
   if(!AppUpdateNoticePolicy.shouldNotify(release,installed,Build.VERSION.SDK_INT,prefs(c).getLong("notifiedCode",0),available,permitted(c)&&PrayerScheduler.channelEnabled(c,CHANNEL)))return;

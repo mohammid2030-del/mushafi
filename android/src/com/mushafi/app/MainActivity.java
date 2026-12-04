@@ -52,10 +52,12 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
  @JavascriptInterface public boolean hasAppSurface(){return true;}
  private void applyAppSurface(){if(contentRoot==null)return;if(appSurface==null)appSurface=new AppSurfaceDrawable(this,darkTheme);appSurface.setDark(darkTheme);if(contentRoot.getBackground()!=appSurface)contentRoot.setBackground(appSurface);}
  @JavascriptInterface public String appUpdateSnapshot(){return appUpdates!=null?appUpdates.snapshot():"{}";}
- @JavascriptInterface public void checkAppUpdate(boolean manual){runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.check(manual);});}
- @JavascriptInterface public void downloadAppUpdate(){runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.download();});}
+ private void openPlayStoreListing(){try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("market://details?id="+getPackageName())).setPackage("com.android.vending"));}catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/store/apps/details?id="+getPackageName())));}catch(Exception ignored){}}}
+ @JavascriptInterface public boolean isPlayStoreBuild(){return BuildConfig.PLAY_STORE;}
+ @JavascriptInterface public void checkAppUpdate(boolean manual){if(BuildConfig.PLAY_STORE){if(manual)runOnUiThread(this::openPlayStoreListing);return;}runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.check(manual);});}
+ @JavascriptInterface public void downloadAppUpdate(){if(BuildConfig.PLAY_STORE)return;runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.download();});}
  @JavascriptInterface public void cancelAppUpdate(){if(appUpdates!=null)appUpdates.cancel();}
- @JavascriptInterface public void installAppUpdate(){runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.install();});}
+ @JavascriptInterface public void installAppUpdate(){if(BuildConfig.PLAY_STORE)return;runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.install();});}
  @JavascriptInterface public String getUiLanguage(){return UiLocale.device(MainActivity.this);}
  @JavascriptInterface public void setUiLanguage(String code){UiLocale.save(MainActivity.this,code);runOnUiThread(()->PrayerScheduler.channels(MainActivity.this,PrayerSettings.load(MainActivity.this)));}
  @JavascriptInterface public void openWeatherReference(String kind){final String url="source".equals(kind)?"https://api.met.no/":"license".equals(kind)?"https://creativecommons.org/licenses/by/4.0/":null;if(url!=null)runOnUiThread(()->{if(foreground)try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){}});}

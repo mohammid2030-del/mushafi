@@ -1,0 +1,95 @@
+name: Google Play bundle
+# The Google Play build (AAB) of the version on mushafiapp.com: a release build (not debuggable), without the
+# website's self-updater or the install-packages permission (Play forbids updating outside Google Play).
+# Signed with the private release key from GitHub Secrets as the Play *upload key*; Google holds the app signing key.
+# Output goes to a private draft release only (the repository is public).
+on:
+  workflow_dispatch:
+  push:
+    branches: [play-release]
+    paths:
+      - "android/**"
+      - ".github/workflows/play-release.yml"
+permissions:
+  contents: write
+concurrency:
+  group: play-release
+  cancel-in-progress: true
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - name: Android SDK 36
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-play-${{ hashFiles('android/build.gradle', 'android/settings.gradle') }}
+      - name: Upload key from secrets
+        env:
+          KS_B64: ${{ secrets.MUSHAFI_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.MUSHAFI_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MUSHAFI_RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.MUSHAFI_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -e
+          [ -n "$KS_B64" ] || { echo "::error::No release key in secrets (MUSHAFI_RELEASE_KEYSTORE_BASE64)"; exit 1; }
+          [ -n "$KEY_PASS" ] || KEY_PASS="$STORE_PASS"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          umask 077
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/upload.jks" "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > "$RUNNER_TEMP/upload.properties"
+          echo "MUSHAFI_SIGNING_PROPERTIES=$RUNNER_TEMP/upload.properties" >> "$GITHUB_ENV"
+          echo "Upload key certificate (Play Console shows the same SHA-1 under App integrity → Upload key):"
+          keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" -storepass "$STORE_PASS" -alias "$KEY_ALIAS" 2>/dev/null | grep -E "SHA1:|SHA256:"
+      - name: Build the Play bundle
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          bash ../ios/scripts/sync-version.sh
+          ./gradlew --no-daemon --stacktrace -Pplay bundleRelease 2>&1 | tail -30
+          ls -la gradle-build/outputs/bundle/release/
+      - name: Check the bundle (not debuggable, no install-packages permission, signed)
+        run: |
+          set -e
+          AAB=$(ls android/gradle-build/outputs/bundle/release/*.aab)
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$AAB" > "$RUNNER_TEMP/manifest.xml"
+          grep -o 'versionCode="[0-9]*"\|versionName="[^"]*"' "$RUNNER_TEMP/manifest.xml" | head -2
+          if grep -q 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/manifest.xml"; then echo "::error::REQUEST_INSTALL_PACKAGES is still in the Play bundle"; exit 1; fi
+          if grep -q 'android:debuggable="true"' "$RUNNER_TEMP/manifest.xml"; then echo "::error::Play bundle is debuggable"; exit 1; fi
+          echo "Permissions in the Play build:"; grep -o 'uses-permission[^>]*name="[^"]*"' "$RUNNER_TEMP/manifest.xml" | sed 's/.*name=//'
+          jarsigner -verify "$AAB" | tail -1
+          NAME=$(grep -o 'versionName="[^"]*"' "$RUNNER_TEMP/manifest.xml" | head -1 | cut -d'"' -f2)
+          cp "$AAB" "$RUNNER_TEMP/Mushafi-$NAME-play.aab"
+          echo "AAB_PATH=$RUNNER_TEMP/Mushafi-$NAME-play.aab" >> "$GITHUB_ENV"
+          echo "PLAY_VERSION=$NAME" >> "$GITHUB_ENV"
+          # A phone-installable copy of exactly this bundle, to try before uploading (signed with the upload key).
+          prop(){ grep -m1 "^$1=" "$RUNNER_TEMP/upload.properties" | cut -d= -f2-; }
+          umask 077; prop storePassword > "$RUNNER_TEMP/sp"; prop keyPassword > "$RUNNER_TEMP/kp"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle "$AAB" --output "$RUNNER_TEMP/u.apks" --mode universal \
+            --ks "$(prop storeFile)" --ks-key-alias "$(prop keyAlias)" --ks-pass "file:$RUNNER_TEMP/sp" --key-pass "file:$RUNNER_TEMP/kp"
+          unzip -p "$RUNNER_TEMP/u.apks" universal.apk > "$RUNNER_TEMP/Mushafi-$NAME-play-test.apk"
+          ls -la "$RUNNER_TEMP"/Mushafi-*
+      - name: Private draft release
+        run: |
+          set -e
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "google-play") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create google-play-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play" \
+            --notes "Google Play bundle $PLAY_VERSION (private draft). Upload the .aab to Play Console; the -play-test.apk is the same build for trying on a phone."
+      - name: Clean up the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp"

@@ -8,6 +8,11 @@ android {
  sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs=['src']; res.srcDirs=['res']; assets.srcDirs=['assets'] } }
  sourceSets { debug.java.srcDirs=['qa/debug/java']; debug.manifest.srcFile 'qa/debug/AndroidManifest.xml'; androidTest.java.srcDirs=['qa/android']; androidTest.assets.srcDirs=['qa/assets'] }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+ // Google Play build (-Pplay): same app, without the website's self-updater or the install-packages permission.
+ def playBuild = project.hasProperty('play')
+ buildFeatures { buildConfig true }
+ defaultConfig { buildConfigField 'boolean', 'PLAY_STORE', playBuild ? 'true' : 'false' }
+ if (playBuild) sourceSets { release { manifest.srcFile 'play/AndroidManifest.xml' } }
  def releaseProperties = new Properties()
  def releasePropertiesFile = file(System.getenv('MUSHAFI_SIGNING_PROPERTIES') ?: 'signing/upload.properties')
  if (releasePropertiesFile.exists()) releasePropertiesFile.withInputStream { releaseProperties.load(it) }
