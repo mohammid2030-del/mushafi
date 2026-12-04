@@ -1,0 +1,93 @@
+'use strict';
+/* «المشغل» — a listening room: a living now-playing card (or today's suggestion), quick tools, reciters
+   in gold rings, live broadcasts that breathe, and radios that show when they are on air.
+   Playback, resume, radios, downloads and live channels are recitation-hub.js's own functions. */
+(function () {
+  const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
+  const ic = n => safe(() => uiIcon(n)) || '';
+  const name = id => safe(() => fullReaderName(id)) || safe(() => surahCatalog[id].name) || '';
+  const face = (id, cls = '') => safe(() => rhPortrait(id, cls)) || '';
+  const W = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const mt = ms => W(safe(() => mediaTime(ms)) || '');
+  const eq = on => `<span class="pv-eq${on ? ' on' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
+
+  // a suggestion when nothing has been played yet: Friday → الكهف, night → الملك, otherwise يس
+  function suggestion() {
+    const d = new Date(), h = d.getHours(), reader = surahCatalog[surahReader] ? surahReader : (audioReaderOrder.find(id => surahCatalog[id]) || 7);
+    if (d.getDay() === 5) return { reader, chapter: 18, tag: 'يوم الجمعة' };
+    if (h >= 20 || h < 4) return { reader, chapter: 67, tag: 'قبل النوم' };
+    return { reader, chapter: 36, tag: 'اقتراح اليوم' };
+  }
+
+  /* the hero replaces the small follow card (rhRefresh repaints #rh-follow with this) */
+  window.rhFollowMarkup = rhFollowMarkup = function () {
+    const live = typeof fullSurahActive === 'function' && fullSurahActive(), last = live ? { reader: surahState.reader, chapter: surahState.chapter } : rhLast();
+    const radioOn = rhRadio && rhRadio.id;
+    if (!last && !radioOn) {
+      const s = suggestion(), ch = chapters[s.chapter - 1];
+      return `<section class="pv-hero idle"><div class="pv-hero-bg" aria-hidden="true">${face(s.reader, 'pv-bgface')}</div>
+        <div class="pv-hero-in"><div class="pv-art">${face(s.reader, 'round')}<span class="pv-ring"></span></div>
+          <div class="pv-tx"><span class="pv-kick">${s.tag}</span><strong class="pv-surah">سورة ${ch.name_arabic}</strong><small>${esc(name(s.reader))}</small></div></div>
+        <div class="pv-ctl"><button class="pv-play" aria-label="تشغيل" onclick="startFullSurah(${s.reader},${s.chapter},'listen')">${ic('play')}</button><span class="pv-hint">ابدأ الاستماع</span></div></section>`;
+    }
+    if (radioOn && !live) {
+      const st = rhRadios.find(r => r.id === rhRadio.id) || {}, playing = rhRadio.status === 'playing';
+      return `<section class="pv-hero radio${playing ? ' on' : ''}"><div class="pv-hero-in"><div class="pv-art radio">${ic('radio')}<span class="pv-ring"></span></div>
+        <div class="pv-tx"><span class="pv-kick"><i class="pv-live"></i>${playing ? 'على الهواء' : 'جارٍ الاتصال…'}</span><strong class="pv-surah">${esc(st.title || '')}</strong><small>${esc(st.place || '')}</small></div>${eq(playing)}</div>
+        <div class="pv-ctl"><button class="pv-play" aria-label="إيقاف" onclick="rhRadioToggle('${rhRadio.id}')">${ic('pause')}</button><span class="pv-hint">إذاعة مباشرة</span></div></section>`;
+    }
+    const playing = live && ['playing', 'loading'].includes(surahState.status), ch = chapters[last.chapter - 1];
+    const at = live ? surahState.position : last.position, dur = live ? surahState.duration : last.duration;
+    const pct = dur && at ? Math.min(100, at / dur * 100) : 0;
+    const sub = at > 5000 ? 'الدقيقة ' + mt(at) + (dur ? ' من ' + mt(dur) : '') : (live ? (playing ? 'يُتلى الآن' : 'متوقف مؤقتًا') : 'من حيث توقفت');
+    return `<section class="pv-hero${playing ? ' on' : ''}"><div class="pv-hero-bg" aria-hidden="true">${face(last.reader, 'pv-bgface')}</div>
+      <button class="pv-hero-in" onclick="${live ? 'fullSurahPlayerHome()' : 'rhResume()'}"><div class="pv-art">${face(last.reader, 'round')}<span class="pv-ring"></span></div>
+        <div class="pv-tx"><span class="pv-kick">${live ? (playing ? '<i class="pv-live"></i>يُتلى الآن' : 'متوقف مؤقتًا') : 'تابع الاستماع'}</span><strong class="pv-surah">سورة ${ch.name_arabic}</strong><small>${esc(name(last.reader))}</small></div>${eq(playing)}</button>
+      <div class="pv-prog"><span class="rh-mini-bar"><i style="width:${pct}%"></i></span><em translate="no" data-rh-sub>${sub}</em></div>
+      <div class="pv-ctl"><button class="pv-sm" aria-label="السورة السابقة" onclick="pvStep(-1)">${ic('skipNext')}</button><button class="pv-play" aria-label="${playing ? 'إيقاف مؤقت' : 'تشغيل'}" onclick="rhToggle()">${ic(playing ? 'pause' : 'play')}</button><button class="pv-sm" aria-label="السورة التالية" onclick="pvStep(1)">${ic('skipPrev')}</button></div></section>`;
+  };
+  window.pvStep = function (d) {
+    const live = fullSurahActive(), last = live ? { reader: surahState.reader, chapter: surahState.chapter } : rhLast(); if (!last) return;
+    const c = Math.max(1, Math.min(114, last.chapter + d)); if (c === last.chapter) return;
+    startFullSurah(last.reader, c, 'listen'); setTimeout(rhRefresh, 250);
+  };
+
+  window.rhRadioCard = rhRadioCard = function (r) {
+    const on = rhRadio.id === r.id, playing = on && rhRadio.status === 'playing';
+    return `<button class="pv-radio${on ? ' on' : ''}" data-radio="${r.id}" onclick="rhRadioToggle('${r.id}')"><span class="pv-radio-ic">${on ? eq(playing) : ic('radio')}</span><span class="pv-radio-tx"><strong>${r.title}</strong><small>${on ? (playing ? 'على الهواء الآن' : 'جارٍ الاتصال…') : r.place}</small></span><span class="pv-radio-go">${ic(on ? 'pause' : 'play')}</span></button>`;
+  };
+  const prevPaint = window.rhPaintRadios;
+  window.rhPaintRadios = rhPaintRadios = function () { const r = prevPaint.apply(this, arguments); safe(rhRefresh); return r; };
+
+  const prevUpd = window.updateFullSurahUI;
+  window.updateFullSurahUI = updateFullSurahUI = function (...a) {
+    const r = prevUpd.apply(this, a);
+    if (view === 'recitation') { const sub = document.querySelector('#rh-follow [data-rh-sub]'); if (sub && fullSurahActive() && surahState.position > 5000) sub.textContent = 'الدقيقة ' + mt(surahState.position) + (surahState.duration ? ' من ' + mt(surahState.duration) : ''); }
+    return r;
+  };
+
+  window.recitationHub = recitationHub = function () {
+    enterSection('recitation', 'n-player');
+    const readers = audioReaderOrder.filter(id => surahCatalog[id]), mine = surahCatalog[surahReader] ? surahReader : null;
+    const ordered = mine ? [mine, ...readers.filter(id => id !== mine)] : readers;
+    const recent = rhRecent();
+    app.innerHTML = `<div class="pv">
+      <div class="pv-head"><div><h1>المشغل</h1><p>استمع، وتدبّر، واحفظ</p></div><button class="pv-round" aria-label="كل القراء" onclick="openHomeRecitation('readers')">${ic('search')}</button></div>
+      <div id="rh-follow">${rhFollowMarkup()}</div>
+      <div class="pv-tools">
+        <button onclick="openHomeRecitation('chapters')"><span>${ic('playlist')}</span><b>السور</b><small>114 سورة</small></button>
+        <button onclick="rhDownloads()"><span>${ic('download')}</span><b>تنزيلاتي</b><small>دون إنترنت</small></button>
+        <button onclick="rhMemorize()"><span>${ic('repeat')}</span><b>الحفظ والتكرار</b><small>آية بآية</small></button>
+      </div>
+      <section class="pv-sec"><div class="pv-sec-h"><h2>القراء</h2><button class="pv-more" onclick="openHomeRecitation('readers')">عرض الكل ${ic('chevron')}</button></div>
+        <div class="pv-readers">${ordered.map((id, i) => `<button class="pv-reader${id === mine ? ' mine' : ''}" style="--i:${i}" onclick="rhOpenReader(${id})"><span class="pv-rface">${face(id, 'round')}</span>${id === mine ? '<em>قارئك</em>' : ''}<b>${esc(surahCatalog[id].name)}</b></button>`).join('')}</div></section>
+      <section class="pv-sec"><div class="pv-sec-h"><h2><i class="pv-live"></i>بث مباشر</h2></div>
+        <div class="pv-lives">${rhLiveCard('makkah')}${rhLiveCard('madinah')}</div></section>
+      <section class="pv-sec"><div class="pv-sec-h"><h2>إذاعات القرآن</h2><span class="pv-note">على مدار الساعة</span></div>
+        <div class="pv-radios short" id="rh-radios">${rhRadios.map(rhRadioCard).join('')}</div><button class="pv-allr" onclick="this.previousElementSibling.classList.remove('short');this.remove()">كل الإذاعات (${rhRadios.length})</button></section>
+      ${recent.length ? `<section class="pv-sec"><div class="pv-sec-h"><h2>شغّلتها مؤخرًا</h2></div><div class="pv-recent">${recent.map(v => `<button onclick="startFullSurah(${v.reader},${v.chapter},'listen')">${face(v.reader, 'round sm')}<span><strong>سورة ${chapters[v.chapter - 1].name_arabic}</strong><small>${esc(name(v.reader))}</small></span><i>${ic('play')}</i></button>`).join('')}</div></section>` : ''}
+    </div>`;
+    safe(() => uiLocalize(app)); safe(revealSection);
+    if (!readers.length && typeof surahReady !== 'undefined') surahReady.then(() => { if (view === 'recitation' && Object.keys(surahCatalog).length) recitationHub(); }).catch(() => {});
+  };
+})();
