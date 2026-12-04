@@ -6,8 +6,6 @@
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
   const I = n => safe(() => uiIcon(n)) || '';
   const W = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-  // باب الخير stays out of test builds (owner's rule); set to true for the store build
-  const SHOW_CHARITY = false;
 
   function day() {
     const w = safe(() => wardStats()) || { today: 0, goal: 5 };
@@ -29,7 +27,7 @@
     const city = safe(() => mpCity()) || '', lang = safe(() => mpLanguage()) || '';
     const hasWidgets = typeof window.AndroidReader?.openWidgets === 'function';
     const canRate = typeof rateIOS === 'function' && (rateIOS() || window.__ratePreview);
-    const fajr = typeof fajrHome === 'function', charity = SHOW_CHARITY && typeof charityHome === 'function', challenge = typeof challengeHome === 'function';
+    const fajr = typeof fajrHome === 'function', challenge = typeof challengeHome === 'function';
     const social = typeof SOCIAL === 'object';
     const { w, k, sb } = day();
     const kp = k ? Math.floor(k.total / 604 * 100) : 0;
@@ -40,8 +38,7 @@
       tile('chart', 'وردي اليومي', w.today + ' من ' + w.goal + ' صفحات اليوم', 'wardHome()', 1, w.today < w.goal),
       tile('beads', 'المسبحة', sb ? sb + ' تسبيحة اليوم' : 'سبّح بلمسة', 'sebhaHome()', 2),
       challenge ? tile('trophy', 'تحدّي مصحفي', 'نافس وتعلّم', 'challengeHome()', 3) : '',
-      fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : '',
-      charity ? tile('charity', 'باب الخير', 'جهات رسمية موثوقة', 'charityHome()', 5) : ''
+      fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : ''
     ].join('');
     const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
     app.innerHTML = `<div class="mo">
