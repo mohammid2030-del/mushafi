@@ -29,7 +29,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     static var asyncMethods: [String] {
         var list = [
             "startupReady", "setLaunchWelcomed", "setAppTheme", "setUiLanguage", "setReading", "setStoryReading",
-            "haptic", "copyText", "shareText",
+            "haptic", "copyText", "shareText", "setKeepAwakeReading",
             "openSourceUrl", "openWeatherReference", "openRecitationReference", "openSupportPage", "contactDeveloper", "openCharityPlatform",
             "exportAppBackup", "importAppBackup",
             "requestPrayerLocation", "requestQiblaLocation", "cancelPrayerLocation", "openLocationSettings",
@@ -60,6 +60,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     private let surah = SurahPlayer.shared
     private var reading = false
     private var storyReading = false
+    private var keepAwakeReading = true
 
     override init() {
         super.init()
@@ -155,6 +156,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "setUiLanguage": if let code = a.string(0) { UiLanguage.save(code); prayer.schedule() }
         case "setReading": reading = a.bool(0); updateIdleTimer(); shell?.readingMode = reading
         case "setStoryReading": storyReading = a.bool(0); updateIdleTimer()
+        case "setKeepAwakeReading": keepAwakeReading = a.bool(0); updateIdleTimer()
         case "haptic":
             switch a.int(0) ?? 0 {
             case 3: UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -305,7 +307,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     }
 
     private func updateIdleTimer() {
-        UIApplication.shared.isIdleTimerDisabled = reading || storyReading || FajrCompanion.shared.awake
+        UIApplication.shared.isIdleTimerDisabled = (reading && keepAwakeReading) || storyReading || FajrCompanion.shared.awake
     }
 
     // MARK: - Decoding
