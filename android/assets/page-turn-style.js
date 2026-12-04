@@ -1,7 +1,7 @@
 'use strict';
 /* Page turning: three styles (paper curl, slide, instant) and the neighbouring pages prepared ahead,
    so a turn never waits for a page font to load. */
-const PT_STYLES = [['curl', 'طيّ الورقة', 'انثناء وظل يتبعان إصبعك'], ['slide', 'انزلاق', 'الأسرع مع حركة ناعمة'], ['none', 'فوري', 'بلا حركة، تتبدّل الصفحة مباشرة']];
+const PT_STYLES = [['curl', 'تقليب ورقي', 'الورقة تنطوي من مكان إصبعك كأنك ماسك مصحف'], ['slide', 'انزلاق سريع', 'الصفحة تمشي مع إصبعك، خفيف وسريع جداً'], ['none', 'بدون حركة', 'تتبدّل الصفحة مباشرة']];
 function ptCurrent() { return !allowsMotion() ? 'none' : pageTurnStyle() }
 
 // Prepare the pages either side of what is on screen (fonts are the slow part of a turn).

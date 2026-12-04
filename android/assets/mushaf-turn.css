@@ -1,0 +1,73 @@
+/* Page turning (mushaf-turn.js): three layers per frame, all clipped by polygons and moved by transforms. */
+.mt-scene{position:fixed;z-index:24;overflow:hidden;pointer-events:none;isolation:isolate;contain:layout paint style;background:var(--mt-paper);direction:rtl}
+.mt-scene .book-snapshot{position:absolute!important;inset:0!important;margin:0!important;max-width:none!important;box-sizing:border-box!important;pointer-events:none!important;overflow:hidden!important;transform:none!important;background:var(--mt-paper)}
+.mt-scene .reader-controls,.mt-scene .verse-toolbar,.mt-scene .verse-sheet{display:none!important}
+.mt-scene .qline .qword{transform:none!important;position:relative;top:var(--ink-shift,0px)}
+.mt-scene .qword{cursor:default!important;outline:none!important}
+.mt-under,.mt-stay,.mt-flap,.mt-slide,.mt-cast{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.mt-slide{will-change:transform;background:var(--mt-paper)}
+.mt-stay{z-index:1;background:var(--mt-paper);will-change:clip-path}
+.mt-cast{z-index:2}
+.mt-flap{z-index:3;transform-origin:0 0;will-change:transform,clip-path;background:var(--mt-paper)}
+/* the back of the leaf: the paper, with the page faintly showing through (mirrored by the fold) */
+.mt-back{position:absolute;inset:0;background:var(--mt-paper);opacity:.88}
+.mt-sheen,.mt-cast-shade{position:absolute;width:3000px;height:6000px;transform-origin:0 3000px;pointer-events:none}
+.mt-sheen{background:linear-gradient(90deg,rgba(90,62,20,.26) 0,rgba(255,252,240,.62) calc(var(--f,100px)*.16),rgba(255,250,235,.12) calc(var(--f,100px)*.55),rgba(120,85,30,.13) var(--f,100px),rgba(120,85,30,.05) calc(var(--f,100px)*2),transparent calc(var(--f,100px)*3))}
+.mt-cast-shade{background:linear-gradient(90deg,rgba(55,36,8,.34),rgba(55,36,8,.12) 26px,transparent 64px)}
+.mt-scene.dark-paper .mt-back{opacity:.9}
+.mt-scene.dark-paper .mt-sheen{background:linear-gradient(90deg,rgba(0,0,0,.55) 0,rgba(255,236,190,.16) calc(var(--f,100px)*.16),rgba(255,236,190,.04) calc(var(--f,100px)*.55),rgba(0,0,0,.25) var(--f,100px),transparent calc(var(--f,100px)*3))}
+.mt-scene.dark-paper .mt-cast-shade{background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.3) 26px,transparent 70px)}
+@media(prefers-reduced-motion:reduce){.mt-scene{display:none!important}}
+
+/* ---------- first-time chooser ---------- */
+.mtc-bg{position:fixed;inset:0;z-index:2100;background:rgba(40,30,15,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-end;animation:mtcFade .22s ease}
+.mtc-bg.dark{background:rgba(8,6,4,.62)}
+.mtc-bg.out{opacity:0;transition:opacity .2s}
+@keyframes mtcFade{from{opacity:0}}
+@keyframes mtcUp{from{transform:translateY(40px);opacity:.4}}
+.mtc-sheet{width:100%;max-width:560px;margin:0 auto;padding:14px 18px calc(22px + var(--app-safe-bottom,0px));border-radius:30px 30px 0 0;animation:mtcUp .34s cubic-bezier(.2,.8,.2,1);
+ background:linear-gradient(180deg,#fffaf0,#f6edd9);color:#2a2116;border-top:1px solid rgba(180,143,72,.4);box-shadow:0 -20px 50px rgba(0,0,0,.25);font-family:var(--ui-font,AppArabic),sans-serif}
+.mtc-bg.dark .mtc-sheet{background:linear-gradient(180deg,#1d1914,#0f0d0b);color:#f6ecd6;border-top-color:rgba(226,193,121,.35);box-shadow:0 -20px 50px rgba(0,0,0,.5)}
+.mtc-grab{display:block;width:40px;height:4px;border-radius:9px;background:rgba(180,143,72,.35);margin:0 auto 14px}
+.mtc-hd{text-align:center}
+.mtc-badge{display:inline-flex;padding:5px 12px;border-radius:99px;border:1px solid rgba(180,143,72,.45);color:#8a6224;background:#fbf1da;font-size:11.5px;font-weight:700}
+.mtc-bg.dark .mtc-badge{color:#e8cc8a;background:rgba(226,193,121,.08)}
+.mtc-hd h2{margin:10px 0 0;font-size:22px;font-weight:800;line-height:1.45;background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mtc-bg.dark .mtc-hd h2{background:linear-gradient(170deg,#fff3d6,#f2d79a 40%,#d6b06a);-webkit-background-clip:text;background-clip:text}
+.mtc-hd p{margin:4px 0 0;font-size:12.5px;line-height:1.7;color:#7a6a52}
+.mtc-bg.dark .mtc-hd p{color:rgba(246,236,214,.62)}
+.mtc-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.mtc-opt{all:unset;box-sizing:border-box;position:relative;cursor:pointer;border-radius:22px;padding:10px 10px 12px;text-align:center;background:#fff;border:1.5px solid rgba(180,143,72,.25);transition:border-color .25s,box-shadow .25s,background .25s;-webkit-tap-highlight-color:transparent}
+.mtc-bg.dark .mtc-opt{background:rgba(255,255,255,.035);border-color:rgba(226,193,121,.18)}
+.mtc-opt.on{border-color:#c9a35c;background:linear-gradient(180deg,#fff7e4,#fff);box-shadow:0 10px 26px rgba(180,143,72,.22)}
+.mtc-bg.dark .mtc-opt.on{border-color:#d6b06a;background:linear-gradient(180deg,rgba(226,193,121,.14),rgba(226,193,121,.04));box-shadow:0 10px 30px rgba(214,176,106,.18)}
+.mtc-chk{position:absolute;top:9px;left:9px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(180,143,72,.45);display:grid;place-items:center;z-index:4}
+.mtc-opt.on .mtc-chk{background:linear-gradient(135deg,#f2d79a,#b48f48);border-color:transparent}
+.mtc-opt.on .mtc-chk::after{content:'';width:9px;height:5px;border-left:2px solid #1a140c;border-bottom:2px solid #1a140c;transform:rotate(-45deg) translate(1px,-1px)}
+.mtc-stage{position:relative;display:block;height:200px;width:118px;margin:4px auto 10px;perspective:600px;overflow:hidden;border-radius:6px;touch-action:none}
+.mtc-mp{position:absolute;inset:0;border-radius:6px;background-size:cover;background-position:center;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.mtc-mp.a{background-image:url(images/turn-mini-a.jpg)}.mtc-mp.b{background-image:url(images/turn-mini-b.jpg)}
+.mtc-curl .mtc-leaf{position:absolute;inset:0;border-radius:6px;background:url(images/turn-mini-a.jpg) center/cover;transform-origin:100% 50%;animation:mtcFlip 3.2s cubic-bezier(.45,.05,.3,1) infinite;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+@keyframes mtcFlip{0%,22%{transform:rotateY(0)}62%,100%{transform:rotateY(-178deg)}}
+.mtc-slide .mtc-track{position:absolute;inset:0;animation:mtcSlide 3.2s cubic-bezier(.3,.7,.2,1) infinite}
+.mtc-slide .mtc-mp.n{transform:translateX(-124px)}
+@keyframes mtcSlide{0%,25%{transform:translateX(0)}55%,100%{transform:translateX(124px)}}
+.mtc-hand{position:absolute;left:4px;top:110px;width:26px;height:26px;border-radius:50%;background:rgba(242,215,154,.35);border:1.5px solid #e2c179;z-index:3;animation:mtcHand 3.2s infinite}
+@keyframes mtcHand{0%,12%{opacity:0;transform:translate(0,0)}20%{opacity:1;transform:translate(0,0)}55%{opacity:1;transform:translate(78px,-6px)}62%,100%{opacity:0;transform:translate(78px,-6px)}}
+.mtc-opt b{display:block;font-size:15px;font-weight:800}
+.mtc-opt small{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:#7a6a52}
+.mtc-bg.dark .mtc-opt small{color:rgba(246,236,214,.55)}
+.mtc-tag{display:inline-block;margin-top:7px;font-size:10px;font-weight:800;color:#1a140c;background:linear-gradient(135deg,#f2d79a,#c9a35c);padding:2px 9px;border-radius:99px}
+.mtc-tag.soft{background:#f3e6c6;color:#7a5a24}
+.mtc-bg.dark .mtc-tag.soft{background:rgba(226,193,121,.15);color:#e2c179}
+.mtc-try{margin-top:12px;text-align:center;font-size:11.5px;color:#8a6224}
+.mtc-bg.dark .mtc-try{color:rgba(242,215,154,.75)}
+.mtc-try i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-left:4px;border-radius:50%;border:1.5px solid #c9a35c}
+.mtc-cta{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;margin-top:14px;height:52px;border-radius:17px;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#1a140c;background:linear-gradient(180deg,#f6e3b4,#d6b06a 60%,#b48f48);box-shadow:0 12px 26px rgba(214,176,106,.28),inset 0 1px 0 rgba(255,255,255,.6)}
+.mtc-more{margin-top:10px;text-align:center;font-size:11.5px;color:#7a6a52}
+.mtc-bg.dark .mtc-more{color:rgba(246,236,214,.5)}
+.mtc-more [data-a]{all:unset;display:inline;line-height:inherit;font:inherit;cursor:pointer;color:#8a6224;border-bottom:1px dashed rgba(138,98,36,.5)}
+.mtc-bg.dark .mtc-more [data-a]{color:rgba(242,215,154,.8);border-bottom-color:rgba(242,215,154,.5)}
+@media(prefers-reduced-motion:reduce){.mtc-leaf,.mtc-track,.mtc-hand{animation:none!important}}
+.mtc-opt:focus,.mtc-opt:focus-visible,.mtc-cta:focus,.mtc-more [data-a]:focus{outline:none!important;box-shadow:none}
+.mtc-opt.on:focus,.mtc-opt.on:focus-visible{box-shadow:0 10px 26px rgba(180,143,72,.22)}
