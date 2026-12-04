@@ -128,13 +128,15 @@
     el.querySelectorAll('[data-rc]').forEach(b => b.onclick = e => { e.stopPropagation(); rcAct(b.dataset.rc) });
     const range = el.querySelector('.rc2-range'), bubble = el.querySelector('.rc2-bubble');
     range.oninput = () => {
-      const v = +range.value, ch = chapterOf(v), juz = mushafPages[v]?.juz; range.style.setProperty('--v', ((v - 1) / 603 * 100).toFixed(2) + '%');
-      bubble.hidden = false; bubble.style.right = `calc(${((v - 1) / 603 * 100).toFixed(2)}% - 52px)`;
+      const v = +range.value, ch = chapterOf(v), juz = mushafPages[v]?.juz, lo = +range.min || 1, hi = +range.max || 604, f = hi > lo ? (v - lo) / (hi - lo) * 100 : 0; range.style.setProperty('--v', f.toFixed(2) + '%');
+      bubble.hidden = false; bubble.style.right = `calc(${f.toFixed(2)}% - 52px)`;
       bubble.innerHTML = `${ch ? ch.name_arabic : ''}<small>صفحة ${W(v)} · الجزء ${W(juz || '')}</small>`;
     };
     range.onchange = () => { bubble.hidden = true; safe(() => showPage(+range.value)) };
     ['pointerdown', 'click'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
+    safe(() => window.rc2Decorate?.(el));
   }
+  window.rc2Refresh = () => { if (rcOn) rcRender() };
   function rcAct(a) {
     const key = firstKey(pageNumber);
     switch (a) {
