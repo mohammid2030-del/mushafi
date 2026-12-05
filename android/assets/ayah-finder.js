@@ -1,7 +1,9 @@
 // اكتشف الآية (Ayah Finder): listen to a few seconds of recitation and find the verse.
 // The phone writes what it heard (native speech model); this file finds that text in the Mushaf.
 (function () {
-  const native = () => window.AndroidReader && AndroidReader.ayahFinderAvailable && AndroidReader.ayahFinderAvailable();
+  // asked once: every call crosses to the phone and blocks the page while it waits
+  let nat = null;
+  const native = () => nat !== null ? nat : (nat = !!(window.AndroidReader && AndroidReader.ayahFinderAvailable && AndroidReader.ayahFinderAvailable()));
 
   // ---- matcher (same as tools/ayah-finder-eval/matcher.py) ----
   const DIAC = /[ؐ-ًؚ-ٟۖ-ۭ࣓-ࣿـ]/g;
@@ -136,7 +138,7 @@
   function listen() {
     returnTo = null;
     const rings = [1.18, 1.42, 1.7, 2.0].map((s, i) => `<i class="af-ring" style="--s:${s};--o:${[.5, .3, .16, .07][i]}"></i>`).join('');
-    frame(`${floaters(22)}<button class="af-orb" aria-label="أوقف الاستماع">${rings}<i class="af-arc"></i><span class="af-gorb"><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-g-eq">${Array.from({ length: 7 }, (_, i) => `<i style="animation-delay:${(i * .11).toFixed(2)}s"></i>`).join('')}</span></span>${[[-6, 20, 0, 12], [150, 4, .8, 9], [158, 128, 1.6, 8], [4, 140, 1.1, 7]].map(([x, y, d, z]) => `<i class="af-e-sp" style="left:${x}px;top:${y}px;width:${z}px;height:${z}px;animation-delay:${d}s"></i>`).join('')}</button>
+    frame(`${floaters(12)}<button class="af-orb" aria-label="أوقف الاستماع">${rings}<i class="af-arc"></i><span class="af-gorb"><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-g-eq">${Array.from({ length: 7 }, (_, i) => `<i style="animation-delay:${(i * .11).toFixed(2)}s"></i>`).join('')}</span></span>${[[-6, 20, 0, 12], [150, 4, .8, 9], [158, 128, 1.6, 8], [4, 140, 1.1, 7]].map(([x, y, d, z]) => `<i class="af-e-sp" style="left:${x}px;top:${y}px;width:${z}px;height:${z}px;animation-delay:${d}s"></i>`).join('')}</button>
       <div class="af-wave">${Array.from({ length: 26 }, () => '<i></i>').join('')}</div>
       <div class="af-hint">نسمعك… قرّب الجوال من الصوت</div><div class="af-sub">يكفي 5 إلى 10 ثوانٍ من أي قارئ أو صوتك</div>${steps(0)}
       <div class="af-privacy">${I.lock}الصوت يُعالج في جوالك ولا يُحفظ</div>`);
@@ -310,5 +312,6 @@
     wrap.firstChild.onclick = () => window.ayahFinderOpen();
     body.appendChild(wrap);
   }
-  new MutationObserver(addEntry).observe(document.documentElement, { childList: true, subtree: true });
+  let entryQueued = false;
+  new MutationObserver(() => { if (entryQueued) return; entryQueued = true; requestAnimationFrame(() => { entryQueued = false; addEntry() }) }).observe(document.documentElement, { childList: true, subtree: true });
 })();

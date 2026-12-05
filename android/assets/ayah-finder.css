@@ -215,8 +215,19 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af.light .af-feats span{background:rgba(255,255,255,.6);border-color:rgba(150,110,40,.2)}
 .af.light .af-feats svg{color:#9a6f24}
 @media (max-height:700px){.af-setup{margin-top:30px}.af-sorb{width:140px;height:140px}}
-.af-feats span{background:rgba(24,20,14,.88)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.af-feats span{background:rgba(24,20,14,.88)!important}
 .af.light .af-feats span{background:rgba(255,252,244,.9)!important}
 .af-setup h3,.af-setup p{text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .af.light .af-setup h3,.af.light .af-setup p{text-shadow:0 2px 12px rgba(255,248,232,.9)}
 .af-s-ic,.af-s-pct{color:#7a5a22!important}
+
+/* performance: nothing on this screen re-blurs every frame */
+.af{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 70% at 50% 30%,#221d15,#0a0908 70%)!important;will-change:auto}
+.af.light{background:radial-gradient(120% 70% at 50% 30%,#fffaee,#f2e9d6 70%)!important}
+body.af-open #app{visibility:hidden}
+.af .af-e-glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,248,232,.3))!important}
+.af-e-aura{will-change:transform}
+.af-fv{will-change:transform,opacity;text-shadow:none!important}
+@keyframes afRise{0%{opacity:0;transform:translate3d(0,60px,0) scale(.92)}18%{opacity:var(--o)}100%{opacity:0;transform:translate3d(0,-220px,0) scale(1.04)}}
+.af-verse .af-w{filter:none!important}
+@keyframes afWord{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

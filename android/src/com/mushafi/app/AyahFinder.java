@@ -118,10 +118,16 @@ final class AyahFinder {
             File model = modelFile();
             if (!modelReady()) { error("model"); return; }
             if (cancel) return;
-            if (!nativeLoad(model.getAbsolutePath())) { error("model"); return; }
+            // load the model while the microphone is already listening, so the first open never waits on it
+            final boolean[] loaded = {false};
+            final String path = model.getAbsolutePath();
+            Thread loader = new Thread(() -> { try { loaded[0] = nativeLoad(path); } catch (Throwable t) { loaded[0] = false; } }, "ayah-load");
+            loader.start();
             float[] pcm = record();
             if (cancel || pcm == null) return;
             stage("thinking");
+            loader.join();
+            if (!loaded[0]) { error("model"); return; }
             int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
             byte[] raw = nativeHear(pcm, threads);
             if (cancel) return;
