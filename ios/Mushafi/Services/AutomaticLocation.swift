@@ -165,6 +165,8 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
         guard let next = try? PrayerSettings(json) else { return }
         next.save()
         PrayerService.shared.schedule()
+        ReminderService.shared.schedule()
+        FajrCompanion.shared.schedule()
         WidgetCenter.shared.reloadAllTimelines()
     }
 

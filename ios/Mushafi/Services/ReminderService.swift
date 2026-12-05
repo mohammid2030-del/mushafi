@@ -179,8 +179,8 @@ final class ReminderService {
         for event in dailyEvents(now: now).prefix(Self.dailyBudget) {
             let (title, body, item) = dailyText(event)
             let note = UNMutableNotificationContent()
-            note.title = title
-            note.body = body
+            note.title = UiLanguage.western(title)
+            note.body = UiLanguage.western(body)
             note.sound = .default
             note.threadIdentifier = "daily-reminders"
             note.userInfo = ["open": "daily", "kind": event.kind, "item": item]
@@ -340,7 +340,22 @@ final class ReminderService {
                 }
             }
         }
-        return list.filter { $0 > now.addingTimeInterval(5) }.sorted()
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        let skipToday = Self.doneToday(plan, now: now)
+        return list.filter { $0 > now.addingTimeInterval(5) && !(skipToday && $0 < tomorrow) }.sorted()
+    }
+
+    /// Pages marked read today reach the day's share of the plan: today's ward is done.
+    static func doneToday(_ plan: [String: Any], now: Date) -> Bool {
+        guard let days = plan["days"] as? Int, days > 0, let read = plan["read"] as? [String: Any] else { return false }
+        let target = (plan["dailyPages"] as? Int) ?? Int((604.0 / Double(days)).rounded(.up))
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current
+        f.dateFormat = "yyyy-MM-dd"
+        let today = f.string(from: now)
+        return read.values.filter { ($0 as? String) == today }.count >= target
     }
 
     private func scheduleKhatma() {
@@ -352,8 +367,8 @@ final class ReminderService {
         for at in events {
             let note = UNMutableNotificationContent()
             note.title = UiLanguage.text("موعدك مع القرآن")
-            note.body = UiLanguage.text("ورد ختمتك ينتظرك · تابع من الصفحة {0} · أنجزت {1} من ٦٠٤ صفحات",
-                                        UiLanguage.number(position), UiLanguage.number(done))
+            note.body = UiLanguage.western(UiLanguage.text("ورد ختمتك ينتظرك · تابع من الصفحة {0} · أنجزت {1} من ٦٠٤ صفحات",
+                                        UiLanguage.number(position), UiLanguage.number(done)))
             note.sound = .default
             note.threadIdentifier = "khatma"
             note.userInfo = ["open": "khatma"]

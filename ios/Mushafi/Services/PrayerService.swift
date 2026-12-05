@@ -92,6 +92,8 @@ final class PrayerService: NSObject {
         }
         settings.save()
         schedule()
+        ReminderService.shared.schedule()
+        FajrCompanion.shared.schedule()
         WidgetCenter.shared.reloadAllTimelines()
         return snapshotJSON()
     }
@@ -105,6 +107,8 @@ final class PrayerService: NSObject {
         }
         next.save()
         schedule()
+        ReminderService.shared.schedule()
+        FajrCompanion.shared.schedule()
         WidgetCenter.shared.reloadAllTimelines()
         return "{\"ok\":true}"
     }
@@ -207,6 +211,24 @@ final class PrayerService: NSObject {
         return result.sorted { $0.at < $1.at }
     }
 
+    /// The soonest events within the budget, but the adhan comes first: up to four days of adhan
+    /// are always kept, and reminder/iqama alerts fill what is left (one slot stays for the renew notice).
+    static func pick(_ events: [Event], budget: Int) -> [Event] {
+        let slots = budget - 1
+        guard events.count > slots else { return events }
+        let horizon = (events.first?.at ?? 0) + 4 * 86_400_000
+        let adhan = Array(events.filter { $0.kind == "adhan" && $0.at < horizon }.prefix(slots))
+        let others = events.filter { $0.kind != "adhan" }.prefix(max(0, slots - adhan.count))
+        var chosen = (adhan + others).sorted { $0.at < $1.at }
+        // Room left (few adhan alerts enabled): continue with the soonest remaining events.
+        if chosen.count < slots {
+            let taken = Set(chosen.map(\.id))
+            chosen += events.filter { !taken.contains($0.id) }.prefix(slots - chosen.count)
+            chosen.sort { $0.at < $1.at }
+        }
+        return chosen
+    }
+
     func schedule() {
         let settings = PrayerSettings.load()
         center.getPendingNotificationRequests { [weak self] pending in
@@ -219,7 +241,7 @@ final class PrayerService: NSObject {
 
             let now = Date()
             let nowMs = Int64(now.timeIntervalSince1970 * 1000)
-            let upcoming = Self.events(settings, now: now).filter { $0.at > nowMs + 1000 }.prefix(Self.maxScheduled)
+            let upcoming = Self.pick(Self.events(settings, now: now).filter { $0.at > nowMs + 1000 }, budget: Self.maxScheduled)
             if upcoming.isEmpty {
                 AppGroup.set("تعذر حساب المواقيت أو جدولة التنبيه؛ راجع الموقع", "prayer.error")
                 return
@@ -236,6 +258,21 @@ final class PrayerService: NSObject {
             }
             if let first = upcoming.first {
                 AppGroup.set(PrayerSettings.serialize(["at": first.at, "key": first.key, "kind": first.kind]), "prayer.next")
+            }
+            // iOS runs no code at prayer time: if the app is not opened for days the pre-built queue ends.
+            // One quiet notice a minute after the last queued alert asks the user to open the app.
+            if let last = upcoming.last {
+                let note = UNMutableNotificationContent()
+                note.title = UiLanguage.western(UiLanguage.text("افتح مصحفي لتجديد تنبيهات الصلاة"))
+                note.body = UiLanguage.western(UiLanguage.text("انتهت التنبيهات المجدولة مسبقًا؛ افتح التطبيق مرة ليستمر الأذان في وقته."))
+                note.threadIdentifier = "prayer"
+                note.userInfo = ["open": "prayer"]
+                let at = Date(timeIntervalSince1970: TimeInterval(last.at) / 1000 + 60)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = .current
+                let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: at)
+                self.center.add(UNNotificationRequest(identifier: Self.prefix + "renew", content: note,
+                                                      trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
             }
         }
     }
@@ -262,6 +299,8 @@ final class PrayerService: NSObject {
             content.title = UiLanguage.text("موعد إقامة صلاة {0}", name)
             content.body = UiLanguage.text("حان وقت إقامة صلاة {0}", name)
         }
+        content.title = UiLanguage.western(content.title)
+        content.body = UiLanguage.western(content.body)
         content.sound = e.kind == "adhan" && PrayerMute.muted(e.key, at: e.at) ? nil : sound(for: s, kind: e.kind, key: e.key, at: Date(timeIntervalSince1970: TimeInterval(e.at) / 1000))
         content.threadIdentifier = "prayer"
         content.userInfo = ["open": "prayer", "key": e.key, "kind": e.kind]
