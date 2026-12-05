@@ -7,7 +7,7 @@
   const $ = s => document.querySelector('#wv2 ' + s), $$ = s => [...document.querySelectorAll('#wv2 ' + s)];
   const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
   const every = (f, ms) => { const t = setInterval(f, ms); timers.push(t); return t; };
-  function stopAll() { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; rafs.forEach(cancelAnimationFrame); rafs = []; }
+  function stopAll() { try { cancelAnimationFrame(autoRaf); } catch (e) { } timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; rafs.forEach(cancelAnimationFrame); rafs = []; }
   const active = () => typeof view !== 'undefined' && view === 'onboarding' && onboardingState && onboardingState.step < 7;
   const save = () => { if (!onboardingState) return; onboardingState.wv2 = { stage: st.stage === 'load' ? 'lang' : st.stage, page: st.page }; onboardingPersist(); };
 
@@ -51,9 +51,9 @@
         <div style="flex:1"><small>الصلاة القادمة</small><strong class="wv-np">العصر</strong></div><div class="wv-cd" data-no-translate>1:24:10</div></div>
     </div>
     <div class="wv-layer" aria-hidden="true">
-      <div class="wv-glass t2a wv-float"><b>أذكار الصباح</b><small>حصن المسلم</small><div class="wv-mini-ay" data-no-translate>أَصْبَحْنَا وَأَصْبَحَ ٱلْمُلْكُ لِلَّهِ</div></div>
-      <div class="wv-glass t2b wv-float b"><b>القبلة</b><div class="wv-cmp"><i></i></div><small dir="ltr" data-no-translate>244°</small></div>
-      <div class="wv-glass t2c wv-float c"><div class="wv-cnt" data-no-translate>33</div><div><b style="font-size:14px" data-no-translate>سبحان الله</b><br><small>المسبحة</small></div></div>
+      <div class="wv-glass wv-ca wv-float"><b>أذكار الصباح</b><small>حصن المسلم</small><div class="wv-mini-ay" data-no-translate>أَصْبَحْنَا وَأَصْبَحَ ٱلْمُلْكُ لِلَّهِ</div></div>
+      <div class="wv-glass wv-cb wv-float b"><b>القبلة</b><div class="wv-cmp"><i></i></div><small dir="ltr" data-no-translate>244°</small></div>
+      <div class="wv-glass wv-cc wv-float c"><div class="wv-cnt" data-no-translate>33</div><div><b style="font-size:14px" data-no-translate>سبحان الله</b><br><small>المسبحة</small></div></div>
     </div>
     <div class="wv-layer" aria-hidden="true">
       <div class="wv-glass wv-rec wv-float"><div class="wv-av"><img src="images/mishary-alafasy.png" alt=""></div><div class="nm">مشاري العفاسي</div><div class="sr">سورة الفاتحة</div>
@@ -63,7 +63,7 @@
       <div class="wv-glass wv-kh wv-float"><div class="wv-big"><svg width="150" height="150"><defs><linearGradient id="wvKg"><stop offset="0" stop-color="#a88246"/><stop offset="1" stop-color="#f6e2b0"/></linearGradient></defs><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(214,176,106,.16)" stroke-width="8"/><circle class="wv-kharc" cx="75" cy="75" r="64" fill="none" stroke="url(#wvKg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/></svg><b><span class="wv-khp" dir="ltr" data-no-translate>0%</span><small>من ختمتك</small></b></div>
         <div class="ln">ورد اليوم 20 صفحة</div><div class="wv-mrow"><div class="wv-mk"><b>القراءة</b><small>سورة الملك</small><div class="pb"><i style="width:93%"></i></div></div><div class="wv-mk"><b>الحفظ</b><small>جزء عمّ</small><div class="pb"><i style="width:55%"></i></div></div></div></div>
     </div>
-    <div class="wv-top"><div class="wv-brand" data-no-translate><img src="${ICON}" alt="">مصحفي</div><button type="button" class="wv-skip" data-act="skip">تخطي</button></div>
+    <div class="wv-top"><div class="wv-brand" data-no-translate><img src="${ICON}" alt="">مصحفي</div></div>
   </div>
   <div class="wv-copy">${COPY.map(([k, h, p]) => `<div class="wv-txt"><div class="wv-k">${k}</div><h1 tabindex="-1">${h}</h1><p>${p}</p></div>`).join('')}</div>
   <div class="wv-ctrl"><div class="wv-pills" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -75,11 +75,17 @@
   <div class="wv-themes rv" role="radiogroup" aria-label="المظهر">
     <button type="button" class="wv-th${mode === 'light' ? ' on' : ''}" role="radio" aria-checked="${mode === 'light'}" data-theme="light"><div class="wv-pv" style="background:#f7f2e7"><i class="big" style="background:#211d15"></i><i style="background:#e4d9c2;width:70%"></i><i style="background:#e4d9c2;width:45%"></i></div>فاتح</button>
     <button type="button" class="wv-th${mode === 'dark' ? ' on' : ''}" role="radio" aria-checked="${mode === 'dark'}" data-theme="dark"><div class="wv-pv" style="background:#0b0a08;box-shadow:inset 0 0 0 1px #2a261d"><i class="big" style="background:linear-gradient(#f2dca6,#c9a052)"></i><i style="background:#2a261d;width:70%"></i><i style="background:#2a261d;width:45%"></i></div>داكن</button>
-    <button type="button" class="wv-th${mode === 'system' ? ' on' : ''}" role="radio" aria-checked="${mode === 'system'}" data-theme="system"><div class="wv-pv" style="background:linear-gradient(90deg,#0b0a08 50%,#f7f2e7 50%)"><i class="big" style="background:linear-gradient(90deg,#c9a052 50%,#211d15 50%)"></i><i style="background:linear-gradient(90deg,#2a261d 50%,#e4d9c2 50%);width:70%"></i></div>حسب الجهاز</button>
+    <button type="button" class="wv-th${mode === 'system' ? ' on' : ''}" role="radio" aria-checked="${mode === 'system'}" data-theme="system"><div class="wv-pv wv-pvauto"><span class="sun"></span><span class="moon"></span></div>تلقائي</button>
   </div>
+  <div class="wv-auto" aria-live="polite"><div class="wv-auto-in">
+    <div class="wv-mini"><i class="big"></i><i></i><i class="s"></i><span class="ico"></span></div>
+    <div class="wv-auto-tx"><b>تلقائي مع الشمس</b><small>فاتح من الشروق حتى المغرب، وداكن بعده.</small>
+      <div class="wv-tl"><div class="bar"></div><span class="knob"></span><span class="mk a"></span><span class="mk b"></span></div>
+      <div class="wv-tl-lb"><span><em>الشروق</em> <bdi class="wv-tsr" data-no-translate></bdi></span><span class="now"></span><span><em>المغرب</em> <bdi class="wv-tmg" data-no-translate></bdi></span></div></div>
+  </div></div>
   <div class="rv" style="margin-top:12px">
-    <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0d9a2" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div style="flex:1"><b>المواقيت والقبلة من موقعك</b><small class="wv-locmsg">يبقى موقعك على جهازك فقط</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="loc" aria-label="المواقيت والقبلة من موقعك"></button></div>
-    <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0d9a2" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div style="flex:1"><b>تنبيه الأذان</b><small class="wv-alertmsg">بصوت المؤذن الذي تختاره</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="alerts" aria-label="تنبيه الأذان"></button></div>
+    <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div style="flex:1"><b>المواقيت والقبلة من موقعك</b><small class="wv-locmsg">يبقى موقعك على جهازك فقط</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="loc" aria-label="المواقيت والقبلة من موقعك"></button></div>
+    <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div style="flex:1"><b>تنبيه الأذان</b><small class="wv-alertmsg">بصوت المؤذن الذي تختاره</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="alerts" aria-label="تنبيه الأذان"></button></div>
   </div>
   <div class="wv-free rv"><span>مجاني بالكامل</span> · <b>بلا إعلانات</b> · <span>بلا حساب</span></div>
   <div class="wv-err" role="status"></div>
@@ -169,6 +175,9 @@
     const s = onboardingState.settings, loc = $('[data-act=loc]'), al = $('[data-act=alerts]'), lm = $('.wv-locmsg'), am = $('.wv-alertmsg');
     const mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
     $$('.wv-th').forEach(b => { const on = b.dataset.theme === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    const dark = mode === 'dark' || (mode === 'system' && autoThemeIsDark());
+    document.getElementById('wv2').classList.toggle('wv-lt', st.stage === 'setup' && !dark);
+    autoPanel(mode === 'system');
     loc.classList.toggle('busy', !!onboardingGps); loc.setAttribute('aria-checked', !!(s.confirmed || onboardingGps));
     lm.className = 'wv-locmsg'; if (onboardingGps) lm.textContent = uiTranslate('جارٍ تحديد موقعك…');
     else if (s.confirmed) { lm.textContent = uiTranslate('تم تحديد موقعك') + ' · ' + uiTranslate(s.city || ''); lm.classList.add('ok'); }
@@ -176,6 +185,16 @@
     else lm.textContent = uiTranslate('يبقى موقعك على جهازك فقط');
     const want = onboardingState.alertsWanted === true; al.setAttribute('aria-checked', want); am.className = 'wv-alertmsg';
     if (want && !s.confirmed) { am.textContent = uiTranslate('يعمل الأذان بعد تحديد موقعك'); am.classList.add('warn'); } else am.textContent = uiTranslate('بصوت المؤذن الذي تختاره');
+  }
+  const clock = ms => { try { return new Intl.DateTimeFormat(uiLocale() + '-u-nu-latn', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms)); } catch (e) { const d = new Date(ms); return (d.getHours() % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0'); } };
+  let autoRaf = 0;
+  function autoPanel(on) {
+    const box = $('.wv-auto'); box.classList.toggle('open', on); cancelAnimationFrame(autoRaf); if (!on) return;
+    const w = autoThemeWindow(); $('.wv-auto .wv-tsr').textContent = clock(w.sunrise); $('.wv-auto .wv-tmg').textContent = clock(w.maghrib);
+    const A = .2, B = .8; $('.wv-tl .mk.a').style.insetInlineStart = (A * 100) + '%'; $('.wv-tl .mk.b').style.insetInlineStart = (B * 100) + '%';
+    const knob = $('.wv-tl .knob'), mini = $('.wv-mini'), now = $('.wv-tl-lb .now'), dayTxt = uiTranslate('نهارًا: فاتح'), nightTxt = uiTranslate('ليلًا: داكن'), t0 = performance.now();
+    const f = t => { if (!box.isConnected) return; const k = ((t - t0) / 7000) % 1, day = k >= A && k < B; knob.style.insetInlineStart = (k * 100) + '%'; knob.classList.toggle('night', !day); mini.classList.toggle('night', !day); now.textContent = day ? dayTxt : nightTxt; autoRaf = requestAnimationFrame(f); };
+    autoRaf = requestAnimationFrame(f);
   }
   function toggleLoc() {
     const s = onboardingState.settings;
