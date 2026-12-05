@@ -38,11 +38,12 @@
     if (h < 11) return {id: 'muaw', label: 'أذكار الصباح'};
     return {id: 'kahf', label: 'الجمعة القادمة'};
   }
-  function meta(s) {
+  function meta(s, inSheet) {
     const ch = chapters[s.c - 1];
-    return [s.id === 'muaw' ? '<span>سورتان</span>' : `<bdi data-no-translate>${ch.verses_count}</bdi> <span>آية</span>`, `<span>صفحة</span> <bdi data-no-translate>${ch.pages[0]}</bdi>`, ch.revelation_place === 'makkah' ? '<span>مكية</span>' : '<span>مدنية</span>'];
+    return [s.id === 'muaw' ? (inSheet ? '<span>سورتان</span>' : '<span>الفلق والناس</span>') : `<bdi data-no-translate>${ch.verses_count}</bdi> <span>آية</span>`, `<span>صفحة</span> <bdi data-no-translate>${ch.pages[0]}</bdi>`, ch.revelation_place === 'makkah' ? '<span>مكية</span>' : '<span>مدنية</span>'];
   }
   const title = s => s.id === 'muaw' ? 'المعوذتان' : 'سورة ' + s.name;
+  const sub = s => s.id === 'muaw' ? '<p class="so-sub">سورة الفلق وسورة الناس</p>' : '';
   const quote = s => `<div class="so-hq" lang="ar" data-no-translate>${esc2(s.h)}<small>${esc2(s.src)}<span class="so-grade">${s.g}</span></small></div>`;
 
   function markup() {
@@ -52,7 +53,7 @@
       <div class="so-head"><h3>سور تُقرأ كثيرًا</h3><p>ولماذا يُكثر المسلمون من قراءتها</p></div>
       <section class="so-spot so-${s.id}"><div class="so-sky" aria-hidden="true">${stars}</div>${s.id === 'mulk' ? '<span class="so-moon" aria-hidden="true"></span>' : s.id === 'kahf' ? '<span class="so-sun" aria-hidden="true"></span>' : ''}
         <span class="so-when"><i></i><span>${m.label}</span></span>
-        <h2>${title(s)}</h2><div class="so-why">${s.why}</div>${quote(s)}
+        <h2>${title(s)}</h2>${sub(s)}<div class="so-why">${s.why}</div>${quote(s)}
         <div class="so-acts"><button type="button" class="so-btn p" data-so-read="${s.id}">${I.book}<span>اقرأها الآن</span></button><button type="button" class="so-btn s" data-so-listen="${s.id}">${I.play}<span>استمع</span></button></div>
       </section>
       <div class="so-rail">${S.map((x, i) => `<button type="button" class="so-c${x.id === s.id ? ' on' : ''}" data-so-open="${x.id}" style="animation-delay:${150 + i * 70}ms">${x.id === s.id ? '<span class="so-dot"></span>' : ''}<span class="so-ic">${I[x.id]}</span><b>${x.name}</b><span class="so-tag">${x.tag}</span><span class="so-mt">${meta(x).slice(0, 2).join(' · ')}</span></button>`).join('')}</div>
@@ -72,7 +73,7 @@
     const s = byId(id); if (!s) return; closeSheet(true);
     const ov = document.createElement('div'); ov.className = 'so-ov';
     const sh = document.createElement('section'); sh.className = 'so-sh'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', title(s));
-    sh.innerHTML = `<div class="so-gr"></div><div class="so-top"><span class="so-big">${I[s.id]}</span><div><h2>${title(s)}</h2><div class="so-meta">${meta(s).map(t => `<em>${t}</em>`).join('')}</div></div></div>
+    sh.innerHTML = `<div class="so-gr"></div><div class="so-top"><span class="so-big">${I[s.id]}</span><div><h2>${title(s)}</h2>${sub(s)}<div class="so-meta">${meta(s, true).map(t => `<em>${t}</em>`).join('')}</div></div></div>
       <div class="so-why2"><span>لماذا تُقرأ كثيرًا؟</span> <span>${s.why}</span></div>${quote(s)}
       ${s.extra ? `<div class="so-hq so-extra" lang="ar" data-no-translate>${esc2(s.extra)}</div>` : ''}
       <div class="so-when2">${I.clock}<span><b>متى تُقرأ:</b> <span>${s.when}</span></span></div>
