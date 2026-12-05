@@ -86,7 +86,7 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
 
         installBackSwipe()
 
-        launchCover = LaunchCurtain(dark: darkTheme, background: currentBackground)
+        launchCover = LaunchCurtain(dark: darkTheme, background: UserDefaults.standard.bool(forKey: "launchWelcomed") ? currentBackground : UIColor(red: 0.043, green: 0.039, blue: 0.031, alpha: 1))   // first run opens on the black-and-gold welcome
         launchCover.frame = view.bounds
         launchCover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         launchCover.onRetry = { [weak self] in self?.webView.reload() }
