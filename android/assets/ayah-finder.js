@@ -227,6 +227,13 @@
     ]);
   }
 
+  // a calm glass orb for the setup and error screens (the aura turns slowly; a ring shows the download)
+  function orb(icon, tone) {
+    return `<div class="af-sorb ${tone || ''}"><svg class="af-sring" viewBox="0 0 172 172" aria-hidden="true"><circle cx="86" cy="86" r="80" class="bg"/><circle cx="86" cy="86" r="80" class="fg"/></svg>
+      <span class="af-gorb af-calm"><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-s-ic">${icon}</span><b class="af-s-pct" hidden></b></span></div>`;
+  }
+  const WIFI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>';
+  const OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg>';
   function fail(kind, heard) {
     const msg = {
       none: ['ما قدرنا نحدد الآية', 'جرّب مقطعًا أطول أو قرّب الجوال من الصوت'],
@@ -237,32 +244,46 @@
       download: ['تعذر تحميل محرك التعرف', 'تأكد من اتصال الإنترنت وجرّب مرة ثانية'],
       paused: ['توقف الاستماع', 'خرجت من التطبيق أثناء الاستماع، جرّب مرة ثانية']
     }[kind] || ['حدث خطأ', ''];
-    frame(`<div class="af-empty"><span class="af-core small">${I.mic}</span><h3>${msg[0]}</h3><p>${msg[1]}</p></div>
-      <button class="af-again">${I.again}جرّب مرة ثانية</button>`);
+    const tips = {
+      none: ['مقطع من 5 إلى 10 ثوانٍ', 'صوت القارئ واضح بدون موسيقى أو ضجيج'],
+      quiet: ['قرّب الجوال من مصدر الصوت', 'خفّف الضجيج من حولك']
+    }[kind];
+    frame(`${floaters(10)}<div class="af-setup">${orb(kind === 'download' ? I.down : I.mic, 'warn')}
+      <h3>${msg[0]}</h3><p>${msg[1]}</p>
+      ${tips ? `<div class="af-feats">${tips.map(t => `<span>${I.info}${t}</span>`).join('')}</div>` : ''}
+      <button class="af-cta">${I.again}<span>جرّب مرة ثانية</span></button></div>`);
     state = 'failed';
-    el.querySelector('.af-again').onclick = listen;
+    el.querySelector('.af-cta').onclick = listen;
   }
 
   // First use: the speech model (about 53 MB) is downloaded once, after the user agrees.
   function needModel(size) {
     const mb = Math.round(size / 1048576);
-    frame(`<div class="af-empty"><span class="af-core small">${I.mic}</span><h3>نحتاج تجهيز محرك التعرف</h3>
-      <p>لتعمل الميزة بدون إنترنت وبدون إرسال صوتك لأي مكان، نحمّل محرك التعرف مرة واحدة فقط (${mb} ميجا). يفضّل الاتصال بشبكة Wi-Fi.</p></div>
-      <button class="af-again af-dl">${I.down}تحميل الآن</button>
-      <div class="af-progress" hidden><i></i></div><p class="af-pct" hidden></p>`);
+    frame(`${floaters(10)}<div class="af-setup">${orb(I.mic)}
+      <h3>نجهّز «اكتشف الآية» لأول مرة</h3>
+      <p class="af-s-p">نحمّل محرك التعرف مرة واحدة فقط، وبعدها تعمل الميزة في أي وقت.</p>
+      <div class="af-feats"><span>${I.lock}صوتك لا يغادر جوالك</span><span>${OFF}يعمل دون إنترنت</span><span>${I.down}<bdi>${mb}</bdi> ميجا · مرة واحدة</span></div>
+      <button class="af-cta af-dl">${I.down}<span>تحميل المحرك</span></button>
+      <p class="af-tip">${WIFI}يفضّل الاتصال بشبكة Wi-Fi</p></div>`);
     state = 'need-model';
     el.querySelector('.af-dl').onclick = () => {
-      el.querySelector('.af-dl').style.display = 'none'; el.querySelector('.af-progress').hidden = false; el.querySelector('.af-pct').hidden = false;
-      el.querySelector('.af-pct').innerHTML = 'جارٍ التحميل… <bdi dir="ltr">0%</bdi>';
+      el.classList.add('af-loading');
+      el.querySelector('.af-s-p').textContent = 'جارٍ تحميل محرك التعرف… أبقِ التطبيق مفتوحًا';
+      dlProgress(0);
       state = 'downloading';
       try { AndroidReader.ayahFinderDownload() } catch (e) { fail('download') }
     };
+  }
+  function dlProgress(p) {
+    if (!el) return; p = Math.max(0, Math.min(100, Math.round(p || 0)));
+    const fg = el.querySelector('.af-sring .fg'); if (fg) fg.style.strokeDashoffset = (502.65 * (1 - p / 100)).toFixed(1);
+    const b = el.querySelector('.af-s-pct'); if (b) { b.hidden = false; b.innerHTML = `<bdi dir="ltr">${p}%</bdi>` }
   }
 
   window.onAyahFinder = function (e) {
     if (!el) return;
     if (e.type === 'need-model') return needModel(e.size || 55e6);
-    if (e.type === 'download') { const bar = el.querySelector('.af-progress i'), pct = el.querySelector('.af-pct'); if (bar) bar.style.width = e.progress + '%'; if (pct) pct.innerHTML = `جارٍ التحميل… <bdi dir="ltr">${e.progress}%</bdi>`; return }
+    if (e.type === 'download') return dlProgress(e.progress);
     if (e.type === 'model-ready') return listen();
     if (e.type === 'level') level(e.value || 0);
     else if (e.type === 'stage') {
