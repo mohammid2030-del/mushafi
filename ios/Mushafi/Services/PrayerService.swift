@@ -229,8 +229,30 @@ final class PrayerService: NSObject {
         return chosen
     }
 
+    /// iOS runs no code at prayer time, so whenever the app runs (opening, foreground, background
+    /// refresh) the alerts of earlier prayers are removed and only the current prayer's stay.
+    private func clearPastPrayers(_ settings: PrayerSettings) {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        var current: Int64 = 0
+        for d in -1...0 {
+            guard let day = try? PrayerCalculator.calculate(settings, PrayerCalculator.day(settings, now: Date(), add: d)) else { continue }
+            for key in PrayerSettings.keys { if let at = day[key] as? Int64, at <= nowMs, at > current { current = at } }
+        }
+        guard current > 0 else { return }
+        center.getDeliveredNotifications { [weak self] notes in
+            let old = notes.map(\.request.identifier).filter { id in
+                guard id.hasPrefix(Self.prefix), id != Self.testId else { return false }
+                if id == Self.prefix + "renew" { return true }
+                let at = Int64(id.dropFirst(Self.prefix.count).split(separator: "|").first ?? "") ?? 0
+                return at > 0 && at < current
+            }
+            if !old.isEmpty { self?.center.removeDeliveredNotifications(withIdentifiers: old) }
+        }
+    }
+
     func schedule() {
         let settings = PrayerSettings.load()
+        clearPastPrayers(settings)
         center.getPendingNotificationRequests { [weak self] pending in
             guard let self else { return }
             let old = pending.map(\.identifier).filter { $0.hasPrefix(Self.prefix) && $0 != Self.testId }
@@ -302,7 +324,7 @@ final class PrayerService: NSObject {
         content.title = UiLanguage.western(content.title)
         content.body = UiLanguage.western(content.body)
         content.sound = e.kind == "adhan" && PrayerMute.muted(e.key, at: e.at) ? nil : sound(for: s, kind: e.kind, key: e.key, at: Date(timeIntervalSince1970: TimeInterval(e.at) / 1000))
-        content.threadIdentifier = "prayer"
+        content.threadIdentifier = "prayer." + e.key   // adhan, reminder and iqama of one prayer stay together
         content.userInfo = ["open": "prayer", "key": e.key, "kind": e.kind]
         if #available(iOS 15.0, *) { content.interruptionLevel = .timeSensitive }
         return content
