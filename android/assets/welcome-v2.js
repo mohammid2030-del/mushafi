@@ -17,12 +17,29 @@
   const arrow = '<svg class="wv-flip" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a1309" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   const HELLO = [['ar', 'مرحبًا بك'], ['en', 'Welcome'], ['fr', 'Bienvenue'], ['tr', 'Hoş geldiniz'], ['ru', 'Добро пожаловать'], ['ur', 'خوش آمدید'], ['bn', 'স্বাগতম'], ['am', 'እንኳን ደህና መጡ']];
   const LATIN = { ar: 'Arabic', en: 'English', ur: 'Urdu', bn: 'Bengali', tr: 'Turkish', fr: 'French', am: 'Amharic', ru: 'Russian' };
+  const FLAG = { ar: '🇸🇦', en: '🇺🇸', fr: '🇫🇷', tr: '🇹🇷', ru: '🇷🇺', ur: '🇵🇰', bn: '🇧🇩', am: '🇪🇹' };
   const AY = 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ ۝ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
   const COPY = [
     ['يومك مع الصلاة', 'رفيقٌ ليومك… وقلبك', 'مواقيت دقيقة من موقعك، وأذان في وقته، ووردك وأذكارك تمشي مع يومك.'],
     ['في مكان واحد', 'كل ما يقرّبك إلى الله', 'أذكار موثّقة بمصادرها، وقبلة من موقعك، ومسبحة بعد الصلاة، كلها دون إنترنت.'],
     ['التلاوة', 'بصوت من تحب', 'عشرة قرّاء، والآية تُضاء مع التلاوة، والتفسير الميسّر معك أثناء الاستماع.'],
     ['ختمتك ووردك', 'لكل رحلة، موضعها', 'خطة ختمة تناسب وقتك، والقراءة والحفظ مستقلة؛ تعود لكل واحدة من حيث توقفت.']];
+  const DK_ICON = {
+    morning: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.6 1.6M18.4 10.6l-1.6 1.6"/></svg>',
+    evening: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 13V9M10 11l2 2 2-2"/></svg>',
+    night: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>',
+    dua: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 20c-2-2-3-5-3-8V7l3 2v5M16 20c2-2 3-5 3-8V7l-3 2v5M12 4v3"/></svg>',
+    white: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none" opacity=".35"/></svg>'
+  };
+  const VOICE_ORDER = ['afasy', 'nafees', 'mansour', 'mustafa', 'announce', 'silent'];
+  function voiceCards() {
+    return VOICE_ORDER.filter(v => prayerVoices[v]).map(v => {
+      const name = prayerVoices[v], ico = v === 'silent' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6"/></svg>'
+        : v === 'announce' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
+        : v === 'afasy' ? '<img src="images/mishary-alafasy.png" alt="">' : `<span data-no-translate>${esc(name.trim().charAt(0))}</span>`;
+      return `<div class="wv-vc" data-voice="${v}"><button type="button" class="pick" role="radio" aria-checked="false" data-act="voice" data-v="${v}"><span class="av">${ico}</span><b>${esc(name)}</b></button>${v === 'silent' ? '' : `<button type="button" class="play" data-act="play" data-v="${v}" aria-label="معاينة الصوت"><span class="pl"></span><span class="bars"><i></i><i></i><i></i><i></i></span></button>`}</div>`;
+    }).join('');
+  }
   function markup() {
     const code = uiLocale(), mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
     return `<div id="wv2" role="dialog" aria-modal="true" aria-label="مرحبًا بك في مصحفي">
@@ -37,7 +54,7 @@
   <div class="wv-hd rv"><img src="${ICON}" alt=""><span>الخطوة الأولى · اللغة</span></div>
   <div class="wv-hello" aria-hidden="true" data-no-translate>${HELLO.map(([k, w], i) => `<span class="wv-gtxt${k === 'ar' ? ' ar' : ''}${i ? '' : ' on'}" lang="${k}" dir="${k === 'ar' || k === 'ur' ? 'rtl' : 'ltr'}"${k === 'ru' || k === 'am' ? ' style="font-size:34px"' : ''}>${w}</span>`).join('')}</div>
   <div class="wv-sub rv">بأي لغة تحب أن نرافقك؟</div>
-  <div class="wv-list rv" role="radiogroup" aria-label="لغة التطبيق" data-no-translate>${UI_LANGUAGES.map(([k, name]) => `<button type="button" class="wv-row${k === code ? ' on' : ''}" role="radio" aria-checked="${k === code}" data-lang="${k}"><span class="wv-rd"></span><b lang="${k}" dir="${k === 'ar' || k === 'ur' ? 'rtl' : 'ltr'}">${esc(name)}</b><small>${LATIN[k]}</small></button>`).join('')}</div>
+  <div class="wv-list rv" role="radiogroup" aria-label="لغة التطبيق" data-no-translate>${UI_LANGUAGES.map(([k, name]) => `<button type="button" class="wv-row${k === code ? ' on' : ''}" role="radio" aria-checked="${k === code}" data-lang="${k}"><span class="wv-rd"></span><b lang="${k}" dir="${k === 'ar' || k === 'ur' ? 'rtl' : 'ltr'}">${esc(name)}</b><small>${LATIN[k]}</small><span class="wv-flag" aria-hidden="true">${FLAG[k] || ''}</span></button>`).join('')}</div>
   <div class="wv-err" role="status"></div>
   <button type="button" class="wv-btn rv" data-act="lang-next">متابعة</button>
 </section>
@@ -86,7 +103,20 @@
   <div class="rv" style="margin-top:12px">
     <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div style="flex:1"><b>المواقيت والقبلة من موقعك</b><small class="wv-locmsg">يبقى موقعك على جهازك فقط</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="loc" aria-label="المواقيت والقبلة من موقعك"></button></div>
     <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div style="flex:1"><b>تنبيه الأذان</b><small class="wv-alertmsg">بصوت المؤذن الذي تختاره</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="alerts" aria-label="تنبيه الأذان"></button></div>
+    <div class="wv-adhan"><div class="wv-adhan-in">
+      <div class="wv-sec">المؤذن</div>
+      <div class="wv-voices" role="radiogroup" aria-label="صوت الأذان">${voiceCards()}</div>
+      <div class="wv-sec" style="margin-top:14px">الإقامة</div>
+      <div class="wv-iq">
+        <button type="button" class="wv-chip" data-act="iq-before" aria-pressed="false"><span class="dot"></span><span>تذكير قبل الإقامة</span></button>
+        <div class="wv-step" aria-label="قبل الإقامة بـ"><button type="button" data-act="lead-" aria-label="أقل">−</button><b data-no-translate class="wv-lead">10</b><small>دقائق</small><button type="button" data-act="lead+" aria-label="أكثر">+</button></div>
+        <button type="button" class="wv-chip" data-act="iq-at" aria-pressed="false"><span class="dot"></span><span>تنبيه عند الإقامة</span></button>
+      </div>
+      ${window.AndroidReader?.setAdhanOnSilent ? '<div class="wv-opt wv-opt-sm"><div style="flex:1"><b>الأذان أثناء الصامت</b><small>بصوت المنبّه، مع احترام عدم الإزعاج</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="silent" aria-label="الأذان أثناء الصامت"></button></div>' : ''}
+    </div></div>
   </div>
+  <div class="wv-sec rv" style="margin-top:18px">تذكيرات اختيارية</div>
+  <div class="wv-daily rv">${DAILY_KINDS.map(([k, label, hint]) => `<button type="button" class="wv-dk" data-dk="${k}" aria-pressed="false"><span class="ic">${DK_ICON[k] || ''}</span><b>${label}</b><small data-hint="${esc(hint)}"></small><i class="ck" aria-hidden="true"></i></button>`).join('')}</div>
   <div class="wv-free rv"><span>مجاني بالكامل</span> · <b>بلا إعلانات</b> · <span>بلا حساب</span></div>
   <div class="wv-err" role="status"></div>
   <button type="button" class="wv-btn rv" data-act="start">ابدأ مع مصحفي</button>
@@ -107,7 +137,7 @@
     show(st.stage, true);
   }
   function show(stage, first) {
-    stopAll(); st.stage = stage; save();
+    stopAll(); stopVoice(); st.stage = stage; save();
     $$('.wv-scr').forEach(s => { const on = s.dataset.s === stage; if (!on && s.classList.contains('on')) { s.classList.add('out'); later(() => s.classList.remove('out'), 800); } s.classList.toggle('on', on); });
     if (stage === 'load') runLoad();
     if (stage === 'lang') helloLoop();
@@ -185,6 +215,14 @@
     else lm.textContent = uiTranslate('يبقى موقعك على جهازك فقط');
     const want = onboardingState.alertsWanted === true; al.setAttribute('aria-checked', want); am.className = 'wv-alertmsg';
     if (want && !s.confirmed) { am.textContent = uiTranslate('يعمل الأذان بعد تحديد موقعك'); am.classList.add('warn'); } else am.textContent = uiTranslate('بصوت المؤذن الذي تختاره');
+    $('.wv-adhan').classList.toggle('open', want);
+    $$('.wv-vc').forEach(c => { const on = c.dataset.voice === (s.voice || 'afasy'); c.classList.toggle('on', on); c.querySelector('.pick').setAttribute('aria-checked', on); c.classList.toggle('playing', playingVoice === c.dataset.voice); });
+    const before = prayerKeys.some(k => s.prayers?.[k]?.reminder), at = prayerKeys.some(k => s.prayers?.[k]?.atIqama);
+    const bb = $('[data-act=iq-before]'), ab = $('[data-act=iq-at]'); bb.classList.toggle('on', before); bb.setAttribute('aria-pressed', before); ab.classList.toggle('on', at); ab.setAttribute('aria-pressed', at);
+    $('.wv-step').classList.toggle('off', !before); $('.wv-lead').textContent = s.reminderMinutes || 10;
+    const sil = $('[data-act=silent]'); if (sil) { let v = false; try { v = !!readPrayerData().status?.adhanOnSilent; } catch (e) { } sil.setAttribute('aria-checked', v); }
+    const dk = onboardingState.dailyKinds || {};
+    $$('.wv-dk').forEach(b => { const on = !!dk[b.dataset.dk]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sm = b.querySelector('small'); if (!sm.textContent) sm.textContent = westernDigits(uiTranslate(sm.dataset.hint)); });
   }
   const clock = ms => { try { return new Intl.DateTimeFormat(uiLocale() + '-u-nu-latn', { hour: 'numeric', minute: '2-digit' }).format(new Date(ms)); } catch (e) { const d = new Date(ms); return (d.getHours() % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0'); } };
   let autoRaf = 0;
@@ -196,6 +234,19 @@
     const f = t => { if (!box.isConnected) return; const k = ((t - t0) / 7000) % 1, day = k >= A && k < B; knob.style.insetInlineStart = (k * 100) + '%'; knob.classList.toggle('night', !day); mini.classList.toggle('night', !day); now.textContent = day ? dayTxt : nightTxt; autoRaf = requestAnimationFrame(f); };
     autoRaf = requestAnimationFrame(f);
   }
+  const westernDigits = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  let playingVoice = '', playTimer = 0;
+  function stopVoice() { clearTimeout(playTimer); if (playingVoice) { playingVoice = ''; try { onboardingStopPreview(); window.AndroidReader?.stopPrayerVoice?.(); } catch (e) { } } }
+  function playVoice(v) {
+    if (playingVoice === v) { stopVoice(); syncSetup(); return; }
+    stopVoice(); if (!window.AndroidReader?.previewPrayerVoice) { $('.wv-setup .wv-err').textContent = uiTranslate('المعاينة غير متاحة على هذا الجهاز'); return; }
+    playingVoice = v; try { AndroidReader.previewPrayerVoice(v); } catch (e) { } playTimer = setTimeout(() => { playingVoice = ''; syncSetup(); }, 14000); syncSetup();
+  }
+  function pickVoice(v) { const s = onboardingState.settings; s.voice = v; onboardingState.touched.voice = true; onboardingPersist(); if (v !== 'silent' && playingVoice !== v) playVoice(v); else syncSetup(); }
+  function setIqama(flag, on) { const s = onboardingState.settings; for (const k of prayerKeys) if (s.prayers?.[k]) s.prayers[k][flag] = on; onboardingState.touched[flag] = true; onboardingPersist(); syncSetup(); }
+  function lead(d) { const s = onboardingState.settings; s.reminderMinutes = Math.max(1, Math.min(15, (s.reminderMinutes || 10) + d)); onboardingState.touched.reminderMinutes = true; onboardingPersist(); syncSetup(); }
+  function toggleDaily(k) { onboardingState.dailyKinds = { ...(onboardingState.dailyKinds || {}), [k]: !onboardingState.dailyKinds?.[k] }; onboardingPersist(); syncSetup();
+    try { if (onboardingState.dailyKinds[k] && !readPrayerData().status?.notifications) window.AndroidReader?.requestPrayerNotifications?.(); } catch (e) { } }
   function toggleLoc() {
     const s = onboardingState.settings;
     if (onboardingGps) return;
@@ -215,8 +266,10 @@
     try {
       if (chapters.length !== 114 || !mushafPages[604]?.keys?.length || !devotions.length || !tafsirMuyassar['1:1']) throw Error('library');
       onboardingCommit();
+      const dk = onboardingState.dailyKinds || {}, anyDaily = DAILY_KINDS.some(([k]) => dk[k]);
+      if (anyDaily && onboardingState.alertsWanted !== true) { commitDailyReminderConsent(true); for (const [k] of DAILY_KINDS) setDailyKind(k, !!dk[k]); }
     } catch (e) { onboardingSaving = false; err.textContent = uiTranslate('تعذر حفظ البداية؛ راجع الاختيارات وأعد المحاولة'); return; }
-    const root = document.getElementById('wv2'); root.classList.add('go'); stopAll();
+    stopVoice(); const root = document.getElementById('wv2'); root.classList.add('go'); stopAll();
     try { window.AndroidReader?.haptic?.(1); } catch (e) { }
     setTimeout(() => {
       onboardingLeave();
@@ -228,6 +281,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.lang) return chooseLang(b);
     if (b.dataset.theme) { setAppTheme(b.dataset.theme); syncSetup(); return; }
+    if (b.dataset.dk) { toggleDaily(b.dataset.dk); return; }
     switch (b.dataset.act) {
       case 'lang-next': show('intro'); break;
       case 'next': next(); break;
@@ -235,6 +289,13 @@
       case 'loc': toggleLoc(); break;
       case 'alerts': toggleAlerts(); break;
       case 'start': finish(); break;
+      case 'voice': pickVoice(b.dataset.v); break;
+      case 'play': playVoice(b.dataset.v); break;
+      case 'iq-before': setIqama('reminder', !b.classList.contains('on')); break;
+      case 'iq-at': setIqama('atIqama', !b.classList.contains('on')); break;
+      case 'lead-': lead(-1); break;
+      case 'lead+': lead(1); break;
+      case 'silent': try { const on = b.getAttribute('aria-checked') !== 'true'; if (window.AndroidReader?.setAdhanOnSilent?.(on) !== false) b.setAttribute('aria-checked', on); } catch (e) { } break;
     }
   }
 
