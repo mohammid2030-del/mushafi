@@ -255,7 +255,8 @@
   };
   /* Smart counting: inside a ward session, moving forward to the next page counts the page
      you just left as read, the same as pressing «قرأتها». */
-  /* Smart counting, anywhere in the Mushaf: a page counts when you stay on it at least DWELL_S seconds
+  /* Smart counting inside a ward session only (ordinary Mushaf reading, «ختمتي» and the quick surahs are
+     separate and never count here): a page counts when you stay on it at least DWELL_S seconds
      (time with the app in the background does not count) and then move forward to the next page.
      On a two-page spread both pages count. Flipping quickly to find a place counts nothing. */
   const DWELL_S = 6, DWELL = DWELL_S * 1000;
@@ -264,13 +265,15 @@
   function pageStart() { S.acc = 0; S.since = document.hidden ? 0 : Date.now(); S.shown = view === 'reader' ? shownPages() : [] }
   const origShow = window.showPage;
   window.showPage = function (...args) {
-    const wasReader = view === 'reader', shown = (S.shown || []).slice(), read = wasReader ? dwell() : 0;
+    // «وردي» keeps its own place: pages opened in a ward session never move «تابع القراءة»
+    if (S.on) args[2] = {...(args[2] || {}), remember: false};
+    const wasReader = view === 'reader', inWard = S.on, shown = (S.shown || []).slice(), read = wasReader ? dwell() : 0;
     const r = origShow.apply(this, args);
     const after = () => {
       if (view === 'reader') {
         const now = shownPages(), last = shown.length ? Math.max(...shown) : 0;
         const forward = wasReader && shown.length && Math.min(...now) === last + 1;
-        if (forward && read >= DWELL * shown.length) autoCount(shown.filter(p => !countedToday(p)));
+        if (forward && inWard && S.on && read >= DWELL * shown.length) autoCount(shown.filter(p => !countedToday(p)));
         if (now.join() !== shown.join()) pageStart();
         if (S.on && S.el?.classList.contains('on')) paintPill();
       } else { S.shown = []; if (S.on) endSession() }

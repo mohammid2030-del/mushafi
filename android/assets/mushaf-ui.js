@@ -39,11 +39,23 @@
       <div class="mq-tiles"><button class="mq-tile mq-in" onclick="mushafHubOpen()"><span class="mq-ic">${icon('mushafOpen')}</span><b>المصحف الشريف</b><small>114 سورة · 30 جزءًا</small></button>
         <button class="mq-tile mq-in" onclick="mushafHubKhatma()"><span class="mq-ring">${ring(pct / 100)}<b>${pct}%</b></span><b>ختمتي</b><small>${ksub}</small></button></div>
       <div class="mq-sec mq-in"><h3>سور تُقرأ كثيرًا</h3><span>بلمسة</span></div>
-      <div class="mq-quick mq-in">${quick.map(([c, n]) => `<button onclick="read(${c})"><b>${n}</b><span>ص ${safe(() => chapterPages[c]) || ''}</span></button>`).join('')}</div>`;
+      <div class="mq-quick mq-in">${quick.map(([c, n]) => `<button onclick="mqQuickRead(${c})"><b>${n}</b><span>ص ${safe(() => chapterPages[c]) || ''}</span></button>`).join('')}</div>`;
     box.querySelector('[data-cont]').onclick = () => safe(() => showPage(page));
     animate(box);
     return r;
   };
+
+  /* «سور تُقرأ كثيرًا» opens the surah without moving «تابع القراءة»: until you leave the reader, its pages are not remembered */
+  let quickPending = false, quickOn = false;
+  window.mqQuickRead = function (c) { quickPending = true; try { read(c); } finally { quickPending = false; } };
+  const prevQuickShow = window.showPage;
+  window.showPage = showPage = function (...args) {
+    if (quickPending) quickOn = true; else if (view !== 'reader') quickOn = false;
+    if (quickOn) args[2] = {...(args[2] || {}), remember: false};
+    return prevQuickShow.apply(this, args);
+  };
+  const prevQuickLeave = window.leaveReading;
+  if (typeof prevQuickLeave === 'function') window.leaveReading = leaveReading = function (...a) { quickOn = false; return prevQuickLeave.apply(this, a); };
 
   /* ---------------------------------------------------------------- index */
   const prevOpen = window.openQuran;

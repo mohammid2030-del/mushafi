@@ -104,7 +104,7 @@
   let rcOn = false;
   function wardToday() { return safe(() => { const s = wardStats(); return { n: s.today, goal: s.goal } }) || null }
   function rcMarkup() {
-    const p = pageNumber, ch = chapterOf(p), info = mushafPages[p] || {}, key = firstKey(p), marked = safe(() => saved.includes(key)), wd = wardToday();
+    const p = pageNumber, ch = chapterOf(p), info = mushafPages[p] || {}, key = firstKey(p), marked = safe(() => saved.includes(key)), wd = safe(() => window.wardSession?.active()) ? wardToday() : null;
     return `<div class="rc2-top"><button type="button" class="rc2-b" data-rc="back" aria-label="الخروج من المصحف">${ic('back')}</button>
       <div class="rc2-tt"><b>سورة ${ch ? ch.name_arabic : ''}</b><small><span>الجزء ${W(info.juz || '')}</span><span>الحزب ${W(info.hizb || '')}</span></small></div>
       <button type="button" class="rc2-b" data-rc="search" aria-label="البحث">${ic('search')}</button>
