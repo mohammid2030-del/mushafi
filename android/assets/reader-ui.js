@@ -152,6 +152,15 @@
     }
   }
   function rcSet(on) { rcOn = on; rcRender() }
+  /* the old tap controls stay hidden (CSS); whenever any path shows or hides them, the new panel follows at once,
+     so returning from a sheet never flashes the old panel first */
+  safe(() => new MutationObserver(list => {
+    for (const m of list) {
+      const t = m.target; if (!t.classList?.contains('reader-controls') || t.classList.contains('full-surah-controls')) continue;
+      const on = !t.classList.contains('hidden') && view === 'reader';
+      if (on !== rcOn) rcSet(on);
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }));
   const prevToggle = window.toggleControls;
   window.toggleControls = toggleControls = function (force) {
     const r = prevToggle.apply(this, arguments);
