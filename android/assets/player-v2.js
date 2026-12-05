@@ -59,10 +59,28 @@
   const prevPaint = window.rhPaintRadios;
   window.rhPaintRadios = rhPaintRadios = function () { const r = prevPaint.apply(this, arguments); safe(rhRefresh); return r; };
 
+  /* repaint the hero only when what it shows changes (surah, reader, playing/paused, radio); the progress line and
+     time are updated in place, so the card never re-enters, shakes or blinks while a recitation plays */
+  const heroKey = html => html.replace(/<div class="pv-prog">[\s\S]*?<\/div>/, '');
+  window.rhRefresh = rhRefresh = function () {
+    const box = document.getElementById('rh-follow'); if (view !== 'recitation' || !box) return;
+    const html = rhFollowMarkup(), key = heroKey(html);
+    if (box.dataset.key === key && box.querySelector('.pv-hero')) { pvTick(); return; }
+    const first = !box.dataset.key; box.dataset.key = key; box.innerHTML = html;
+    if (!first) box.querySelector('.pv-hero')?.classList.add('pv-still');
+    safe(() => uiLocalize(box));
+  };
+  function pvTick() {
+    if (view !== 'recitation' || !safe(fullSurahActive)) return;
+    const box = document.getElementById('rh-follow'); if (!box) return;
+    const at = surahState.position || 0, dur = surahState.duration || 0, playing = ['playing', 'loading'].includes(surahState.status);
+    const bar = box.querySelector('.rh-mini-bar>i'); if (bar) bar.style.width = (dur && at ? Math.min(100, at / dur * 100) : 0) + '%';
+    const sub = box.querySelector('[data-rh-sub]'); if (sub) { const t = at > 5000 ? 'الدقيقة ' + mt(at) + (dur ? ' من ' + mt(dur) : '') : (playing ? 'يُتلى الآن' : 'متوقف مؤقتًا'); if (sub.textContent !== t) sub.textContent = t; }
+  }
   const prevUpd = window.updateFullSurahUI;
   window.updateFullSurahUI = updateFullSurahUI = function (...a) {
     const r = prevUpd.apply(this, a);
-    if (view === 'recitation') { const sub = document.querySelector('#rh-follow [data-rh-sub]'); if (sub && fullSurahActive() && surahState.position > 5000) sub.textContent = 'الدقيقة ' + mt(surahState.position) + (surahState.duration ? ' من ' + mt(surahState.duration) : ''); }
+    if (view === 'recitation') pvTick();
     return r;
   };
 

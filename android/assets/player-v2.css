@@ -133,3 +133,6 @@ body.dark .pv-radio.on small{color:#ff8a80}
 .pv-lives .rh-live-art{height:auto!important}.pv-lives .rh-live-text{padding:0!important}.pv-lives .rh-live-text small{color:rgba(255,255,255,.8)!important;margin-top:1px!important}
 /* «المشغل» already shows what is playing in its hero: no floating mini player on top of it */
 body.pv-on .full-surah-mini{display:none!important}
+
+/* a repaint (pause/resume, next surah) changes the card in place without replaying its entrance */
+.pv-hero.pv-still{animation:none!important}

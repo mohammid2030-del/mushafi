@@ -31,6 +31,7 @@
     dua: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 20c-2-2-3-5-3-8V7l3 2v5M16 20c2-2 3-5 3-8V7l-3 2v5M12 4v3"/></svg>',
     white: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none" opacity=".35"/></svg>'
   };
+  let silentPick = null;
   const VOICE_ORDER = ['afasy', 'nafees', 'mansour', 'mustafa', 'announce', 'silent'];
   function voiceCards() {
     return VOICE_ORDER.filter(v => prayerVoices[v]).map(v => {
@@ -220,7 +221,7 @@
     const before = prayerKeys.some(k => s.prayers?.[k]?.reminder), at = prayerKeys.some(k => s.prayers?.[k]?.atIqama);
     const bb = $('[data-act=iq-before]'), ab = $('[data-act=iq-at]'); bb.classList.toggle('on', before); bb.setAttribute('aria-pressed', before); ab.classList.toggle('on', at); ab.setAttribute('aria-pressed', at);
     $('.wv-step').classList.toggle('off', !before); $('.wv-lead').textContent = s.reminderMinutes || 10;
-    const sil = $('[data-act=silent]'); if (sil) { let v = false; try { v = !!readPrayerData().status?.adhanOnSilent; } catch (e) { } sil.setAttribute('aria-checked', v); }
+    const sil = $('[data-act=silent]'); if (sil) { let v = silentPick; if (v === null) try { v = !!readPrayerData().status?.adhanOnSilent; } catch (e) { v = false; } sil.setAttribute('aria-checked', !!v); }
     const dk = onboardingState.dailyKinds || {};
     $$('.wv-dk').forEach(b => { const on = !!dk[b.dataset.dk]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sm = b.querySelector('small'); if (!sm.textContent) sm.textContent = westernDigits(uiTranslate(sm.dataset.hint)); });
   }
@@ -295,7 +296,7 @@
       case 'iq-at': setIqama('atIqama', !b.classList.contains('on')); break;
       case 'lead-': lead(-1); break;
       case 'lead+': lead(1); break;
-      case 'silent': try { const on = b.getAttribute('aria-checked') !== 'true'; if (window.AndroidReader?.setAdhanOnSilent?.(on) !== false) b.setAttribute('aria-checked', on); } catch (e) { } break;
+      case 'silent': { const on = b.getAttribute('aria-checked') !== 'true'; let ok = false; try { ok = typeof setPrayerSilentPreference === 'function' ? setPrayerSilentPreference(on) : window.AndroidReader?.setAdhanOnSilent?.(on) !== false; } catch (e) { } if (ok) silentPick = on; b.setAttribute('aria-checked', ok ? on : !on); } break;
     }
   }
 
