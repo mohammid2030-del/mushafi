@@ -142,7 +142,8 @@
       const se = document.scrollingElement, y0 = se.scrollTop, t0 = performance.now(), D = y0 > 4 ? 1100 : 700, startY = cr.top + cr.height / 2;
       await new Promise(res => { const f = t => { const k = Math.min(1, (t - t0) / D), e = ease(k); se.scrollTop = y0 * (1 - e); const sky = document.querySelector('.hl-sky-body')?.getBoundingClientRect(); orb.style.top = startY + (((sky ? sky.top + 60 : 120)) - startY) * e + 'px'; k < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
       orb.classList.add('burst');
-      const sky = document.querySelector('.hl-sky-slot'); if (sky) { sky.classList.add('t2-sweep'); setTimeout(() => sky.classList.remove('t2-sweep'), 1600); }
+      /* the light sweeps across the full-width sky inside its own clipped layer: clipping the sky's slot instead cut the edge-to-edge sky down to the content width and left empty strips on both sides */
+      const sky = document.querySelector('.hl-sky') || document.querySelector('.hl-sky-slot'); if (sky) { const sw = document.createElement('i'); sw.className = 't2-sweep-layer'; sky.appendChild(sw); setTimeout(() => sw.remove(), 1600); }
       document.querySelectorAll('#app .hl-quick, #app .tk-cap, #app .hx-read, #app .hl-head, #app .hx-bento, #app .hx-tri, #app .hx-tools, #app .hx-play').forEach((e, k) => { e.style.setProperty('--t2k', k); e.classList.remove('t2-settle'); void e.offsetWidth; e.classList.add('t2-settle'); setTimeout(() => e.classList.remove('t2-settle'), 1700 + k * 70); });
       const hi = document.createElement('div'); hi.className = 't2-hello'; hi.textContent = 'حيّاك الله في مصحفي 🤍'; document.body.appendChild(hi);
       requestAnimationFrame(() => hi.classList.add('on')); setTimeout(() => { hi.classList.remove('on'); setTimeout(() => hi.remove(), 500); }, 2200);
