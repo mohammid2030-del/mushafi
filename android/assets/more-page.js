@@ -24,12 +24,12 @@ moreHome = function () {
   const city = mpCity(), lang = mpLanguage();
   const hasWidgets = typeof window.AndroidReader?.openWidgets === 'function';
   const canRate = typeof rateIOS === 'function' && (rateIOS() || window.__ratePreview);
-  const fajr = typeof fajrHome === 'function', charity = typeof charityHome === 'function', challenge = typeof challengeHome === 'function';
+  const fajr = typeof fajrHome === 'function', challenge = typeof challengeHome === 'function';
   const social = typeof SOCIAL === 'object';
   app.innerHTML = sectionHeading('المزيد', 'أدواتك وإعداداتك، في مكان واحد') + `<div class="mp">
     <button class="mp-profile cloud-account-entry" type="button" onclick="accountHome()"><span class="mp-logo">${typeof mushafiBrandIcon === 'function' ? mushafiBrandIcon() : ''}</span><span class="mp-who"><strong>${signed ? 'حسابي والمزامنة' : 'حسابك، على أجهزتك'}</strong><small data-cloud-status>${status}</small></span><span class="mp-chev">${I('chevron')}</span></button>
     ${H('grid', 'أدواتك')}
-    <div class="mp-tools">${tool('book', 'ختمتي', 'khatmaHome()')}${tool('chart', 'وردي اليومي', 'wardHome()')}${tool('beads', 'المسبحة', 'sebhaHome()')}${challenge ? tool('trophy', 'تحدّي مصحفي', 'challengeHome()') : ''}${fajr ? tool('sunrise', 'صحبة الفجر', "fajrHome('more')") : ''}${charity ? tool('charity', 'باب الخير', 'charityHome()') : ''}</div>
+    <div class="mp-tools">${tool('book', 'ختمتي', 'khatmaHome()')}${tool('chart', 'وردي اليومي', 'wardHome()')}${tool('beads', 'المسبحة', 'sebhaHome()')}${challenge ? tool('trophy', 'تحدّي مصحفي', 'challengeHome()') : ''}${fajr ? tool('sunrise', 'صحبة الفجر', "fajrHome('more')") : ''}</div>
     ${H('settings', 'الإعدادات')}
     <div class="mp-group">
       ${row('mosque', 'الصلاة والأذان', 'openPrayerSettings()', city ? `<span class="mp-val">${mpEsc(city)}</span>` : '')}
@@ -46,7 +46,7 @@ moreHome = function () {
       ${canRate ? row('star', 'قيّم مصحفي', 'rateOpenStore()') : ''}
     </div>` : ''}
     ${H('info', 'عن مصحفي')}
-    <div class="mp-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
+    <div class="mp-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
     ${H('letter', 'المطوّر')}
     <div class="mp-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
     <div class="app-version">مصحفي · الإصدار ${ar(uiLocale() === 'ar' ? APP_VERSION.replace('.', '٫') : APP_VERSION)}</div>

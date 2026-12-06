@@ -1,0 +1,21 @@
+name: Challenge test reset
+# TEST worker only: clears today's daily runs on the test database (stored no-repeat daily sets, fixed names, countries).
+on:
+  push:
+    branches: [challenge-v2]
+    paths: ['.github/workflows/challenge-test-reset.yml']
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: android/services/challenge}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ID=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=mushafi-challenge-test" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write((JSON.parse(s).result||[]).find(x=>x.name==='mushafi-challenge-test').uuid))")
+          sed -i "s/__D1_ID__/$ID/" wrangler.test.toml
+          npx --yes wrangler@4 d1 execute mushafi-challenge-test --remote -c wrangler.test.toml --command "DELETE FROM live_daily_runs; DELETE FROM live_daily_counts; DELETE FROM live_daily_sets;"

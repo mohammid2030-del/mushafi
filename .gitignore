@@ -28,3 +28,4 @@ tvos/shots/
 # Android release key backup made by tools/make-release-key.sh — never commit
 .mushafi-release-key/
 *.jks
+__pycache__/

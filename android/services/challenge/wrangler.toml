@@ -10,3 +10,24 @@ binding = "DB"
 database_name = "mushafi-challenge"
 database_id = "__D1_ID__"
 migrations_dir = "drizzle"
+
+# «تحدّي مصحفي» v2 live matches: one Durable Object per room (SQLite storage, free plan) + quick-match helper.
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+
+[[durable_objects.bindings]]
+name = "MATCH"
+class_name = "Matchmaker"
+
+[[durable_objects.bindings]]
+name = "MAJLIS"
+class_name = "MajlisRoom"
+
+[[migrations]]
+tag = "live-v1"
+new_sqlite_classes = ["LiveRoom", "Matchmaker"]
+
+[[migrations]]
+tag = "majlis-v1"
+new_sqlite_classes = ["MajlisRoom"]

@@ -1,0 +1,145 @@
+name: Android release
+# The APK people download from mushafiapp.com: a release build (not debuggable), signed with the private
+# release key kept in GitHub Secrets, with key rotation from the old public test key so phones that already
+# have the app update in place (Android 9+), while anything signed only with the old key is refused.
+# Without the secrets it runs as a dry run with a throwaway key: builds, tests on an emulator, publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, secure-release, next-release]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-release.yml"
+permissions:
+  contents: write
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HAS_KEY: ${{ secrets.MUSHAFI_RELEASE_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - name: Android SDK 36
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
+      - name: whisper.cpp for «اكتشف الآية» (pinned)
+        run: git clone -q --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp android/ayah/whisper.cpp
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-release-${{ hashFiles('android/build.gradle', 'android/settings.gradle') }}
+      - name: Build release APK (unsigned)
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          bash ../ios/scripts/sync-version.sh
+          ./gradlew --no-daemon assembleRelease 2>&1 | tail -20
+          ls gradle-build/outputs/apk/release/
+      - name: Sign with the release key and rotate from the old key
+        env:
+          KS_B64: ${{ secrets.MUSHAFI_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.MUSHAFI_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MUSHAFI_RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.MUSHAFI_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -e
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          NEW="$RUNNER_TEMP/release.jks"
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "$KS_B64" | base64 -d > "$NEW"
+            [ -n "$KEY_PASS" ] || KEY_PASS="$STORE_PASS"
+          else
+            echo "::warning::No release key in secrets: dry run with a throwaway key, nothing is published."
+            STORE_PASS=dryrun-pass KEY_PASS=dryrun-pass KEY_ALIAS=dryrun
+            keytool -genkeypair -keystore "$NEW" -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Dry run" > /dev/null 2>&1
+          fi
+          export STORE_PASS KEY_PASS
+          OLD="android/signing/test-debug.keystore"
+          "$BT/zipalign" -p -f 4 android/gradle-build/outputs/apk/release/*-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          # lineage: old public key -> new private key; the old key may no longer sign anything installed over the new one
+          "$BT/apksigner" rotate --out "$RUNNER_TEMP/lineage.bin" \
+            --old-signer --ks "$OLD" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --set-rollback false \
+            --new-signer --ks "$NEW" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS
+          "$BT/apksigner" sign \
+            --ks "$OLD" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+            --next-signer --ks "$NEW" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS \
+            --lineage "$RUNNER_TEMP/lineage.bin" --rotation-min-sdk-version 28 \
+            --out "$RUNNER_TEMP/Mushafi.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 "$RUNNER_TEMP/Mushafi.apk" | grep -E "Verified|Signer|SHA-256|rotation|lineage" | head -20
+          # an "attacker" copy: the same app signed only with the old public key
+          "$BT/apksigner" sign --ks "$OLD" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+            --out "$RUNNER_TEMP/old-key-only.apk" "$RUNNER_TEMP/aligned.apk"
+          echo "New key SHA-1 / SHA-256 (add both to Firebase → Project settings → Android app):"
+          keytool -list -v -keystore "$NEW" -storepass "$STORE_PASS" -alias "$KEY_ALIAS" 2>/dev/null | grep -E "SHA1:|SHA256:"
+          rm -f "$NEW"
+      - name: Current public APK (what people have today)
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/android-latest" -q '.assets[] | select(.name=="Mushafi.apk") | .id')
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/current.apk"
+          ls -la "$RUNNER_TEMP/current.apk"
+      - name: Emulator test script
+        run: |
+          cat > "$RUNNER_TEMP/emu-test.sh" <<'SH'
+          set -e
+          T="$1"
+          adb install "$T/current.apk" | tail -1
+          adb shell pm list packages | grep -q '^package:com.mushafi.app$'
+          echo "--- update to the new release over today's app"
+          adb install -r "$T/Mushafi.apk" | tail -1
+          adb shell dumpsys package com.mushafi.app | grep -E "versionName|pkgFlags=" | head -3
+          if adb shell dumpsys package com.mushafi.app | grep "pkgFlags=" | grep -q DEBUGGABLE; then echo "::error::still debuggable"; exit 1; fi
+          adb shell am start -W -n com.mushafi.app/.MainActivity | tail -2
+          sleep 8
+          adb shell pidof com.mushafi.app > /dev/null && echo "app running"
+          echo "--- an APK signed only with the old public key must be refused"
+          if adb install -r "$T/old-key-only.apk" > "$T/attack.txt" 2>&1; then cat "$T/attack.txt"; echo "::error::old key still accepted"; exit 1; fi
+          tail -2 "$T/attack.txt"
+          echo "ALL CHECKS PASSED"
+          SH
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Update test on an emulator (Android 11)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }}
+      - name: Update test on an older phone (Android 8, before key rotation existed)
+        id: old
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }}
+      - name: Older phones result
+        run: echo "Android 8 in-place update - ${{ steps.old.outcome }}"
+      - name: Private draft release (only with the real key)
+        if: env.HAS_KEY == 'true'
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "android-release") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create android-release-draft "$RUNNER_TEMP/Mushafi.apk" --draft --title "android-release" \
+            --notes "Release APK (${GITHUB_SHA::7}), release key with rotation from the old key. Private until published." --target "$GITHUB_SHA"

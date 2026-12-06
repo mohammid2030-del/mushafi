@@ -1,0 +1,84 @@
+'use strict';
+/* «المزيد» — your day at a glance (ward, khatma, tasbih rings) on the account card, tools that show
+   their own live number, a visual theme picker, and tidy groups for settings, sharing and the developer.
+   Every action is the old page's own function. */
+(function () {
+  const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
+  const I = n => safe(() => uiIcon(n)) || '';
+  const W = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+  function day() {
+    const w = safe(() => wardStats()) || { today: 0, goal: 5 };
+    const k = safe(() => { const p = khatmaLoad(); return p ? khatmaStats(p) : null; });
+    const sb = safe(() => { const s = readJSON('sebha', {}); return s.day === localDay() ? +s.todayTotal || 0 : 0; }) || 0;
+    return { w, k, sb };
+  }
+  function ring(f, done) {
+    const r = 17, c = 2 * Math.PI * r;
+    return `<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="${r}" class="bg"/><circle cx="21" cy="21" r="${r}" class="fg${done ? ' done' : ''}" style="stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${c.toFixed(1)}" data-to="${(c * (1 - Math.min(1, f))).toFixed(1)}"/></svg>`;
+  }
+
+  const prev = window.moreHome;
+  window.moreHome = moreHome = function () {
+    enterSection('more', 'n-more');
+    const mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
+    const signed = typeof cloudState !== 'undefined' && cloudState.uid;
+    const status = safe(() => cloudStatusMarkup()) || '';
+    const city = safe(() => mpCity()) || '', lang = safe(() => mpLanguage()) || '';
+    const hasWidgets = typeof window.AndroidReader?.openWidgets === 'function';
+    const canRate = typeof rateIOS === 'function' && (rateIOS() || window.__ratePreview);
+    const fajr = typeof fajrHome === 'function', challenge = typeof challengeHome === 'function';
+    const social = typeof SOCIAL === 'object';
+    const { w, k, sb } = day();
+    const kp = k ? Math.floor(k.total / 604 * 100) : 0;
+    const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
+    const tile = (ic, t, sub, action, i, hot) => `<button class="mo-tile${hot ? ' hot' : ''}" type="button" style="--i:${i}" onclick="${action}"><span class="mo-tic">${I(ic)}</span><span class="mo-tt"><b>${t}</b><small>${sub}</small></span></button>`;
+    const tiles = [
+      tile('book', 'ختمتي', k ? (k.done ? 'أتممت ختمتك 🤍' : kp + '% · باقي ' + k.remaining + ' صفحة') : 'ابدأ خطة تناسبك', 'khatmaHome()', 0, k && k.todayCount < k.target),
+      tile('chart', 'وردي اليومي', w.today + ' من ' + w.goal + ' صفحات اليوم', 'wardHome()', 1, w.today < w.goal),
+      tile('beads', 'المسبحة', sb ? sb + ' تسبيحة اليوم' : 'سبّح بلمسة', 'sebhaHome()', 2),
+      challenge ? tile('trophy', 'تحدّي مصحفي', 'نافس وتعلّم', 'challengeHome()', 3) : '',
+      fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : ''
+    ].join('');
+    const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
+    app.innerHTML = `<div class="mo">
+      <div class="mo-head"><h1>المزيد</h1><p>أدواتك وإعداداتك، في مكان واحد</p></div>
+      <section class="mo-card">
+        <button class="mo-acc cloud-account-entry" type="button" onclick="accountHome()"><span class="mo-logo">${safe(() => mushafiBrandIcon()) || ''}</span><span class="mo-who"><strong>${signed ? 'حسابي والمزامنة' : 'حسابك، على أجهزتك'}</strong><small data-cloud-status>${status}</small></span><span class="mo-chev">${I('chevron')}</span></button>
+        <div class="mo-day"><span class="mo-day-t">يومك مع القرآن</span>
+          <button onclick="wardHome()"><span class="mo-r">${ring(w.goal ? w.today / w.goal : 0, w.today >= w.goal)}<b>${w.today}</b></span><small>وردي<br>من ${w.goal}</small></button>
+          <button onclick="khatmaHome()"><span class="mo-r">${ring(kp / 100, k && k.done)}<b>${kp}<i>%</i></b></span><small>ختمتي<br>${k ? (k.done ? 'تمّت' : 'باقي ' + k.remaining) : 'لم تبدأ'}</small></button>
+          <button onclick="sebhaHome()"><span class="mo-r">${ring(Math.min(1, sb / 100), sb >= 100)}<b>${sb > 999 ? Math.round(sb / 100) / 10 + 'k' : sb}</b></span><small>تسبيح<br>اليوم</small></button>
+        </div>
+      </section>
+      <h2 class="mo-h">${I('grid')}أدواتك</h2>
+      <div class="mo-tiles">${tiles}</div>
+      <h2 class="mo-h">${I('moon')}المظهر</h2>
+      <div class="mo-themes" role="group" aria-label="مظهر التطبيق">${themes}</div>
+      <h2 class="mo-h">${I('settings')}الإعدادات</h2>
+      <div class="mo-group">
+        ${row('mosque', 'الصلاة والأذان', 'openPrayerSettings()', city ? `<span class="mo-val">${safe(() => mpEsc(city)) || city}</span>` : '')}
+        ${row('chat', 'اللغة', 'languageHome()', lang ? `<span class="mo-val">${lang}</span>` : '')}
+        ${row('eye', 'راحة القراءة', 'showReadingSettings()')}
+        ${hasWidgets ? row('grid', 'ويدجت الشاشة الرئيسية', 'window.AndroidReader.openWidgets()') : ''}
+      </div>
+      ${social ? `<section class="mo-share"><div class="mo-share-t"><b>شارك مصحفي</b><small>ساهم في نشر الخير بين من تحب</small></div>
+        <button class="mo-share-go" type="button" onclick="socialShareApp()">${I('share')} شارك التطبيق</button>
+        <div class="mo-soc"><button type="button" onclick="socialOpen('tiktok')">${I('tiktok')}<bdi>${SOCIAL.tiktok.handle}</bdi></button><button type="button" onclick="socialOpen('x')">${I('xlogo')}<bdi>${SOCIAL.x.handle}</bdi></button>${canRate ? `<button type="button" onclick="rateOpenStore()">${I('star')}قيّم مصحفي</button>` : ''}</div></section>` : ''}
+      <h2 class="mo-h">${I('info')}عن مصحفي</h2>
+      <div class="mo-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
+      <h2 class="mo-h">${I('letter')}المطوّر</h2>
+      <div class="mo-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
+      <div class="mo-ver"><span class="mo-vlogo">${safe(() => mushafiBrandIcon()) || ''}</span>مصحفي · الإصدار <bdi>${W(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '')}</bdi></div>
+    </div>`;
+    app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
+      const v = b.dataset.theme; if (b.classList.contains('on')) return;
+      app.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('on', x === b));
+      safe(() => window.AndroidReader?.haptic?.(0));
+      // let the check settle, then switch the whole app
+      setTimeout(() => safe(() => setAppTheme(v)), 220);
+    });
+    safe(() => uiLocalize(app)); safe(revealSection);
+    requestAnimationFrame(() => requestAnimationFrame(() => app.querySelectorAll('.mo-r .fg[data-to]').forEach(c => c.style.strokeDashoffset = c.dataset.to)));
+  };
+})();

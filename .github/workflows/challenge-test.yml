@@ -1,0 +1,47 @@
+name: Challenge worker (test)
+# Test copy of the «تحدي مصحفي» API for the challenge-v2 branch → challenge-test.mushafi.workers.dev.
+# Released apps keep using the production worker, which only deploys from main.
+on:
+  push:
+    branches: [challenge-v2]
+    paths: ['android/services/challenge/**', '.github/workflows/challenge-test.yml']
+  workflow_dispatch:
+concurrency: {group: challenge-test, cancel-in-progress: true}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android/services/challenge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs && node test-majlis.mjs
+      - run: node cf-build.mjs
+      - name: Deploy test worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          DB=mushafi-challenge-test
+          d1() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database$1" "${@:2}"; }
+          LIST=$(d1 "?name=$DB")
+          ID=$(printf '%s' "$LIST" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=(JSON.parse(s).result||[]).find(x=>x.name==='$DB');process.stdout.write(r?r.uuid:'')})")
+          if [ -z "$ID" ]; then
+            ID=$(d1 "" -X POST -H 'content-type: application/json' --data "{\"name\":\"$DB\"}" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).result.uuid))")
+            echo "Created test D1 database"
+          fi
+          sed -i "s/__D1_ID__/$ID/" wrangler.test.toml
+          npx --yes wrangler@4 d1 migrations apply $DB --remote -c wrangler.test.toml
+          npx --yes wrangler@4 deploy -c wrangler.test.toml | tee "$RUNNER_TEMP/deploy.log"
+          URL=$(grep -oE 'https://challenge-test\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          echo "Worker: $URL"
+          for i in 1 2 3 4 5 6; do H=$(curl -fsS "$URL/v2/health" || true); echo "$H"; case "$H" in *'"ok":true'*) break;; esac; sleep 5; done
+          case "$H" in *'"ok":true'*) ;; *) echo "::error::health check failed"; exit 1;; esac
+          node smoke-live.mjs "${URL/https/wss}"
+          node smoke-majlis.mjs "${URL/https/wss}"
+          G=$(curl -fsS -X POST -H 'content-type: text/plain' --data '{"key":"ci0000000000000000000000000000000000check"}' "$URL/v2/guest"); echo "guest: $G"; case "$G" in *'لاعب '*) ;; *) echo "::error::guest name failed"; exit 1;; esac
+          D=$(curl -fsS -X POST -H 'content-type: text/plain' --data "{\"key\":\"ci0000000000000000000000000000000000check\",\"name\":\"CI\",\"avatar\":\"guest\",\"day\":\"$(date -u +%F)\",\"correct\":5,\"ms\":60000}" "$URL/v2/daily"); echo "daily: $D"; case "$D" in *'"rank":'*) ;; *) echo "::error::daily rank failed"; exit 1;; esac
+          S=$(curl -fsS -X POST -H 'content-type: text/plain' --data "{\"key\":\"ci0000000000000000000000000000000000check\",\"name\":\"CI\",\"avatar\":\"guest\",\"day\":\"$(date -u +%F)\"}" "$URL/v2/daily/start"); echo "daily start: ${S:0:160}"; case "$S" in *'"q":'*|*'"done":true'*) ;; *) echo "::error::daily start failed"; exit 1;; esac

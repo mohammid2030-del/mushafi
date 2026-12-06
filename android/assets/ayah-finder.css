@@ -1,0 +1,233 @@
+.af{position:fixed;inset:0;z-index:1000;overflow-y:auto;padding-bottom:calc(var(--app-safe-bottom,0px) + 30px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;color:#f5ecd8;font-family:AppArabic,sans-serif;background:radial-gradient(120% 70% at 50% 30%,rgba(40,34,24,.55),rgba(10,9,8,.92) 70%);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.af.light{color:#2b2418;background:radial-gradient(120% 70% at 50% 30%,rgba(255,250,238,.72),rgba(244,236,220,.94) 70%)}
+.af-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--app-safe-top,0px) + 14px) 20px 0;box-sizing:border-box}
+.af-gap{width:42px}
+.af-x{all:unset;cursor:pointer;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(214,182,120,.35);color:#e9d3a0}
+.light .af-x{background:rgba(255,255,255,.6);color:#8a6a33;border-color:rgba(172,136,76,.35)}
+.af-x svg{width:18px;height:18px}
+.af-title{font-weight:700;font-size:17px;letter-spacing:0}
+.af-title small{display:block;font-size:10px;font-weight:400;opacity:.65;text-align:center;margin-top:2px;font-family:system-ui}
+.af-orb{all:unset;cursor:pointer;position:relative;flex-shrink:0;width:250px;height:250px;margin:70px auto 10px;display:grid;place-items:center}
+.af-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(222,190,124,.45);transform:scale(var(--s));opacity:var(--o)}
+.af-core{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 55%,#8a6328);box-shadow:0 0 0 10px rgba(214,178,110,.12),0 0 60px rgba(230,190,110,.55),inset 0 2px 8px rgba(255,255,255,.5);color:#2a1f0e}
+.af-core svg{width:52px;height:52px}
+.af-wave{display:flex;gap:4px;align-items:center;height:56px;margin:18px 0 0}
+.af-wave i{width:4px;border-radius:3px;background:linear-gradient(#f4dca2,#c39445);height:8px;transition:height .12s ease}
+.af-hint{font-size:16px;font-weight:600;margin:22px 0 4px}
+.af-sub{font-size:12px;opacity:.7}
+.af-live{margin:26px 26px 0;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(214,182,120,.28);font:24px/1.9 Quran,serif;text-align:center;color:#f3e6c6;min-height:46px}
+.af-live span{opacity:.45}
+.light .af-live{background:rgba(255,255,255,.6);color:#3a2f1d;border-color:rgba(172,136,76,.3)}
+.af-privacy{margin:auto 0 0;padding-top:30px;display:flex;align-items:center;gap:7px;font-size:11px;opacity:.75}
+.af-privacy svg{width:15px;height:15px;color:#d8b46e}
+/* result */
+.af-found{margin:28px 0 0;font-size:12px;color:#d9b46b;display:flex;align-items:center;gap:6px}
+.light .af-found{color:#9a7432}
+.af-found svg{width:16px;height:16px}
+.af-card{width:calc(100% - 36px);box-sizing:border-box;margin:12px 18px 0;padding:22px 20px 18px;border-radius:26px;background:linear-gradient(160deg,rgba(214,182,120,.20),rgba(255,255,255,.04));border:1px solid rgba(222,190,124,.42);box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.light .af-card{background:linear-gradient(160deg,rgba(214,182,120,.22),rgba(255,255,255,.75));box-shadow:0 18px 40px rgba(120,90,40,.15),inset 0 1px 0 #fff}
+.af-sura{display:flex;justify-content:space-between;align-items:center}
+.af-sura b{font:400 38px/1.3 HLQuran,Quran,serif;color:#f1d595}
+.light .af-sura b{color:#8a6528}
+.af-meta{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.af-meta span{font-size:10px;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(222,190,124,.3);white-space:nowrap}
+.light .af-meta span{background:rgba(255,255,255,.7)}
+.af-verse{font:26px/2.05 Quran,serif;margin:16px 0 4px;text-align:center}
+.af-verse mark{background:linear-gradient(transparent 55%,rgba(222,186,110,.38) 55%);color:inherit;border-radius:3px}
+.af-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.af-acts button{all:unset;display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 2px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(222,190,124,.26);font-size:10.5px;text-align:center}
+.light .af-acts button{background:rgba(255,255,255,.7)}
+.af-acts button.main{background:linear-gradient(180deg,#e9c982,#b88a3f);color:#2a1f0d;border-color:transparent;font-weight:600}
+.af-acts svg{width:20px;height:20px}
+.af-near{width:calc(100% - 36px);margin:20px 18px 0;font-size:12px;opacity:.85}
+.af-near h4{margin:0 4px 8px;font-size:12px;font-weight:600;opacity:.75}
+.af-row{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-radius:16px;margin-bottom:8px;background:rgba(255,255,255,.05);border:1px solid rgba(222,190,124,.2)}
+.light .af-row{background:rgba(255,255,255,.6)}
+.af-row b{font:400 22px/1.2 HLQuran,Quran,serif;color:#e8cc8c;min-width:64px}
+.light .af-row b{color:#8a6528}
+.af-row p{flex:1;margin:0;font:17px/1.85 Quran,serif}
+.af-row small{font-size:10px;opacity:.7;white-space:nowrap}
+.af-again{all:unset;cursor:pointer;margin:14px auto 0;display:flex;align-items:center;gap:8px;font-size:12px;color:#e2c27f;padding:10px 16px;border-radius:30px;border:1px solid rgba(222,190,124,.35)}
+.light .af-again{color:#8a6528}
+.af-again svg{width:16px;height:16px}
+/* entry button on the home sky */
+.af-entry-wrap{text-align:center}
+.af-entry{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:10px auto 0;padding:9px 16px 9px 12px;border-radius:30px;font-size:12.5px;font-weight:600;color:var(--sky-ink,#2b2418);background:var(--sky-glass,rgba(255,255,255,.18));border:1px solid rgba(222,190,124,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.af-entry i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 60%,#8a6328);color:#2a1f0e;box-shadow:0 0 14px rgba(230,190,110,.6)}
+.af-entry svg{width:15px;height:15px}
+
+.af-core{transform:scale(calc(1 + var(--lvl,0) * .08));transition:transform .12s}
+.af.is-listening .af-ring{animation:afPulse 2.4s ease-out infinite}
+.af.is-listening .af-ring:nth-child(2){animation-delay:.3s}.af.is-listening .af-ring:nth-child(3){animation-delay:.6s}.af.is-listening .af-ring:nth-child(4){animation-delay:.9s}
+@keyframes afPulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(var(--s));opacity:0}}
+.af.is-thinking .af-core{animation:afThink 1.2s ease-in-out infinite}
+.af.is-thinking .af-wave i{height:6px!important;opacity:.4}
+@keyframes afThink{50%{transform:scale(.92);filter:brightness(1.15)}}
+.af-empty{text-align:center;margin:90px 30px 0}
+.af-core.small{width:84px;height:84px;margin:0 auto 18px;opacity:.85}.af-core.small svg{width:34px;height:34px}
+.af-empty h3{font-size:18px;margin:0 0 8px}.af-empty p{font-size:13px;opacity:.75;margin:0}
+.af-debug{margin:18px 24px 0;font-size:11px;opacity:.6;text-align:center}
+.af-debug p{font:16px/1.8 Quran,serif;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.af *{animation:none!important}}
+
+/* sheets above the finder (tafsir, verse audio) and the listening chooser */
+body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:1002}
+.af-sheet{position:fixed;inset:0;z-index:1003;font-family:AppArabic,sans-serif;color:#f5ecd8;display:flex;align-items:flex-end;background:rgba(0,0,0,.35)}
+.af-sheet-in{width:100%;box-sizing:border-box;padding:16px 16px calc(var(--app-safe-bottom,0px) + 18px);border-radius:26px 26px 0 0;background:linear-gradient(170deg,rgba(60,50,34,.96),rgba(20,18,14,.98));border:1px solid rgba(222,190,124,.4);border-bottom:0;box-shadow:0 -18px 50px rgba(0,0,0,.4)}
+.af-sheet.light{color:#2b2418}.af-sheet.light .af-sheet-in{background:linear-gradient(170deg,rgba(255,250,238,.98),rgba(246,238,222,.99))}
+.af-sheet-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}
+.af-sheet-head b{font-size:15px}
+.af-sheet-head button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(222,190,124,.35);font-size:22px;line-height:1;color:#e2c27f}
+.af-sheet.light .af-sheet-head button{color:#8a6528}
+.af-sheet-head button svg{width:15px;height:15px}
+.af-sheet-head span{width:34px}
+.af-opt{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:13px;padding:14px;margin-bottom:9px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(222,190,124,.28)}
+.af-sheet.light .af-opt{background:rgba(255,255,255,.75)}
+.af-opt-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex-shrink:0;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 60%,#8a6328);color:#2a1f0e}
+.af-opt-ic svg{width:20px;height:20px}
+.af-opt strong{display:block;font-size:14px}
+.af-opt small{display:block;font-size:11.5px;opacity:.7;margin-top:2px}
+.af-sheet-note{text-align:center;font-size:11px;opacity:.65;margin:6px 0 0}
+.af-caution{display:flex;gap:8px;align-items:flex-start;width:calc(100% - 36px);box-sizing:border-box;margin:12px 18px 0;padding:10px 13px;border-radius:14px;font-size:11.5px;line-height:1.7;background:rgba(222,190,124,.08);border:1px dashed rgba(222,190,124,.35);opacity:.9}
+.af-caution svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:#d8b46e}
+.light .af-caution{background:rgba(255,255,255,.55)}.light .af-caution svg{color:#9a7432}
+/* entry v2: centred gold mic, label underneath, no card */
+.af-entry{flex-direction:column!important;gap:8px!important;padding:4px 10px!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-size:13px!important;color:var(--sky-ink,#2b2418)!important}
+.af-entry i{width:58px!important;height:58px!important;box-shadow:0 0 0 7px rgba(222,190,124,.14),0 0 26px rgba(230,190,110,.55)!important}
+.af-entry svg{width:26px!important;height:26px!important}
+.af-progress{width:calc(100% - 80px);height:6px;margin:22px auto 0;border-radius:6px;background:rgba(222,190,124,.18);overflow:hidden}
+.af-progress i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c99a4c,#f1d595);transition:width .3s}
+.af-pct{text-align:center;font-size:12px;opacity:.75;margin:10px 0 0}
+
+/* ---------- redesign: rising verses, orb arc, steps, result burst, glass entry ---------- */
+@font-face{font-family:AfQuran;src:url(quran.ttf)}
+.af>*:not(.af-flo):not(.af-burst){position:relative;z-index:2}
+.af-flo{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.af-fv{position:absolute;white-space:nowrap;font-family:AfQuran,serif;color:#f2d79a;opacity:0;animation:afRise var(--d) linear infinite;animation-delay:var(--dl);text-shadow:0 0 18px rgba(242,215,154,.25)}
+.af.light .af-fv{color:#8a6224;text-shadow:none}
+@keyframes afRise{0%{opacity:0;transform:translateY(60px) scale(.92);filter:blur(3px)}18%{opacity:var(--o);filter:blur(0)}70%{opacity:var(--o)}100%{opacity:0;transform:translateY(-220px) scale(1.04);filter:blur(4px)}}
+.af.is-result .af-flo{opacity:.35}
+.af-arc{position:absolute;inset:44px;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,transparent 0 70%,rgba(242,215,154,.95) 85%,transparent 100%);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%,#000 67%,transparent 68%);mask:radial-gradient(circle,transparent 62%,#000 63%,#000 67%,transparent 68%);animation:afSpin 2.2s linear infinite;transition:opacity .3s}
+.af.is-thinking .af-arc{opacity:1}
+@keyframes afSpin{to{transform:rotate(360deg)}}
+.af-steps{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.af-steps span{display:flex;align-items:center;padding:6px 11px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid rgba(226,193,121,.25);color:#cbb27a;transition:.25s}
+.af-steps span.on{background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c;border-color:transparent}
+.af-steps span.done{color:#9ff3d0;border-color:rgba(140,240,201,.35)}
+.af.light .af-steps span{color:#8a6224}.af.light .af-steps span.on{color:#1a140c}.af.light .af-steps span.done{color:#1d8a5c;border-color:rgba(30,140,90,.35)}
+.af-hint{font-size:19px!important;font-weight:800!important;background:linear-gradient(170deg,#fff3d6,#f2d79a 40%,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.af.light .af-hint{background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text}
+.af.is-result .af-card{animation:afRiseIn .6s cubic-bezier(.2,.8,.2,1) .35s both}
+@keyframes afRiseIn{from{transform:translateY(18px);opacity:0}}
+.af-conf{display:flex;justify-content:center;align-items:center;gap:8px;margin:6px 0 10px;font-size:11.5px;font-weight:700;color:#9ff3d0}
+.af.light .af-conf{color:#1d8a5c}
+.af-conf i{width:90px;height:5px;border-radius:9px;background:rgba(140,240,201,.18);overflow:hidden;position:relative}
+.af-conf i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:#5fe0b0;border-radius:9px}
+/* entry on the home sky: glass orb with a turning gold aura */
+.af-entry2{all:unset;cursor:pointer;position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:8px;margin:12px auto 0;-webkit-tap-highlight-color:transparent}
+.af-e-orb{position:relative;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;overflow:hidden;transition:transform .15s}
+.af-entry2:active .af-e-orb{transform:scale(.94)}
+.af-e-aura{position:absolute;inset:-30%;background:conic-gradient(from 0deg,rgba(242,215,154,0),rgba(242,215,154,.75),rgba(255,255,255,0),rgba(214,176,106,.6),rgba(242,215,154,0));animation:afSpin 4s linear infinite;filter:blur(8px)}
+.af-e-glass,.af-e-t{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,248,232,.32));-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.75);box-shadow:0 14px 34px rgba(120,90,40,.16),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(214,176,106,.35)}
+.af-e-glass{position:absolute;inset:4px;border-radius:50%}
+.af-e-sh{position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:afShine 3.2s ease-in-out infinite}
+@keyframes afShine{0%{transform:translateX(130%) skewX(-20deg)}55%,100%{transform:translateX(-160%) skewX(-20deg)}}
+.af-e-rg{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(214,176,106,.55);animation:afEntryRing 2.8s infinite}
+@keyframes afEntryRing{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+.af-e-eq{position:relative;z-index:2;display:flex;gap:3px;align-items:center;height:26px}
+.af-e-eq i{display:block;width:3.5px;border-radius:9px;background:linear-gradient(180deg,#f2d79a,#b48f48);animation:afEq 1.05s ease-in-out infinite}
+@keyframes afEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.af-e-t{font-size:13px;font-weight:800;padding:3px 12px;border-radius:99px;color:#8a6224}
+.af-e-sp{position:absolute;width:9px;height:9px;background:#f6e3b4;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:afTw 2.4s ease-in-out infinite}
+@keyframes afTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.af-fv,.af-e-aura,.af-e-sh,.af-e-rg,.af-e-eq i,.af-arc{animation:none!important}.af-fv{display:none}}
+/* listening orb = the home entry orb, larger and live */
+.af-gorb{position:relative;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;overflow:hidden;transform:scale(calc(1 + var(--lvl,0) * .07));transition:transform .12s;box-shadow:0 0 50px rgba(230,190,110,calc(.25 + var(--lvl,0) * .4))}
+.af-gorb .af-e-aura{animation-duration:calc(4s - var(--lvl,0) * 2.4s)}
+.af-gorb .af-e-glass{inset:7px}
+.af-g-eq{position:relative;z-index:2;display:flex;gap:6px;align-items:center;height:58px}
+.af-g-eq i{display:block;width:7px;height:58px;border-radius:9px;background:linear-gradient(180deg,#f2d79a,#b48f48);transform:scaleY(.3);transition:transform .1s;animation:afEq 1.1s ease-in-out infinite}
+.af.is-listening .af-g-eq i{animation:none}
+.af.is-thinking .af-g-eq i{animation:afEq .8s ease-in-out infinite}
+.af.is-thinking .af-gorb .af-e-aura{animation-duration:1.4s}
+.af-orb .af-e-sp{z-index:3}
+.af-ring{border-color:rgba(214,176,106,.5)}
+
+/* ---------- result reveal: calm and respectful ---------- */
+.af-medal{position:relative;flex-shrink:0;width:64px;height:64px;margin:14px auto 6px;display:grid;place-items:center;animation:afFadeUp .5s ease both}
+.af-medal svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.af-medal-ring{fill:none;stroke:#d6b06a;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:183;stroke-dashoffset:183;animation:afRing .9s cubic-bezier(.6,0,.3,1) .1s forwards}
+@keyframes afRing{to{stroke-dashoffset:0}}
+.af-medal-glass{position:absolute;inset:6px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(255,248,232,.25));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(214,176,106,.35),0 10px 26px rgba(214,176,106,.25)}
+.af:not(.light) .af-medal-glass{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,248,232,.04));border-color:rgba(255,255,255,.22)}
+.af-medal b{position:relative;z-index:1;line-height:1;font-size:19px;font-weight:900;background:linear-gradient(170deg,#fff3d6,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:afFadeUp .4s ease .7s forwards}
+.af.light .af-medal b{background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text}
+@keyframes afFadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.af.is-result .af-found{font-size:14px!important;font-weight:800!important;opacity:0;animation:afFadeUp .45s ease .55s forwards}
+.af.is-result .af-flo{animation:afCalm 1.2s ease forwards}
+@keyframes afCalm{to{opacity:0}}
+.af-verse .af-w{display:inline;opacity:0;filter:blur(4px);animation:afWord .55s ease calc(.9s + var(--d)) forwards}
+@keyframes afWord{to{opacity:1;filter:blur(0)}}
+.af-verse mark.af-w{background:none;color:inherit;background-image:linear-gradient(transparent 62%,rgba(214,176,106,.38) 62%);background-repeat:no-repeat;background-size:0% 100%;background-position:right;animation:afWord .55s ease calc(.9s + var(--d)) forwards,afMark .6s ease calc(1.4s + var(--words-end,1s) + var(--d) * .5) forwards;border-radius:3px}
+@keyframes afMark{to{background-size:100% 100%}}
+.af.is-result .af-card{position:relative;overflow:hidden;flex-shrink:0}
+.af.is-result .af-verse{opacity:0;animation:afFadeUp .3s ease .85s forwards}
+.af.is-result .af-card::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,236,190,.22) 50%,transparent 60%);transform:translateX(120%);animation:afSweep 1.6s ease calc(1.2s + var(--words-end,1s)) forwards}
+@keyframes afSweep{to{transform:translateX(-120%)}}
+.af.is-result .af-acts button{opacity:0;animation:afFadeUp .4s ease forwards}
+.af.is-result .af-acts button:nth-child(1){animation-delay:calc(1s + var(--words-end,1s))}
+.af.is-result .af-acts button:nth-child(2){animation-delay:calc(1.08s + var(--words-end,1s))}
+.af.is-result .af-acts button:nth-child(3){animation-delay:calc(1.16s + var(--words-end,1s))}
+.af.is-result .af-acts button:nth-child(4){animation-delay:calc(1.24s + var(--words-end,1s))}
+.af.is-result .af-conf,.af.is-result .af-caution,.af.is-result .af-near,.af.is-result .af-again{opacity:0;animation:afFadeUp .5s ease calc(1.3s + var(--words-end,1s)) forwards}
+.af.is-result .af-conf i::after{width:0;animation:afFill 1s ease calc(1.4s + var(--words-end,1s)) forwards}
+@keyframes afFill{to{width:var(--p)}}
+@media(prefers-reduced-motion:reduce){.af-medal,.af-medal b,.af-medal-ring,.af-verse .af-w,.af.is-result *{animation:none!important;opacity:1!important;filter:none!important;stroke-dashoffset:0!important}.af-verse mark.af-w{background-size:100% 100%}.af.is-result .af-conf i::after{width:var(--p)}}
+
+/* setup (first download) and error screens: a calm glass orb, short points, one clear action */
+.af-setup{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;margin:70px 26px 0;max-width:420px}
+.af-sorb{position:relative;width:172px;height:172px;display:grid;place-items:center;margin-bottom:22px}
+.af-sring{position:absolute;inset:0;transform:rotate(-90deg)}
+.af-sring circle{fill:none;stroke-width:4}
+.af-sring .bg{stroke:rgba(222,190,124,.14)}
+.af-sring .fg{stroke:url(#none);stroke:#e2c27f;stroke-linecap:round;stroke-dasharray:502.65;stroke-dashoffset:502.65;transition:stroke-dashoffset .35s ease;opacity:0}
+.af-loading .af-sring .fg{opacity:1}
+.af-calm .af-e-aura{animation-duration:14s!important}
+.af-s-ic{position:relative;z-index:2;display:grid;place-items:center;color:#f3dfae;transition:opacity .3s,transform .3s}
+.af-s-ic svg{width:46px;height:46px}
+.af-s-pct{position:absolute;z-index:2;font-size:28px;font-weight:900;color:#f3dfae}
+.af-loading .af-s-ic{opacity:0;transform:scale(.7)}
+.af-sorb.warn .af-s-ic{color:#f0cf93}
+.af-setup h3{margin:0 0 10px;font-size:22px;font-weight:900;line-height:1.5}
+.af-setup p{margin:0;font-size:14px;line-height:1.9;opacity:.78}
+.af-feats{display:flex;flex-direction:column;gap:10px;width:100%;margin:22px 0 0}
+.af-feats span{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:18px;font-size:14px;font-weight:700;text-align:start;background:rgba(255,248,232,.05);border:1px solid rgba(222,190,124,.18)}
+.af-feats svg{flex:none;width:20px;height:20px;color:#e2c27f}
+.af-cta{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:56px;margin-top:24px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:900;color:#1a1309;background:linear-gradient(145deg,#f0dcaa,#d8b46a 60%,#b88a3c);box-shadow:0 16px 30px -14px rgba(216,180,106,.8)}
+.af-cta svg{width:20px;height:20px}
+.af-cta:active{transform:scale(.98)}
+.af-loading .af-cta,.af-loading .af-feats{display:none}
+.af-tip{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px!important;font-size:12.5px!important}
+.af-tip svg{width:16px;height:16px}
+.af.light .af-s-ic,.af.light .af-s-pct{color:#8a6224}
+.af.light .af-sring .bg{stroke:rgba(150,110,40,.16)}
+.af.light .af-sring .fg{stroke:#b88a3c}
+.af.light .af-feats span{background:rgba(255,255,255,.6);border-color:rgba(150,110,40,.2)}
+.af.light .af-feats svg{color:#9a6f24}
+@media (max-height:700px){.af-setup{margin-top:30px}.af-sorb{width:140px;height:140px}}
+.af-feats span{background:rgba(24,20,14,.88)!important}
+.af.light .af-feats span{background:rgba(255,252,244,.9)!important}
+.af-setup h3,.af-setup p{text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.af.light .af-setup h3,.af.light .af-setup p{text-shadow:0 2px 12px rgba(255,248,232,.9)}
+.af-s-ic,.af-s-pct{color:#7a5a22!important}
+
+/* performance: nothing on this screen re-blurs every frame */
+.af{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 70% at 50% 30%,#221d15,#0a0908 70%)!important;will-change:auto}
+.af.light{background:radial-gradient(120% 70% at 50% 30%,#fffaee,#f2e9d6 70%)!important}
+body.af-open #app{visibility:hidden}
+.af .af-e-glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,248,232,.3))!important}
+.af-e-aura{will-change:transform}
+.af-fv{will-change:transform,opacity;text-shadow:none!important}
+@keyframes afRise{0%{opacity:0;transform:translate3d(0,60px,0) scale(.92)}18%{opacity:var(--o)}100%{opacity:0;transform:translate3d(0,-220px,0) scale(1.04)}}
+.af-verse .af-w{filter:none!important}
+@keyframes afWord{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

@@ -318,7 +318,7 @@ enum PrayerSource {
         let a = (lat - ((data["latitude"] as? Double) ?? 999)) * .pi / 180
         let b = (lon - ((data["longitude"] as? Double) ?? 999)) * .pi / 180
         let km = sqrt(a * a + pow(b * cos(lat * .pi / 180), 2)) * 6371
-        return km <= 0.5
+        return km <= 5   // a small move of the automatic location keeps the same saved table
     }
 
     private static func methodId(_ method: String) -> Int {
@@ -375,44 +375,68 @@ enum PrayerSource {
         result["sourceUpdated"] = (current["fetchedAt"] as? NSNumber)?.int64Value ?? 0
     }
 
-    /// Fetches the AlAdhan months covering yesterday…+2 days when the cache is stale.
+    /// True when the saved table holds every day from yesterday to `ahead` days from now.
+    private static func covers(_ data: [String: Any], _ settings: PrayerSettings, _ now: Date, _ ahead: Int) -> Bool {
+        guard let days = data["days"] as? [String: Any] else { return false }
+        for n in -1...ahead where days[PrayerCalculator.day(settings, now: now, add: n).key] == nil { return false }
+        return true
+    }
+
+    /// The AlAdhan times are downloaded once for a whole year (this month + 11) and saved on the phone.
+    /// Every device on the same settings reads the same saved table, so times never shift between
+    /// scheduling and delivery. A new download happens only when the location / method / Asr school /
+    /// time zone changes, or when fewer than 40 saved days remain (about once a year).
     static func refresh(_ settings: PrayerSettings, completion: ((Bool) -> Void)? = nil) {
         guard (settings.json["confirmed"] as? Bool) == true, (settings.json["onlineSource"] as? Bool) ?? true else {
             completion?(false); return
         }
         let now = Date()
-        var complete = matches(cache, settings) && now.timeIntervalSince1970 * 1000 - Double((cache["fetchedAt"] as? NSNumber)?.int64Value ?? 0) < 86_400_000
-        let cachedDays = cache["days"] as? [String: Any]
-        for n in -1...2 where complete {
-            complete = cachedDays?[PrayerCalculator.day(settings, now: now, add: n).key] != nil
-        }
-        guard !complete, !busy, now.timeIntervalSince(attempted) >= 30 else { completion?(false); return }
+        let saved = cache
+        let same = matches(saved, settings)
+        if same && covers(saved, settings, now, 40) { completion?(false); return }
+        // Missing the coming days: retry soon; only the far end of the year missing: retry every 6 hours.
+        let urgent = !same || !covers(saved, settings, now, 2)
+        guard !busy, now.timeIntervalSince(attempted) >= (urgent ? 30 : 6 * 3600) else { completion?(false); return }
         busy = true
         attempted = now
 
         var months: [String] = []
-        for n in -1...2 {
-            let d = PrayerCalculator.day(settings, now: now, add: n)
-            let month = "\(d.year)/\(d.month)"
+        let first = PrayerCalculator.day(settings, now: now, add: -1)
+        months.append("\(first.year)/\(first.month)")
+        let today = PrayerCalculator.day(settings, now: now, add: 0)
+        for i in 0..<12 {
+            let index = today.month - 1 + i
+            let month = "\(today.year + index / 12)/\(index % 12 + 1)"
             if !months.contains(month) { months.append(month) }
         }
         let requested = settings
+        let previous: [String: Any]? = same ? saved : nil
         DispatchQueue.global(qos: .utility).async {
-            var rows: [String: Any] = [:]
-            var ok = true
+            var rows: [String: Any] = (previous?["days"] as? [String: Any]) ?? [:]
+            var changed = false
+            var query = "latitude=\(requested.latitude)&longitude=\(requested.longitude)&school=\(requested.string("asr") == "HANAFI" ? 1 : 0)"
+            query += "&timezonestring=" + (requested.string("timezone").addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+            if (requested.json["autoMethod"] as? Bool) != true { query += "&method=\(methodId(requested.string("method")))" }
             for month in months {
-                var query = "latitude=\(requested.latitude)&longitude=\(requested.longitude)&school=\(requested.string("asr") == "HANAFI" ? 1 : 0)"
-                query += "&timezonestring=" + (requested.string("timezone").addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
-                if (requested.json["autoMethod"] as? Bool) != true { query += "&method=\(methodId(requested.string("method")))" }
+                let parts = month.split(separator: "/").compactMap { Int($0) }
+                guard parts.count == 2 else { break }
+                let prefix = String(format: "%04ld-%02ld-", parts[0], parts[1])
+                if previous != nil, rows[prefix + "01"] != nil, rows[prefix + "28"] != nil { continue }   // already saved
                 guard let url = URL(string: "https://api.aladhan.com/v1/calendar/\(month)?\(query)&iso8601=true"),
                       let payload = fetch(url),
-                      let parsed = try? parseCalendar(payload, requested, month) else { ok = false; break }
+                      let parsed = try? parseCalendar(payload, requested, month) else { break }
                 rows.merge(parsed) { _, new in new }
+                changed = true
             }
+            // Drop days older than last month so the table stays about one year long.
+            let cutoff = PrayerCalculator.day(requested, now: Date(), add: -35).key
+            for key in rows.keys where key < cutoff { rows[key] = nil; changed = true }
             var updated = false
-            if ok {
+            if changed, !rows.isEmpty {
                 let result: [String: Any] = [
-                    "profile": profile(requested), "latitude": requested.latitude, "longitude": requested.longitude,
+                    "profile": profile(requested),
+                    "latitude": (previous?["latitude"] as? Double) ?? requested.latitude,
+                    "longitude": (previous?["longitude"] as? Double) ?? requested.longitude,
                     "fetchedAt": Int64(Date().timeIntervalSince1970 * 1000), "days": rows,
                 ]
                 if matches(result, PrayerSettings.load()) {

@@ -1,0 +1,16 @@
+/* «ختمتي» in the reader controls */
+.rc2.kx .rc2-tt small .kx-tag{color:#1a140c;background:linear-gradient(135deg,#f6e3b4,#c9a35c)}
+body.dark .rc2.kx .rc2-tt small .kx-tag{color:#1a140c;background:linear-gradient(135deg,#f6e3b4,#c9a35c)}
+.rc2.kx .rc2-bl>span{white-space:nowrap}
+.kx-trail{position:absolute;left:13px;right:13px;top:25px;display:flex;flex-direction:row-reverse;gap:2px;pointer-events:none}
+.kx-trail i{flex:1;height:3px;border-radius:2px;background:rgba(180,143,72,.18)}
+.kx-trail i.r{background:#2fb07c;opacity:.75}
+body.dark .kx-trail i{background:rgba(226,193,121,.12)}
+body.dark .kx-trail i.r{background:#5fd3a2}
+.rc2-ward.kx-act em{background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c}
+body.kx-on .wx-chipT:not(.kx){display:none}
+.kx-unread{text-align:center;padding:6px 4px 4px}
+.kx-unread h2{margin:12px 0 6px;font-size:18px}
+.kx-unread p{line-height:1.9;color:inherit;opacity:.85}
+.kx-unread p b{color:#a8803c}
+.khatma-finished-actions .primary{background:linear-gradient(135deg,#f6e3b4,#c9a35c)!important;color:#1a140c!important;font-weight:800!important;border:0!important;box-shadow:0 8px 20px rgba(160,120,50,.28)}

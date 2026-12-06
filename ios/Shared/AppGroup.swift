@@ -98,8 +98,19 @@ enum UiLanguage {
     static func number(_ value: Int) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .none
-        formatter.locale = Locale(identifier: current)
+        formatter.locale = Locale(identifier: current + "@numbers=latn")
         return formatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+
+    /// Western digits in every notification (Arabic-Indic digits stay only inside the Mushaf).
+    static func western(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { (s: Unicode.Scalar) -> Unicode.Scalar in
+            switch s.value {
+            case 0x0660...0x0669: return Unicode.Scalar(s.value - 0x0660 + 48)!
+            case 0x06F0...0x06F9: return Unicode.Scalar(s.value - 0x06F0 + 48)!
+            default: return s
+            }
+        }))
     }
 
     private static func catalog(_ language: String) -> [String: String] {

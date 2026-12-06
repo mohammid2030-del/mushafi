@@ -80,7 +80,7 @@ final class FajrCompanion: NSObject {
             for event in upcoming {
                 let note = UNMutableNotificationContent()
                 note.title = UiLanguage.text("حان وقت صحبة الفجر")
-                note.body = UiLanguage.text("اضغط لبدء الاتصال بـ «{0}»", event.name.isEmpty ? UiLanguage.text("قائمة الفجر") : event.name)
+                note.body = UiLanguage.western(UiLanguage.text("اضغط لبدء الاتصال بـ «{0}»", event.name.isEmpty ? UiLanguage.text("قائمة الفجر") : event.name))
                 note.sound = .default
                 note.threadIdentifier = "fajr"
                 note.interruptionLevel = .timeSensitive

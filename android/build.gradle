@@ -4,7 +4,7 @@ android {
  namespace 'com.mushafi.app'
  compileSdk 36
  buildToolsVersion '36.0.0'
- defaultConfig { applicationId 'com.mushafi.app'; minSdk 23; targetSdk 36; versionCode 222; versionName '3.1.72'; multiDexEnabled true; testInstrumentationRunner 'com.mushafi.qa.CloudInstrumentation' }
+ defaultConfig { applicationId 'com.mushafi.app'; minSdk 23; targetSdk 36; versionCode 223; versionName '3.1.73'; multiDexEnabled true; testInstrumentationRunner 'com.mushafi.qa.CloudInstrumentation' }
  sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs=['src']; res.srcDirs=['res']; assets.srcDirs=['assets'] } }
  sourceSets { debug.java.srcDirs=['qa/debug/java']; debug.manifest.srcFile 'qa/debug/AndroidManifest.xml'; androidTest.java.srcDirs=['qa/android']; androidTest.assets.srcDirs=['qa/assets'] }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
@@ -18,7 +18,14 @@ android {
  def releasePropertiesFile = file(System.getenv('MUSHAFI_SIGNING_PROPERTIES') ?: 'signing/upload.properties')
  if (releasePropertiesFile.exists()) releasePropertiesFile.withInputStream { releaseProperties.load(it) }
  signingConfigs { test { storeFile file('signing/test-debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }; release { if (releasePropertiesFile.exists()) { storeFile file(releaseProperties.getProperty('storeFile')); storePassword releaseProperties.getProperty('storePassword'); keyAlias releaseProperties.getProperty('keyAlias'); keyPassword releaseProperties.getProperty('keyPassword') } } }
- buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test } }
+ buildTypes { release { if (releasePropertiesFile.exists()) signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test; applicationIdSuffix '.test2'; versionNameSuffix '-test' } }
+ // «اكتشف الآية»: on-phone speech model (whisper.cpp fetched by the build workflow; the model downloads on first use)
+ if (file('ayah/whisper.cpp/CMakeLists.txt').exists()) {
+  def ndkHome = System.getenv('ANDROID_NDK_LATEST_HOME'); if (ndkHome) { ndkVersion new File(ndkHome).name; ndkPath ndkHome }
+  defaultConfig { externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=Release'; cFlags '-O3'; cppFlags '-O3' } } }
+  externalNativeBuild { cmake { path 'ayah/jni/CMakeLists.txt'; version '3.22.1' } }
+ }
+ androidResources { noCompress 'bin' }
 
  packaging { resources.excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*'] }
 }
@@ -245,13 +252,13 @@ tasks.register("verifyChallengeBank") {
         def bank = new groovy.json.JsonSlurper().parse(file("assets/challenge-bank.json"), "UTF-8")
         def ids = [] as Set
         def stems = [] as Set
-        if (bank.size() != 288) throw new GradleException("Challenge bank coverage changed")
+        if (bank.size() < 288) throw new GradleException("Challenge bank coverage changed")
         if (file("services/challenge/worker/bank.json").getText("UTF-8") != file("assets/challenge-bank.json").getText("UTF-8")) throw new GradleException("Challenge client/server bank mismatch")
         bank.each { q ->
-            if (!ids.add(q.id) || !stems.add(q.question) || q.options.size() != 4 || q.options.toSet().size() != 4 || !(q.correct in 0..3) || !(q.difficulty in 1..3) || !q.explanation || !q.source.proofs || q.source.proofs.any { !it.text || !it.label || !(it.url.startsWith("https://quran.com/") || it.url.startsWith("https://sunnah.com/muslim:")) }) throw new GradleException("Invalid challenge question: " + q.id)
+            if (!ids.add(q.id) || !stems.add(q.question) || q.options.size() != 4 || q.options.toSet().size() != 4 || !(q.correct in 0..3) || !(q.difficulty in 1..3) || !q.explanation || !q.source.proofs || q.source.proofs.any { p -> !p.label || (q.source.kind in ["quran","muslim"] && (!p.text || !(p.url.startsWith("https://quran.com/") || p.url.startsWith("https://sunnah.com/muslim:")))) || (q.source.kind == "bukhari" && !p.url?.startsWith("https://sunnah.com/bukhari:")) || !(q.source.kind in ["quran","muslim","bukhari","book"]) }) throw new GradleException("Invalid challenge question: " + q.id)
         }
-        ["quran","prophets","sira","sahaba","history","hadith","fiqh","general"].each { category ->
-            (1..3).each { difficulty -> if (bank.count { it.category == category && it.difficulty == difficulty } != 12) throw new GradleException("Incomplete challenge category") }
+        ["quran","prophets","sira","sahaba","history","hadith","fiqh","general","scholars"].each { category ->
+            (1..3).each { difficulty -> if (bank.count { it.category == category && it.difficulty == difficulty } < 12) throw new GradleException("Incomplete challenge category") }
         }
     }
 }

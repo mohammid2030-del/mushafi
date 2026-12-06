@@ -140,7 +140,7 @@ public final class FajrCompanion {
   Intent skip = new Intent(c, FajrAlarmReceiver.class).setAction(DISMISS);
   PendingIntent skipPi = PendingIntent.getBroadcast(c, SKIP, skip, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   String title = UiLocale.text(c, "حان وقت صحبة الفجر");
-  String body = UiLocale.text(c, "اضغط لبدء الاتصال بـ «{0}»", name.isEmpty() ? UiLocale.text(c, "قائمة الفجر") : name);
+  String body = UiLocale.western(UiLocale.text(c, "اضغط لبدء الاتصال بـ «{0}»", name.isEmpty() ? UiLocale.text(c, "قائمة الفجر") : name));
   Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
   AppIdentity.decorate(c, b).setContentTitle(title).setContentText(body).setContentIntent(show).setFullScreenIntent(show, true)
    .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).setOngoing(true)
