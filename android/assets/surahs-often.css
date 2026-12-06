@@ -76,3 +76,8 @@ html[dir=ltr] .so-hq::before{right:10px}
 .so-c{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start}
 .so-sub{margin:0 0 4px;font:700 13.5px/1.6 var(--ui-font,AppArabic),sans-serif;color:var(--sacc);opacity:.9}
 .so-spot .so-sub{color:#e2c179}body:not(.dark) .so-spot .so-sub{color:#94681f}
+.so-grade{white-space:nowrap}
+.so-note2{display:block;margin-top:6px;font:italic 600 11.5px/1.7 var(--ui-font,AppArabic),sans-serif;font-style:normal;opacity:.75;color:inherit}
+.so-when2{align-items:flex-start!important}.so-when2 svg{margin-top:4px}
+.so-when2>span{display:flex;flex-direction:column;gap:4px}
+.so-wl{display:block}.so-ws{display:block;font-size:11.5px;opacity:.7;line-height:1.7}

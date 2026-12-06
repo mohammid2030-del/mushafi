@@ -19,14 +19,33 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
   };
   // sources checked: dorar.net / sunnah.com (gradings as stated)
+  // h/src/g: the main hadith; more: further hadiths; note: a caution under the source; when: lines; whenSrc: their evidence
   const S = [
-    {id: 'kahf', c: 18, name: 'الكهف', tag: 'يوم الجمعة', why: 'نورٌ ما بين الجمعتين', when: 'من غروب شمس الخميس إلى غروب شمس الجمعة', h: '«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»', src: 'رواه الحاكم والبيهقي، وصححه الألباني في صحيح الجامع (6470)', g: 'صحيح', extra: 'وفي صحيح مسلم: «من حفظ عشر آيات من أول سورة الكهف عُصم من الدجال».'},
-    {id: 'mulk', c: 67, name: 'الملك', tag: 'كل ليلة', why: 'تشفع لصاحبها حتى يُغفر له', when: 'كل ليلة قبل النوم', h: '«إن سورة من القرآن ثلاثون آية شفعت لرجل حتى غُفر له، وهي: تبارك الذي بيده الملك»', src: 'رواه الترمذي (2891) وأبو داود وابن ماجه', g: 'حسن'},
-    {id: 'sajda', c: 32, name: 'السجدة', tag: 'قبل النوم', why: 'كان النبي ﷺ لا ينام حتى يقرأها', when: 'كل ليلة مع سورة الملك', h: '«كان النبي ﷺ لا ينام حتى يقرأ: الم تنزيل السجدة، وتبارك الذي بيده الملك»', src: 'رواه الترمذي (2892)، وصححه الألباني', g: 'صحيح'},
-    {id: 'baqara', c: 2, name: 'البقرة', tag: 'في بيتك', why: 'ينفر الشيطان من البيت الذي تُقرأ فيه', when: 'في البيت، ولو على أيام', h: '«لا تجعلوا بيوتكم مقابر، إن الشيطان ينفر من البيت الذي تُقرأ فيه سورة البقرة»', src: 'رواه مسلم (780)', g: 'صحيح', extra: 'وفي الصحيحين: «من قرأ بالآيتين من آخر سورة البقرة في ليلة كفتاه».'},
-    {id: 'fatiha', c: 1, name: 'الفاتحة', tag: 'كل صلاة', why: 'أعظم سورة في القرآن', when: 'في كل ركعة', h: '«الحمد لله رب العالمين، هي السبع المثاني والقرآن العظيم الذي أوتيته»', src: 'رواه البخاري (4474)', g: 'صحيح'},
-    {id: 'ikhlas', c: 112, name: 'الإخلاص', tag: 'تعدل ثلث القرآن', why: 'تعدل ثلث القرآن', when: 'في أذكار الصباح والمساء وقبل النوم', h: '«والذي نفسي بيده، إنها لتعدل ثلث القرآن»', src: 'رواه البخاري (5013)', g: 'صحيح'},
-    {id: 'muaw', c: 113, name: 'المعوذتان', tag: 'صباحًا ومساءً', why: 'تكفيك من كل شيء', when: 'ثلاث مرات صباحًا ومساءً، مع الإخلاص', h: '«قل هو الله أحد والمعوذتين حين تمسي وحين تصبح ثلاث مرات، تكفيك من كل شيء»', src: 'رواه أبو داود (5082) والترمذي (3575)', g: 'حسن'}
+    {id: 'kahf', c: 18, name: 'الكهف', tag: 'يوم الجمعة', why: 'نورٌ ما بين الجمعتين',
+      h: '«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»', src: 'رواه الحاكم والبيهقي', g: 'صححه الألباني', note: 'وفي ثبوته مرفوعًا إلى النبي ﷺ خلاف بين أهل العلم',
+      more: [{h: '«من حفظ عشر آيات من أول سورة الكهف عُصم من الدجال»', src: 'رواه مسلم (809)', g: 'صحيح'}],
+      when: ['يُستحب قراءتها ليلة الجمعة أو يومها']},
+    {id: 'mulk', c: 67, name: 'الملك', tag: 'كل ليلة', why: 'تشفع لصاحبها حتى يُغفر له',
+      h: '«إن سورة من القرآن ثلاثون آية شفعت لرجل حتى غُفر له، وهي سورة تبارك الذي بيده الملك»', src: 'رواه الترمذي (2891) وأبو داود وابن ماجه', g: 'حسّنه الترمذي والألباني',
+      when: ['يُستحب قراءتها كل ليلة قبل النوم، ولا ينحصر فضلها في هذا الوقت'], whenSrc: 'لحديث الترمذي (2892) وصححه الألباني، وفي صحته خلاف'},
+    {id: 'sajda', c: 32, name: 'السجدة', tag: 'قبل النوم', why: 'كان النبي ﷺ لا ينام حتى يقرأها',
+      h: '«كان النبي ﷺ لا ينام حتى يقرأ: الم تنزيل السجدة، وتبارك الذي بيده الملك»', src: 'رواه الترمذي (2892)', g: 'صححه الألباني',
+      more: [{h: '«كان النبي ﷺ يقرأ في الجمعة في صلاة الفجر: الم تنزيل السجدة، وهل أتى على الإنسان»', src: 'رواه البخاري (891) ومسلم (880)', g: 'صحيح'}],
+      when: ['يُستحب قراءتها قبل النوم مع سورة الملك، عند من صحّح الحديث كالألباني', 'وتُقرأ في الركعة الأولى من صلاة فجر الجمعة، سنة ثابتة في الصحيحين']},
+    {id: 'baqara', c: 2, name: 'البقرة', tag: 'في بيتك', why: 'ينفر الشيطان من البيت الذي تُقرأ فيه',
+      h: '«لا تجعلوا بيوتكم مقابر، إن الشيطان ينفر من البيت الذي تُقرأ فيه سورة البقرة»', src: 'رواه مسلم (780)', g: 'صحيح',
+      more: [{h: '«من قرأ بالآيتين من آخر سورة البقرة في ليلة كفتاه»', src: 'رواه البخاري (5009) ومسلم (807)', g: 'صحيح'}],
+      when: ['يُستحب الإكثار من قراءتها في البيت، وقراءة آخر آيتين منها كل ليلة']},
+    {id: 'fatiha', c: 1, name: 'الفاتحة', tag: 'كل صلاة', why: 'أعظم سورة في القرآن',
+      h: '«الحمد لله رب العالمين، هي السبع المثاني والقرآن العظيم الذي أوتيته»', src: 'رواه البخاري (4474)', g: 'صحيح',
+      more: [{h: '«لا صلاة لمن لم يقرأ بفاتحة الكتاب»', src: 'رواه البخاري (756) ومسلم (394)', g: 'صحيح'}],
+      when: ['في كل ركعة من الصلاة']},
+    {id: 'ikhlas', c: 112, name: 'الإخلاص', tag: 'تعدل ثلث القرآن', why: 'تعدل ثلث القرآن',
+      h: '«والذي نفسي بيده، إنها لتعدل ثلث القرآن»', src: 'رواه البخاري (5013)', g: 'صحيح', note: 'وفضلها في معادلة ثلث القرآن لا يعني أنها تغني عن قراءة القرآن كاملًا',
+      when: ['ثلاث مرات صباحًا ومساءً وقبل النوم، مع سورتي الفلق والناس'], whenSrc: 'الصباح والمساء: أبو داود (5082) والترمذي (3575) · قبل النوم: البخاري (5017)'},
+    {id: 'muaw', c: 113, name: 'المعوذتان', tag: 'صباحًا ومساءً', why: 'للتحصّن من الشرور بإذن الله', place: 'مكية على أحد الأقوال',
+      h: '«قل: ﴿قُلْ هُوَ اللَّهُ أَحَدٌ﴾ والمعوذتين حين تمسي وحين تصبح ثلاث مرات، تكفيك من كل شيء»', src: 'رواه أبو داود (5082) والترمذي (3575)', g: 'حسن',
+      when: ['ثلاث مرات صباحًا ومساءً وقبل النوم، مع سورة الإخلاص', 'ويُسن عند النوم النفث في الكفين ومسح الجسد بهما'], whenSrc: 'رواه البخاري (5017)'}
   ];
   const byId = id => S.find(s => s.id === id);
 
@@ -40,11 +59,11 @@
   }
   function meta(s, inSheet) {
     const ch = chapters[s.c - 1];
-    return [s.id === 'muaw' ? (inSheet ? '<span>سورتان</span>' : '<span>الفلق والناس</span>') : `<bdi data-no-translate>${ch.verses_count}</bdi> <span>آية</span>`, `<span>صفحة</span> <bdi data-no-translate>${ch.pages[0]}</bdi>`, ch.revelation_place === 'makkah' ? '<span>مكية</span>' : '<span>مدنية</span>'];
+    return [s.id === 'muaw' ? (inSheet ? '<span>سورتان</span>' : '<span>الفلق والناس</span>') : `<bdi data-no-translate>${ch.verses_count}</bdi> <span>آية</span>`, `<span>صفحة</span> <bdi data-no-translate>${ch.pages[0]}</bdi>`, s.place ? `<span>${s.place}</span>` : ch.revelation_place === 'makkah' ? '<span>مكية</span>' : '<span>مدنية</span>'];
   }
   const title = s => s.id === 'muaw' ? 'المعوذتان' : 'سورة ' + s.name;
   const sub = s => s.id === 'muaw' ? '<p class="so-sub">سورة الفلق وسورة الناس</p>' : '';
-  const quote = s => `<div class="so-hq" lang="ar" data-no-translate>${esc2(s.h)}<small>${esc2(s.src)}<span class="so-grade">${s.g}</span></small></div>`;
+  const quote = (s, cls = '') => `<div class="so-hq ${cls}" lang="ar" data-no-translate>${esc2(s.h)}<small>${esc2(s.src)}<span class="so-grade">${esc2(s.g)}</span></small>${s.note ? `<em class="so-note2">${esc2(s.note)}</em>` : ''}</div>`;
 
   function markup() {
     const m = moment(), s = byId(m.id);
@@ -75,8 +94,8 @@
     const sh = document.createElement('section'); sh.className = 'so-sh'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', title(s));
     sh.innerHTML = `<div class="so-gr"></div><div class="so-top"><span class="so-big">${I[s.id]}</span><div><h2>${title(s)}</h2>${sub(s)}<div class="so-meta">${meta(s, true).map(t => `<em>${t}</em>`).join('')}</div></div></div>
       <div class="so-why2"><span>لماذا تُقرأ كثيرًا؟</span> <span>${s.why}</span></div>${quote(s)}
-      ${s.extra ? `<div class="so-hq so-extra" lang="ar" data-no-translate>${esc2(s.extra)}</div>` : ''}
-      <div class="so-when2">${I.clock}<span><b>متى تُقرأ:</b> <span>${s.when}</span></span></div>
+      ${(s.more || []).map(m => quote(m, 'so-extra')).join('')}
+      <div class="so-when2">${I.clock}<span><b>متى تُقرأ؟</b>${s.when.map(w => `<span class="so-wl">${esc2(w)}</span>`).join('')}${s.whenSrc ? `<small class="so-ws">${esc2(s.whenSrc)}</small>` : ''}</span></div>
       <div class="so-acts"><button type="button" class="so-btn p" data-so-read="${s.id}">${I.book}<span>اقرأها الآن</span></button><button type="button" class="so-btn s" data-so-listen="${s.id}">${I.play}<span>استمع</span></button></div>`;
     document.body.append(ov, sh); sheetEl = {ov, sh};
     ov.onclick = () => closeSheet();
