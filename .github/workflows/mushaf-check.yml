@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, next-release]
-    paths: ['android/assets/pages.js', 'android/assets/reader.js', 'android/assets/reader*.css', 'android/assets/quran.js', 'android/assets/fonts/**', 'tools/mushaf-check/**', '.github/workflows/mushaf-check.yml']
+    paths: ['android/assets/pages.js', 'android/assets/mushaf/**', 'android/assets/mushaf-qul.js', 'tools/qul/**', 'android/assets/reader.js', 'android/assets/reader*.css', 'android/assets/quran.js', 'android/assets/fonts/**', 'tools/mushaf-check/**', '.github/workflows/mushaf-check.yml']
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -26,9 +26,9 @@ jobs:
       - name: All 604 pages (${{ matrix.tag }})
         run: |
           mkdir -p tools/mushaf-check/out
-          (cd android/assets && python -m http.server 8765 > /dev/null 2>&1 &)
+          (python tools/mushaf-check/serve.py 8765 > /dev/null 2>&1 &)
           sleep 2
-          cd tools/mushaf-check && python pages_check.py ${{ matrix.engine }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.tag }}
+          cd tools/mushaf-check && python pages_check.py ${{ matrix.engine }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.tag }}-qul qul && python pages_check.py ${{ matrix.engine }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.tag }}-legacy legacy
       - uses: actions/upload-artifact@v4
         if: failure()
         with: {name: 'mushaf-${{ matrix.tag }}', path: tools/mushaf-check/out/*-issue-*.png, retention-days: 3}
