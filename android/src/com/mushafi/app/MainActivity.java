@@ -87,7 +87,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
   }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<>(),new ByteArrayInputStream(new byte[0]));}
  }
  /** «تحدّي مصحفي»: player names and the daily board (live matches use WebSockets, which this hook never sees). */
- static boolean challengeNetwork(Uri uri){String h=uri.getHost();return "https".equals(uri.getScheme())&&uri.getPort()==-1&&("challenge.mushafi.workers.dev".equals(h)||"challenge-test.mushafi.workers.dev".equals(h))&&uri.getPath()!=null&&uri.getPath().startsWith("/v2/");}
+ static boolean challengeNetwork(Uri uri){String h=uri.getHost();return "https".equals(uri.getScheme())&&uri.getPort()==-1&&"challenge.mushafi.workers.dev".equals(h)&&uri.getPath()!=null&&uri.getPath().startsWith("/v2/");}
  /** الكتب: the page may read the IslamHouse catalogue and covers (and nothing else from the web). */
  private static boolean booksNetwork(Uri uri){String h=uri.getHost();return "https".equals(uri.getScheme())&&("api3.islamhouse.com".equals(h)||"d1.islamhouse.com".equals(h)||("go.mushafi.workers.dev".equals(h)&&uri.getPath()!=null&&uri.getPath().startsWith("/cover")));}
  private WebResourceResponse denied(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",new HashMap<>(),new ByteArrayInputStream(new byte[0]));}

@@ -1,7 +1,7 @@
 'use strict';
 /* محرك المصحف الجديد: أسطر كل صفحة من قاعدة QUL (تخطيط مجمع الملك فهد V2 طبعة 1421 ورموز QPC V2)
    تُقرأ صفحةً صفحة من SQLite عبر mushaf-db/page/N.json (أندرويد: MushafDb، iOS: MushafDatabase).
-   المحرك السابق (أسطر pages.js) يبقى كما هو للرجوع إليه: localStorage.mushafEngine = 'legacy'.
+   إذا تعذّر تحميل صفحة تُعرض بأسطر المحرك السابق (pages.js) احتياطاً؛ localStorage.mushafEngine = 'legacy' يعيده كاملاً للدعم الفني.
    بيانات الصفحة الوصفية (آياتها، الجزء، الحزب) تبقى من مصدرها الحالي، وهي متطابقة في المحركين. */
 (() => {
   const KEY = 'mushafEngine', MAX = 16;
@@ -26,12 +26,7 @@
     pending.set(p, job);
     return job;
   }
-  function set(useQul) {
-    try { localStorage[KEY] = useQul ? 'qul' : 'legacy' } catch (e) { }
-    cache.clear();
-    try { pageMetricCache.clear() } catch (e) { }
-  }
-  window.mushafQul = { on, load, set, get: p => (on() && cache.get(p)) || null };
+  window.mushafQul = { on, load, get: p => (on() && cache.get(p)) || null };
   // wherever the reader prepares a page (open, turn, spread, preload) its lines load together with its font
   const prepareFont = ensurePageFont;
   window.ensurePageFont = ensurePageFont = p => Promise.all([prepareFont(p), load(p)]).then(() => undefined);

@@ -2,7 +2,7 @@
 /* «تحدّي مصحفي» v2: new home, player card (avatar + name) and live matches.
    Everyone in a room sees the same question at the same moment; the server keeps time and scores.
    No account needed: a random key stored on this device identifies the player inside a room. */
-const LIVE_HOST = 'challenge-test.mushafi.workers.dev'; // TEST worker on the challenge-v2 branch; production: challenge.mushafi.workers.dev
+const LIVE_HOST = 'challenge.mushafi.workers.dev';
 const LIVE_AVATAR_LIST = ['b-ghutra', 'g-white', 'b-shemagh', 'g-pink', 'b-kufi', 'g-teal', 'b-hair', 'g-purple', 'b-curly', 'g-mustard', 'b-cap', 'g-black', 'm-ghutra', 'm-glasses', 'm-dark', 'e-shemagh', 'e-ghutra', 'e-kufi'];
 const LIVE_REACTIONS = [['ما شاء الله', 'Masha’Allah'], ['👏', '👏'], ['🔥', '🔥'], ['تبارك الله', 'Tabarak Allah']];
 let live = null; // {ws, mode, state, offset, timer, picked, closing}

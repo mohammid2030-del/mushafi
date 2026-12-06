@@ -75,7 +75,6 @@
           ${row('awake', 'sun', 'إبقاء الشاشة مضيئة', 'أثناء القراءة في المصحف', pref.awake)}
           ${row('night', 'moon', 'الوضع الليلي تلقائياً', 'بعد المغرب حتى الشروق، حسب مدينتك', pref.autoNight)}
           ${row('follow', 'follow', 'متابعة التلاوة', 'الانتقال إلى صفحة الآية التي تُتلى', readingPrefs.follow)}
-          ${window.mushafQul ? row('engine', 'mark', 'محرك المصحف الجديد', 'تخطيط مجمع الملك فهد (طبعة 1421) من QUL · أطفئه للرجوع إلى المحرك السابق', mushafQul.on()) : ''}
         </div>`;
       safe(() => uiLocalize(content));
       content.querySelectorAll('[data-paper]').forEach(b => b.onclick = () => { localStorage.mushafPaper = b.dataset.paper; applyPaper(); applyReaderNight(); tick(); paint() });
@@ -92,7 +91,6 @@
           case 'awake': localStorage.readingKeepAwake = on ? '1' : '0'; applyAwake(); break;
           case 'night': localStorage.readingAutoNight = on ? '1' : '0'; applyReaderNight(); break;
           case 'follow': readingPrefs.follow = on; localStorage.audioFollow = on ? '1' : '0'; break;
-          case 'engine': mushafQul.set(on); if (view === 'reader') showPage(pageNumber, null, { remember: false }); break;
         }
         tick();
       });
