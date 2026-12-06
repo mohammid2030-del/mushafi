@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [next-release]
-    paths: ['tools/mushaf-check/kfgqpc_compare.py', '.github/workflows/kfgqpc-compare.yml']
+    paths: ['tools/mushaf-check/reference_compare.py', '.github/workflows/kfgqpc-compare.yml']
 jobs:
   compare:
     runs-on: ubuntu-latest
@@ -26,9 +26,9 @@ jobs:
       - name: Compare with the Complex's own file
         if: steps.official.outcome == 'success'
         continue-on-error: true
-        run: python3 tools/mushaf-check/kfgqpc_compare.py /tmp/official
+        run: python3 tools/mushaf-check/reference_compare.py /tmp/official
       - name: Complex data (published copy)
         run: |
           git clone -q --depth 1 https://github.com/thetruetruth/quran-data-kfgqpc /tmp/kfgqpc || git clone -q --depth 1 https://github.com/ibnhazm/KFGQPC /tmp/kfgqpc
           cd /tmp/kfgqpc && git log -1 --format='%H %cd' && find . -iname '*hafs*' \( -name '*.json' -o -name '*.csv' -o -name '*.sql' -o -name '*.xlsx' \) | head -20
-      - run: python3 tools/mushaf-check/kfgqpc_compare.py /tmp/kfgqpc
+      - run: python3 tools/mushaf-check/reference_compare.py /tmp/kfgqpc

@@ -78,6 +78,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
   try{
    if(!trustedOrigin(uri)||!uri.getPath().startsWith("/assets/"))return denied();
    String path=uri.getPath().substring(8);if(path.isEmpty()||path.contains("..")||path.startsWith("/"))return denied();
+   if(path.startsWith("mushaf-db/page/")&&path.endsWith(".json")){Map<String,String> h=new HashMap<>();h.put("Cache-Control","no-cache");h.put("X-Content-Type-Options","nosniff");return new WebResourceResponse("application/json","UTF-8",200,"OK",h,new ByteArrayInputStream(MushafDb.page(this,Integer.parseInt(path.substring(15,path.length()-5))).getBytes("UTF-8")));}
    String ext=path.contains(".")?path.substring(path.lastIndexOf('.')+1):"";
    String mime=MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
    if(ext.equals("js")||ext.equals("mjs"))mime="text/javascript";if(ext.equals("wasm"))mime="application/wasm";if(mime==null)mime="application/octet-stream";

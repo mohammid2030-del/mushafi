@@ -64,6 +64,13 @@ final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
         if relative.isEmpty || relative.hasPrefix("/") || relative.split(separator: "/").contains("..") {
             return status(403, url: url)
         }
+        if relative.hasPrefix("mushaf-db/page/"), relative.hasSuffix(".json") {
+            let n = Int(relative.dropFirst("mushaf-db/page/".count).dropLast(".json".count)) ?? 0
+            guard let body = MushafDatabase.shared.pageJSON(n) else { return status(404, url: url) }
+            let headers = ["Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache",
+                           "X-Content-Type-Options": "nosniff", "Content-Length": String(body.count)]
+            return Reply(response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!, body: body)
+        }
         let file = root.appendingPathComponent(relative).standardizedFileURL
         guard file.path.hasPrefix(root.path + "/"),
               let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {

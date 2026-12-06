@@ -1,9 +1,10 @@
 # Renders all 604 Mushaf pages and checks: words present, no line wider than the page, nothing off-screen,
 # no missing glyph in the page font, surah titles and basmalas, no script errors.
-# usage: python pages_check.py chromium|webkit WIDTH HEIGHT TAG   (served from android/assets on :8765)
+# usage: python pages_check.py chromium|webkit WIDTH HEIGHT TAG [qul|legacy]   (serve.py on :8765, or PORT=…)
 import json,sys
 from playwright.sync_api import sync_playwright
-ENGINE=sys.argv[1]; W,H=int(sys.argv[2]),int(sys.argv[3]); tag=sys.argv[4]
+import os
+ENGINE=sys.argv[1]; W,H=int(sys.argv[2]),int(sys.argv[3]); tag=sys.argv[4]; MUSHAF=sys.argv[5] if len(sys.argv)>5 else 'qul'; PORT=os.environ.get('PORT','8765')
 JS="""async (p)=>{
  showPage(p); 
  for(let i=0;i<80;i++){ const l=document.querySelector('.page-lines[data-page="'+p+'"]'); if(l&&l.querySelector('.qline')) break; await new Promise(r=>setTimeout(r,50)); }
@@ -12,6 +13,7 @@ JS="""async (p)=>{
  await Promise.race([Promise.all(document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))), new Promise(r=>setTimeout(r,2000))]);
  let prev=null; for(let i=0;i<20;i++){ await new Promise(r=>requestAnimationFrame(r)); const l=document.querySelector('.page-lines[data-page="'+p+'"]'); const r=l&&l.getBoundingClientRect(); const k=r&&(Math.round(r.left)+','+Math.round(r.top)); if(k&&k===prev) break; prev=k; }
  const L=document.querySelector('.page-lines[data-page="'+p+'"]')||document.querySelector('.page-lines'); const out={p, words:L.querySelectorAll('.qword').length, issues:[]};
+ if(localStorage.mushafEngine!=='legacy'&&!window.mushafQul?.get(p)) out.issues.push('QUL page data not loaded');
  const lr=L.getBoundingClientRect(); const vw=innerWidth;
  // what can actually cut text off: the screen and any parent that hides overflow
  let cl=0,cr=vw; for(let e=L.parentElement;e&&e!==document.documentElement;e=e.parentElement){const cs=getComputedStyle(e); if(cs.overflowX!=='visible'){const r=e.getBoundingClientRect(); cl=Math.max(cl,r.left); cr=Math.min(cr,r.right);}}
@@ -29,8 +31,8 @@ with sync_playwright() as pw:
     b=getattr(pw,ENGINE).launch()
     pg=b.new_page(viewport={'width':W,'height':H},device_scale_factor=1,locale='ar-SA')
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.add_init_script("localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiTourDone='1';")
-    pg.goto('http://localhost:8765/index.html');pg.wait_for_timeout(2500)
+    pg.add_init_script("localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiTourDone='1';localStorage.mushafEngine='"+MUSHAF+"';")
+    pg.goto(f'http://localhost:{PORT}/index.html');pg.wait_for_timeout(2500)
     res=[]
     for p in range(1,605):
         r=pg.evaluate(JS,p); res.append(r)
