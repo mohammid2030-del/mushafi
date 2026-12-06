@@ -105,7 +105,7 @@ export default {
         headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }
       });
     }
-    if (url.hostname === 'mushafiapp.com' && url.pathname !== '/api/world' && url.pathname !== '/go/appstore') worldCount(env, ctx, 'v', request);
+    if (url.hostname === 'mushafiapp.com' && url.pathname !== '/api/world' && url.pathname !== '/go/appstore' && !url.pathname.startsWith('/sig/')) worldCount(env, ctx, 'v', request);
     if (url.pathname === '/api/world') return worldData(env, ctx);
     // The site's App Store button passes through here once, so each tap is counted for its country.
     if (url.pathname === '/go/appstore') {
