@@ -15,8 +15,10 @@ public final class LaunchScreen {
   if(quick){logo.setVisibility(View.GONE);((View)name.getParent()).setVisibility(View.GONE);presentation.setVisibility(View.GONE);}
  }
  private int dp(Context c,int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
- public static int initialBackground(Context context){android.content.SharedPreferences p=context.getSharedPreferences("launch-style",0);return p.getBoolean("dark",false)||!p.getBoolean("welcomed",false)?NightPalette.BACKGROUND:BACKGROUND;}
- public int background(){return dark||quick?NightPalette.BACKGROUND:BACKGROUND;}   // first run opens on the black-and-gold welcome
+ public static int initialBackground(Context context){android.content.SharedPreferences p=context.getSharedPreferences("launch-style",0);if(!p.getBoolean("welcomed",false))return nightNow()?NightPalette.BACKGROUND:FIRST_LIGHT;return p.getBoolean("dark",false)?NightPalette.BACKGROUND:BACKGROUND;}
+ private static final int FIRST_LIGHT=0xfff6f1e5;
+ static boolean nightNow(){int h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);return h<6||h>=18;}
+ public int background(){if(quick)return nightNow()?NightPalette.BACKGROUND:FIRST_LIGHT;return dark?NightPalette.BACKGROUND:BACKGROUND;}   // first run matches the welcome: dark at night, light by day
  public void setTheme(boolean value){dark=value;name.setTextColor((dark||quick)?NightPalette.INK:0xff213c31);message.setTextColor((dark||quick)?NightPalette.MUTED:0xff7e897e);retry.setTextColor((dark||quick)?NightPalette.GOLD:0xff8f6d33);retry.setBackgroundTintList(android.content.res.ColorStateList.valueOf((dark||quick)?NightPalette.SURFACE:0xfff5f3ed));parent.getContext().getSharedPreferences("launch-style",0).edit().putBoolean("dark",dark).apply();curtain.setBackgroundColor(background());presentation.setBackgroundColor(background());presentation.evaluateJavascript("typeof launchTheme===\"function\"&&launchTheme("+dark+")",null);}
  public boolean isShowing(){return showing;}
  public static void setWelcomed(Context c,boolean v){c.getSharedPreferences("launch-style",0).edit().putBoolean("welcomed",v).apply();}

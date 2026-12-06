@@ -42,7 +42,7 @@
     }).join('');
   }
   function markup() {
-    const code = uiLocale(), mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
+    const code = uiLocale(), mode = wvMode();
     return `<div id="wv2" role="dialog" aria-modal="true" aria-label="مرحبًا بك في مصحفي">
 <section class="wv-scr wv-load" data-s="load" aria-label="جارٍ تجهيز مصحفك">
   <div class="wv-emb"><svg viewBox="0 0 264 264" aria-hidden="true"><g class="wv-geo">${geo()}</g><circle cx="132" cy="132" r="122" fill="none" stroke="rgba(214,176,106,.12)" stroke-width="1"/>
@@ -125,11 +125,16 @@
 <div class="wv-burst"></div></div>`;
   }
 
+  /* the whole welcome follows the app's theme; a first run with no choice yet follows «تلقائي» (light from sunrise to maghrib) */
+  const wvMode = () => localStorage.themeMode || 'system';
+  const wvDark = () => { const m = wvMode(); return m === 'dark' || (m === 'system' && (typeof autoThemeIsDark === 'function' ? autoThemeIsDark() : (h => h < 6 || h >= 18)(new Date().getHours()))); };
+  function wvTheme() { const r = document.getElementById('wv2'), lt = !wvDark(); r?.classList.toggle('wv-lt', lt); document.documentElement.classList.toggle('wv-light', lt); document.body.classList.toggle('wv-light', lt); }
+
   /* ---------- stages ---------- */
   function mount() {
     stopAll(); document.getElementById('wv2')?.remove();
     const host = document.createElement('div'); host.innerHTML = markup(); const root = host.firstElementChild; document.body.append(root);
-    document.body.classList.add('wv2-on');
+    document.body.classList.add('wv2-on'); wvTheme();
     root.addEventListener('click', onClick);
     const stage = root.querySelector('.wv-stage'); let sx = null, sy = 0;
     stage.addEventListener('touchstart', e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
@@ -169,6 +174,7 @@
   /* intro heroes */
   const SKY = [['#0f1a33', '#3c3c62', '#8a5e5e'], ['#2a5d93', '#79a7cc', '#e2cfa3'], ['#3f6697', '#b9a37a', '#e2ab6a'], ['#232a55', '#8d4a55', '#e8894c'], ['#060a17', '#111a36', '#232547']];
   const BG = [null, 'radial-gradient(90% 70% at 70% 30%,#2a2416,#0b0a08 75%)', 'radial-gradient(80% 60% at 50% 35%,#2b2214,#0b0a08 75%)', 'radial-gradient(90% 70% at 40% 30%,#231d12,#0b0a08 75%)'];
+  const BGL = [null, 'radial-gradient(90% 70% at 70% 30%,#fffaf0,#efe4cd 78%)', 'radial-gradient(80% 60% at 50% 35%,#fff8ea,#ece0c6 78%)', 'radial-gradient(90% 70% at 40% 30%,#fffbf2,#efe5d0 78%)'];
   function heroDay() {
     const sun = $('.wv-sun'), sg = $('.wv-sunG'), p = $('.wv-arcpath'), L = p.getTotalLength(), names = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
     $('.wv-pdots').innerHTML = names.map((n, i) => { const pt = p.getPointAtLength(L * (.06 + i * .22)); return `<circle cx="${pt.x}" cy="${pt.y}" r="3" fill="#f0d9a2" opacity=".85"/><text x="${pt.x}" y="${pt.y + 20}" fill="rgba(255,244,220,.8)" font-size="11" text-anchor="middle">${esc(uiTranslate(n))}</text>`; }).join('');
@@ -190,7 +196,7 @@
     $('.wv-fabarc').style.strokeDashoffset = 201 * (1 - (st.page + 1) / 4);
     const fab = $('.wv-fab'); fab.classList.toggle('final', st.page === 3); fab.setAttribute('aria-label', uiTranslate(st.page === 3 ? (welcomePreview ? 'إنهاء الجولة' : 'ابدأ التهيئة') : 'التالي'));
     $('.wv-fab .lbl').textContent = uiTranslate(welcomePreview ? 'إنهاء الجولة' : 'ابدأ التهيئة');
-    if (st.page) $('.wv-bgk').style.background = BG[st.page];
+    if (st.page) $('.wv-bgk').style.background = (wvDark() ? BG : BGL)[st.page]; document.getElementById('wv2')?.classList.toggle('wv-p0', st.page === 0);
     if (st.page === 0) heroDay();
     if (st.page === 1) { let n = 33; every(() => { n = n >= 66 ? 33 : n + 1; $('.wv-cnt').textContent = n; }, 700); }
     if (st.page === 2) { const s = $$('.wv-ay span'); let w = 0; every(() => { s.forEach((x, j) => x.classList.toggle('h', j === w)); w = (w + 1) % s.length; }, 560); }
@@ -204,10 +210,9 @@
   function syncSetup() {
     if (!document.getElementById('wv2') || !onboardingState) return;
     const s = onboardingState.settings, loc = $('[data-act=loc]'), al = $('[data-act=alerts]'), lm = $('.wv-locmsg'), am = $('.wv-alertmsg');
-    const mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
+    const mode = wvMode();
     $$('.wv-th').forEach(b => { const on = b.dataset.theme === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-    const dark = mode === 'dark' || (mode === 'system' && autoThemeIsDark());
-    document.getElementById('wv2').classList.toggle('wv-lt', st.stage === 'setup' && !dark);
+    wvTheme();
     autoPanel(mode === 'system');
     loc.classList.toggle('busy', !!onboardingGps); loc.setAttribute('aria-checked', !!(s.confirmed || onboardingGps));
     lm.className = 'wv-locmsg'; if (onboardingGps) lm.textContent = uiTranslate('جارٍ تحديد موقعك…');
@@ -263,6 +268,7 @@
     if (onboardingGps) { err.textContent = uiTranslate('انتظر تحديد الموقع'); return; }
     if (onboardingState.alertsWanted !== true) onboardingState.alertsWanted = false;
     onboardingState.khatmaWanted = false;
+    if (!localStorage.themeMode && !welcomePreview) try { setAppTheme('system'); } catch (e) { } // the app keeps what the welcome showed
     onboardingSaving = true;
     try {
       if (chapters.length !== 114 || !mushafPages[604]?.keys?.length || !devotions.length || !tafsirMuyassar['1:1']) throw Error('library');
@@ -275,7 +281,7 @@
     setTimeout(() => {
       onboardingLeave();
       try { localStorage.mushafiDevIntroSeen = '1'; if (typeof devIntroSyncLaunch === 'function') devIntroSyncLaunch(); } catch (e) { }
-      root.classList.add('leaving'); setTimeout(() => { root.remove(); document.body.classList.remove('wv2-on'); }, 650);
+      root.classList.add('leaving'); setTimeout(() => { root.remove(); document.body.classList.remove('wv2-on', 'wv-light'), document.documentElement.classList.remove('wv-light'); }, 650);
     }, 700);
   }
   function onClick(e) {
@@ -310,15 +316,15 @@
   if (typeof devIntroShow === 'function') devIntroShow = function () { };   // the letter is replaced by the new opening
   const prevRender = renderWelcome;
   renderWelcome = function (...a) {
-    if (!active()) { document.getElementById('wv2')?.remove(); document.body.classList.remove('wv2-on'); return prevRender.apply(this, a); }
+    if (!active()) { document.getElementById('wv2')?.remove(); document.body.classList.remove('wv2-on', 'wv-light'), document.documentElement.classList.remove('wv-light'); return prevRender.apply(this, a); }
     if (!document.getElementById('wv2') || !st) begin(); else if (st.stage === 'setup') syncSetup();
   };
   const prevPreviewClose = closeWelcomePreview;
-  closeWelcomePreview = function (...a) { stopAll(); document.getElementById('wv2')?.remove(); document.body.classList.remove('wv2-on'); st = null; return prevPreviewClose.apply(this, a); };
+  closeWelcomePreview = function (...a) { stopAll(); document.getElementById('wv2')?.remove(); document.body.classList.remove('wv2-on', 'wv-light'), document.documentElement.classList.remove('wv-light'); st = null; return prevPreviewClose.apply(this, a); };
   const prevPreview = previewMushafiWelcome;
   previewMushafiWelcome = function (...a) { st = null; return prevPreview.apply(this, a); };
   const prevEnter = enterSection;
-  enterSection = function (name, ...rest) { if (name !== 'onboarding' && document.getElementById('wv2') && !document.getElementById('wv2').classList.contains('go')) { stopAll(); document.getElementById('wv2').remove(); document.body.classList.remove('wv2-on'); st = null; } return prevEnter.call(this, name, ...rest); };
+  enterSection = function (name, ...rest) { if (name !== 'onboarding' && document.getElementById('wv2') && !document.getElementById('wv2').classList.contains('go')) { stopAll(); document.getElementById('wv2').remove(); document.body.classList.remove('wv2-on', 'wv-light'), document.documentElement.classList.remove('wv-light'); st = null; } return prevEnter.call(this, name, ...rest); };
   const prevLoc = window.onPrayerLocation;
   window.onPrayerLocation = function (r) { const out = prevLoc?.apply(this, arguments); if (active() && st?.stage === 'setup') syncSetup(); return out; };
   const prevNative = window.handleNativeBack;
