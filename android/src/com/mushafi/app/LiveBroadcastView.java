@@ -42,6 +42,7 @@ public final class LiveBroadcastView {
    @Override public boolean shouldOverrideUrlLoading(WebView web,WebResourceRequest request){return !(request.isForMainFrame()?playerPage(request.getUrl(),pageUrl):officialBroadcastEmbed(request.getUrl()));}
    @Override public boolean shouldOverrideUrlLoading(WebView web,String url){Uri uri=Uri.parse(url);return !playerPage(uri,pageUrl)&&!officialBroadcastEmbed(uri);}
    @Override public void onReceivedSslError(WebView web,SslErrorHandler handler,android.net.http.SslError error){handler.cancel();failed();}
+   @Override public boolean onRenderProcessGone(WebView web,android.webkit.RenderProcessGoneDetail detail){return activity instanceof MainActivity?((MainActivity)activity).recoverFromRendererLoss(web):true;}
    @Override public void onPageStarted(WebView web,String url,android.graphics.Bitmap icon){if(open&&playerPage(Uri.parse(url),pageUrl)){errorPanel.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);}}
    @Override public void onPageFinished(WebView web,String url){progress.setVisibility(View.GONE);if(playerPage(Uri.parse(url),pageUrl))localizeWrapper();if(!open&&!disposed)pausePage();}
    @Override public void onReceivedError(WebView web,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())failed();}

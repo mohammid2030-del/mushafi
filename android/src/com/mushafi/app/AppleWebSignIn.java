@@ -154,6 +154,13 @@ final class AppleWebSignIn {
                 if (!handle(target)) progress.setVisibility(View.VISIBLE);
             }
 
+            // Shared renderer lost (low memory): close the sign-in window instead of letting Android kill the app.
+            @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                if (!finished[0]) { finished[0] = true; callback.onError("renderer_gone"); }
+                try { dialog.dismiss(); } catch (Exception ignored) {}
+                return true;
+            }
+
             @Override public void onPageFinished(WebView view, String target) {
                 progress.setVisibility(View.GONE);
             }
