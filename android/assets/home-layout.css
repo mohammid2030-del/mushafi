@@ -14,8 +14,6 @@
 .hl-stars{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 28% 34%,#fff7,transparent),radial-gradient(1.4px 1.4px at 46% 12%,#fff9,transparent),radial-gradient(1px 1px at 64% 28%,#fff6,transparent),radial-gradient(1.3px 1.3px at 82% 16%,#fff8,transparent),radial-gradient(1px 1px at 90% 40%,#fff6,transparent),radial-gradient(1px 1px at 8% 46%,#fff5,transparent)}
 .hl-sky.night .hl-stars,.hl-sky.dawn .hl-stars{opacity:1}.hl-sky.dawn .hl-stars{opacity:.45}
 .hl-sky-top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:2}
-.hl-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--sky-line);background:var(--sky-glass);color:var(--sky-ink);border-radius:999px;padding:7px 13px;font:600 13px/1.4 var(--ui-font,AppArabic),sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.hl-chip .ui-icon,.hl-chip .weather-symbol{width:18px;height:18px;flex:none}
 .hl-sky-body{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0 0}
 .hl-sky-kicker{font-size:13px;color:var(--sky-soft)}
 .hl-sky-body h2{margin:0;font:700 40px/1.35 var(--ui-font,AppArabic),sans-serif;letter-spacing:-.5px}
@@ -29,7 +27,6 @@
 .hl-arc-halo{fill:var(--sun);fill-opacity:.32}
 .hl-arc-sun{fill:var(--sun);stroke:var(--sky-ink);stroke-opacity:.5;stroke-width:2}
 .hl-arc-sun.moon{fill:#f1e3bd}
-.hl-skyline{position:absolute;left:-1px;right:-1px;bottom:-1px;width:calc(100% + 2px);height:62px;z-index:1;fill:var(--bg)}
 .hl-sky-setup{min-height:300px}
 .hl-sky-setup .hl-sky-body{padding-top:40px}
 
@@ -73,22 +70,13 @@
 
 /* tiles */
 .hl-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 6px}
-.hl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.hl-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:var(--paper);box-shadow:none;border-radius:22px;padding:16px 6px 14px;color:var(--ink);font:600 13px/1.45 var(--ui-font,AppArabic),sans-serif;text-align:center}
-.hl-tile>.ui-icon{box-sizing:content-box;width:24px;height:24px;padding:13px;border-radius:17px;background:color-mix(in srgb,var(--gold) 13%,transparent);color:var(--gold);flex:none}
-.hl-tile>span{display:block;max-width:100%;overflow-wrap:anywhere}
-.hl-quick .hl-tile{padding:12px 4px 11px;border-radius:20px;font-size:12px;gap:8px}
-.hl-quick .hl-tile>.ui-icon{width:22px;height:22px;padding:11px;border-radius:15px}
-.hl-tile:active{transform:scale(.97)}
-.hl-badge{position:absolute;top:8px;inset-inline-start:8px;font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:var(--gold);border-radius:999px;padding:1px 8px}
-body.dark .hl-badge{color:#14231b}
 .hl-rest:empty{display:none}
 .hl-rest>*{margin-top:14px}
 
 /* moved cards keep their own design; tidy their spacing in the new flow */
 #app>.reading-hero,#app>.daily-dua-card,#app>.home-recitation-card,#app>.home-charity-card{margin-top:0}
 #app>.home-footer{margin-top:26px}
-@media (min-width:600px){.hl-sky{min-height:420px}.hl-grid{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:600px){.hl-sky{min-height:420px}}
 @media (prefers-reduced-motion:no-preference){.hl-arc-halo{animation:hlHalo 3.2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}}
 @keyframes hlHalo{0%,100%{transform:scale(.85);opacity:.85}50%{transform:scale(1.15);opacity:.45}}
 .hl-tomorrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:12px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);background:color-mix(in srgb,var(--gold) 8%,transparent);font:600 15px/1.4 var(--ui-font,AppArabic),sans-serif}
@@ -123,11 +111,6 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hl-sky-body{padding-top:6px}
 
 /* cardless tiles: icon + label on the page */
-.hl-tile{background:transparent!important;border:0!important;box-shadow:none!important;padding:6px 2px 4px!important;gap:9px!important}
-.hl-tile>.ui-icon{width:26px!important;height:26px!important;padding:17px!important;border-radius:22px!important;background:color-mix(in srgb,var(--gold) 12%,transparent)!important;border:1px solid color-mix(in srgb,var(--gold) 18%,transparent)}
-.hl-quick .hl-tile>.ui-icon{width:24px!important;height:24px!important;padding:15px!important;border-radius:20px!important}
-.hl-grid{row-gap:18px}
-.hl-badge{top:0;inset-inline-start:calc(50% + 12px)}
 .hl-item-ico{background:color-mix(in srgb,var(--gold) 12%,transparent);border-color:color-mix(in srgb,var(--gold) 18%,transparent)}
 .hl-row{cursor:default}
 
@@ -138,7 +121,7 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hl-sound.off{color:var(--muted)}
 .hl-sound.past{cursor:default;opacity:.4}
 .hl-sound .ui-icon{width:20px;height:20px}
-.hl-sound,.hl-tile,.hl-item,.hl-link,.hl-chip,.hl-pill{-webkit-tap-highlight-color:transparent}.hl-sound:focus,.hl-tile:focus,.hl-item:focus{outline:none}
+.hl-sound,.hl-item,.hl-link,.hl-pill{-webkit-tap-highlight-color:transparent}.hl-sound:focus,.hl-item:focus{outline:none}
 
 /* place + weather: one quiet capsule */
 .hl-sky-top{justify-content:center}

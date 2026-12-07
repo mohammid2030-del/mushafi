@@ -91,8 +91,6 @@ body.dark{--fajr-deep:var(--night-primary,#e6cf9a);--fajr-on-deep:#211b12;--fs-i
 .fajr-members-empty{padding:16px;text-align:center;font-size:13px;color:var(--muted);border-radius:16px;border:1px dashed var(--line)}
 .fajr-add-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .fajr-add-row .fajr-soft{flex:1}
-.fajr-manual{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:10px}
-.fajr-manual[hidden]{display:none}
 .fajr-seg{margin:6px 0 12px}
 .fajr-seg button{flex:1}
 .fajr-time{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
@@ -154,11 +152,6 @@ body.fajr-running .glass-nav,body.fajr-running nav{display:none!important}
 .fajr-run-action{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
 .fajr-run-row{display:flex;gap:10px;width:100%}
 .fajr-run-row>*{flex:1}
-.fajr-confirm{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
-.fajr-confirm button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;border-radius:22px;font:inherit;font-size:17px;font-weight:600;border:0}
-.fajr-confirm .yes{background:color-mix(in srgb,var(--fajr-ok) 16%,transparent);color:var(--fajr-ok);border:1.5px solid color-mix(in srgb,var(--fajr-ok) 40%,transparent)}
-.fajr-confirm .no{background:color-mix(in srgb,var(--fajr-miss) 13%,transparent);color:var(--fajr-miss);border:1.5px solid color-mix(in srgb,var(--fajr-miss) 38%,transparent)}
-.fajr-confirm .ui-icon{width:28px;height:28px}
 .fajr-count-bar{width:100%;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
 .fajr-count-bar i{display:block;height:100%;background:var(--fajr-gold);transform-origin:right;transition:transform .25s linear}
 [dir=ltr] .fajr-count-bar i{transform-origin:left}
@@ -193,7 +186,6 @@ body.fajr-running .glass-nav,body.fajr-running nav{display:none!important}
 .fajr-log-run summary>div{display:flex;flex-direction:column;min-width:0}
 .fajr-log-run summary strong{font-size:15.5px}
 .fajr-log-run summary small{font-size:12px;color:var(--muted);line-height:1.6}
-.fajr-log-mini{display:flex;gap:6px;flex:none}
 .fajr-log-rows{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .fajr-log-row{display:flex;align-items:center;gap:10px}
 .fajr-log-row .fajr-avatar{width:34px;height:34px;font-size:12px}

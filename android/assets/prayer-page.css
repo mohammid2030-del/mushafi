@@ -85,22 +85,17 @@ body.dark .pp-cell.sel{background:var(--gold);color:#1b1a14}body.dark .pp-cell.s
 .pp-legend span{display:inline-flex;align-items:center;gap:6px}.pp-legend i{width:8px;height:8px;border-radius:50%;background:var(--occ)}
 .pp-occ{display:flex;flex-direction:column;gap:2px;margin-bottom:12px;padding:11px 14px;border-radius:14px;border-inline-start:4px solid var(--occ,var(--gold));background:color-mix(in srgb,var(--occ,var(--gold)) 10%,transparent)}
 .pp-occ strong{font-size:15px}.pp-occ small{font-size:12px;color:var(--muted)}
-.pp-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pp-mini>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:11px 4px;border-radius:15px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.pp-mini i .ui-icon{width:20px;height:20px;color:var(--green)}body.dark .pp-mini i .ui-icon{color:var(--gold)}
-.pp-mini span{font-size:13px;color:var(--muted)}.pp-mini time{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}.pp-mini small{font-size:11px;color:var(--muted)}
 .pp-occasions button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
 .pp-occasions button:last-child{border-bottom:0}
 .pp-occasions button>i{width:10px;height:10px;flex:none;border-radius:50%;background:var(--occ,var(--gold))}
 .pp-occasions strong{display:block;font-size:15px}.pp-occasions small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
-.pp-note{margin:0 4px;font-size:12.5px;line-height:1.9;color:var(--muted);text-align:center}
 .pp{--pp-accent:#8f6d33}body.dark .pp{--pp-accent:var(--gold)}
 .pp .pp-hero .pp-hero-time,.pp .pp-hero .pp-hero-left b,.pp .pp-row.is-current time,.pp .pp-list .hi time{color:var(--pp-accent)!important}
 .pp .pp-hero{border-color:color-mix(in srgb,var(--gold) 30%,var(--line))!important;background:radial-gradient(130% 120% at 100% 0%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 58%),var(--glass-card,var(--paper))!important;box-shadow:var(--glass-shadow,var(--shadow))}
 .pp .pp-hero.is-iqama{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--gold) 20%,transparent),transparent 60%),color-mix(in srgb,var(--gold) 7%,var(--paper))!important}
 .pp-tabs button.on{background:color-mix(in srgb,var(--gold) 12%,var(--paper))!important;border-color:color-mix(in srgb,var(--gold) 38%,transparent)!important;color:var(--ink)!important}
 .pp-tabs button.on .ui-icon{color:var(--gold)!important}
-.pp .pp-name i .ui-icon,.pp .pp-link>i .ui-icon,.pp .pp-mini i .ui-icon,.pp .pp-card-head>i .ui-icon{color:var(--gold)!important}
+.pp .pp-name i .ui-icon,.pp .pp-link>i .ui-icon,.pp .pp-card-head>i .ui-icon{color:var(--gold)!important}
 .pp .pp-link>i{background:color-mix(in srgb,var(--gold) 12%,transparent)!important}
 .pp .pp-row.is-current{background:color-mix(in srgb,var(--gold) 10%,transparent)!important}
 .pp .pp-night-caption{background:color-mix(in srgb,var(--gold) 12%,transparent)}

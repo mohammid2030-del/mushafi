@@ -9,15 +9,10 @@
 .af-title small{display:block;font-size:10px;font-weight:400;opacity:.65;text-align:center;margin-top:2px;font-family:system-ui}
 .af-orb{all:unset;cursor:pointer;position:relative;flex-shrink:0;width:250px;height:250px;margin:70px auto 10px;display:grid;place-items:center}
 .af-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(222,190,124,.45);transform:scale(var(--s));opacity:var(--o)}
-.af-core{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 55%,#8a6328);box-shadow:0 0 0 10px rgba(214,178,110,.12),0 0 60px rgba(230,190,110,.55),inset 0 2px 8px rgba(255,255,255,.5);color:#2a1f0e}
-.af-core svg{width:52px;height:52px}
 .af-wave{display:flex;gap:4px;align-items:center;height:56px;margin:18px 0 0}
 .af-wave i{width:4px;border-radius:3px;background:linear-gradient(#f4dca2,#c39445);height:8px;transition:height .12s ease}
 .af-hint{font-size:16px;font-weight:600;margin:22px 0 4px}
 .af-sub{font-size:12px;opacity:.7}
-.af-live{margin:26px 26px 0;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(214,182,120,.28);font:24px/1.9 Quran,serif;text-align:center;color:#f3e6c6;min-height:46px}
-.af-live span{opacity:.45}
-.light .af-live{background:rgba(255,255,255,.6);color:#3a2f1d;border-color:rgba(172,136,76,.3)}
 .af-privacy{margin:auto 0 0;padding-top:30px;display:flex;align-items:center;gap:7px;font-size:11px;opacity:.75}
 .af-privacy svg{width:15px;height:15px;color:#d8b46e}
 /* result */
@@ -52,22 +47,11 @@
 .af-again svg{width:16px;height:16px}
 /* entry button on the home sky */
 .af-entry-wrap{text-align:center}
-.af-entry{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:10px auto 0;padding:9px 16px 9px 12px;border-radius:30px;font-size:12.5px;font-weight:600;color:var(--sky-ink,#2b2418);background:var(--sky-glass,rgba(255,255,255,.18));border:1px solid rgba(222,190,124,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
-.af-entry i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dfa6,#c99a4c 60%,#8a6328);color:#2a1f0e;box-shadow:0 0 14px rgba(230,190,110,.6)}
-.af-entry svg{width:15px;height:15px}
-
-.af-core{transform:scale(calc(1 + var(--lvl,0) * .08));transition:transform .12s}
 .af.is-listening .af-ring{animation:afPulse 2.4s ease-out infinite}
 .af.is-listening .af-ring:nth-child(2){animation-delay:.3s}.af.is-listening .af-ring:nth-child(3){animation-delay:.6s}.af.is-listening .af-ring:nth-child(4){animation-delay:.9s}
 @keyframes afPulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(var(--s));opacity:0}}
-.af.is-thinking .af-core{animation:afThink 1.2s ease-in-out infinite}
 .af.is-thinking .af-wave i{height:6px!important;opacity:.4}
 @keyframes afThink{50%{transform:scale(.92);filter:brightness(1.15)}}
-.af-empty{text-align:center;margin:90px 30px 0}
-.af-core.small{width:84px;height:84px;margin:0 auto 18px;opacity:.85}.af-core.small svg{width:34px;height:34px}
-.af-empty h3{font-size:18px;margin:0 0 8px}.af-empty p{font-size:13px;opacity:.75;margin:0}
-.af-debug{margin:18px 24px 0;font-size:11px;opacity:.6;text-align:center}
-.af-debug p{font:16px/1.8 Quran,serif;margin:8px 0 0}
 @media (prefers-reduced-motion:reduce){.af *{animation:none!important}}
 
 /* sheets above the finder (tafsir, verse audio) and the listening chooser */
@@ -92,12 +76,6 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af-caution svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:#d8b46e}
 .light .af-caution{background:rgba(255,255,255,.55)}.light .af-caution svg{color:#9a7432}
 /* entry v2: centred gold mic, label underneath, no card */
-.af-entry{flex-direction:column!important;gap:8px!important;padding:4px 10px!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-size:13px!important;color:var(--sky-ink,#2b2418)!important}
-.af-entry i{width:58px!important;height:58px!important;box-shadow:0 0 0 7px rgba(222,190,124,.14),0 0 26px rgba(230,190,110,.55)!important}
-.af-entry svg{width:26px!important;height:26px!important}
-.af-progress{width:calc(100% - 80px);height:6px;margin:22px auto 0;border-radius:6px;background:rgba(222,190,124,.18);overflow:hidden}
-.af-progress i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c99a4c,#f1d595);transition:width .3s}
-.af-pct{text-align:center;font-size:12px;opacity:.75;margin:10px 0 0}
 
 /* ---------- redesign: rising verses, orb arc, steps, result burst, glass entry ---------- */
 @font-face{font-family:AfQuran;src:url(quran.ttf)}

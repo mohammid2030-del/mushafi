@@ -3,7 +3,7 @@
 @font-face{font-family:WvQuran;src:url('quran.ttf')}
 html.welcome-pending,html.welcome-pending body,body.wv2-on{background:#0b0a08!important}
 body.wv2-on::before{display:none!important}
-body.wv2-on .glass-nav,body.wv2-on nav.bottom-nav,body.wv2-on .app-header,body.wv2-on .full-surah-mini{display:none!important}
+body.wv2-on .glass-nav,body.wv2-on .app-header,body.wv2-on .full-surah-mini{display:none!important}
 #wv2{--wsw:#2a261e;--wknob:#a39780;--wbg:#0b0a08;--wline:rgba(214,176,106,.18);--wline2:rgba(214,176,106,.38);--wgold:#d6b06a;--wgold2:#f0d9a2;--wink:#f6efe0;--wmut:#9d927e;--wdim:#6f6656;--wglass:rgba(28,25,19,.62);
  position:fixed;inset:0;z-index:900;background:var(--wbg);color:var(--wink);overflow:hidden;isolation:isolate;font-family:inherit;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #wv2 *{box-sizing:border-box}
@@ -16,7 +16,7 @@ body.wv2-on .glass-nav,body.wv2-on nav.bottom-nav,body.wv2-on .app-header,body.w
 #wv2 .wv-btn::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);animation:wvShine 3.6s ease-in-out infinite}
 @keyframes wvShine{0%,60%{left:-60%}100%{left:130%}}
 #wv2 .wv-btn:active{transform:scale(.98)}
-#wv2 .wv-btn:focus-visible,#wv2 .wv-row:focus-visible,#wv2 .wv-fab:focus-visible,#wv2 .wv-th:focus-visible,#wv2 .wv-sw:focus-visible,#wv2 .wv-skip:focus-visible{outline:2px solid var(--wgold2);outline-offset:3px}
+#wv2 .wv-btn:focus-visible,#wv2 .wv-row:focus-visible,#wv2 .wv-fab:focus-visible,#wv2 .wv-th:focus-visible,#wv2 .wv-sw:focus-visible{outline:2px solid var(--wgold2);outline-offset:3px}
 #wv2 .rv{opacity:0;transform:translateY(14px);filter:blur(6px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1),filter .8s}
 #wv2 .on .rv{opacity:1;transform:none;filter:none}
 #wv2 .on .rv:nth-child(2){transition-delay:.06s}#wv2 .on .rv:nth-child(3){transition-delay:.12s}#wv2 .on .rv:nth-child(4){transition-delay:.18s}#wv2 .on .rv:nth-child(5){transition-delay:.24s}#wv2 .on .rv:nth-child(6){transition-delay:.3s}#wv2 .on .rv:nth-child(7){transition-delay:.36s}
@@ -70,7 +70,6 @@ html[dir=ltr] #wv2 .wv-layer{transform:translateX(36px) scale(1.04)}html[dir=ltr
 #wv2 .wv-stage::after{content:'';position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(transparent,var(--wbg));pointer-events:none}
 #wv2 .wv-top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 22px 0}
 #wv2 .wv-brand{display:flex;align-items:center;gap:8px;font:22px WvNaskh,serif;color:var(--wgold2);text-shadow:0 2px 12px rgba(0,0,0,.5)}#wv2 .wv-brand img{width:28px;height:28px;border-radius:8px}
-#wv2 .wv-skip{all:unset;cursor:pointer;font-size:13px;color:var(--wink);padding:8px 15px;border-radius:99px;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14)}
 #wv2 .wv-copy{position:relative;flex:1;min-height:150px}
 #wv2 .wv-txt{position:absolute;inset-inline:26px;top:2px}
 #wv2 .wv-k{font-size:12.5px;color:var(--wgold);font-weight:600;margin-bottom:6px}

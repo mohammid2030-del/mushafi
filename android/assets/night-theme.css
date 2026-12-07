@@ -35,7 +35,6 @@ body.dark>nav.glass-nav>button:not(.active):not(.nav-preview) .ui-icon{color:#b7
 /* Every application-owned menu, dialog, picker, toolbar and floating player. */
 body.dark :is(.feature-sheet,.verse-sheet,.verse-toolbar,.reader-top,.reader-bottom,.dhikr-toolbar,.devotion-reader-controls,.dhikr-reader-footer,.full-surah-mini,.audio-indicator,.reciter-picker,.home-recitation-dialog,.first-tour-card){background:var(--glass-panel);border-color:var(--glass-edge);box-shadow:0 20px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,246,224,.04);color:var(--ink)}
 body.dark :is(.sheet-overlay,.reciter-picker-overlay,.home-recitation-overlay){background:rgba(4,4,6,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-body.dark .first-tour-shade{background:rgba(4,4,6,.76)}
 body.dark .first-tour-ring{border-color:var(--gold);box-shadow:0 0 0 5px rgba(230,207,154,.10)}
 body.dark .first-tour-arrow{color:var(--gold)}
 body.dark :is(.reciter-trigger,.reciter-picker-option,.home-audio-reader,.home-audio-selected,.adhan-picker,.adhan-picker-options,.adhan-picker-options button,.welcome-plan-picker,.inline-sequence-options button,.recitation-view-switch,.recitation-mode-trigger,.recitation-mode-list button){background:var(--glass-card);border-color:var(--glass-edge);color:var(--ink)}
@@ -76,7 +75,6 @@ body.dark .welcome-signature-ring{border-color:rgba(230,207,154,.13);background:
 body.dark :is(.welcome-loading,.welcome-location-details,.welcome-account-card){background:transparent;color:var(--ink)}
 body.dark .welcome-loading h1{color:var(--ink)}
 body.dark .welcome-loading :is(p,small){color:var(--muted)}
-body.dark .welcome-location-selected{background:var(--night-gold-surface);border-color:rgba(230,207,154,.25);color:var(--ink)}
 /* Listening, tafsir, reciter portraits and full-screen controls. */
 body.dark .home-recitation-card{background:var(--glass-card);border-color:rgba(230,207,154,.22);box-shadow:var(--glass-shadow)}
 body.dark .home-recitation-copy::before{background:linear-gradient(0deg,rgba(24,24,28,.98),rgba(24,24,28,.80) 60%,transparent)}

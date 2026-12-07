@@ -13,7 +13,7 @@ body.dark .rv-full .home-recitation-heading button{background:rgba(0,0,0,.35)}
 .rv-hero{--k:0;position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;padding:58px 20px 18px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,#fff8e6,#f1e1bd 60%,#e6cf9f);transform-origin:top;opacity:calc(1 - var(--k) * .9)}
 body.dark .rv-hero{background:radial-gradient(120% 90% at 50% 0%,#3a2f1e,#1a150e 60%,#0d0a07)}
 .rv-bg{position:absolute;inset:-30px;z-index:-1;opacity:.28;filter:blur(30px) saturate(1.2);pointer-events:none}
-.rv-bg .full-reader-portrait,.rv-bg>*{width:100%!important;height:100%!important;border-radius:0!important}
+.rv-bg>*{width:100%!important;height:100%!important;border-radius:0!important}
 .rv-bg img{width:100%;height:100%;object-fit:cover}
 .rv-face{position:relative;width:118px;height:118px;display:grid;place-items:center;transform:scale(calc(1 - var(--k) * .3));animation:rvPop .6s cubic-bezier(.2,.9,.3,1.2) both}
 .rv-face>:first-child{width:102px!important;height:102px!important;border-radius:50%!important;overflow:hidden;box-shadow:0 14px 30px -10px rgba(60,40,10,.45)}
