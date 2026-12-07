@@ -32,6 +32,17 @@ function hlLeft(ms, long) {
   if (h) return 'بعد ' + ar(h) + ' س';
   return long ? 'بعد ' + ar(m) + ' دقيقة' : 'بعد ' + ar(m) + ' د'
 }
+// The pill counts down to the second: «بعد ٤ س و١٠ د و٢٥ ث».
+function hlCount(ms) {
+  const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+  return 'بعد ' + [h && ar(h) + ' س', (h || m) && ar(m) + ' د', ar(sec) + ' ث'].filter(Boolean).join(' و')
+}
+function hlTick() {
+  if (view !== 'home' || document.hidden) return;
+  const now = Date.now(); let due = false;
+  app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
+  if (due) { const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } }
+}
 function hlRemain(ms) {
   const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60), r = m % 60;
   return h ? 'بقي ' + ar(h) + ' س و' + ar(r) + ' د' : 'بقي ' + ar(m) + ' د'
@@ -54,8 +65,8 @@ function hlSkyMarkup(data) {
   if (data.error || !today || !phase) return `<section class="hl-sky day"><div class="hl-sky-body"><span class="hl-sky-kicker">مواقيت الصلاة</span><h2>تعذر حساب المواقيت</h2><p>${esc(data.error || 'راجع الموقع والمنطقة الزمنية')}</p><button class="hl-pill" onclick="prayerHome()">${uiIcon('settings')}<span>مراجعة الإعدادات</span></button></div></section>`;
   const events = hlEvents(data), current = events.filter(e => e.time <= now).at(-1);
   const pill = phase.kind === 'iqama'
-    ? `<span><span>إقامة</span> <span>${prayerNames[phase.key]}</span></span> <span>${hlLeft(phase.target - now, true)}</span>`
-    : `<span>${prayerNames[phase.key]}</span> <span>${hlLeft(phase.target - now, true)}</span>`;
+    ? `<span><span>إقامة</span> <span>${prayerNames[phase.key]}</span></span> <span class="hl-count" data-to="${phase.target}">${hlCount(phase.target - now)}</span>`
+    : `<span>${prayerNames[phase.key]}</span> <span class="hl-count" data-to="${phase.target}">${hlCount(phase.target - now)}</span>`;
   const weather = hlWeatherChip(), sky = hlSky(today, now), wx = hlWeatherKind(), dark = /night|dawn|dusk/.test(sky);
   const night = hlNightVerse(data, today, now), dua = hlDua(today, now);
   return `<section class="hl-sky ${sky}${wx ? ' wx wx-' + wx + (HL_WX_LOOK[wx] ? ' wx-' + HL_WX_LOOK[wx] : '') : ''}" aria-label="حالة يومك">
@@ -233,7 +244,12 @@ function hlWeatherKind() {
 function hlWeatherLayer(kind, phase) {
   kind = kind || 'clear'; phase = phase || 'day';
   const sunny = /clear|fair|partly/.test(kind), wet = /rain|thunder/.test(kind);
-  const cloud = (y, w, o, b, t, d, c) => `<div class="ps-cloud" style="top:calc(var(--hl-lift,0px) + ${y}px);--w:${w}px;--o:${o};--b:${b}px;--t:${t}s;--d:-${d}s;${c ? '--c:' + c : ''}"><i></i></div>`;
+  // Drifting things run on the wall clock, so a redraw (refresh, coming back to Home) carries on where they were instead of jumping back.
+  let wx = {}; try { wx = homeWeatherCache(homeWeatherLocation().key) || {} } catch (e) {} const wind = Number.isFinite(wx.wind) ? wx.wind : null;
+  const pace = wind === null ? 1 : Math.min(1.5, Math.max(.55, 1.5 - wind * .1)); // stronger wind, faster clouds
+  const at = (t, d) => ((Date.now() / 1000 + d) % t).toFixed(2);
+  const cloud = (y, w, o, b, t, d, c) => { t = Math.round(t * pace); return `<div class="ps-cloud" style="top:calc(var(--hl-lift,0px) + ${y}px);--w:${w}px;--o:${o};--b:${b}px;--t:${t}s;--d:-${at(t, d)}s;${c ? '--c:' + c : ''}"><i></i></div>` };
+  const cover = Number.isFinite(wx.cloud) ? wx.cloud : null;
   let h = '';
   if (sunny && (phase === 'day' || phase === 'afternoon')) h += '<div class="ps-rays"></div><div class="ps-sun"></div>';
   if (phase === 'dusk') h += '<div class="ps-low"></div>' + (sunny ? '<div class="ps-lowsun"></div>' : '');
@@ -251,7 +267,8 @@ function hlWeatherLayer(kind, phase) {
   const op = dark ? 0.36 : 0.85;
   if (showers && !dark) h += '<div class="ps-rays"></div><div class="ps-sun"></div>';
   if (showers && dark) h += '<div class="ps-moon"></div>';
-  if (kind === 'partly' || kind === 'fair' || showers) h += cloud(150, 230, op, 5, 60, 30, tone) + cloud(60, 160, op * .7, 4, 85, 10, tone) + cloud(300, 190, op * .55, 6, 105, 70, tone);
+  // a fair sky has one or two clouds, a partly cloudy one three or four, as the real cloud cover says
+  if (kind === 'partly' || kind === 'fair' || showers) h += cloud(150, 230, op, 5, 60, 30, tone) + (kind !== 'fair' || cover === null || cover >= 25 ? cloud(60, 160, op * .7, 4, 85, 10, tone) : '') + (kind !== 'fair' ? cloud(300, 190, op * .55, 6, 105, 70, tone) : '') + (kind === 'partly' && cover !== null && cover >= 60 ? cloud(220, 260, op * .75, 6, 95, 50, tone) : '');
   if (kind === 'cloudy' || ((rainy || snowy || kind === 'drythunder') && !showers)) h += cloud(40, 300, op, 7, 90, 40, tone) + cloud(170, 240, op * .9, 6, 75, 20, tone) + cloud(300, 220, op * .7, 6, 110, 60, tone) + cloud(-10, 360, op * .6, 9, 130, 100, tone);
   let r = 11; const R = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   if (rainy && kind !== 'sleet' || kind === 'sleet') {
@@ -264,12 +281,12 @@ function hlWeatherLayer(kind, phase) {
     for (let i = 0; i < n; i++) { const near = R() < .3; d += `<i class="ps-flake" style="left:${R() * 104 - 2}%;--s:${near ? 7 + R() * 4 : 3 + R() * 3}px;--a:${near ? .95 : .55 + R() * .3};--t:${near ? 6 + R() * 2 : 9 + R() * 5}s;--d:-${R() * 12}s"></i>` }
     h += `<div class="ps-rain">${d}</div>`;
   }
-  if (kind === 'fog') h += '<div class="ps-haze"></div>' + [[40, 200, .9, 26, 0], [180, 220, .95, 34, 14], [320, 200, .85, 30, 20], [-30, 180, .8, 40, 8], [430, 160, .7, 36, 4]].map(([y, hh, a, t, d]) => `<div class="ps-fog" style="--y:${y}px;--h:${hh}px;--a:${dark ? a * .5 : a};--t:${t}s;--d:-${d}s"></div>`).join('');
+  if (kind === 'fog') h += '<div class="ps-haze"></div>' + [[40, 200, .9, 26, 0], [180, 220, .95, 34, 14], [320, 200, .85, 30, 20], [-30, 180, .8, 40, 8], [430, 160, .7, 36, 4]].map(([y, hh, a, t, d]) => `<div class="ps-fog" style="--y:${y}px;--h:${hh}px;--a:${dark ? a * .5 : a};--t:${t}s;--d:-${at(t, d)}s"></div>`).join('');
   if (/dust/.test(kind)) {
     const storm = kind === 'duststorm';
     h += `<div class="ps-dusttint" style="--a:${storm ? (dark ? .5 : .62) : (dark ? .25 : .34)}"></div>`;
     if (!storm) h += `<div class="ps-dimsun${dark ? ' moon' : ''}"></div>`;
-    h += [[30, 200, .7, 18, 0], [170, 230, .8, 24, 9], [310, 210, .7, 21, 4], [440, 180, .55, 27, 13]].map(([y, hh, a, t, d]) => `<div class="ps-dband" style="--y:${y}px;--h:${hh}px;--a:${a * (storm ? 1 : .55)};--t:${storm ? t * .5 : t}s;--d:-${d}s"></div>`).join('');
+    h += [[30, 200, .7, 18, 0], [170, 230, .8, 24, 9], [310, 210, .7, 21, 4], [440, 180, .55, 27, 13]].map(([y, hh, a, t, d]) => `<div class="ps-dband" style="--y:${y}px;--h:${hh}px;--a:${a * (storm ? 1 : .55)};--t:${storm ? t * .5 : t}s;--d:-${at(storm ? t * .5 : t, d)}s"></div>`).join('');
     let g = ''; const n = storm ? 120 : 45;
     for (let i = 0; i < n; i++) g += `<i class="ps-grain" style="--y:${R() * 520 - 20}px;--l:${20 + R() * 50}px;--a:${.35 + R() * .45};--dy:${R() * 40 - 10}px;--t:${(storm ? .6 : 1.4) + R() * (storm ? .6 : 1.4)}s;--d:-${R() * 3}s"></i>`;
     h += `<div class="ps-rain">${g}</div>`;
@@ -472,14 +489,24 @@ function hlRefresh() {
   const signature = Math.floor(Date.now() / 30000) + '|' + JSON.stringify(data?.settings?.city || '') + '|' + (data?.days?.[0]?.fajr || 0);
   if (!sky || sky.dataset.sig === signature) return;
   sky.dataset.sig = signature;
-  // Keep the running sky when the weather has not changed, so clouds keep drifting instead of jumping back.
-  const keep = sky.querySelector('.hl-wx');
-  sky.innerHTML = hlSkyMarkup(data);
-  const fresh = sky.querySelector('.hl-wx');
-  if (keep && fresh && keep.innerHTML === fresh.innerHTML) fresh.replaceWith(keep);
+  hlPatchSky(sky, hlSkyMarkup(data));
   if (times) times.innerHTML = hlTimesMarkup(data);
   uiLocalize?.(sky); if (times) uiLocalize?.(times);
   hlLift(); hlAnimate(sky)
+}
+/* Update the sky in place: only the parts whose content changed are redrawn. The weather layer and the stars are never
+   taken out and put back while the weather is the same (that restarts their animations: clouds jumped back), and the
+   countdown's own text is left to hlTick. */
+function hlPatchSky(slot, html) {
+  const box = document.createElement('div'); box.innerHTML = html;
+  const old = slot.querySelector(':scope > .hl-sky'), next = box.firstElementChild;
+  // compare without what changes on its own: drift offsets, the ticking countdown, the words' play state and the Ayah Finder button added later
+  const norm = el => { const c = el.cloneNode(true); c.querySelectorAll('.af-entry-wrap').forEach(n => n.remove()); c.querySelectorAll('.hl-count').forEach(n => { n.textContent = '' });
+    [c, ...c.querySelectorAll('.hl-words')].forEach(n => n.classList?.remove('hl-play', 'hl-wait')); return c.outerHTML.replace(/--d:[^;"]*/g, '') };
+  const same = (a, b) => norm(a) === norm(b);
+  if (!old || !next || old.children.length !== next.children.length || [...old.children].some((c, i) => c.tagName !== next.children[i].tagName || (c.getAttribute('class') || '').split(' ')[0] !== (next.children[i].getAttribute('class') || '').split(' ')[0])) { slot.replaceChildren(...box.childNodes); return }
+  for (const a of [...next.attributes]) if (a.name !== 'style' && old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  [...next.children].forEach((n, i) => { const o = old.children[i]; if (!same(o, n)) o.replaceWith(n.cloneNode(true)) });
 }
 // The sky runs up behind the header and the status bar, so the top of Home is one scene.
 function hlLift() {
@@ -521,7 +548,13 @@ addEventListener('scroll', hlBleedCheck, { passive: true });
 addEventListener('orientationchange', () => setTimeout(hlBleed, 250));
 addEventListener('pageshow', () => setTimeout(hlBleed, 50));
 if (window.visualViewport) visualViewport.addEventListener('resize', hlBleedCheck);
-function hlStart() { clearInterval(hlTimer); hlTimer = setInterval(hlRefresh, 15000) }
+let hlTickTimer = null;
+function hlStart() {
+  clearInterval(hlTimer); hlTimer = setInterval(hlRefresh, 15000);
+  // the countdown ticks on the second boundary
+  clearTimeout(hlTickTimer); clearInterval(hlTickTimer);
+  hlTickTimer = setTimeout(() => { hlTick(); hlTickTimer = setInterval(hlTick, 1000) }, 1000 - Date.now() % 1000);
+}
 
 const hlPreviousEnter = enterSection;
 enterSection = function (...args) { document.body.classList.remove('hl-sky-on'); return hlPreviousEnter.apply(this, args) };

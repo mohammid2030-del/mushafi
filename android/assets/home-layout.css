@@ -339,3 +339,4 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 @media (prefers-reduced-motion:reduce){.hx-rv{opacity:1;transform:none}.hx-glow,.hx-spk,.hx-big .hx-ti.xl,.hx-go,.hx-eq i{animation:none}}
 #hl-reading.hx-read{margin-top:12px}
 .hx-big{min-height:236px!important}
+.hl-count{font-variant-numeric:tabular-nums}
