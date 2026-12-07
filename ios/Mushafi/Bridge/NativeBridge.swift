@@ -30,7 +30,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         var list = [
             "startupReady", "setLaunchWelcomed", "setAppTheme", "setUiLanguage", "setReading", "setStoryReading",
             "haptic", "copyText", "shareText", "setKeepAwakeReading",
-            "openSourceUrl", "openWeatherReference", "openRecitationReference", "openSupportPage", "contactDeveloper", "openCharityPlatform",
+            "openSourceUrl", "openWeatherReference", "openRecitationReference", "openSupportPage", "contactDeveloper",
             "exportAppBackup", "importAppBackup",
             "requestPrayerLocation", "requestQiblaLocation", "cancelPrayerLocation", "openLocationSettings",
             "startQibla", "startQiblaHeading", "stopQibla", "requestHomeWeather",
@@ -198,8 +198,6 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
                 SurahPlayer.shared.pause()
                 shell?.present(LiveBroadcastViewController(city: city, dark: a.bool(1)), animated: true)
             }
-        case "openCharityPlatform":
-            if !ExternalLinks.openCharity(a.string(0)) { fileMessage(false, "تعذر فتح صفحة الجهة") }
 
         // Files
         case "exportAppBackup": backups.presenter = shell; backups.export(a.string(0))

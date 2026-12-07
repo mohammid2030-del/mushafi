@@ -273,10 +273,7 @@ function liveAnswer(i, el) {
   l.picked = i; l.pickedMs = liveNow(l) - l.state.q.at; liveSend({t: 'answer', qi: l.state.q.index, option: i}); liveBuzz('tap'); lvSound('lock');
   if (el) { el.classList.add('press'); setTimeout(() => { l.sig = ''; liveRender(l); }, 110); } else { l.sig = ''; liveRender(l); }
 }
-function liveBoard(s, withMove) {
-  const top = s.players.slice(0, 5), me = s.players.find(p => p.id === s.me), rows = me && me.rank > 5 ? [...top, me] : top, before = withMove ? s.reveal.before : 0;
-  return '<div class="lv-board">' + rows.map(p => { let mv = ''; if (p.id === s.me && before && before !== p.rank) mv = before > p.rank ? '<em class="up">▲ ' + (before - p.rank) + '</em>' : '<em class="dn">▼ ' + (p.rank - before) + '</em>'; return '<div class="lv-brow' + (p.id === s.me ? ' me' : '') + '"><span class="n">' + p.rank + '</span>' + lvAvatar(p.avatar, 34) + '<span class="nm">' + lv(p.name) + lvFlag(p.cc) + (p.id === s.me ? lvYou() : '') + '</span>' + mv + '<b>' + lvNum(p.score) + '</b></div>'; }).join('') + '</div>';
-}
+
 const lvOrdinal = n => uiLocale() === 'en' ? '#' + n : (['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'][n - 1] || '#' + n);
 function liveReveal(s, l) {
   const r = s.reveal, total = Math.max(1, r.counts.reduce((a, b) => a + b, 0)), me = s.players.find(p => p.id === s.me), letters = ch('أبجد', 'ABCD'), ok = r.gain > 0, mine = s.q.mine;

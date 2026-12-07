@@ -7,7 +7,7 @@ function saveJSON(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function lastReading(){const p=Math.max(1,Math.min(604,+localStorage.lastPage||1)),key=mushafPages[p].keys[0],c=+key.split(':')[0];return {page:p,key,c,juz:mushafPages[p].juz,name:chapters[c-1].name_arabic}}
 let nativeSystemDark=null;
-function systemThemeIsDark(){try{if(typeof window.AndroidReader?.isSystemDark==='function')return !!AndroidReader.isSystemDark()}catch(e){}return typeof nativeSystemDark==='boolean'?nativeSystemDark:matchMedia('(prefers-color-scheme:dark)').matches}
+
 /* "تلقائي": light from sunrise until maghrib (today's prayer times when the location is set), dark after. */
 function autoThemeWindow(now=Date.now()){try{if(typeof readPrayerData==='function'){const d=readPrayerData();if(d?.settings?.confirmed&&Array.isArray(d.days)){const key=new Date(now).toDateString(),day=d.days.find(x=>x&&x.sunrise&&new Date(x.sunrise).toDateString()===key)||d.days[1];if(day?.sunrise&&day?.maghrib)return {sunrise:day.sunrise,maghrib:day.maghrib,real:true}}}}catch(e){}const a=new Date(now);a.setHours(6,0,0,0);const b=new Date(now);b.setHours(18,0,0,0);return {sunrise:+a,maghrib:+b,real:false}}
 function autoThemeIsDark(now=Date.now()){const w=autoThemeWindow(now);return !(now>=w.sunrise&&now<w.maghrib)}

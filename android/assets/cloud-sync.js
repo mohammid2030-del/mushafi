@@ -19,7 +19,7 @@ function cloudQueue(){if(cloudApplying||cloudHandling||!cloudReady||!cloudState.
 function cloudInstallRemote(state){if(!state.remotePayload)return;parseBackup(state.remotePayload);cloudApply(state.remotePayload);cloudSetOwner(state.uid,state.revision||0);cloudBaseline=cloudCapture();cloudRemember();cloudReady=true}
 // Existing account data is installed automatically; a new account keeps this device's data.
 function cloudChooseFirst(state){cloudInstallRemote(state)}
-function cloudSummary(payload){try{const data=parseBackup(payload),p=data.lastPage||'1',marks=JSON.parse(data.bookmarks||'[]').length,khatma=data.khatmaPlan?validateKhatma(data.khatmaPlan).position:null;return 'قراءة '+ar(p)+' · '+ar(marks)+' علامة'+(khatma?' · ختمة '+ar(khatma):'')}catch(e){return 'تعذرت معاينة النسخة'}}
+
 window.onNativeCloud=function(state){
  if(!state||typeof state!=='object'||cloudHandling)return;
  if(!state.uid||state.uid!==cloudState.uid){cloudDeferred=null;cloudLastSubmitted=null;}

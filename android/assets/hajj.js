@@ -435,7 +435,7 @@ function hajjStepsNotice(trip) {
   if (st.permission === 'unsupported' || !st.available) return hjNotice('info', 'حساب الخطوات غير متاح', 'ستُقدَّر المسافة بحسب عدد الأشواط', '', '');
   return hjNotice('walk', 'احسب خطواتك', 'يُستخدم مستشعر الخطوات أثناء الرحلة فقط، وتبقى البيانات على جهازك', st.permission === 'denied' ? 'الإعدادات' : 'السماح', 'hajjAskSteps()');
 }
-function hajjStepsCard(trip) { return hajjStepsNotice(trip) }
+
 function hajjAskSteps() { const trip = hajjActiveTrip(); if (!trip) return; if (hajjNative.status().permission === 'granted') { hajjBeginSteps(trip); hajjRerender() } else hajjNative.call('hajjStepPermission') }
 
 function hajjStageCard(st, i, trip, type, kind, open) {
@@ -663,7 +663,7 @@ function hajjReport(id) {
 }
 
 /* بطاقة الملخص للمشاركة — بهوية مصحفي */
-function hajjLoadImg(src) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src }) }
+
 async function hajjReportCanvas(trip) {
   // Same card as verse/dua sharing: Mushafi's glass panel on the dark story background, "مصحفي | Mushafi" beneath.
   const lang = typeof uiLocale === 'function' ? uiLocale() : 'ar', rtl = lang === 'ar' || lang === 'ur', fam = lang === 'bn' ? 'UiBengali, system-ui' : rtl ? 'AppArabic' : 'system-ui, AppArabic';

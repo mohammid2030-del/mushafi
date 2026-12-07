@@ -16,7 +16,7 @@ function fajrDayName(n, style = 'long') {
 const FAJR_LIMITS = {
   gap: [3, 60, 8], retries: [0, 5, 1], retryWait: [10, 300, 30], afterAnswer: [0, 60, 5], loops: [1, 5, 1], offset: [-30, 60, 0]
 };
-let fajrDraft = null, fajrOrigin = 'home', fajrRunState = null, fajrPickTarget = null;
+let fajrDraft = null, fajrOrigin = 'home', fajrRunState = null;
 
 Object.assign(iconPaths, {
   fajr: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2.1 2.1M19.1 8.9 17 11M8 21h8"/>',
@@ -54,7 +54,7 @@ function fajrClean(list) {
   l.enabled = !!l.enabled; l.stopFirst = !!l.stopFirst;
   return l
 }
-function fajrPhone(p) { const s = String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, ''); return /^\+?\d{3,18}$/.test(s) ? s : '' }
+
 function fajrLoad() { const c = readJSON(FAJR_KEY, null); return { version: 1, lists: Array.isArray(c?.lists) ? c.lists.slice(0, 20).map(fajrClean) : [] } }
 function fajrStore(config) {
   localStorage.setItem(FAJR_KEY, JSON.stringify(config));

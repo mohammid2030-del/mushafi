@@ -55,7 +55,7 @@ function scheduleReaderViewport(){
   if(root.classList.contains('spread')!==isSpreadView())showPage(pageNumber,undefined,{remember:false});else requestAnimationFrame(()=>{if(view==='reader'&&root.isConnected)fitPage()});
  },160);
 }
-function restoreReaderSurahViewport(){scheduleReaderViewport()}
+
 const readerSurahCloseSheet=closeFeatureSheet;closeFeatureSheet=function(...args){
  if(readerSurahRendering&&activeSheet==='reader-surahs')return;
  const restore=activeSheet==='reader-surahs';if(restore){readerSurahSelectionTicket++;readerSurahSelecting=false;document.querySelector('.reader-surah-search input')?.blur();}

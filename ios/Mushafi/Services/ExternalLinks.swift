@@ -55,24 +55,6 @@ enum ExternalLinks {
         if let url = parts.url { open(url) }
     }
 
-    /// App Store rule 3.2.2: donations are completed in Safari, never inside the app.
-    @discardableResult
-    static func openCharity(_ id: String?) -> Bool {
-        guard let id, id.range(of: "^[a-z][a-z0-9-]{0,70}$", options: .regularExpression) != nil,
-              let file = Bundle.main.url(forResource: "charity-directory", withExtension: "json", subdirectory: "assets"),
-              let data = try? Data(contentsOf: file),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let routes = root["routes"] as? [String: Any],
-              let route = routes[id] as? [String: Any],
-              let text = route["url"] as? String,
-              let url = URL(string: text),
-              url.scheme?.lowercased() == "https", url.user == nil, url.port == nil || url.port == 443,
-              let host = url.host, host == "ehsan.sa" || host == "waqfy.sa",
-              url.path != "/", !url.path.isEmpty else { return false }
-        open(url)
-        return true
-    }
-
     static func openAppSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { open(url) }
     }

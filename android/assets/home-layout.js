@@ -298,9 +298,7 @@ function hlArc(today, now) {
     <circle class="hl-arc-sun ${night ? 'moon' : ''}" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7.5"/>
   </svg>`
 }
-function hlSilhouette() {
-  return `<svg class="hl-skyline" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 L0 50 L28 50 L28 44 L50 44 L50 50 L90 50 L90 41 L98 41 L101 35 L101 18 L103 13 L105 18 L105 35 L108 41 L120 41 L120 33 L122.5 30.6 L125 28.9 L127.5 27.8 L130 27.5 L132.5 27.8 L135 28.9 L137.5 30.6 L140 33 L140 41 L146 41 L146 37 L146.5 33.3 L147.5 29.9 L148.8 26.8 L150.6 23.9 L152.7 21.3 L155.2 19 L158.2 17 L161.6 15.2 L165.3 13.8 L169.5 12.6 L174 11.6 L179 11 L179 4 L180 3 L181 4 L181 11 L186 11.6 L190.5 12.6 L194.7 13.8 L198.4 15.2 L201.8 17 L204.8 19 L207.3 21.3 L209.4 23.9 L211.2 26.8 L212.5 29.9 L213.5 33.3 L214 37 L214 41 L220 41 L220 33 L222.5 30.6 L225 28.9 L227.5 27.8 L230 27.5 L232.5 27.8 L235 28.9 L237.5 30.6 L240 33 L240 41 L252 41 L255 35 L255 18 L257 13 L259 18 L259 35 L262 41 L270 41 L270 50 L310 50 L310 44 L332 44 L332 50 L360 50 L360 64Z"/></svg>`
-}
+
 
 /* ---------- today's times ---------- */
 /* ---------- mute today's adhan voice (the notification still arrives) ---------- */
@@ -356,9 +354,7 @@ function hlTimesMarkup(data) {
 }
 
 /* ---------- tiles ---------- */
-function hlTile(icon, label, action, badge) {
-  return `<button class="hl-tile" onclick="${action}">${uiIcon(icon)}<span>${label}</span>${badge ? `<em class="hl-badge">${badge}</em>` : ''}</button>`
-}
+
 function hlHead(title, link, action) {
   return `<div class="hl-head"><h2>${title}</h2>${link ? `<button class="hl-link" onclick="${action}"><span>${link}</span>${uiIcon('arrow')}</button>` : ''}</div>`
 }
