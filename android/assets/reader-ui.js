@@ -123,7 +123,8 @@
   function rcRender() {
     let el = $('.rc2');
     if (!rcOn || view !== 'reader') { el?.remove(); document.body.classList.remove('rc2-on'); return }
-    if (!el) { el = document.createElement('div'); el.className = 'rc2'; document.body.append(el) }
+    /* a fresh bar ignores taps for a moment: the tap on the page that shows it must not land on the button that appears under the finger */
+    if (!el) { el = document.createElement('div'); el.className = 'rc2 rc2-arm'; document.body.append(el); setTimeout(() => el.classList.remove('rc2-arm'), 380) }
     el.innerHTML = rcMarkup(); document.body.classList.add('rc2-on'); safe(() => uiLocalize(el));
     el.querySelectorAll('[data-rc]').forEach(b => b.onclick = e => { e.stopPropagation(); rcAct(b.dataset.rc) });
     const range = el.querySelector('.rc2-range'), bubble = el.querySelector('.rc2-bubble');
