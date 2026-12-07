@@ -340,3 +340,13 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 #hl-reading.hx-read{margin-top:12px}
 .hx-big{min-height:236px!important}
 .hl-count{font-variant-numeric:tabular-nums}
+/* Sunset into evening: the sun sinks below the horizon (--sun), then the night sky, its stars, moon and the clouds' night
+   colour come in (--night) until the sky is the same as the evening one, so the switch to night changes nothing on screen */
+.hl-veil{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:linear-gradient(180deg,#0b0b10 0%,#17161f 50%,#2a2633 100%)}
+.hl-sky.dusk .hl-veil{opacity:var(--night,0);transition:opacity 1.2s linear}
+.hl-sky.dusk .hl-stars{opacity:var(--night,0);transition:opacity 1.2s linear}
+.hl-sky.dusk .ps-nightfall{position:absolute;inset:0;opacity:var(--night,0);transition:opacity 1.2s linear}
+/* the sun's own pulse animates transform and opacity, so the sinking uses translate/scale and the fade a filter */
+.hl-sky.dusk .ps-lowsun{translate:0 calc(var(--sun,0) * 200px);scale:calc(1 - var(--sun,0) * .3);filter:opacity(max(0,1 - var(--night,0) * 2.5));transition:translate 1.2s linear,scale 1.2s linear,filter 1.2s linear}
+.hl-sky.dusk .ps-low{translate:0 calc(var(--sun,0) * 110px);opacity:calc(1 - var(--night,0));transition:translate 1.2s linear,opacity 1.2s linear}
+.hl-sky.hl-sky.dusk.wx{--wx-tint:rgba(8,8,14,calc(.22 * var(--night,0)))}

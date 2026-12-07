@@ -32,13 +32,14 @@ function hlLeft(ms, long) {
   if (h) return 'بعد ' + ar(h) + ' س';
   return long ? 'بعد ' + ar(m) + ' دقيقة' : 'بعد ' + ar(m) + ' د'
 }
-// The pill counts down to the second: «بعد ٤ س و١٠ د و٢٥ ث».
+// The pill counts down to the second like a clock: «الفجر بعد 05:54:33».
 function hlCount(ms) {
-  const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
-  return 'بعد ' + [h && ar(h) + ' س', (h || m) && ar(m) + ' د', ar(sec) + ' ث'].filter(Boolean).join(' و')
+  const t = Math.max(0, Math.ceil(ms / 1000)), p = n => String(n).padStart(2, '0');
+  return p(Math.floor(t / 3600)) + ':' + p(Math.floor(t % 3600 / 60)) + ':' + p(t % 60)
 }
 function hlTick() {
   if (view !== 'home' || document.hidden) return;
+  hlDuskApply(app);
   const now = Date.now(); let due = false;
   app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
   if (due) { const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } }
@@ -54,7 +55,20 @@ function hlSky(today, now) {
   if (now < today.sunrise) return 'dawn';
   if (now < today.asr) return 'day';
   if (now < today.maghrib - 25 * 60000) return 'afternoon';
-  return 'dusk'
+  return now < hlDusk(today).end ? 'dusk' : 'night'
+}
+/* Sunset: from 25 min before the Maghrib adhan the sun goes down; after the adhan evening falls, and by 10 min after
+   the Maghrib iqama it is night. Levels move every second (hlTick), so it happens on screen, not in one jump. */
+function hlDusk(today) {
+  let iq = 10; try { const v = Number(readPrayerData()?.settings?.prayers?.maghrib?.iqama); if (Number.isFinite(v) && v >= 0 && v <= 90) iq = v } catch (e) {}
+  return { start: today.maghrib - 25 * 60000, adhan: today.maghrib, end: today.maghrib + (iq + 10) * 60000 }
+}
+function hlDuskApply(root = app) {
+  const sky = root.querySelector?.('.hl-sky.dusk[data-dusk]'); if (!sky) return;
+  const [start, adhan, end] = sky.dataset.dusk.split(',').map(Number), now = Date.now();
+  const k = x => Math.min(1, Math.max(0, x)), ease = x => x * x * (3 - 2 * x);
+  sky.style.setProperty('--sun', ease(k((now - start) / (adhan + 4 * 60000 - start))).toFixed(4));
+  sky.style.setProperty('--night', ease(k((now - adhan) / (end - adhan))).toFixed(4));
 }
 
 /* ---------- sky header ---------- */
@@ -65,11 +79,13 @@ function hlSkyMarkup(data) {
   if (data.error || !today || !phase) return `<section class="hl-sky day"><div class="hl-sky-body"><span class="hl-sky-kicker">مواقيت الصلاة</span><h2>تعذر حساب المواقيت</h2><p>${esc(data.error || 'راجع الموقع والمنطقة الزمنية')}</p><button class="hl-pill" onclick="prayerHome()">${uiIcon('settings')}<span>مراجعة الإعدادات</span></button></div></section>`;
   const events = hlEvents(data), current = events.filter(e => e.time <= now).at(-1);
   const pill = phase.kind === 'iqama'
-    ? `<span><span>إقامة</span> <span>${prayerNames[phase.key]}</span></span> <span class="hl-count" data-to="${phase.target}">${hlCount(phase.target - now)}</span>`
-    : `<span>${prayerNames[phase.key]}</span> <span class="hl-count" data-to="${phase.target}">${hlCount(phase.target - now)}</span>`;
+    ? `<span><span>إقامة</span> <span>${prayerNames[phase.key]}</span></span> <span>بعد <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span></span>`
+    : `<span>${prayerNames[phase.key]}</span> <span>بعد <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span></span>`;
   const weather = hlWeatherChip(), sky = hlSky(today, now), wx = hlWeatherKind(), dark = /night|dawn|dusk/.test(sky);
   const night = hlNightVerse(data, today, now), dua = hlDua(today, now);
-  return `<section class="hl-sky ${sky}${wx ? ' wx wx-' + wx + (HL_WX_LOOK[wx] ? ' wx-' + HL_WX_LOOK[wx] : '') : ''}" aria-label="حالة يومك">
+  const dusk = sky === 'dusk' ? hlDusk(today) : null;
+  return `<section class="hl-sky ${sky}${wx ? ' wx wx-' + wx + (HL_WX_LOOK[wx] ? ' wx-' + HL_WX_LOOK[wx] : '') : ''}"${dusk ? ` data-dusk="${dusk.start},${dusk.adhan},${dusk.end}"` : ''} aria-label="حالة يومك">
+    <span class="hl-veil" aria-hidden="true"></span>
     <span class="hl-stars" aria-hidden="true"></span>
     ${hlWeatherLayer(wx, sky)}
     <div class="hl-sky-top">
@@ -254,16 +270,17 @@ function hlWeatherLayer(kind, phase) {
   if (sunny && (phase === 'day' || phase === 'afternoon')) h += '<div class="ps-rays"></div><div class="ps-sun"></div>';
   if (phase === 'dusk') h += '<div class="ps-low"></div>' + (sunny ? '<div class="ps-lowsun"></div>' : '');
   if (phase === 'dawn') h += '<div class="ps-dawn"></div>';
-  if (sunny && (phase === 'night' || phase === 'dawn')) {
-    if (phase === 'night') h += '<div class="ps-moon"></div>';
+  if (sunny && (phase === 'night' || phase === 'dawn' || phase === 'dusk')) {
+    let sky = phase === 'dawn' ? '' : '<div class="ps-moon"></div>';
     let r = 5; const R = () => (r = (r * 9301 + 49297) % 233280) / 233280;
-    for (let i = 0; i < 60; i++) h += `<i class="ps-star" style="left:${R() * 100}%;top:${R() * 70}%;--t:${2 + R() * 4}s;--d:-${R() * 5}s;opacity:${(phase === 'dawn' ? .3 : .5) + R() * .5}"></i>`;
+    for (let i = 0; i < 60; i++) sky += `<i class="ps-star" style="left:${R() * 100}%;top:${R() * 70}%;--t:${2 + R() * 4}s;--d:-${R() * 5}s;opacity:${(phase === 'dawn' ? .3 : .5) + R() * .5}"></i>`;
+    h += phase === 'dusk' ? `<div class="ps-nightfall">${sky}</div>` : sky;
   }
   const dark = /night|dawn|dusk/.test(phase);
   const thunder = /thunder/.test(kind), showers = kind === 'showers';
   const rainy = /rain|thunder|showers|sleet/.test(kind) && kind !== 'drythunder', snowy = /snow|sleet/.test(kind);
   const heavy = /heavy|thunder/.test(kind) && kind !== 'drythunder';
-  const tone = heavy ? (dark ? 'rgba(96,100,118,.97)' : 'rgba(132,138,154,.97)') : (rainy || snowy || kind === 'cloudy' || kind === 'drythunder') ? (dark ? 'rgba(140,146,162,.95)' : 'rgba(186,192,204,.95)') : phase === 'dusk' ? 'rgba(248,208,192,.95)' : phase === 'dawn' ? 'rgba(236,222,222,.95)' : dark ? 'rgba(214,214,228,.95)' : 'rgba(255,255,255,.96)';
+  const tone = heavy ? (dark ? 'rgba(96,100,118,.97)' : 'rgba(132,138,154,.97)') : (rainy || snowy || kind === 'cloudy' || kind === 'drythunder') ? (dark ? 'rgba(140,146,162,.95)' : 'rgba(186,192,204,.95)') : phase === 'dusk' ? 'color-mix(in srgb,rgba(214,214,228,.95) calc(var(--night,0) * 100%),rgba(248,208,192,.95))' : phase === 'dawn' ? 'rgba(236,222,222,.95)' : dark ? 'rgba(214,214,228,.95)' : 'rgba(255,255,255,.96)';
   const op = dark ? 0.36 : 0.85;
   if (showers && !dark) h += '<div class="ps-rays"></div><div class="ps-sun"></div>';
   if (showers && dark) h += '<div class="ps-moon"></div>';
@@ -521,7 +538,7 @@ function hlLift() {
   const phase = slot.querySelector('.hl-sky')?.classList;
   const wet = ['wx-lightrain', 'wx-rain', 'wx-heavyrain', 'wx-thunder', 'wx-snow'].some(k => phase?.contains(k));
   document.body.dataset.hlSky = wet ? 'night' : ['night', 'dawn', 'dusk', 'afternoon'].find(k => phase?.contains(k)) || 'day';
-  document.body.classList.add('hl-sky-on')
+  document.body.classList.add('hl-sky-on'); hlDuskApply(slot)
 }
 
 /* Full-bleed sky measured in real screen pixels: viewport units inside the zoomed tablet
