@@ -108,7 +108,7 @@
 .hj-track{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;border:0;border-radius:17px;background:linear-gradient(140deg,#e6cf9a,#c9a35a);color:#211b10;font:600 15px var(--ui-font,AppArabic),sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(201,163,90,.22)}
 .hj-track.alt{background:transparent;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);color:var(--gold);box-shadow:none}
 .hj-track .ui-icon{width:20px;height:20px}
-.hj-tabs{display:flex;gap:4px;margin:16px 0 10px;padding:4px;border-radius:15px;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);overflow-x:auto;scrollbar-width:none}
+.hj-tabs{display:flex;gap:4px;margin:16px 0 10px;padding:4px;border-radius:15px;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .hj-tabs button{flex:1;min-width:max-content;padding:8px 12px;border:0;border-radius:11px;background:none;color:var(--muted);font:500 12.5px var(--ui-font,AppArabic),sans-serif;cursor:pointer;transition:background .2s,color .2s}
 .hj-tabs button.on{background:var(--glass-card,var(--paper));color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .hj-panel{display:none}.hj-panel.on{display:block;animation:hjIn .25s ease}

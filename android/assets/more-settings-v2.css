@@ -95,7 +95,7 @@ body.dark .ms2-bell{background:var(--gs);color:#1a140c}
 .ms2-warns p{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:16px;background:rgba(214,120,70,.1);color:#b4602f;font-size:12px;line-height:1.7}
 body.dark .ms2-warns p{color:#eaa07a}
 .ms2-hero+.ms2-card,.ms2-warns+.ms2-card{margin-top:10px}
-.ms2-voices{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x proximity}
+.ms2-voices{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x proximity}
 .ms2-voices::-webkit-scrollbar{display:none}
 .ms2-vc{all:unset;box-sizing:border-box;width:106px;flex:none;padding:12px 8px 10px;border-radius:20px;background:var(--card);border:1px solid var(--ln);text-align:center;position:relative;cursor:pointer;scroll-snap-align:start;transition:border-color .25s,box-shadow .25s,transform .15s}
 .ms2-vc:active{transform:scale(.97)}

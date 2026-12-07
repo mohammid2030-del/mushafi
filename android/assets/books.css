@@ -3,7 +3,7 @@
 .books-search .ui-icon{width:20px;height:20px;flex:none}
 .books-search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 15px var(--ui-font,AppArabic),sans-serif;outline:none;padding:12px 0}
 .books-search input::placeholder{color:var(--muted)}
-.books-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--page-gutter,16px)) 16px;padding:2px var(--page-gutter,16px) 4px;scroll-padding:0 var(--page-gutter,16px);-webkit-overflow-scrolling:touch}
+.books-chips{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:0 calc(-1 * var(--page-gutter,16px)) 16px;padding:2px var(--page-gutter,16px) 4px;scroll-padding:0 var(--page-gutter,16px);-webkit-overflow-scrolling:touch}
 .books-chips::-webkit-scrollbar{display:none}
 .books-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 34%,transparent);background:transparent;color:var(--ink);font:600 14px var(--ui-font,AppArabic),sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .books-chip .ui-icon{width:16px;height:16px;color:var(--gold)}

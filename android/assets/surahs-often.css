@@ -32,7 +32,7 @@ body:not(.dark) .so-grade{background:rgba(60,140,80,.12);color:#2f7a45}
 .so-btn.p{background:linear-gradient(145deg,#f0dcaa,#d8b46a 60%,#b88a3c)!important;color:#1a1309!important;box-shadow:0 12px 24px -12px rgba(216,180,106,.8)}
 .so-btn.s{background:rgba(226,193,121,.12)!important;color:inherit!important;border:1px solid rgba(226,193,121,.25)!important}
 .so-btn:active,.so-c:active{transform:scale(.96)}
-.so-rail{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:14px 2px 8px;scroll-snap-type:x mandatory}
+.so-rail{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:14px 2px 8px;scroll-snap-type:x mandatory}
 .so-rail::-webkit-scrollbar{display:none}
 .so-c{all:unset;box-sizing:border-box;flex:none;width:146px;scroll-snap-align:start;position:relative;border-radius:22px;padding:14px 14px 12px;background:var(--scard);border:1px solid var(--sln);color:var(--sink);cursor:pointer;opacity:0;animation:soIn .55s forwards cubic-bezier(.2,.9,.2,1);transition:transform .2s}
 .so-c.on{border-color:var(--sg2);box-shadow:0 0 0 1px var(--sg2) inset}

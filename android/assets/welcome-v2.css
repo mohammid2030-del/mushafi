@@ -186,7 +186,7 @@ html[dir=rtl] #wv2 .wv-tl .bar{background:linear-gradient(270deg,#141a33 0 18%,#
 #wv2 .wv-adhan.open{grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto}
 #wv2 .wv-adhan-in{min-height:0;overflow:hidden}
 #wv2 .wv-adhan.open .wv-adhan-in{padding:14px 0 6px}
-#wv2 .wv-voices{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:24px;padding:6px 24px 10px;margin:0 -24px;scrollbar-width:none}
+#wv2 .wv-voices{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding-inline:24px;padding:6px 24px 10px;margin:0 -24px;scrollbar-width:none}
 #wv2 .wv-voices::-webkit-scrollbar{display:none}
 #wv2 .wv-vc{position:relative;flex:none;width:112px;scroll-snap-align:start;border-radius:18px;border:1px solid var(--wline);background:rgba(214,176,106,.04);transition:border-color .3s,background .3s,transform .3s}
 #wv2 .wv-vc.on{border-color:var(--wgold);background:linear-gradient(180deg,rgba(214,176,106,.14),rgba(214,176,106,.03));transform:translateY(-2px)}

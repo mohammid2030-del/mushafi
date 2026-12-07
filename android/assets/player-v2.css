@@ -69,7 +69,7 @@ body.dark .pv-tools span{background:linear-gradient(145deg,rgba(226,193,121,.18)
 .pv-note{font-size:12px;color:var(--mut);font-weight:700}
 
 /* reciters */
-.pv-readers{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none;scroll-snap-type:x proximity}
+.pv-readers{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px}
 .pv-readers::-webkit-scrollbar{display:none}
 .pv-reader{position:relative;flex:0 0 auto;width:88px;display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;padding:0;scroll-snap-align:start;animation:pvIn .5s calc(var(--i) * 40ms + .1s) both cubic-bezier(.2,.8,.2,1)}
 .pv-rface{position:relative;width:80px;height:80px;border-radius:50%;padding:3px;background:linear-gradient(145deg,rgba(201,163,92,.35),rgba(201,163,92,.08));transition:transform .2s}
