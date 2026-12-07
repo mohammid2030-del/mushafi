@@ -32,13 +32,13 @@ function renderHomeRecitation(stage='readers'){
  uiLocalize(root);
 }
 let homeRecitationFullscreen=null;
-function returnHomeRecitation(){const origin=homeRecitationFullscreen;if(!origin)return;home();window.scrollTo(0,origin.scroll);openHomeRecitation('chapters')}
+var returnHomeRecitation;
 const homeAudioPlayerPrevious=fullSurahPlayerHome;fullSurahPlayerHome=function(){
  if(homeRecitationSession){homeRecitationFullscreen={scroll:homeRecitationSession.scroll};closeHomeRecitation(false);homeRecitationReturn=false}
  homeAudioPlayerPrevious();
  if(homeRecitationFullscreen){active('n-player');document.getElementById('listen-back').onclick=returnHomeRecitation;document.getElementById('full-player-stop').onclick=()=>{stopFullSurah();returnHomeRecitation()}}
 };
-const homeAudioIndexPrevious=surahIndex;surahIndex=function(...args){if(homeRecitationFullscreen){returnHomeRecitation();return}homeAudioIndexPrevious(...args)};
+
 const homeAudioBackPrevious=handleBack;handleBack=function(){if(homeRecitationSession&&!activeSheet&&!reciterPicker){homeRecitationBack();return}if(homeRecitationFullscreen&&view==='surah-listen'&&!activeSheet&&!reciterPicker){returnHomeRecitation();return}homeAudioBackPrevious()};
 const homeAudioEnterPrevious=enterSection;enterSection=function(...args){if(homeRecitationSession)closeHomeRecitation(false);homeRecitationReturn=false;if(!['home','surah-listen'].includes(args[0]))homeRecitationFullscreen=null;return homeAudioEnterPrevious(...args)};
 // Android's gesture dispatcher must consume this overlay before the home exit rule.

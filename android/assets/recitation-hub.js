@@ -27,16 +27,7 @@ const rhPrevStart2 = startFullSurah;
 startFullSurah = function (reader, chapter, ...rest) { rhRadioStop(); rhRemember(+reader, +chapter); return rhPrevStart2.call(this, reader, chapter, ...rest) };
 function rhPortrait(id, cls = '') { const img = surahReaderPortraits[id]; return `<span class="rh-face ${cls}">${img ? `<img src="images/${img}.png" alt="" decoding="async" loading="lazy">` : uiIcon('mic')}</span>` }
 /* بطاقة متابعة الاستماع المختصرة */
-function rhFollowMarkup() {
-  const live = typeof fullSurahActive === 'function' && fullSurahActive(), last = live ? { reader: surahState.reader, chapter: surahState.chapter } : rhLast();
-  if (!last) return '';
-  const pct = live && surahState.duration ? Math.min(100, surahState.position / surahState.duration * 100) : 0, playing = live && ['playing', 'loading'].includes(surahState.status);
-  const at = live ? surahState.position : last.position, sub = at > 5000 ? mhT('سورة {0} · الدقيقة {1}', chapters[last.chapter - 1].name_arabic, mediaTime(at)) : mhT('سورة {0}', chapters[last.chapter - 1].name_arabic);
-  const pctSaved = !live && last.duration && last.position ? Math.min(100, last.position / last.duration * 100) : 0;
-  return `<section class="rh-mini${playing ? ' on' : ''}" aria-label="متابعة الاستماع">
-    <button class="rh-mini-main" onclick="${live ? 'fullSurahPlayerHome()' : 'rhResume()'}">${rhPortrait(last.reader, 'round')}<span class="rh-mini-text"><small>${live ? (playing ? 'يُتلى الآن' : 'متوقف مؤقتًا') : 'متابعة الاستماع'}</small><strong>${esc(fullReaderName(last.reader))}</strong><em translate="no" data-rh-sub>${sub}</em><span class="rh-mini-bar"><i style="width:${pct || pctSaved}%"></i></span></span></button>
-    <button class="rh-mini-play" aria-label="${playing ? 'إيقاف مؤقت' : 'تشغيل'}" onclick="rhToggle()">${uiIcon(playing ? 'pause' : 'play')}</button></section>`;
-}
+var rhFollowMarkup;
 // Continue from the saved place: the verse where timings exist, otherwise the exact minute.
 function rhResume() {
   const l = rhLast(); if (!l) return;
@@ -120,10 +111,7 @@ function rhRadioToggle(id) {
 }
 // Reopening the app while a station plays: show it as playing.
 try { if (rhRadioNative()) { const s = JSON.parse(AndroidReader.radioSnapshot() || '{}'); if (s.id && s.status !== 'stopped') rhRadio = { id: s.id, audio: null, status: s.status === 'playing' ? 'playing' : 'loading' } } } catch (e) {}
-function rhRadioCard(r) {
-  const on = rhRadio.id === r.id, label = on ? (rhRadio.status === 'playing' ? 'إيقاف الاستماع' : 'جارٍ الاتصال بالبث…') : 'استماع مباشر';
-  return `<article class="rh-radio${on ? ' on' : ''}" data-radio="${r.id}"><span class="rh-radio-art" aria-hidden="true">${uiIcon('radio')}</span><strong>${r.title}</strong><small>${r.place}</small><button onclick="rhRadioToggle('${r.id}')"><i class="rh-dot"></i>${uiIcon(on && rhRadio.status === 'playing' ? 'pause' : 'radio')}<span>${label}</span></button></article>`;
-}
+var rhRadioCard;
 function rhPaintRadios() { const box = document.getElementById('rh-radios'); if (box) { box.innerHTML = rhRadios.map(rhRadioCard).join(''); try { uiLocalize(box) } catch (e) {} } }
 iconPaths.radio = '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="15.5" cy="14" r="2.5"/><path d="M6.5 12h4M6.5 16h4"/>';
 iconPaths.chevron = '<path d="m15 6-6 6 6 6"/>';
@@ -131,27 +119,8 @@ function rhLiveCard(key) {
   const c = liveBroadcastChannels[key];
   return `<button class="rh-live" onclick="openLiveBroadcast('${key}')" aria-label="${c.title}"><span class="rh-live-art photo ${key}"><b class="rh-live-tag"><i class="rh-dot"></i>مباشر</b></span><span class="rh-live-text"><strong>${c.place}</strong><small>${c.channel}</small></span></button>`;
 }
-function recitationHub() {
-  enterSection('recitation', 'n-player');
-  const readers = audioReaderOrder.filter(id => surahCatalog[id]);
-  const recent = rhRecent();
-  app.innerHTML = sectionHeading('المشغل', 'القراء والسور، البث المباشر والإذاعات', '') + `<div class="rh-hub">
-    <div id="rh-follow">${rhFollowMarkup()}</div>
-    ${rhSection('القراء', `<button class="rh-more" onclick="openHomeRecitation('readers')">عرض الكل${uiIcon('chevron')}</button>`, `<div class="rh-rail">${readers.map(id => `<button class="rh-reader" onclick="rhOpenReader(${id})">${rhPortrait(id)}<strong>${esc(surahCatalog[id].name)}</strong></button>`).join('')}</div>`)}
-    ${rhSection('بث مباشر', '', `<div class="rh-rail rh-rail-wide">${rhLiveCard('makkah')}${rhLiveCard('madinah')}</div>`)}
-    ${rhSection('إذاعات صوتية', '', `<div class="rh-rail rh-rail-wide" id="rh-radios">${rhRadios.map(rhRadioCard).join('')}</div>`)}
-    <div class="rh-tools">
-      <button onclick="openHomeRecitation('chapters')">${uiIcon('playlist')}<span>السور</span></button>
-      <button onclick="rhDownloads()">${uiIcon('download')}<span>تنزيلاتي</span></button>
-      <button onclick="rhMemorize()">${uiIcon('repeat')}<span>الحفظ والتكرار</span></button>
-    </div>
-    ${recent.length ? rhSection('شغلتها مؤخرًا', '', `<div class="rh-recent">${recent.map(v => `<button onclick="startFullSurah(${v.reader},${v.chapter},'listen')">${rhPortrait(v.reader, 'round sm')}<span><strong>سورة ${chapters[v.chapter - 1].name_arabic}</strong><small>${esc(fullReaderName(v.reader))}</small></span>${uiIcon('play')}</button>`).join('')}</div>`) : ''}
-  </div>`;
-  try { uiLocalize(app) } catch (e) {}
-  revealSection();
-  if (!readers.length && typeof surahReady !== 'undefined') surahReady.then(() => { if (view === 'recitation' && Object.keys(surahCatalog).length) recitationHub() }).catch(() => {});
-}
-function rhRefresh() { const box = document.getElementById('rh-follow'); if (view === 'recitation' && box) { box.innerHTML = rhFollowMarkup(); try { uiLocalize(box) } catch (e) {} } }
+var recitationHub;
+var rhRefresh;
 const rhPrevUpdate = updateFullSurahUI;
 updateFullSurahUI = function (...a) { const r = rhPrevUpdate.apply(this, a); if (view === 'recitation') { const bar = document.querySelector('#rh-follow .rh-mini-bar>i'); if (bar && surahState.duration) bar.style.width = Math.min(100, surahState.position / surahState.duration * 100) + '%'; const sub = document.querySelector('#rh-follow [data-rh-sub]'); if (sub && fullSurahActive() && surahState.position) sub.textContent = mhT('سورة {0} · الدقيقة {1}', chapters[surahState.chapter - 1].name_arabic, mediaTime(surahState.position)); if (!rhUpdating) { rhUpdating = true; setTimeout(() => { rhUpdating = false; const box = document.querySelector('#rh-follow .rh-mini'); const want = fullSurahActive() && ['playing', 'loading'].includes(surahState.status); if (box && box.classList.contains('on') !== want) rhRefresh(); else if (!box && fullSurahActive()) rhRefresh() }, 400) } } return r };
 let rhUpdating = false;

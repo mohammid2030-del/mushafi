@@ -4,7 +4,7 @@
 const dkMemory = Object.create(null);
 let dk = { group: null, items: [], index: 0, busy: false };
 const dkSkip = ['all', 'variants', 'me', 'tasbih'];
-function dkEligible(group) { return !!group && !dkSkip.includes(group) && devotionItemsForGroup(group).length > 0 }
+var dkEligible;
 function dkKind(d) { return d.kind === 'quran' ? 'من القرآن الكريم' : d.kind === 'athar' ? 'من الآثار' : 'من السنة' }
 function dkTarget(d) { return d.count || 1 }
 function dkCount(d) { return devotionCount(d, dk.group) }
@@ -29,66 +29,10 @@ function dkItems(group) {
   }
   return out;
 }
-function dhikrDeck(group) {
-  enterSection('dua-category', 'n-dua');
-  const items = dkItems(group);
-  let index = dk.group === group && dkMemory[group] != null ? dkMemory[group] : -1;
-  dk = { group, items, index: 0, busy: false };
-  if (index < 0 || index > items.length) { index = items.findIndex(d => !dkDone(d)); if (index < 0) index = 0 }
-  dk.index = index;
-  app.innerHTML = sectionHeading(group === 'favorites' ? 'مفضلة الأدعية' : devotionGroupName(group), ar(items.length) + ' ' + (items.length <= 10 ? 'نصوص' : 'نصًا') + ' · متاح دون إنترنت', 'duaHome()') + `
-  <section class="dk" id="dk">
-    <div class="dk-top">
-      <button class="dk-tool" id="dk-prev" aria-label="الذكر السابق">${uiIcon('back')}</button>
-      <div class="dk-progress"><span class="dk-pos" id="dk-pos"></span><div class="dk-bar" aria-hidden="true"><i id="dk-bar"></i></div></div>
-      <button class="dk-tool" id="dk-next" aria-label="الذكر التالي">${uiIcon('arrow')}</button>
-    </div>
-    <div class="dk-stack" id="dk-stack"></div>
-    ${group === 'prayer' ? '<button class="dk-reset" id="dk-prayer-reset">إعادة العدّ لصلاة جديدة</button>' : ''}
-  </section>`;
-  document.getElementById('dk-prev').onclick = () => dkGo(-1);
-  document.getElementById('dk-next').onclick = () => dkGo(1);
-  const reset = document.getElementById('dk-prayer-reset'); if (reset) reset.onclick = () => { resetPrayerSession(); dkMemory.prayer = 0; dkRender() };
-  dkRender();
-  dkLocalize(app);
-  revealSection();
-}
+var dhikrDeck;
 
-function dkCardMarkup(d, i, depth) {
-  const n = dk.items.length, saved = duaFavorites().includes(d.id), c = dkCount(d), t = dkTarget(d), done = c >= t;
-  const disputed = d.routineEvidence?.disputed;
-  return `<article class="dk-card${done ? ' is-done' : ''}" data-depth="${depth}" style="--depth:${depth}" ${depth ? 'aria-hidden="true"' : ''}>
-    <div class="dk-head">
-      <span class="dk-num">${ar(i + 1)} / ${ar(n)}</span>
-      <span class="dk-kind">${dkKind(d)}</span>
-    </div>
-    <h2 class="dk-title">${DK_TAHLIL.includes(d.id) ? 'التهليل' : esc(d.title)}</h2>
-    ${DK_TAHLIL.includes(d.id) ? `<div class="dk-choice" role="group" aria-label="عدد مرات التهليل">${[[0, 'عشر مرات'], [1, 'مائة مرة']].map(([k, t]) => `<button type="button" data-dk-choice="${k}" class="${DK_TAHLIL[k] === d.id ? 'on' : ''}" aria-pressed="${DK_TAHLIL[k] === d.id}">${t}</button>`).join('')}</div>` : ''}
-    <div class="dk-body"><div class="devotion-text dk-text${d.kind === 'quran' ? ' dhikr-quran' : ''}" data-dk-text="${d.id}" lang="ar" dir="rtl" translate="no" style="font-size:${dkSize(d)}px"></div></div>
-    <button class="dk-count" data-dk-count aria-label="تأكيد إتمام قراءة الذكر">
-      <span class="dk-count-text">${done ? 'تمت القراءة ✓' : t > 1 ? `<b>${ar(c)}</b> من ${dkTimes(t)}` : 'المس بعد إتمام القراءة'}</span>
-      <span class="dk-count-bar" aria-hidden="true"><i style="width:${Math.min(100, c / t * 100)}%"></i></span>
-    </button>
-    <div class="dk-foot">
-      <button class="dk-ref${disputed ? ' is-disputed' : ''}" data-dk-source>${uiIcon(disputed ? 'info' : 'book')}<span translate="no" dir="rtl">${esc(d.reference)}</span></button>
-      <div class="dk-actions">
-        <button class="dk-icon" data-dk-share aria-label="مشاركة الذكر">${uiIcon('share')}</button>
-        <button class="dk-icon${saved ? ' is-saved' : ''}" data-dk-fav aria-label="${saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}">${uiIcon('heart')}</button>
-      </div>
-    </div>
-    ${disputed ? '<span class="dk-grade">في تصحيحه خلاف · انظر المصدر</span>' : ''}
-  </article>`;
-}
-function dkEndMarkup(depth) {
-  const done = dk.items.filter(dkDone).length;
-  return `<article class="dk-card dk-end" data-depth="${depth}" style="--depth:${depth}" ${depth ? 'aria-hidden="true"' : ''}>
-    <div class="dk-end-mark" aria-hidden="true">✓</div>
-    <h2>أتممت هذا القسم</h2>
-    <p>${ar(done)} / ${ar(dk.items.length)}</p>
-    <p class="dk-end-note">تقبّل الله منك</p>
-    <div class="dk-end-actions"><button class="primary" data-dk-restart>ابدأ القسم من جديد</button><button data-dk-back>العودة إلى قسم الأذكار</button></div>
-  </article>`;
-}
+var dkCardMarkup;
+var dkEndMarkup;
 function dkFill(card, d) {
   const target = card.querySelector('[data-dk-text]'); if (!target) return;
   try { target.id = 'devotion-text'; renderDhikrReadingText(d) } catch (e) { target.textContent = d.text } finally { target.removeAttribute('id') }
@@ -136,21 +80,7 @@ function dkGo(step) {
   if (front) front.classList.add((step > 0) !== dkLtr() ? 'dk-leave-next' : 'dk-leave-prev');
   setTimeout(() => { dk.busy = false; dk.index = next; dkRender(step) }, front ? 260 : 0);
 }
-function dkCountTap(card) {
-  const d = dk.items[dk.index]; if (!d || dkDone(d)) { if (d) dkGo(1); return }
-  const key = devotionProgressKey(d, dk.group), all = readJSON('devotionProgress', {}), t = dkTarget(d);
-  all[key] = Math.min(t, Math.max(0, +all[key] || 0) + 1); saveJSON('devotionProgress', all);
-  try { tactile() } catch (e) {}
-  const c = all[key];
-  card.querySelector('.dk-count-bar i').style.width = Math.min(100, c / t * 100) + '%';
-  card.querySelector('.dk-count-text').innerHTML = c >= t ? 'تمت القراءة ✓' : `<b>${ar(c)}</b> من ${dkTimes(t)}`; dkLocalize(card.querySelector('.dk-count-text'));
-  const btn = card.querySelector('.dk-count'); btn.classList.remove('dk-pulse'); void btn.offsetWidth; btn.classList.add('dk-pulse');
-  if (c >= t) {
-    card.classList.add('is-done');
-    const n = dk.items.length, done = dk.items.filter(dkDone).length; document.getElementById('dk-bar').style.width = done / n * 100 + '%';
-    setTimeout(() => { if (view === 'dua-category' && dk.items[dk.index] === d) dkGo(1) }, 650);
-  }
-}
+var dkCountTap;
 function dkBind(card) {
   if (card.classList.contains('dk-end')) {
     card.querySelector('[data-dk-restart]').onclick = () => {

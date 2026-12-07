@@ -140,18 +140,8 @@ home = function (...args) {
   }
   return r
 };
-const fajrOldMore = moreHome;
-moreHome = function (...args) {
-  const r = fajrOldMore.apply(this, args);
-  const menu = app.querySelector('.menu-list');
-  if (view === 'more' && menu && !menu.querySelector('[data-fajr-row]')) {
-    const row = document.createElement('div');
-    row.innerHTML = listAction('fajr', 'صحبة الفجر', 'صحّيني معك للفجر باتصال تلقائي', "fajrHome('more')").replace('class="menu-row"', 'class="menu-row" data-fajr-row');
-    menu.children[1] ? menu.children[1].before(row.firstChild) : menu.append(row.firstChild);
-    uiLocalize?.(menu)
-  }
-  return r
-};
+
+
 
 /* ---------- main screen ---------- */
 function fajrBack() { return fajrOrigin === 'more' ? 'moreHome()' : 'home()' }
