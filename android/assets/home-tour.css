@@ -76,7 +76,8 @@ body.dark .t2{--t2-card:#1d1b21;--t2-ink:#f4efe6;--t2-mut:#a39d92;--t2-acc:#f2dc
 .t2-act .t2-back[disabled]{opacity:.35;pointer-events:none}
 .t2-card h2:focus{outline:none}
 .t2-act button:focus-visible{outline:2px solid #e2c27c;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.t2 *,.t2-settle{animation:none!important;transition:none!important}}
+.t2-card:not(.in){transition:opacity .16s,transform .2s}.t2{animation:t2in .35s ease-out}@keyframes t2in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.t2,.t2 *,.t2-settle{animation:none!important;transition:none!important}}
 
 .t2-sweep-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;border-radius:inherit}
 .t2-sweep-layer::after{content:'';position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 35%,rgba(255,240,200,.55) 50%,transparent 65%);transform:translateX(-120%);animation:t2sw 1.2s cubic-bezier(.3,.6,.3,1) .05s forwards}

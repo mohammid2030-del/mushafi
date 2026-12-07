@@ -92,6 +92,8 @@
   async function go(i) {
     if (!root || i < 0 || i >= steps.length) return;
     idx = i; const s = steps[i], n = count(); clearInterval(navTimer);
+    // let the card finish fading out with its own text before it shows the next step's text
+    if (card.classList.contains('in')) { card.classList.remove('in'); await sleep(170); if (idx !== i || !root) return; }
     root.querySelectorAll('.t2-navglow').forEach(e => e.remove());
     root.classList.toggle('center', !!(s.intro || s.outro));
     root.querySelector('.t2-finger').classList.remove('on');
@@ -161,6 +163,8 @@
   window.startFirstTour = function () {
     if (view !== 'home' || localStorage.mushafiFirstTourPending !== '1' || window.activeSheet) return;
     if (root || document.querySelector('.first-tour, .t2')) return;
+    // the welcome screen is still fading out after «ابدأ مع مصحفي»: start once it is gone, so the two never overlap
+    if (document.getElementById('wv2')) { setTimeout(() => window.startFirstTour(), 120); return; }
     steps = STEPS.slice(); build(); // the parts present are checked when the tour starts
     requestAnimationFrame(() => go(0));
   };
