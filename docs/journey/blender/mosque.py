@@ -707,7 +707,16 @@ def main():
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save)
     if a.glb:
         bpy.ops.export_scene.gltf(filepath=a.glb, export_format='GLB', use_selection=False, export_apply=True)
-    if a.turntable and a.shot == 'orbit':
+    if a.turntable and a.shot == 'avenue':
+        sc = bpy.context.scene; n = a.turntable
+        sc.frame_start = 1; sc.frame_end = n
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = 'BEZIER'
+        for f, (y, z, tz) in ((1, (-128, 1.75, 13)), (n, (-66, 2.4, 11))):
+            cam.location = (3.2, y, z); cam.keyframe_insert('location', frame=f)
+            tr.location = (0, 0, tz); tr.keyframe_insert('location', frame=f)
+        sc.render.filepath = a.out
+        bpy.ops.render.render(animation=True)
+    elif a.turntable and a.shot == 'orbit':
         sc = bpy.context.scene; n = a.turntable
         sc.frame_start = 1; sc.frame_end = n
         tr.location = (0, 0, 7)
