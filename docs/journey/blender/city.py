@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix
 ROAD = 10.0
 NIGHT_NODES = []
 LAMP_POS = []
+AVENUE = []
 
 def srgb(h):
     h = h.lstrip('#'); c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
@@ -70,7 +71,7 @@ def city_materials(M):
     for key, col, st in (('cshop', '#ffe2b0', 6.0), ('clamp', '#ffd08a', 40.0), ('csign', '#f6d58a', 10.0)):
         m = bpy.data.materials.new('City_' + key); m.use_nodes = True
         nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
-        b.inputs['Base Color'].default_value = (*srgb('#2b2d30'), 1); b.inputs['Roughness'].default_value = .2
+        b.inputs['Base Color'].default_value = (*srgb('#454b52'), 1); b.inputs['Roughness'].default_value = .06; b.inputs['Metallic'].default_value = .5
         b.inputs['Emission Color'].default_value = (*srgb(col), 1)
         ng = _night_node(nt); mm = N.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = st
         L.new(ng.outputs[0], mm.inputs[0]); L.new(mm.outputs[0], b.inputs['Emission Strength'])
@@ -129,6 +130,14 @@ class MB:
             if col is not None:
                 for lp in fc.loops: lp[self.col] = (*col, 1.0)
 
+    def blob(self, x, y, z, r, mat, sub=1, sq=1.0):
+        res = bmesh.ops.create_icosphere(self.bm, subdivisions=sub, radius=r,
+                                         matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, sq, 1)))
+        k = self.mi(mat); fs = set()
+        for v in res['verts']: fs.update(v.link_faces)
+        for fc in fs:
+            fc.material_index = k; fc[self.lit] = 1e9
+
     def finish(self, name, link, smooth=False):
         me = bpy.data.meshes.new(name); self.bm.to_mesh(me); self.bm.free()
         for m in self.mats_objs: me.materials.append(m)
@@ -139,7 +148,7 @@ WALL_COLS = ['#efe3cc', '#e8d5b0', '#dcc39a', '#f3ece0', '#d9c7a8', '#e6cfa8', '
 MUD_COLS = ['#c9a678', '#bf9a6a', '#cfae82']
 CAR_COLS = ['#f2f2f0', '#f2f2f0', '#c9cbcd', '#9a9da1', '#1c1d1f', '#e2d2b4', '#7d2a24', '#2d3e52', '#f2f2f0', '#b8a27a']
 
-def facade_windows(mb, rnd, x0, x1, y0, y1, z0, floors, fh, house_lit, win_w, win_h, spacing, frames, night_spread, sill=1.0, skip_ground_front=None):
+def facade_windows(mb, rnd, x0, x1, y0, y1, z0, floors, fh, house_lit, win_w, win_h, spacing, frames, night_spread, sill=1.0, skip_ground_front=None, wall_col=None, ac=.15):
     """Window boxes on all four facades. house_lit: probability a given window is lit."""
     sides = [((x0, y0), (x1, y0), (0, -1)), ((x1, y0), (x1, y1), (1, 0)), ((x1, y1), (x0, y1), (0, 1)), ((x0, y1), (x0, y0), (-1, 0))]
     tone = rnd.random()
@@ -165,11 +174,73 @@ def facade_windows(mb, rnd, x0, x1, y0, y1, z0, floors, fh, house_lit, win_w, wi
                 ey0, ey1 = sorted((cy - uy * hw + ny * -.02, cy + uy * hw + ny * d))
                 tn = min(1, max(0, tone + rnd.uniform(-.2, .2)))
                 mb.box(ex0, ex1, ey0, ey1, zb, zb + win_h, 'cwin', lit=t_on, tone=tn)
+                if wall_col is not None:  # stone sill + lintel
+                    sx0, sx1 = sorted((cx - ux * (hw + .1), cx + ux * (hw + .1) + nx * .16))
+                    sy0, sy1 = sorted((cy - uy * (hw + .1), cy + uy * (hw + .1) + ny * .16))
+                    dc = tuple(c * .9 for c in wall_col)
+                    mb.box(sx0, sx1, sy0, sy1, zb - .12, zb, 'cwall', col=dc)
+                    if not frames:
+                        mb.box(sx0, sx1, sy0, sy1, zb + win_h, zb + win_h + .1, 'cwall', col=dc)
+                if rnd.random() < ac:  # split AC unit beside the window
+                    side = 1 if rnd.random() < .5 else -1
+                    ax_ = cx + ux * side * (hw + .65); ay_ = cy + uy * side * (hw + .65)
+                    qx0, qx1 = sorted((ax_ - ux * .42, ax_ + ux * .42 + nx * .3))
+                    qy0, qy1 = sorted((ay_ - uy * .42, ay_ + uy * .42 + ny * .3))
+                    mb.box(qx0, qx1, qy0, qy1, zb + .1, zb + .65, 'ctank')
                 if frames:  # frame / mashrabiya-like shutters on some houses
                     fx0, fx1 = sorted((cx - ux * (hw + .12) + nx * -.02, cx + ux * (hw + .12) + nx * (d + .05)))
                     fy0, fy1 = sorted((cy - uy * (hw + .12) + ny * -.02, cy + uy * (hw + .12) + ny * (d + .05)))
                     mb.box(fx0, fx1, fy0, fy1, zb - .14, zb, frames)
                     mb.box(fx0, fx1, fy0, fy1, zb + win_h, zb + win_h + .16, frames)
+
+def _face(bx0, bx1, by0, by1, front):
+    """Return (cx, cy, ux, uy, nx, ny) at the centre of the facade facing `front`."""
+    fx, fy = front
+    if fy != 0:
+        return ((bx0 + bx1) / 2, by0 if fy < 0 else by1, 1, 0, 0, fy)
+    return (bx0 if fx < 0 else bx1, (by0 + by1) / 2, 0, 1, fx, 0)
+
+def _rect(cx, cy, ux, uy, nx, ny, half, d0, d1):
+    xs = (cx - ux * half + nx * d0, cx + ux * half + nx * d1)
+    ys = (cy - uy * half + ny * d0, cy + uy * half + ny * d1)
+    return min(xs), max(xs), min(ys), max(ys)
+
+def entrance(mb, rnd, bx0, bx1, by0, by1, front, col, lit_t, shop=False):
+    cx, cy, ux, uy, nx, ny = _face(bx0, bx1, by0, by1, front)
+    light = tuple(min(1, c * 1.08) for c in col)
+    door = 'cshop' if shop else rnd.choice(['door', 'cwood', 'door'])
+    x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, 1.25, -.02, .28); mb.box(x0, x1, y0, y1, 0, 3.25, 'cwall', col=light)   # surround
+    x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, .85, -.02, .32); mb.box(x0, x1, y0, y1, .3, 2.75, door)                 # leaf
+    x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, 1.6, -.02, 1.5); mb.box(x0, x1, y0, y1, 3.25, 3.42, 'cwall', col=tuple(c * .88 for c in col))  # canopy
+    for k in range(2):  # steps
+        x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, 1.35 - k * .15, 0, .65 + .45 * (1 - k) + .3); mb.box(x0, x1, y0, y1, 0, .15 * (k + 1), 'ccurb')
+    for sd in (-1, 1):  # wall lamps (on when the household is home)
+        lx, ly = cx + ux * sd * 1.05, cy + uy * sd * 1.05
+        x0, x1, y0, y1 = _rect(lx, ly, ux, uy, nx, ny, .1, .28, .45); mb.box(x0, x1, y0, y1, 2.35, 2.6, 'cwin', lit=lit_t, tone=.1)
+
+def rawshan(mb, rnd, bx0, bx1, by0, by1, front, z, w=2.6):
+    """Projecting wooden mashrabiya bay window."""
+    cx, cy, ux, uy, nx, ny = _face(bx0, bx1, by0, by1, front)
+    off = rnd.uniform(-1, 1) * max(0, (abs((bx1 - bx0) * ux + (by1 - by0) * uy) / 2 - w))
+    cx += ux * off; cy += uy * off
+    x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, w / 2 + .15, 0, .85); mb.box(x0, x1, y0, y1, z - .35, z, 'cwood')
+    x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, w / 2, 0, .75); mb.box(x0, x1, y0, y1, z, z + 2.0, 'window')
+    x0, x1, y0, y1 = _rect(cx, cy, ux, uy, nx, ny, w / 2 + .2, 0, .9); mb.box(x0, x1, y0, y1, z + 2.0, z + 2.3, 'cwood')
+    for k in range(3):  # brackets
+        bx = cx + ux * (k - 1) * w * .4; by = cy + uy * (k - 1) * w * .4
+        x0, x1, y0, y1 = _rect(bx, by, ux, uy, nx, ny, .07, 0, .6); mb.box(x0, x1, y0, y1, z - .9, z - .35, 'cwood')
+
+def tree(mb, rnd, x, y):
+    h = rnd.uniform(2.0, 3.2); r = rnd.uniform(1.4, 2.2)
+    mb.cyl(x, y, 0, h + r * .4, .14, 'bark', seg=7)
+    for k in range(rnd.randint(3, 5)):
+        mb.blob(x + rnd.uniform(-.7, .7) * r * .6, y + rnd.uniform(-.7, .7) * r * .6, h + r * rnd.uniform(.3, .9), r * rnd.uniform(.55, .8), 'leaf', sub=1, sq=.8)
+
+def floor_bands(mb, bx0, bx1, by0, by1, floors, fh, col, z0=0.0):
+    dc = tuple(c * .9 for c in col)
+    for f in range(1, floors):
+        z = z0 + f * fh
+        mb.box(bx0 - .08, bx1 + .08, by0 - .08, by1 + .08, z - .12, z + .1, 'cwall', col=dc)
 
 def parapet(mb, x0, x1, y0, y1, z, h, col, crenel=False, rnd=None):
     t = .25
@@ -209,12 +280,12 @@ def villa(mb, rnd, lot, front, ns):
             if nrm[1] != 0:
                 mid = (a0 + a1) / 2 + rnd.uniform(-2, 2)
                 mb.box(a0, mid - 2.0, b0, b1, 0, hgt, 'cwall', col=wall_col); mb.box(mid + 2.0, a1, b0, b1, 0, hgt, 'cwall', col=wall_col)
-                mb.box(mid - 2.0, mid + 2.0, b0 + .05, b1 - .05, 0, hgt - .2, 'ccurb' if rnd.random() < .3 else 'cwood')
+                mb.box(mid - 2.0, mid + 2.0, b0 + .05, b1 - .05, 0, hgt - .2, rnd.choice(['door', 'cwood', 'ccurb']))
                 mb.box(mid - 2.3, mid + 2.3, b0 - .05, b1 + .05, hgt - .2, hgt + .25, 'cwall', col=wall_col)
             else:
                 mid = (b0 + b1) / 2 + rnd.uniform(-2, 2)
                 mb.box(a0, a1, b0, mid - 2.0, 0, hgt, 'cwall', col=wall_col); mb.box(a0, a1, mid + 2.0, b1, 0, hgt, 'cwall', col=wall_col)
-                mb.box(a0 + .05, a1 - .05, mid - 2.0, mid + 2.0, 0, hgt - .2, 'cwood')
+                mb.box(a0 + .05, a1 - .05, mid - 2.0, mid + 2.0, 0, hgt - .2, rnd.choice(['door', 'cwood', 'ccurb']))
                 mb.box(a0 - .05, a1 + .05, mid - 2.3, mid + 2.3, hgt - .2, hgt + .25, 'cwall', col=wall_col)
         else:
             mb.box(a0, a1, b0, b1, 0, hgt, 'cwall', col=wall_col)
@@ -227,7 +298,15 @@ def villa(mb, rnd, lot, front, ns):
     mb.box(bx0, bx1, by0, by1, 0, H, 'cwall', col=col)
     lit_p = rnd.choice([0.0, .3, .55, .75, .9, .95]) if rnd.random() < .85 else 0.0
     frames = rnd.choice([None, 'ccurb', 'cwood', 'cwall'])
-    facade_windows(mb, rnd, bx0, bx1, by0, by1, 0, floors, fh, lit_p, rnd.uniform(1.1, 1.6), rnd.uniform(1.4, 1.9), rnd.uniform(2.6, 3.4), frames if frames != 'cwall' else None, ns)
+    facade_windows(mb, rnd, bx0, bx1, by0, by1, 0, floors, fh, lit_p, rnd.uniform(1.1, 1.6), rnd.uniform(1.4, 1.9), rnd.uniform(2.6, 3.4), frames if frames != 'cwall' else None, ns,
+                   skip_ground_front=front, wall_col=col, ac=rnd.choice([0, .1, .2, .3]))
+    floor_bands(mb, bx0, bx1, by0, by1, floors, fh, col)
+    entrance(mb, rnd, bx0, bx1, by0, by1, front, col, rnd.uniform(*ns) if lit_p > 0 else 1e9)
+    if floors >= 2 and rnd.random() < .45:
+        rawshan(mb, rnd, bx0, bx1, by0, by1, front, fh + .55)
+    if rnd.random() < .7:
+        tx = x1 - 1.6 if rnd.random() < .5 else x0 + 1.6; ty = y1 - 1.6 if rnd.random() < .5 else y0 + 1.6
+        tree(mb, rnd, tx, ty)
     # cornice band + parapet
     mb.box(bx0 - .15, bx1 + .15, by0 - .15, by1 + .15, H - .1, H + .15, 'cwall', col=tuple(c * .92 for c in col))
     parapet(mb, bx0, bx1, by0, by1, H + .15, rnd.uniform(.7, 1.1), col, crenel=rnd.random() < .45)
@@ -269,7 +348,11 @@ def apartment(mb, rnd, lot, front, ns):
             mb.box(xx - .25 if fx < 0 else xx, xx if fx < 0 else xx + .25, a, b, 3.2, 3.85, 'csign' if shop_on else 'ccurb')
     mb.box(bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, H, 'cwall', col=col)
     lit_p = rnd.choice([.35, .55, .7, .8])
-    facade_windows(mb, rnd, bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, floors - 1, fh, lit_p, rnd.uniform(1.2, 1.8), 1.6, rnd.uniform(2.4, 3.0), rnd.choice([None, 'ccurb']), ns, sill=.9)
+    facade_windows(mb, rnd, bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, floors - 1, fh, lit_p, rnd.uniform(1.2, 1.8), 1.6, rnd.uniform(2.4, 3.0), rnd.choice([None, 'ccurb']), ns, sill=.9,
+                   wall_col=col, ac=rnd.choice([.2, .35, .5]))
+    floor_bands(mb, bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, floors - 1, fh, col, z0=4.2)
+    side = {(0, -1): (0, 1), (0, 1): (0, -1), (1, 0): (-1, 0), (-1, 0): (1, 0)}[front]
+    entrance(mb, rnd, bx0, bx1, by0, by1, side, col2, rnd.uniform(*ns), shop=True)
     # balconies on the front
     if rnd.random() < .6:
         for f in range(1, floors - 1):
@@ -291,7 +374,7 @@ def traditional(mb, rnd, lot, front, ns):
     bx0, bx1, by0, by1 = x0 + i, x1 - i, y0 + i, y1 - i
     floors = rnd.choice([1, 2, 2]); fh = 3.4; H = floors * fh
     mb.box(bx0, bx1, by0, by1, 0, H, 'cwall', col=col)
-    facade_windows(mb, rnd, bx0, bx1, by0, by1, 0, floors, fh, rnd.choice([0, .3, .6, .9]), .9, 1.1, rnd.uniform(2.6, 3.2), 'cwood', ns, sill=1.3)
+    facade_windows(mb, rnd, bx0, bx1, by0, by1, 0, floors, fh, rnd.choice([0, .3, .6, .9]), .9, 1.1, rnd.uniform(2.6, 3.2), 'cwood', ns, sill=1.3, skip_ground_front=front, ac=.05)
     # band of small triangular vents (approximated by small boxes) + stepped corner merlons
     z = H - .6
     for (ax, ay, bx, by) in ((bx0, by0 - .03, bx1, by0 - .03), (bx0, by1 + .03, bx1, by1 + .03)):
@@ -299,6 +382,9 @@ def traditional(mb, rnd, lot, front, ns):
         for k in range(n):
             cx = ax + (k + .5) * (bx - ax) / n
             mb.box(cx - .12, cx + .12, ay - .02, ay + .02, z, z + .25, 'cwin', lit=1e9)
+    entrance(mb, rnd, bx0, bx1, by0, by1, front, col, rnd.uniform(*ns) if rnd.random() < .7 else 1e9)
+    if floors >= 2 and rnd.random() < .6:
+        rawshan(mb, rnd, bx0, bx1, by0, by1, front, fh + .6, w=rnd.uniform(1.8, 2.8))
     parapet(mb, bx0, bx1, by0, by1, H, .6, col, crenel=True)
     for (cx, cy) in ((bx0, by0), (bx1, by0), (bx0, by1), (bx1, by1)):
         mb.box(cx - .45, cx + .45, cy - .45, cy + .45, H, H + 1.6, 'cwall', col=col)
@@ -309,7 +395,7 @@ def traditional(mb, rnd, lot, front, ns):
 def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)):
     rnd = random.Random(seed)
     city_materials(M)
-    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre']
+    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre', 'door', 'window', 'leaf', 'bark']
     mats_objs = [M[k] for k in keys]
     # road centre lines (mosque super-block spans x in [-32,32], y in [-42,36])
     P = 44.0
@@ -341,7 +427,11 @@ def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)
             bx1 = (xs[i] if i < len(xs) else xs[-1] + P) - ROAD / 2
             by0 = (ys[j - 1] if j > 0 else ys[0] - P) + ROAD / 2
             by1 = (ys[j] if j < len(ys) else ys[-1] + P) - ROAD / 2
-            blocks.append((bx0, bx1, by0, by1))
+            if bx0 < 0 < bx1 and not (by0 < 0 < by1):
+                blocks.append((bx0, -6.0, by0, by1)); blocks.append((6.0, bx1, by0, by1))
+                AVENUE.append((by0, by1))
+            else:
+                blocks.append((bx0, bx1, by0, by1))
     for bi, (bx0, bx1, by0, by1) in enumerate(blocks):
         mosque_block = bx0 < 0 < bx1 and by0 < 0 < by1
         mb = MB(keys); mb.mats_objs = mats_objs
@@ -403,6 +493,12 @@ def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)
                     if rnd.random() < .5:
                         palms_at.append((rnd.uniform(lx0 + 1.2, lx0 + 2), rnd.uniform(ly0 + 1.2, ly0 + 2), .05))
         mb.finish(f'Block{bi}', link)
+    for (a0, a1) in AVENUE:  # planted median with palms
+        mb = MB(keys); mb.mats_objs = mats_objs
+        mb.box(-1.3, 1.3, a0, a1, 0, .2, 'ccurb'); mb.box(-1.1, 1.1, a0 + .2, a1 - .2, .2, .25, 'cyard')
+        for k in range(int((a1 - a0) // 9)):
+            palms_at.append((0.0, a0 + 4.5 + k * 9, .25))
+        mb.finish(f'Median{a0:.0f}', link)
     lamps.finish('StreetLamps', link)
     cars.finish('Cars', link)
     return dict(palms=palms_at, bounds=(X0, X1, Y0, Y1))
