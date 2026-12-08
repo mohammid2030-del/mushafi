@@ -68,7 +68,9 @@ def mats(M):
         M[key] = m
     M['glass'] = basic('CarGlass2', '#1a1e23', .04, .3)
     M['tyre'] = basic('Tyre2', '#121212', .85)
-    M['rim'] = basic('Rim', '#b9bcc0', .3, 1.0)
+    M['rim'] = basic('Rim', '#c4c7cb', .22, 1.0)
+    M['trim'] = basic('CarTrim', '#1b1c1e', .55)
+    M['plate'] = basic('Plate', '#ecebe6', .4)
     M['thobe'] = basic('Thobe', '#f5f3ee', .85, **{'Sheen Weight': .3})
     M['abaya'] = basic('Abaya', '#121212', .7, **{'Sheen Weight': .5})
     M['skin'] = basic('Skin', '#c49a76', .55, **{'Subsurface Weight': .15})
@@ -118,43 +120,103 @@ def mesh(name, bm, matlist, smooth=False):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in matlist: me.materials.append(m)
-    if smooth: me.shade_smooth()
+    if smooth:
+        me.shade_smooth()
+        try: me.set_sharp_from_angle(angle=math.radians(32))
+        except Exception: pass
     return me
 
 # ---------------------------------------------------------------- car prototypes (length along +x)
+def _bevel_new(bm, before, off, seg=3):
+    vs = [v for v in bm.verts if v.index == -1 or v not in before]
+    es = [e for e in bm.edges if e.verts[0] in vs and e.verts[1] in vs]
+    bmesh.ops.bevel(bm, geom=vs + es, offset=off, segments=seg, profile=.5, affect='EDGES', clamp_overlap=True)
+
+def _mark(bm):
+    for v in bm.verts: v.index = 0
+    return set(bm.verts)
+
+def _strut(bm, p0, p1, w, y0, y1, mi):
+    """thin pillar along the line p0->p1 in the xz plane, thickness w towards -x"""
+    (x0, z0), (x1, z1) = p0, p1
+    bm_prism_xz(bm, [(x0, z0), (x1, z1), (x1 - w, z1), (x0 - w, z0)], y0, y1, mi)
+
+# profile tables: body outline, greenhouse (front base, front top, rear top, rear base), wheelbase, wheel radius
+CAR_KINDS = {
+    'sedan':  dict(L2=2.35, W=.9, belt=.95, roof=1.45, gh=(1.0, .35, -.95, -1.75), wx=1.45, r=.33, hood=.9),
+    'suv':    dict(L2=2.45, W=.97, belt=1.12, roof=1.85, gh=(1.95, 1.3, -2.25, -2.38), wx=1.6, r=.4, hood=1.08),
+    'pickup': dict(L2=2.6, W=.94, belt=1.05, roof=1.8, gh=(2.0, 1.4, .05, -.02), wx=1.75, r=.4, hood=1.04),
+    'hatch':  dict(L2=2.0, W=.86, belt=.93, roof=1.47, gh=(.85, .25, -1.7, -1.95), wx=1.3, r=.31, hood=.86),
+}
+
 def car_protos(M):
-    ml = [M['paint'], M['glass'], M['tyre'], M['rim'], M['headl'], M['taill']]
+    # 0 paint 1 glass 2 tyre 3 rim 4 headl 5 taill 6 trim 7 plate 8 chrome
+    ml = [M['paint'], M['glass'], M['tyre'], M['rim'], M['headl'], M['taill'], M['trim'], M['plate'], M['rim']]
     protos = []
-    for kind in ('sedan', 'suv', 'pickup', 'sedan'):
+    for kind in ('sedan', 'suv', 'pickup', 'sedan', 'hatch'):
+        K = CAR_KINDS[kind]; L2, W, belt, roof, hood = K['L2'], K['W'], K['belt'], K['roof'], K['hood']
+        gf0, gf1, gr1, gr0 = K['gh']; zb = .3 if kind in ('sedan', 'hatch') else .42
         bm = bmesh.new()
-        if kind == 'sedan':
-            L2, W, belt, roof = 2.3, .88, .95, 1.44
-            bm_prism_xz(bm, [(-L2, .32), (L2, .32), (L2 + .05, .72), (L2 - .35, .92), (-L2 + .1, belt), (-L2, .8)], -W, W, 0)
-            bm_prism_xz(bm, [(.95, belt - .02), (.4, roof - .04), (-1.0, roof - .02), (-1.7, belt - .02)], -W + .08, W - .08, 1)
-            bm_prism_xz(bm, [(.42, roof - .06), (-1.0, roof - .04), (-1.0, roof + .02), (.42, roof)], -W + .1, W - .1, 0)
-            wx = 1.45
-        elif kind == 'suv':
-            L2, W, belt, roof = 2.45, .95, 1.1, 1.82
-            bm_prism_xz(bm, [(-L2, .4), (L2, .4), (L2 + .05, .9), (L2 - .5, 1.08), (-L2 + .05, belt), (-L2, .95)], -W, W, 0)
-            bm_prism_xz(bm, [(1.9, belt - .02), (1.25, roof - .06), (-2.3, roof - .04), (-2.35, belt - .02)], -W + .06, W - .06, 1)
-            bm_prism_xz(bm, [(1.25, roof - .08), (-2.3, roof - .06), (-2.3, roof + .02), (1.25, roof)], -W + .08, W - .08, 0)
-            wx = 1.6
-        else:  # pickup
-            L2, W, belt, roof = 2.55, .92, 1.05, 1.78
-            bm_prism_xz(bm, [(-L2, .42), (L2, .42), (L2 + .05, .9), (L2 - .45, 1.05), (-L2, belt)], -W, W, 0)
-            bm_prism_xz(bm, [(1.95, belt - .02), (1.35, roof - .06), (.05, roof - .04), (-.05, belt - .02)], -W + .06, W - .06, 1)
-            bm_prism_xz(bm, [(1.35, roof - .08), (.05, roof - .06), (.05, roof + .02), (1.35, roof)], -W + .08, W - .08, 0)
-            bm_box(bm, -L2, -.1, -W, -W + .08, belt, belt + .35, 0); bm_box(bm, -L2, -.1, W - .08, W, belt, belt + .35, 0)
-            bm_box(bm, -L2, -L2 + .08, -W, W, belt, belt + .35, 0)
-            wx = 1.7
-        r = .34 if kind == 'sedan' else .4
+        # --- body shell, rounded
+        before = _mark(bm)
+        if kind == 'pickup':
+            prof = [(-L2, zb), (L2, zb), (L2 + .04, .78), (L2 - .12, hood - .02), (L2 - .5, hood), (-L2 + .02, belt), (-L2, .8)]
+        elif kind == 'hatch':
+            prof = [(-L2, zb), (L2, zb), (L2 + .05, .62), (L2 - .1, .8), (L2 - .45, hood), (-L2 + .05, belt + .05), (-L2 - .03, .75)]
+        else:
+            prof = [(-L2, zb), (L2, zb), (L2 + .05, .66), (L2 - .12, .84), (L2 - .45, hood), (-L2 + .25, belt + .02), (-L2 + .02, belt - .08), (-L2 - .02, .72)]
+        bm_prism_xz(bm, prof, -W, W, 0)
+        _bevel_new(bm, before, .07, 3)
+        # --- greenhouse: glass core + painted roof and pillars
+        gw = W - .1
+        before = _mark(bm)
+        bm_prism_xz(bm, [(gf0, belt - .03), (gf1, roof - .05), (gr1, roof - .05), (gr0, belt - .03)], -gw, gw, 1)
+        _bevel_new(bm, before, .04, 2)
+        before = _mark(bm)
+        bm_prism_xz(bm, [(gf1 + .03, roof - .07), (gr1 - .02, roof - .07), (gr1 + .02, roof + .02), (gf1 - .04, roof + .02)], -gw - .02, gw + .02, 0)
+        _bevel_new(bm, before, .04, 2)
+        for sy in (-1, 1):
+            y0, y1 = (gw - .02, gw + .03) if sy > 0 else (-gw - .03, -gw + .02)
+            _strut(bm, (gf0 + .02, belt - .03), (gf1 + .05, roof - .05), .1, y0, y1, 0)        # A pillar
+            _strut(bm, (gr1 + .1, roof - .05), (gr0 + .1, belt - .03), .12 if kind != 'suv' else .2, y0, y1, 0)  # C pillar
+            bx = (gf1 + gr1) / 2 + (.25 if kind != 'pickup' else -.1)
+            if kind != 'pickup' or True:
+                bm_box(bm, bx - .06, bx + .06, y0, y1, belt - .03, roof - .04, 0)          # B pillar
+            # mirrors
+            bm_box(bm, gf0 - .12, gf0 + .02, sy * (W + .02) - .09, sy * (W + .02) + .09, belt + .02, belt + .14, 0)
+            # door seams + handles
+            ys = sy * (W + .005)
+            for sx in ([gf0 - .05, bx] if kind != 'pickup' else [gf0 - .05, gr0 + .05]):
+                bm_box(bm, sx - .01, sx + .01, ys - .006, ys + .006, zb + .12, belt - .02, 6)
+            for hx in ([gf0 - .35, bx - .35] if kind not in ('pickup',) else [gf0 - .35]):
+                bm_box(bm, hx - .1, hx + .02, ys - .012 * sy, ys + .012 * sy, belt - .16, belt - .12, 8)
+            # side skirt
+            bm_box(bm, -L2 + .5, L2 - .5, sy * W - .03, sy * W + .03, zb - .02, zb + .08, 6)
+        if kind == 'pickup':  # cargo bed
+            bm_box(bm, -L2 + .05, gr0 - .05, -W + .1, W - .1, belt - .25, belt - .2, 6)
+        # --- bumpers, grille, lights, plates
+        bf, br = L2 + .02, -L2 - .02
+        bm_box(bm, bf, bf + .12, -W + .06, W - .06, zb - .02, zb + .2, 6)
+        bm_box(bm, br - .12, br, -W + .06, W - .06, zb - .02, zb + .2, 6)
+        gz = (zb + .22, (.64 if kind in ('sedan', 'hatch') else .86))
+        bm_box(bm, bf - .02, bf + .06, -.42, .42, gz[0], gz[1], 6)
+        for gzz in (gz[0] + (gz[1] - gz[0]) * t for t in (.33, .66)):
+            bm_box(bm, bf + .05, bf + .07, -.42, .42, gzz - .012, gzz + .012, 8)
+        bm_box(bm, bf + .1, bf + .13, -.26, .26, zb + .03, zb + .15, 7)
+        bm_box(bm, br - .13, br - .1, -.26, .26, zb + .25, zb + .37, 7)
+        hz = gz[1] - .02
+        for sy in (-1, 1):
+            bm_box(bm, bf - .06, bf + .06, sy * .5 - .2 if sy > 0 else -.7, sy * .5 + .2 if sy < 0 else .7, hz - .1, hz, 4)
+            tz = (belt - .14) if kind != 'pickup' else (belt - .28)
+            bm_box(bm, br - .07, br + .05, sy * .62 - .16, sy * .62 + .16, tz - .12, tz + .04, 5)
+        # --- wheels (arch shadows + tyres + rims)
+        r, wx = K['r'], K['wx']
         for sx in (-1, 1):
             for sy in (-1, 1):
-                bm_wheel(bm, sx * wx, sy * (W - .05), r, r, .24, 2, 3)
-        for sy in (-1, 1):
-            bm_box(bm, L2 - .02, L2 + .07, sy * .52 - .14, sy * .52 + .14, .62, .76, 4)
-            bm_box(bm, -L2 - .06, -L2 + .02, sy * .6 - .15, sy * .6 + .15, .68 if kind == 'sedan' else .85, .82 if kind == 'sedan' else 1.0, 5)
-        protos.append(mesh('Car_' + kind, bm, ml))
+                bm_wheel(bm, sx * wx, sy * (W - .06), r, r, .25, 2, 3, seg=28)
+                bm_prism_xz(bm, [(sx * wx + (r + .07) * math.cos(a), r + (r + .07) * math.sin(a)) for a in [math.pi * k / 10 for k in range(11)]],
+                            sy * W - .012 if sy > 0 else -W - .004, sy * W + .004 if sy > 0 else -W + .012, 6)
+        protos.append(mesh('Car_' + kind, bm, ml, smooth=True))
     return protos
 
 CAR_COLS = ['#f2f2f0', '#f2f2f0', '#f2f2f0', '#c9cbcd', '#9a9da1', '#1c1d1f', '#e2d2b4', '#7d2a24', '#2d3e52', '#b8a27a', '#5b6066']
@@ -211,31 +273,48 @@ def populate(M, ci, link, nframes=160, seed=11):
     k = 0
     for (x, y, rot) in ci['parked']:
         place_car(cars, rnd, link, x, y, rot + (math.pi if rnd.random() < .5 else 0), f'Parked{k}'); k += 1
-    # moving traffic along lanes
+    # moving traffic along lanes -- every candidate is simulated over the whole clip (and the still frame)
+    # and dropped if its footprint ever touches a parked car or another moving car
     prefs = bpy.context.preferences.edit; prefs.keyframe_new_interpolation_type = 'LINEAR'
     X0, X1, Y0, Y1 = ci['bounds']; spd = .55
-    moving = 0
+    HL, HW = 2.95, 1.15          # half length / half width incl. a safety gap
+    def box(x, y, along_x):
+        return (x - HL, x + HL, y - HW, y + HW) if along_x else (x - HW, x + HW, y - HL, y + HL)
+    def hit(a, b):
+        return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
+    static = [box(x, y, abs(math.cos(rot)) > .5) for (x, y, rot) in ci['parked']]
+    T = list(range(1, nframes + 1, 4)) + [nframes]
+    tracks = []                  # (x0, y0, vx, vy, along_x)
+    def free(x0, y0, vx, vy, ax):
+        for t in T:
+            bb = box(x0 + vx * (t - 1), y0 + vy * (t - 1), ax)
+            if any(hit(bb, s_) for s_ in static): return False
+            for (x1, y1, ux, uy, ax1) in tracks:
+                if hit(bb, box(x1 + ux * (t - 1), y1 + uy * (t - 1), ax1)): return False
+        return True
+    cands = []
+    for (a0, a1) in ci['avenue']:          # the avenue first: it is in most shots
+        for lane in (-1, 1):
+            for j in range(3):
+                cands.append((lane * 3.6, rnd.uniform(a0, a1), 0, lane * spd * .6, False))
     for x in ci['xs']:
         for lane in (-1, 1):
-            for j in range(3):
-                y0 = rnd.uniform(Y0, Y1); d = lane
-                o = place_car(cars, rnd, link, x + lane * 2.4, y0, math.pi / 2 if d > 0 else -math.pi / 2, f'Move{moving}'); moving += 1
-                o.keyframe_insert('location', frame=1)
-                o.location.y = y0 + d * spd * nframes; o.keyframe_insert('location', frame=nframes)
+            for j in range(4):
+                cands.append((x + lane * 1.75, rnd.uniform(Y0, Y1), 0, lane * spd, False))
     for y in ci['ys']:
         for lane in (-1, 1):
-            for j in range(3):
-                x0 = rnd.uniform(X0, X1); d = -lane
-                o = place_car(cars, rnd, link, x0, y + lane * 2.4, 0 if d > 0 else math.pi, f'Move{moving}'); moving += 1
-                o.keyframe_insert('location', frame=1)
-                o.location.x = x0 + d * spd * nframes; o.keyframe_insert('location', frame=nframes)
-    for (a0, a1) in ci['avenue']:
-        for lane in (-1, 1):
-            for j in range(2):
-                y0 = rnd.uniform(a0, a1); d = lane
-                o = place_car(cars, rnd, link, lane * 3.6, y0, math.pi / 2 if d > 0 else -math.pi / 2, f'Move{moving}'); moving += 1
-                o.keyframe_insert('location', frame=1)
-                o.location.y = y0 + d * spd * .6 * nframes; o.keyframe_insert('location', frame=nframes)
+            for j in range(4):
+                cands.append((rnd.uniform(X0, X1), y + lane * 1.75, -lane * spd, 0, True))
+    moving = 0; dropped = 0
+    for (x0, y0, vx, vy, ax) in cands:
+        if not free(x0, y0, vx, vy, ax): dropped += 1; continue
+        tracks.append((x0, y0, vx, vy, ax))
+        rot = (0 if vx > 0 else math.pi) if ax else (math.pi / 2 if vy > 0 else -math.pi / 2)
+        o = place_car(cars, rnd, link, x0, y0, rot, f'Move{moving}'); moving += 1
+        o.keyframe_insert('location', frame=1)
+        o.location.x = x0 + vx * (nframes - 1); o.location.y = y0 + vy * (nframes - 1)
+        o.keyframe_insert('location', frame=nframes)
+    print(f'traffic: {moving} moving, {dropped} dropped for overlap, {len(static)} parked')
     # pedestrians: sidewalks (some walking) and worshippers heading to the mosque
     n = 0
     for (x, y, ux, uy, busy) in ci['sidewalks']:

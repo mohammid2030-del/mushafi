@@ -618,13 +618,21 @@ def camera(loc, target, lens=32):
     c = cam.constraints.new('TRACK_TO'); c.target = tr; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
     return cam, tr
 
+DENOISE = True
+
 def render_setup(res, samples, out):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'; sc.cycles.samples = samples
     sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .02
     sc.cycles.max_bounces = 6; sc.cycles.glossy_bounces = 3; sc.cycles.transmission_bounces = 4
-    sc.cycles.use_denoising = False
+    sc.cycles.use_denoising = DENOISE
+    if DENOISE:
+        sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+        sc.cycles.denoising_prefilter = 'ACCURATE'
+        try: sc.cycles.denoising_quality = 'HIGH'
+        except Exception: pass
+    sc.cycles.sample_clamp_indirect = 6.0
     sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
     sc.cycles.blur_glossy = 1.0
     w, h = map(int, res.split('x'))
@@ -649,6 +657,8 @@ SHOTS = {
     'facade': dict(loc=(-2.5, -66, 1.7), target=(-14, -58, 4.0), lens=24, el=14, az=35),
     'block':  dict(loc=(-30, -96, 11), target=(-52, -66, 3), lens=28, el=16, az=35),
     'block2': dict(loc=(40, -92, 9), target=(58, -64, 3), lens=28, el=16, az=35),
+    'cars':   dict(loc=(0, 0, 2), target=(0, 0, 1), lens=32, el=14, az=35),
+    'lineup': dict(loc=(-2, -222, 3.2), target=(-1.6, -205, .9), lens=30, el=30, az=-60),
     'shops':  dict(loc=(0, 0, 2), target=(0, 0, 2), lens=26, el=16, az=35),
     'orbit':  dict(loc=(0, -50, 9), target=(0, 0, 8.5), lens=32, el=13, az=35),
     'dbg':    dict(loc=(0, -9, 2.0), target=(0, 2, 3.0), lens=24, el=12, az=35),
@@ -702,6 +712,21 @@ def main():
         ux, uy = -fy, fx
         s = dict(s); s['loc'] = (sx + fx * 9 + ux * 9, sy + fy * 9 + uy * 9, 1.8); s['target'] = (sx - ux * 2, sy - uy * 2, 3.0)
         print('SHOP', sx, sy, fx, fy)
+    if a.shot == 'cars':
+        par = [o for o in bpy.data.objects if o.name.startswith('Parked')]
+        o = min(par, key=lambda o: math.hypot(o.location.x + 30, o.location.y + 70))
+        ox, oy = o.location.x, o.location.y; fx, fy = math.cos(o.rotation_euler.z), math.sin(o.rotation_euler.z)
+        s = dict(s); s['loc'] = (ox + fx * 6.5 - fy * 4.2, oy + fy * 6.5 + fx * 4.2, 1.45); s['target'] = (ox - fx * 1.5, oy - fy * 1.5, .7)
+    if a.shot == 'lineup':
+        protos = [m for m in bpy.data.meshes if m.name.startswith('Car_')]
+        cols = ['#f2f2f0', '#7d2a24', '#1c1d1f', '#2d3e52', '#c9cbcd', '#e2d2b4']
+        for i, me in enumerate(protos):
+            o = bpy.data.objects.new(f'Line{i}', me); o.location = (-14 + i * 6.2, -205, 0); o.rotation_euler = (0, 0, math.radians(90))
+            import city as _c; c = _c.srgb(cols[i % len(cols)]); o['carcol'] = c; bpy.context.scene.collection.objects.link(o)
+        g = bpy.data.objects.new('LineGround', bpy.data.meshes.new('lg')); bm = bmesh.new()
+        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=40); bm.to_mesh(g.data); bm.free()
+        g.location = (0, -205, .01); g.data.materials.append(bpy.data.materials.get('Asphalt') or list(bpy.data.materials)[0])
+        bpy.context.scene.collection.objects.link(g)
     cam, tr = camera(s['loc'], s['target'], s['lens'])
     render_setup(a.res, a.samples, a.out)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save)
