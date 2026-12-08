@@ -335,24 +335,24 @@ void main(){
   let scheduleWaiter = null;
   window.onTravelSchedule = r => { if (scheduleWaiter) { const w = scheduleWaiter; scheduleWaiter = null; w(r) } };
   async function scheduleLookup(airport, callsign) {
-    if (window.AndroidReader?.travelSchedule) return new Promise(ok => { scheduleWaiter = ok; AndroidReader.travelSchedule(airport, callsign); setTimeout(() => { if (scheduleWaiter === ok) { scheduleWaiter = null; ok({ error: true }) } }, 70000) });
+    if (window.AndroidReader?.travelSchedule) return new Promise(ok => { scheduleWaiter = ok; AndroidReader.travelSchedule(airport, callsign); setTimeout(() => { if (scheduleWaiter === ok) { scheduleWaiter = null; ok({ error: 'timeout' }) } }, 200000) });
     const day = 864e5, start = Math.floor(Date.now() / day) * day;
-    for (let k = 1; k <= 7; k++) {
+    for (let k = 1; k <= 4; k++) {
       const b = (start - k * day) / 1000;
       try {
-        const r = await fetch(`https://opensky-network.org/api/flights/departure?airport=${airport}&begin=${b}&end=${b + 86399}`, { signal: timed(15000) });
+        const r = await fetch(`https://opensky-network.org/api/flights/departure?airport=${airport}&begin=${b}&end=${b + 86399}`, { signal: timed(45000) });
         if (r.status === 404) continue; if (!r.ok) return { error: r.status };
         const f = (await r.json()).find(x => String(x.callsign || '').trim() === callsign);
         if (f) return { dep: f.firstSeen, arr: f.lastSeen, to: f.estArrivalAirport || '' }
-      } catch (e) { return { error: true } }
+      } catch (e) { return { error: e && e.name === 'AbortError' ? 'timeout' : 'network' } }
     }
     return {}
   }
   async function findSchedule(L, from, to) {
     const note = $('tvEst'); if (!note || navigator.onLine === false) return;
-    note.className = 'tv-est busy'; note.textContent = 'نبحث عن وقت إقلاع هذه الرحلة…';
+    note.className = 'tv-est busy'; note.textContent = 'نبحث عن وقت إقلاع هذه الرحلة في سجل الأيام الماضية، قد يأخذ دقيقة…';
     const r = await scheduleLookup(from.icao, L.callsign); if (S.look !== L || !$('tvEst')) return;
-    if (!r || !r.dep) { note.className = 'tv-est'; note.textContent = r && r.error ? 'تعذّر الوصول إلى سجل الرحلات الآن، اكتب وقت الإقلاع من بطاقة صعودك' : 'هذه الرحلة غير موجودة في سجل الأسبوع الماضي، اكتب وقت الإقلاع من بطاقة صعودك'; return }
+    if (!r || !r.dep) { note.className = 'tv-est'; note.textContent = r && r.error ? `تعذّر الوصول إلى سجل الرحلات الآن (${r.error === 'timeout' ? 'لم يردّ في الوقت' : 'رمز ' + tvEsc(String(r.error))})، اكتب وقت الإقلاع من بطاقة صعودك` : 'هذه الرحلة غير موجودة في سجل الأسبوع الماضي، اكتب وقت الإقلاع من بطاقة صعودك'; return }
     L.schedule = { dep: r.dep * 1000, dur: r.arr > r.dep && r.to === to.icao && r.arr - r.dep < 20 * 3600 ? (r.arr - r.dep) * 1000 : 0, from, to };
     applySchedule()
   }

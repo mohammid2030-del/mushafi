@@ -72,9 +72,11 @@ final class TravelNative implements LocationListener {
  static String schedule(String airport,String callsign) throws Exception {
   if(airport==null||!airport.matches("[A-Z0-9]{4}")||callsign==null||!callsign.matches("[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]{0,2}"))return "{}";
   long day=86400,start=System.currentTimeMillis()/1000/day*day;
-  for(int k=1;k<=7;k++){long b=start-k*day;
-   int[] status=new int[1];
-   String body=get("https://opensky-network.org/api/flights/departure?airport="+airport+"&begin="+b+"&end="+(b+day-1),null,4194304,status);
+  for(int k=1;k<=4;k++){long b=start-k*day;
+   int[] status=new int[1];String body;
+   try{body=get("https://opensky-network.org/api/flights/departure?airport="+airport+"&begin="+b+"&end="+(b+day-1),null,4194304,status,45000);}
+   catch(SocketTimeoutException e){return "{\"error\":\"timeout\"}";}
+   catch(IOException e){return new JSONObject().put("error",e.getClass().getSimpleName()).toString();}
    if(status[0]==404)continue;
    if(body==null)return new JSONObject().put("error",status[0]).toString();
    JSONArray list=new JSONArray(body);
@@ -100,10 +102,10 @@ final class TravelNative implements LocationListener {
   if(failure!=null)throw failure;return "{}";
  }
  /** GET (post==null) or POST JSON; null on a non-200 answer. */
- private static String get(String address,String post) throws IOException {return get(address,post,1048576,new int[1]);}
- private static String get(String address,String post,int limit,int[] status) throws IOException {
+ private static String get(String address,String post) throws IOException {return get(address,post,1048576,new int[1],12000);}
+ private static String get(String address,String post,int limit,int[] status,int readTimeout) throws IOException {
   HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
-  c.setConnectTimeout(10000);c.setReadTimeout(12000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","Mushafi-Android");
+  c.setConnectTimeout(15000);c.setReadTimeout(readTimeout);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","Mushafi-Android");
   try{
    if(post!=null){c.setDoOutput(true);c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(post.getBytes(StandardCharsets.UTF_8));}}
    status[0]=c.getResponseCode();if(status[0]!=200)return null;
