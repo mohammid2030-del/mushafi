@@ -1,0 +1,408 @@
+# Mushafi Journey - procedural city around the Tahfiz mosque.
+# Varied houses (villas, apartment blocks, traditional mud houses), streets, lamps, cars, palms.
+# Night windows: each window carries a per-face 'lit_t' (frame it switches on; huge = stays dark),
+# so lights come on one by one in animation, and a different --seed gives a different night.
+import bpy, bmesh, math, random
+from mathutils import Vector, Matrix
+
+ROAD = 10.0
+NIGHT_NODES = []
+LAMP_POS = []
+
+def srgb(h):
+    h = h.lstrip('#'); c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
+    return tuple((x / 12.92) if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
+
+def _frame_node(nt):
+    v = nt.nodes.new('ShaderNodeValue'); v.name = 'FRAME'
+    d = v.outputs[0].driver_add('default_value'); d.driver.type = 'SCRIPTED'; d.driver.expression = 'frame'
+    return v
+
+def _night_node(nt, val=0.0):
+    v = nt.nodes.new('ShaderNodeValue'); v.name = 'NIGHT'; v.outputs[0].default_value = val
+    NIGHT_NODES.append(v); return v
+
+def city_materials(M):
+    # walls: colour from corner attribute 'col' modulated by stone noise
+    m = bpy.data.materials.new('CityWall'); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+    at = N.new('ShaderNodeAttribute'); at.attribute_name = 'col'
+    tc = N.new('ShaderNodeTexCoord')
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.3; nz.inputs['Detail'].default_value = 6
+    L.new(tc.outputs['Object'], nz.inputs['Vector'])
+    mr = N.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .86; mr.inputs['To Max'].default_value = 1.06
+    L.new(nz.outputs['Fac'], mr.inputs['Value'])
+    mul = N.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1
+    L.new(at.outputs['Color'], mul.inputs['A']); L.new(mr.outputs['Result'], mul.inputs['B'])
+    L.new(mul.outputs['Result'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .85
+    nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 30
+    L.new(tc.outputs['Object'], nz2.inputs['Vector'])
+    bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .08
+    L.new(nz2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
+    M['cwall'] = m
+
+    # windows: dark glass by day; at night lit when frame >= lit_t, warm/cool tone, dimmer variation
+    m = bpy.data.materials.new('CityWindow'); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*srgb('#1d2228'), 1); b.inputs['Roughness'].default_value = .08
+    b.inputs['Metallic'].default_value = .3
+    lt = N.new('ShaderNodeAttribute'); lt.attribute_name = 'lit_t'
+    tone = N.new('ShaderNodeAttribute'); tone.attribute_name = 'tone'
+    fr = _frame_node(nt); ng = _night_node(nt)
+    cmp = N.new('ShaderNodeMath'); cmp.operation = 'LESS_THAN'
+    L.new(lt.outputs['Fac'], cmp.inputs[0]); L.new(fr.outputs[0], cmp.inputs[1])
+    m1 = N.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'
+    L.new(cmp.outputs[0], m1.inputs[0]); L.new(ng.outputs[0], m1.inputs[1])
+    dim = N.new('ShaderNodeMapRange'); dim.inputs['To Min'].default_value = 1.2; dim.inputs['To Max'].default_value = 5.5
+    L.new(tone.outputs['Fac'], dim.inputs['Value'])
+    m2 = N.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'
+    L.new(m1.outputs[0], m2.inputs[0]); L.new(dim.outputs['Result'], m2.inputs[1])
+    L.new(m2.outputs[0], b.inputs['Emission Strength'])
+    rp = N.new('ShaderNodeValToRGB')
+    e = rp.color_ramp.elements
+    e[0].position = 0.0; e[0].color = (*srgb('#ffb45e'), 1)
+    e[1].position = 1.0; e[1].color = (*srgb('#fff1dc'), 1)
+    mid = e.new(.75); mid.color = (*srgb('#ffd59a'), 1)
+    L.new(tone.outputs['Fac'], rp.inputs['Fac']); L.new(rp.outputs['Color'], b.inputs['Emission Color'])
+    M['cwin'] = m
+
+    # shop glass / signs: lit with the night factor (shops open)
+    for key, col, st in (('cshop', '#ffe2b0', 6.0), ('clamp', '#ffd08a', 40.0), ('csign', '#f6d58a', 10.0)):
+        m = bpy.data.materials.new('City_' + key); m.use_nodes = True
+        nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+        b.inputs['Base Color'].default_value = (*srgb('#2b2d30'), 1); b.inputs['Roughness'].default_value = .2
+        b.inputs['Emission Color'].default_value = (*srgb(col), 1)
+        ng = _night_node(nt); mm = N.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = st
+        L.new(ng.outputs[0], mm.inputs[0]); L.new(mm.outputs[0], b.inputs['Emission Strength'])
+        M[key] = m
+
+    # car paint uses 'col' too
+    m = bpy.data.materials.new('CarPaint'); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+    at = N.new('ShaderNodeAttribute'); at.attribute_name = 'col'
+    L.new(at.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .25
+    b.inputs['Coat Weight'].default_value = .8; b.inputs['Metallic'].default_value = .4
+    M['ccar'] = m
+
+    def basic(name, col, r=.6, mt=0.0):
+        m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (*srgb(col), 1); b.inputs['Roughness'].default_value = r
+        b.inputs['Metallic'].default_value = mt; return m
+    M['casph'] = basic('Asphalt', '#3a3a3a', .9)
+    M['cline'] = basic('RoadLine', '#e9e2d0', .6)
+    M['ccurb'] = basic('Curb', '#cfc6b4', .8)
+    M['ctank'] = basic('WaterTank', '#eeeeea', .45)
+    M['cwood'] = basic('Wood', '#6b4a2e', .55)
+    M['cglass'] = basic('CarGlass', '#15181c', .05, .2)
+    M['ctyre'] = basic('Tyre', '#151515', .8)
+    M['cyard'] = M['paving']
+    return M
+
+# ---------------------------------------------------------------- mesh builder with attributes
+class MB:
+    def __init__(self, mats):
+        self.bm = bmesh.new(); self.mats = mats
+        self.col = self.bm.loops.layers.float_color.new('col')
+        self.lit = self.bm.faces.layers.float.new('lit_t')
+        self.tone = self.bm.faces.layers.float.new('tone')
+
+    def mi(self, key): return self.mats.index(key)
+
+    def box(self, x0, x1, y0, y1, z0, z1, mat, col=None, lit=None, tone=0.5, skip_bottom=True):
+        bm = self.bm
+        vs = [bm.verts.new(v) for v in [(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),(x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)]]
+        F = [(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)] + ([] if skip_bottom else [(0,3,2,1)])
+        k = self.mi(mat)
+        for f in F:
+            fc = bm.faces.new([vs[i] for i in f]); fc.material_index = k
+            if col is not None:
+                for lp in fc.loops: lp[self.col] = (*col, 1.0)
+            fc[self.lit] = 1e9 if lit is None else lit; fc[self.tone] = tone
+
+    def cyl(self, x, y, z0, z1, r, mat, seg=12, col=None):
+        bm = self.bm; k = self.mi(mat)
+        b = [bm.verts.new((x + r * math.cos(2 * math.pi * i / seg), y + r * math.sin(2 * math.pi * i / seg), z0)) for i in range(seg)]
+        t = [bm.verts.new((x + r * math.cos(2 * math.pi * i / seg), y + r * math.sin(2 * math.pi * i / seg), z1)) for i in range(seg)]
+        faces = [bm.faces.new(t)] + [bm.faces.new([b[i], b[(i + 1) % seg], t[(i + 1) % seg], t[i]]) for i in range(seg)]
+        for fc in faces:
+            fc.material_index = k; fc[self.lit] = 1e9
+            if col is not None:
+                for lp in fc.loops: lp[self.col] = (*col, 1.0)
+
+    def finish(self, name, link, smooth=False):
+        me = bpy.data.meshes.new(name); self.bm.to_mesh(me); self.bm.free()
+        for m in self.mats_objs: me.materials.append(m)
+        o = bpy.data.objects.new(name, me); link(o); return o
+
+# ---------------------------------------------------------------- building generators
+WALL_COLS = ['#efe3cc', '#e8d5b0', '#dcc39a', '#f3ece0', '#d9c7a8', '#e6cfa8', '#cdb796', '#ebe6dc', '#e2cba2', '#d4b48c', '#f0dcc0', '#c8b59a']
+MUD_COLS = ['#c9a678', '#bf9a6a', '#cfae82']
+CAR_COLS = ['#f2f2f0', '#f2f2f0', '#c9cbcd', '#9a9da1', '#1c1d1f', '#e2d2b4', '#7d2a24', '#2d3e52', '#f2f2f0', '#b8a27a']
+
+def facade_windows(mb, rnd, x0, x1, y0, y1, z0, floors, fh, house_lit, win_w, win_h, spacing, frames, night_spread, sill=1.0, skip_ground_front=None):
+    """Window boxes on all four facades. house_lit: probability a given window is lit."""
+    sides = [((x0, y0), (x1, y0), (0, -1)), ((x1, y0), (x1, y1), (1, 0)), ((x1, y1), (x0, y1), (0, 1)), ((x0, y1), (x0, y0), (-1, 0))]
+    tone = rnd.random()
+    for (ax, ay), (bx, by), (nx, ny) in sides:
+        L = math.hypot(bx - ax, by - ay)
+        n = max(1, int((L - 1.5) // spacing))
+        off = (L - (n - 1) * spacing) / 2
+        ux, uy = (bx - ax) / L, (by - ay) / L
+        for f in range(floors):
+            # one room = a run of windows sharing a light state
+            room_on = rnd.random() < house_lit
+            t_on = rnd.uniform(*night_spread) if room_on else 1e9
+            for i in range(n):
+                if rnd.random() < .08: continue  # some blank wall
+                if skip_ground_front and f == 0 and (nx, ny) == skip_ground_front and abs(i - (n - 1) / 2) < .6: continue
+                if rnd.random() < .25:  # rooms change along the facade
+                    room_on = rnd.random() < house_lit
+                    t_on = rnd.uniform(*night_spread) if room_on else 1e9
+                cx = ax + ux * (off + i * spacing); cy = ay + uy * (off + i * spacing)
+                zb = z0 + f * fh + sill
+                hw = win_w / 2; d = .06
+                ex0, ex1 = sorted((cx - ux * hw + nx * -.02, cx + ux * hw + nx * d))
+                ey0, ey1 = sorted((cy - uy * hw + ny * -.02, cy + uy * hw + ny * d))
+                tn = min(1, max(0, tone + rnd.uniform(-.2, .2)))
+                mb.box(ex0, ex1, ey0, ey1, zb, zb + win_h, 'cwin', lit=t_on, tone=tn)
+                if frames:  # frame / mashrabiya-like shutters on some houses
+                    fx0, fx1 = sorted((cx - ux * (hw + .12) + nx * -.02, cx + ux * (hw + .12) + nx * (d + .05)))
+                    fy0, fy1 = sorted((cy - uy * (hw + .12) + ny * -.02, cy + uy * (hw + .12) + ny * (d + .05)))
+                    mb.box(fx0, fx1, fy0, fy1, zb - .14, zb, frames)
+                    mb.box(fx0, fx1, fy0, fy1, zb + win_h, zb + win_h + .16, frames)
+
+def parapet(mb, x0, x1, y0, y1, z, h, col, crenel=False, rnd=None):
+    t = .25
+    for (a0, a1, b0, b1) in ((x0, x1, y0, y0 + t), (x0, x1, y1 - t, y1), (x0, x0 + t, y0, y1), (x1 - t, x1, y0, y1)):
+        mb.box(a0, a1, b0, b1, z, z + h, 'cwall', col=col)
+    if crenel:
+        step = .9
+        for (ax, ay, bx, by) in ((x0, y0, x1, y0), (x0, y1, x1, y1), (x0, y0, x0, y1), (x1, y0, x1, y1)):
+            L = math.hypot(bx - ax, by - ay); n = int(L // step)
+            for i in range(n):
+                cx = ax + (bx - ax) * (i + .5) / n; cy = ay + (by - ay) * (i + .5) / n
+                mb.box(cx - .22, cx + .22, cy - .22, cy + .22, z + h, z + h + .45, 'cwall', col=col)
+                mb.box(cx - .1, cx + .1, cy - .1, cy + .1, z + h + .45, z + h + .7, 'cwall', col=col)
+
+def roof_stuff(mb, rnd, x0, x1, y0, y1, z):
+    for k in range(rnd.randint(1, 3)):
+        x = rnd.uniform(x0 + 1, x1 - 1); y = rnd.uniform(y0 + 1, y1 - 1)
+        mb.cyl(x, y, z, z + 1.3, .6, 'ctank', seg=14)
+    for k in range(rnd.randint(1, 4)):
+        x = rnd.uniform(x0 + .8, x1 - 1.6); y = rnd.uniform(y0 + .8, y1 - 1.2)
+        mb.box(x, x + .9, y, y + .6, z, z + .7, 'ccurb')
+    if rnd.random() < .5:  # roof stair room
+        x = rnd.uniform(x0 + 1, x1 - 4); y = rnd.uniform(y0 + 1, y1 - 4)
+        return (x, x + 3, y, y + 3)
+    return None
+
+def villa(mb, rnd, lot, front, ns):
+    x0, x1, y0, y1 = lot
+    col = srgb(rnd.choice(WALL_COLS))
+    wall_col = srgb(rnd.choice(WALL_COLS))
+    # boundary wall with gate on the street side
+    t = .25; hgt = rnd.uniform(2.0, 2.8)
+    fx, fy = front
+    segs = [((x0, x1, y0, y0 + t), (0, -1)), ((x0, x1, y1 - t, y1), (0, 1)), ((x0, x0 + t, y0, y1), (-1, 0)), ((x1 - t, x1, y0, y1), (1, 0))]
+    for (a0, a1, b0, b1), nrm in segs:
+        if nrm == front:
+            if nrm[1] != 0:
+                mid = (a0 + a1) / 2 + rnd.uniform(-2, 2)
+                mb.box(a0, mid - 2.0, b0, b1, 0, hgt, 'cwall', col=wall_col); mb.box(mid + 2.0, a1, b0, b1, 0, hgt, 'cwall', col=wall_col)
+                mb.box(mid - 2.0, mid + 2.0, b0 + .05, b1 - .05, 0, hgt - .2, 'ccurb' if rnd.random() < .3 else 'cwood')
+                mb.box(mid - 2.3, mid + 2.3, b0 - .05, b1 + .05, hgt - .2, hgt + .25, 'cwall', col=wall_col)
+            else:
+                mid = (b0 + b1) / 2 + rnd.uniform(-2, 2)
+                mb.box(a0, a1, b0, mid - 2.0, 0, hgt, 'cwall', col=wall_col); mb.box(a0, a1, mid + 2.0, b1, 0, hgt, 'cwall', col=wall_col)
+                mb.box(a0 + .05, a1 - .05, mid - 2.0, mid + 2.0, 0, hgt - .2, 'cwood')
+                mb.box(a0 - .05, a1 + .05, mid - 2.3, mid + 2.3, hgt - .2, hgt + .25, 'cwall', col=wall_col)
+        else:
+            mb.box(a0, a1, b0, b1, 0, hgt, 'cwall', col=wall_col)
+    mb.box(x0 + t, x1 - t, y0 + t, y1 - t, 0, .05, 'cyard')
+    # main mass + optional wing
+    ix = rnd.uniform(1.8, 3.0); iy = rnd.uniform(1.8, 3.0)
+    bx0, bx1, by0, by1 = x0 + ix, x1 - ix * rnd.uniform(.6, 1.2), y0 + iy, y1 - iy * rnd.uniform(.6, 1.2)
+    floors = rnd.choice([1, 2, 2, 2, 3]); fh = rnd.uniform(3.3, 3.7)
+    H = floors * fh
+    mb.box(bx0, bx1, by0, by1, 0, H, 'cwall', col=col)
+    lit_p = rnd.choice([0.0, .3, .55, .75, .9, .95]) if rnd.random() < .85 else 0.0
+    frames = rnd.choice([None, 'ccurb', 'cwood', 'cwall'])
+    facade_windows(mb, rnd, bx0, bx1, by0, by1, 0, floors, fh, lit_p, rnd.uniform(1.1, 1.6), rnd.uniform(1.4, 1.9), rnd.uniform(2.6, 3.4), frames if frames != 'cwall' else None, ns)
+    # cornice band + parapet
+    mb.box(bx0 - .15, bx1 + .15, by0 - .15, by1 + .15, H - .1, H + .15, 'cwall', col=tuple(c * .92 for c in col))
+    parapet(mb, bx0, bx1, by0, by1, H + .15, rnd.uniform(.7, 1.1), col, crenel=rnd.random() < .45)
+    st = roof_stuff(mb, rnd, bx0, bx1, by0, by1, H + .15)
+    if st and floors < 3:
+        mb.box(st[0], st[1], st[2], st[3], H + .15, H + 2.9, 'cwall', col=col)
+    if rnd.random() < .5 and floors >= 2:  # wing / majlis annex
+        w0 = bx0 + (bx1 - bx0) * rnd.uniform(.0, .3)
+        mb.box(w0, w0 + rnd.uniform(4, 6), by0 - rnd.uniform(1.0, 1.5), by0 + .2, 0, fh, 'cwall', col=col)
+    return H
+
+def dist_c(lot):
+    return math.hypot((lot[0] + lot[1]) / 2, (lot[2] + lot[3]) / 2)
+
+def apartment(mb, rnd, lot, front, ns):
+    x0, x1, y0, y1 = lot
+    col = srgb(rnd.choice(WALL_COLS)); col2 = tuple(c * rnd.uniform(.82, .95) for c in col)
+    i = 1.2
+    bx0, bx1, by0, by1 = x0 + i, x1 - i, y0 + i, y1 - i
+    floors = rnd.randint(3, 4) if dist_c(lot) < 110 else rnd.randint(3, 6); fh = 3.3
+    H = floors * fh + 1.0
+    # ground floor shops along the front
+    mb.box(bx0, bx1, by0, by1, 0, 4.2, 'cwall', col=col2)
+    fx, fy = front
+    shop_on = rnd.random() < .8
+    if fy != 0:
+        yy = by0 if fy < 0 else by1
+        n = max(1, int((bx1 - bx0) // 4.5))
+        for k in range(n):
+            a = bx0 + .5 + k * (bx1 - bx0 - 1) / n; b = a + (bx1 - bx0 - 1) / n - .5
+            mb.box(a, b, yy - .05 if fy < 0 else yy - .02, yy + .02 if fy < 0 else yy + .05, .2, 3.0, 'cshop' if shop_on and rnd.random() < .8 else 'cwin')
+            mb.box(a, b, yy - .25 if fy < 0 else yy, yy if fy < 0 else yy + .25, 3.2, 3.85, 'csign' if shop_on else 'ccurb')
+    else:
+        xx = bx0 if fx < 0 else bx1
+        n = max(1, int((by1 - by0) // 4.5))
+        for k in range(n):
+            a = by0 + .5 + k * (by1 - by0 - 1) / n; b = a + (by1 - by0 - 1) / n - .5
+            mb.box(xx - .05 if fx < 0 else xx - .02, xx + .02 if fx < 0 else xx + .05, a, b, .2, 3.0, 'cshop' if shop_on and rnd.random() < .8 else 'cwin')
+            mb.box(xx - .25 if fx < 0 else xx, xx if fx < 0 else xx + .25, a, b, 3.2, 3.85, 'csign' if shop_on else 'ccurb')
+    mb.box(bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, H, 'cwall', col=col)
+    lit_p = rnd.choice([.35, .55, .7, .8])
+    facade_windows(mb, rnd, bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, floors - 1, fh, lit_p, rnd.uniform(1.2, 1.8), 1.6, rnd.uniform(2.4, 3.0), rnd.choice([None, 'ccurb']), ns, sill=.9)
+    # balconies on the front
+    if rnd.random() < .6:
+        for f in range(1, floors - 1):
+            z = 4.2 + f * fh - .2
+            if fy != 0:
+                yy = by0 + .3 if fy < 0 else by1 - .3
+                for k in range(2):
+                    a = bx0 + 1.5 + k * (bx1 - bx0 - 6); mb.box(a, a + 3.0, yy - 1.1 if fy < 0 else yy, yy if fy < 0 else yy + 1.1, z, z + .2, 'cwall', col=col2)
+                    mb.box(a, a + 3.0, yy - 1.1 if fy < 0 else yy + 1.0, yy - 1.0 if fy < 0 else yy + 1.1, z + .2, z + 1.1, 'ccurb')
+    mb.box(bx0 + .1, bx1 - .1, by0 + .1, by1 - .1, H - .3, H + .05, 'cwall', col=col2)
+    parapet(mb, bx0 + .1, bx1 - .1, by0 + .1, by1 - .1, H + .05, .9, col)
+    roof_stuff(mb, rnd, bx0 + .1, bx1 - .1, by0 + .1, by1 - .1, H + .05)
+    return H
+
+def traditional(mb, rnd, lot, front, ns):
+    x0, x1, y0, y1 = lot
+    col = srgb(rnd.choice(MUD_COLS))
+    i = rnd.uniform(.8, 2.0)
+    bx0, bx1, by0, by1 = x0 + i, x1 - i, y0 + i, y1 - i
+    floors = rnd.choice([1, 2, 2]); fh = 3.4; H = floors * fh
+    mb.box(bx0, bx1, by0, by1, 0, H, 'cwall', col=col)
+    facade_windows(mb, rnd, bx0, bx1, by0, by1, 0, floors, fh, rnd.choice([0, .3, .6, .9]), .9, 1.1, rnd.uniform(2.6, 3.2), 'cwood', ns, sill=1.3)
+    # band of small triangular vents (approximated by small boxes) + stepped corner merlons
+    z = H - .6
+    for (ax, ay, bx, by) in ((bx0, by0 - .03, bx1, by0 - .03), (bx0, by1 + .03, bx1, by1 + .03)):
+        n = int((bx - ax) // .7)
+        for k in range(n):
+            cx = ax + (k + .5) * (bx - ax) / n
+            mb.box(cx - .12, cx + .12, ay - .02, ay + .02, z, z + .25, 'cwin', lit=1e9)
+    parapet(mb, bx0, bx1, by0, by1, H, .6, col, crenel=True)
+    for (cx, cy) in ((bx0, by0), (bx1, by0), (bx0, by1), (bx1, by1)):
+        mb.box(cx - .45, cx + .45, cy - .45, cy + .45, H, H + 1.6, 'cwall', col=col)
+        mb.box(cx - .3, cx + .3, cy - .3, cy + .3, H + 1.6, H + 2.2, 'cwall', col=col)
+    return H
+
+# ---------------------------------------------------------------- city layout
+def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)):
+    rnd = random.Random(seed)
+    city_materials(M)
+    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre']
+    mats_objs = [M[k] for k in keys]
+    # road centre lines (mosque super-block spans x in [-32,32], y in [-42,36])
+    P = 44.0
+    xs = [-32 - P * k for k in range(extent, 0, -1)] + [-32, 32] + [32 + P * k for k in range(1, extent + 1)]
+    ys = [-42 - P * k for k in range(extent, 0, -1)] + [-42, 36] + [36 + P * k for k in range(1, extent + 1)]
+    X0, X1, Y0, Y1 = xs[0] - P / 2, xs[-1] + P / 2, ys[0] - P / 2, ys[-1] + P / 2
+    # asphalt + markings
+    rd = MB(keys); rd.mats_objs = mats_objs
+    rd.box(X0 - 40, X1 + 40, Y0 - 40, Y1 + 40, -.06, -.01, 'casph')
+    for x in xs:
+        for k in range(int((Y1 - Y0) // 6)):
+            y = Y0 + k * 6
+            if any(abs(y + 1.5 - yy) < ROAD / 2 + 1 for yy in ys): continue
+            rd.box(x - .08, x + .08, y, y + 3, -.01, 0.0, 'cline')
+    for y in ys:
+        for k in range(int((X1 - X0) // 6)):
+            x = X0 + k * 6
+            if any(abs(x + 1.5 - xx) < ROAD / 2 + 1 for xx in xs): continue
+            rd.box(x, x + 3, y - .08, y + .08, -.01, 0.0, 'cline')
+    rd.finish('Roads', link)
+
+    lamps = MB(keys); lamps.mats_objs = mats_objs
+    cars = MB(keys); cars.mats_objs = mats_objs
+    palms_at = []
+    blocks = []
+    for i in range(len(xs) + 1):
+        for j in range(len(ys) + 1):
+            bx0 = (xs[i - 1] if i > 0 else xs[0] - P) + ROAD / 2
+            bx1 = (xs[i] if i < len(xs) else xs[-1] + P) - ROAD / 2
+            by0 = (ys[j - 1] if j > 0 else ys[0] - P) + ROAD / 2
+            by1 = (ys[j] if j < len(ys) else ys[-1] + P) - ROAD / 2
+            blocks.append((bx0, bx1, by0, by1))
+    for bi, (bx0, bx1, by0, by1) in enumerate(blocks):
+        mosque_block = bx0 < 0 < bx1 and by0 < 0 < by1
+        mb = MB(keys); mb.mats_objs = mats_objs
+        # sidewalk / curb
+        mb.box(bx0, bx1, by0, by1, 0, .15, 'ccurb')
+        mb.box(bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, .15, .17, 'cyard')
+        # lamps along this block's edge
+        for (ax, ay, bx, by, nx, ny) in ((bx0, by0, bx1, by0, 0, -1), (bx0, by1, bx1, by1, 0, 1), (bx0, by0, bx0, by1, -1, 0), (bx1, by0, bx1, by1, 1, 0)):
+            L = math.hypot(bx - ax, by - ay); n = max(1, int(L // 18))
+            for k in range(n):
+                cx = ax + (bx - ax) * (k + .5) / n + nx * -.6; cy = ay + (by - ay) * (k + .5) / n + ny * -.6
+                lamps.cyl(cx, cy, .15, 7.2, .08, 'ctyre', seg=8)
+                hx, hy = cx + nx * 1.3, cy + ny * 1.3
+                lamps.box(min(cx, hx) - .05, max(cx, hx) + .05, min(cy, hy) - .05, max(cy, hy) + .05, 7.1, 7.2, 'ctyre')
+                lamps.box(hx - .3, hx + .3, hy - .3, hy + .3, 6.95, 7.1, 'clamp')
+                LAMP_POS.append((hx, hy, 6.8))
+                # parked car (sometimes)
+                if rnd.random() < .45 and not mosque_block:
+                    c = srgb(rnd.choice(CAR_COLS))
+                    along = ((bx - ax) / L, (by - ay) / L)
+                    px, py = cx + nx * 2.6 + along[0] * 6, cy + ny * 2.6 + along[1] * 6
+                    lx, ly = (2.3, .9) if along[0] else (.9, 2.3)
+                    cars.box(px - lx, px + lx, py - ly, py + ly, .35, 1.0, 'ccar', col=c)
+                    cx2, cy2 = (lx * .55, ly * .92) if along[0] else (lx * .92, ly * .55)
+                    cars.box(px - cx2, px + cx2, py - cy2, py + cy2, 1.0, 1.5, 'cglass')
+                    for (wx, wy) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                        cars.box(px + wx * lx * .7 - .3, px + wx * lx * .7 + .3, py + wy * ly * .95 - .12 if along[0] else py + wy * ly * .7 - .3,
+                                 py + wy * ly * .95 + .12 if along[0] else py + wy * ly * .7 + .3, .05, .62, 'ctyre')
+        if mosque_block:
+            mb.finish(f'Block{bi}', link)
+            for (px, py) in ((-25, -34), (25, -34), (-25, 28), (25, 28), (-25, -5), (25, -5)):
+                palms_at.append((px, py, .17))
+            continue
+        # lots
+        W, D = bx1 - bx0 - 1.2, by1 - by0 - 1.2
+        pat = rnd.choice(['2x2', '2x2', '2x2', '3x2', '2x3', '3x3', '1', '2x1', '1x2'])
+        nxl, nyl = {'2x2': (2, 2), '3x2': (3, 2), '2x3': (2, 3), '3x3': (3, 3), '1': (1, 1), '2x1': (2, 1), '1x2': (1, 2)}[pat]
+        for a in range(nxl):
+            for b in range(nyl):
+                lx0 = bx0 + .6 + W * a / nxl; lx1 = bx0 + .6 + W * (a + 1) / nxl
+                ly0 = by0 + .6 + D * b / nyl; ly1 = by0 + .6 + D * (b + 1) / nyl
+                # which side faces a street
+                opts = []
+                if a == 0: opts.append((-1, 0))
+                if a == nxl - 1: opts.append((1, 0))
+                if b == 0: opts.append((0, -1))
+                if b == nyl - 1: opts.append((0, 1))
+                front = rnd.choice(opts) if opts else (0, -1)
+                area = (lx1 - lx0) * (ly1 - ly0)
+                dist = math.hypot((lx0 + lx1) / 2, (ly0 + ly1) / 2)
+                r = rnd.random()
+                lot = (lx0, lx1, ly0, ly1)
+                if (area > 350 and dist > 70 and r < .7) or (r < .18 and area > 150 and dist > 90):
+                    apartment(mb, rnd, lot, front, night_spread)
+                elif r < .45:
+                    traditional(mb, rnd, lot, front, night_spread)
+                else:
+                    villa(mb, rnd, lot, front, night_spread)
+                    if rnd.random() < .5:
+                        palms_at.append((rnd.uniform(lx0 + 1.2, lx0 + 2), rnd.uniform(ly0 + 1.2, ly0 + 2), .05))
+        mb.finish(f'Block{bi}', link)
+    lamps.finish('StreetLamps', link)
+    cars.finish('Cars', link)
+    return dict(palms=palms_at, bounds=(X0, X1, Y0, Y1))

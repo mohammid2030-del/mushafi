@@ -4,6 +4,8 @@ import bpy, bmesh, math, sys, os, argparse
 from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+SEED = 7
 Z0 = 0.6  # plinth top
 
 # ---------------------------------------------------------------- materials
@@ -329,14 +331,14 @@ def palm(name, x, y, z, M, h=9.0, bend=(0.6, 0.3), seed=0, fronds=15):
     obj_from_bm(name + '_leaves', lf, [M['leaf']], smooth=False)
 
 def dunes(M):
-    bm = bmesh.new(); n = 180; S = 1400.0
+    bm = bmesh.new(); n = 240; S = 4000.0
     vs = []
     for j in range(n + 1):
         row = []
         for i in range(n + 1):
             x = -S / 2 + S * i / n; y = -S / 2 + S * j / n
             d = math.hypot(x, y)
-            f = min(1.0, max(0.0, (d - 70) / 160))
+            f = min(1.0, max(0.0, (d - 240) / 160))
             hgt = f * (6 * math.sin(x * .011 + 1.3) * math.cos(y * .008) + 4.5 * math.sin((x + y) * .017 + .7) + 3 * math.cos(x * .027 - y * .019) + 5) 
             row.append(bm.verts.new((x, y, hgt - .05)))
         vs.append(row)
@@ -344,6 +346,9 @@ def dunes(M):
         for i in range(n):
             bm.faces.new([vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]])
     obj_from_bm('Dunes', bm, [M['ground']], smooth=True)
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=60000)
+    for v in bm.verts: v.co.z = -0.4
+    obj_from_bm('FarDesert', bm, [M['ground']])
 
 def build(M):
     # ground + plinth
@@ -577,8 +582,10 @@ def build(M):
         box(f'Planter{k}', px - 1.1, px + 1.1, py - 1.1, py + 1.1, Z0, Z0 + .55, M['sand_dark'], bevel=.04)
         box(f'PlanterGold{k}', px - 1.13, px + 1.13, py - 1.13, py + 1.13, Z0 + .55, Z0 + .62, M['gold_brushed'])
         palm(f'Palm{k}', px, py, Z0 + .5, M, h=6.8 + (k % 2) * 1.0, bend=((1 if px > 0 else -1) * .5, -.3), seed=k); k += 1
-    for (px, py, hh) in ((-25, -8, 10), (-28, 2, 12), (-23, 12, 9), (26, 10, 11), (29, -4, 9.5), (24, 20, 12), (-30, 22, 10.5), (0, 34, 11), (-8, 36, 9), (10, 38, 12.5)):
-        palm(f'Palm{k}', px, py, 0, M, h=hh, bend=(math.sin(k) * .7, math.cos(k) * .7), seed=k); k += 1
+    import city
+    ci = city.build_city(M, lambda o: link(o, 'City'), seed=SEED)
+    for (px, py, pz) in ci['palms']:
+        palm(f'Palm{k}', px, py, pz, M, h=6 + (k * 7 % 5), bend=(math.sin(k) * .7, math.cos(k) * .7), seed=k); k += 1
     return dict(PY0=PY0, zt=zt, dome_top=zr + .3 + H)
 
 # ---------------------------------------------------------------- lighting/camera
@@ -631,6 +638,10 @@ SHOTS = {
     'hero':   dict(loc=(-22, -46, 6.0), target=(2.0, 0, 9.5), lens=32, el=10, az=35),
     'front':  dict(loc=(0, -52, 3.2), target=(0, 0, 8.5), lens=30, el=18, az=-30),
     'aerial': dict(loc=(-40, -52, 36), target=(0, -2, 4), lens=30, el=20, az=35),
+    'city':   dict(loc=(-105, -150, 70), target=(0, -5, 4), lens=35, el=12, az=35),
+    'street': dict(loc=(-29.5, -118, 1.7), target=(-22, 0, 11), lens=26, el=12, az=35),
+    'city2':  dict(loc=(-68, -100, 42), target=(0, -2, 6), lens=35, el=12, az=35),
+    'roofdbg': dict(loc=(-130, -175, 40), target=(-150, -152, 20), lens=35, el=30, az=35),
     'orbit':  dict(loc=(0, -50, 9), target=(0, 0, 8.5), lens=32, el=13, az=35),
     'dbg':    dict(loc=(0, -9, 2.0), target=(0, 2, 3.0), lens=24, el=12, az=35),
     'gate':   dict(loc=(-5.5, -17, 2.0), target=(0, -1, 5.8), lens=24, el=12, az=35),
@@ -643,15 +654,35 @@ def main():
     ap.add_argument('--samples', type=int, default=24); ap.add_argument('--out', default=os.path.join(HERE, 'out.png'))
     ap.add_argument('--save', default=''); ap.add_argument('--glb', default='')
     ap.add_argument('--turntable', type=int, default=0)
-    ap.add_argument('--mood', default='day')
+    ap.add_argument('--mood', default='day'); ap.add_argument('--seed', type=int, default=7)
     a = ap.parse_args(argv)
+    global SEED; SEED = a.seed
     bpy.ops.wm.read_factory_settings(use_empty=True)
     M = materials(); info = build(M)
     s = SHOTS[a.shot]
-    if a.mood == 'dusk':
-        sun = world_and_sun(sun_el=1.5, sun_az=s['az'] + 20)
-        sun.data.energy = 1.2; sun.data.color = (1.0, .55, .32)
-        bpy.data.worlds['Sky'].node_tree.nodes['Background'].inputs['Strength'].default_value = .5
+    import city
+    sc0 = bpy.context.scene; sc0.frame_current = 400
+    if a.mood in ('dusk', 'night'):
+        for nd in city.NIGHT_NODES: nd.outputs[0].default_value = 1.0
+        el = 1.5 if a.mood == 'dusk' else -2.5
+        sun = world_and_sun(sun_el=el, sun_az=s['az'] + 20)
+        sun.data.energy = 1.2 if a.mood == 'dusk' else .08; sun.data.color = (1.0, .55, .32) if a.mood == 'dusk' else (.6, .7, 1.0)
+        if a.mood == 'night':
+            sun.rotation_euler = (math.radians(50), 0, math.radians(-30))
+        bpy.data.worlds['Sky'].node_tree.nodes['Background'].inputs['Strength'].default_value = .5 if a.mood == 'dusk' else 1.0
+        sc0 = bpy.context.scene
+        ld = bpy.data.lights.new('StreetLight', 'POINT'); ld.energy = 320 if a.mood == 'night' else 220
+        ld.color = (1.0, .78, .5); ld.shadow_soft_size = .35
+        for i, (x, y, z) in enumerate(city.LAMP_POS):
+            lo = bpy.data.objects.new(f'SL{i}', ld); lo.location = (x, y, z); sc0.collection.objects.link(lo)
+        # floodlights on dome and minaret
+        for i, (loc, tgt, e) in enumerate((((-9, -4, 9.0), (0, 10, 15), 9000), ((9, -4, 9.0), (0, 10, 15), 9000),
+                                          ((0, 24, 9.0), (0, 10, 15), 6000), ((10.5, -3.0, 1.0), (13.8, .5, 22), 7000),
+                                          ((17, 4, 1.0), (13.8, .5, 22), 5000), ((0, -22, 1.0), (0, -3, 7), 9000))):
+            sd = bpy.data.lights.new(f'Flood{i}', 'SPOT'); sd.energy = e * (2.2 if a.mood == 'night' else 1.2)
+            sd.spot_size = math.radians(42); sd.spot_blend = .6; sd.color = (1.0, .86, .62); sd.shadow_soft_size = .5
+            so = bpy.data.objects.new(f'Flood{i}', sd); so.location = loc; sc0.collection.objects.link(so)
+            dv = Vector(tgt) - Vector(loc); so.rotation_euler = dv.to_track_quat('-Z', 'Y').to_euler()
         for mn, st in (('Mashrabiya', 9.0), ('LanternGlass', 22.0)):
             for nd in bpy.data.materials[mn].node_tree.nodes:
                 if nd.type == 'MATH' and nd.operation == 'MULTIPLY': nd.inputs[1].default_value = st
@@ -665,12 +696,12 @@ def main():
     if a.turntable and a.shot == 'orbit':
         sc = bpy.context.scene; n = a.turntable
         sc.frame_start = 1; sc.frame_end = n
-        tr.location = (0, 0, 8.5)
+        tr.location = (0, 0, 7)
         for f in range(1, n + 1):
             t = (f - 1) / n
-            ang = math.radians(-120) + 2 * math.pi * t
-            r = 50 - 6 * math.sin(math.pi * t)
-            cam.location = (r * math.cos(ang), -2 + r * math.sin(ang), 9 + 5 * math.sin(math.pi * t))
+            ang = math.radians(-125) + math.radians(150) * t
+            r = 92 - 30 * t
+            cam.location = (r * math.cos(ang), -2 + r * math.sin(ang), 52 - 22 * t)
             cam.keyframe_insert('location', frame=f)
         sc.render.filepath = a.out
         bpy.ops.render.render(animation=True)
