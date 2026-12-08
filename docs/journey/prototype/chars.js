@@ -70,7 +70,7 @@ export function makeCharacter(o) {
   if (o.kufi) mesh(new THREE.SphereGeometry(hr * 1.02, 32, 16, 0, Math.PI * 2, 0, Math.PI * .42), M(o.kufi), head, [0, hr * 1.05, -hr * .04], [-.1, 0, 0], [1, 1, 1]);
   if (o.hijab) {
     hood(o.hijab, Math.PI * .78); band(o.hijab);
-    mesh(new THREE.CylinderGeometry(hr * 1.1, hr * 2.0, hr * 1.9, 36, 1, true), M(o.hijab, { side: THREE.DoubleSide }), head, [0, hr * .0, -hr * .05]);
+    mesh(new THREE.CylinderGeometry(hr * 1.1, hr * 2.0, hr * 1.9, 36, 1, true, Math.PI * .32, Math.PI * 1.36), M(o.hijab, { side: THREE.DoubleSide }), head, [0, hr * .0, -hr * .05]);
   }
   // arms
   const arms = {};
