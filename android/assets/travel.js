@@ -360,7 +360,7 @@ void main(){
     const L = S.look, sc = L.schedule, dep = $('tvDep'), arr = $('tvArr'), note = $('tvEst'); if (!sc || !dep) return;
     const hhmm = fmt(sc.dep, sc.from.tz);
     if (!dep.dataset.user) dep.value = hhmm;
-    if (sc.dur && !arr.dataset.user) { const t0 = zoned($('tvDate').value, dep.value, sc.from.tz); if (Number.isFinite(t0)) arr.value = fmt(t0 + sc.dur, sc.to.tz) }
+    if (sc.dur && !arr.dataset.user) { const t0 = zoned($('tvDate').value, dep.value, sc.from.tz); if (Number.isFinite(t0)) { arr.value = fmt(t0 + sc.dur, sc.to.tz); delete arr.dataset.est } }
     const day = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', timeZone: sc.from.tz }).format(sc.dep);
     note.className = 'tv-est ok'; note.textContent = `وقت تقريبي من آخر رحلة لها يوم ${day}، أقلعت ${hhmm} بتوقيت ${sc.from.city}. إن اختلف في بطاقتك فعدّله`;
     preview()
@@ -374,7 +374,7 @@ void main(){
       ${L.manual ? `<div class="tv-aps">${apField('tvFrom', from, 'من')}<button class="tv-swap" id="tvSwap" aria-label="تبديل">${I('swap')}</button>${apField('tvTo', to, 'إلى')}</div>` : `
       <div class="tv-route"><div class="tv-ap"><b>${to.iata}</b><span>${tvEsc(to.city)}</span></div><div class="tv-arc"><svg viewBox="0 0 160 54"><path d="M4 46 Q 80 -6 156 46"/></svg><i>${solidPlane()}</i></div><div class="tv-ap"><b>${from.iata}</b><span>${tvEsc(from.city)}</span></div></div>
       ${via.length ? `<div class="tv-dur">عبر ${via.map(a => tvEsc(a.city)).join('، ')}</div>` : ''}`}
-      <div class="tv-times"><label><span>تاريخ الإقلاع</span>${dateField('tvDate', date, 'tv-dt2')}</label><label><span>وقت الإقلاع${from ? ' · بتوقيت ' + tvEsc(from.city) : ''}</span><input type="time" id="tvDep"></label><label><span>وقت الوصول (اختياري)</span><input type="time" id="tvArr"></label></div>
+      <div class="tv-times"><label><span>تاريخ الإقلاع</span>${dateField('tvDate', date, 'tv-dt2')}</label><label><span>وقت الإقلاع${from ? ' · بتوقيت ' + tvEsc(from.city) : ''}</span><input type="time" id="tvDep"></label><label><span>وقت الوصول${to ? ' · بتوقيت ' + tvEsc(to.city) : ''}</span><input type="time" id="tvArr"></label></div>
       <p class="tv-est" id="tvEst"></p><div class="tv-cut"></div><div id="tvPrev" class="tv-prev"><p class="tv-pt">اكتب وقت الإقلاع من بطاقة صعودك، ونحسب لك الصلوات التي تدخل وأنت في الجو</p></div>
       <button class="tv-go" id="tvStart" disabled>ابدأ مرافقة الرحلة</button><div class="tv-off">${I('check')}تُحفظ الرحلة وتعمل في وضع الطيران</div>`, 'trip');
     if (L.manual) ['tvFrom', 'tvTo'].forEach((id, i) => {
@@ -383,7 +383,7 @@ void main(){
       sug.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = DATA.byCode.get(b.dataset.c); inp.value = a.city + ' ' + a.iata; inp.dataset.code = a.iata; sug.innerHTML = ''; L.legs[i ? L.legs.length - 1 : 0] = a; preview() }
     });
     if ($('tvSwap')) $('tvSwap').onclick = () => { const a = $('tvFrom'), b = $('tvTo');[a.value, b.value] = [b.value, a.value];[a.dataset.code, b.dataset.code] = [b.dataset.code, a.dataset.code]; L.legs.reverse(); preview() };
-    bindDate('tvDate', () => { preview(); if (S.look.schedule) applySchedule() }); ['tvDep', 'tvArr'].forEach(id => $(id).oninput = () => { $(id).dataset.user = '1'; preview() });
+    bindDate('tvDate', () => { preview(); if (S.look.schedule) applySchedule() }); ['tvDep', 'tvArr'].forEach(id => $(id).oninput = () => { $(id).dataset.user = '1'; delete $(id).dataset.est; preview() });
     if (!L.manual && L.callsign && from.icao) findSchedule(L, from, to);
     $('tvStart').onclick = () => { const t = draftTrip(); if (!t) return; saveTrip(t); S.shown = new Set(); S.live = true; closeSheet(); setTimeout(travelFlight, 320) };
     preview()
@@ -397,7 +397,7 @@ void main(){
   }
   function draftTrip() {
     const L = S.look, from = L.legs[0], to = L.legs[L.legs.length - 1]; if (!from || !to || from === to) return null;
-    const date = $('tvDate').value, dep = $('tvDep').value, arr = $('tvArr').value; if (!date || !dep) return null;
+    const date = $('tvDate').value, dep = $('tvDep').value, arr = $('tvArr').dataset.est ? '' : $('tvArr').value; if (!date || !dep) return null;
     const t0 = zoned(date, dep, from.tz); if (!Number.isFinite(t0)) return null;
     const km = dist([from.lon, from.lat], [to.lon, to.lat]) * 6371; let t1 = t0 + (km / 830 + .5) * 36e5, estimated = true;
     if (arr) { let a = zoned(date, arr, to.tz); while (a <= t0 + 15 * 60000) a += 864e5; if (a - t0 < 22 * 36e5) { t1 = a; estimated = false } }
@@ -405,8 +405,11 @@ void main(){
   }
   function preview() {
     const box = $('tvPrev'), btn = $('tvStart'); if (!box) return; const t = draftTrip(); btn.disabled = !t;
+    if (!t && $('tvArr')?.dataset.est) { $('tvArr').value = ''; delete $('tvArr').dataset.est }
     if (!t) { box.innerHTML = `<p class="tv-pt">${S.look.manual && !(S.look.legs[0] && S.look.legs[S.look.legs.length - 1]) ? 'اختر مطار الإقلاع والوصول' : 'اكتب وقت الإقلاع من بطاقة صعودك، ونحسب لك الصلوات التي تدخل وأنت في الجو'}</p>`; return }
-    const m = flightModel(t), prayers = m.events;
+    const m = flightModel(t), prayers = m.events, arrIn = $('tvArr');
+    // With no time from the flight's history, the arrival field shows the time worked out from the distance, marked as approximate
+    if (arrIn && !arrIn.dataset.user && (t.estimated || arrIn.dataset.est)) { arrIn.value = fmt(t.arr, t.toTz); arrIn.dataset.est = '1' }
     box.innerHTML = `<div class="tv-dur">${AR(Math.floor((t.arr - t.dep) / 36e5))} س ${AR(Math.round((t.arr - t.dep) % 36e5 / 6e4))} د${t.estimated ? ' تقريبًا' : ''} · ${AR(Math.round(m.km))} كم · الوصول ${fmt(t.arr, t.toTz)} بتوقيت ${tvEsc(t.toCity)}</div>
       <p class="tv-pt">${prayers.length ? 'صلوات تدخل عليك وأنت في الجو' : 'لا يدخل وقت صلاة وأنت في الجو في هذه الرحلة'}</p>
       ${prayers.length ? `<div class="tv-pp">${prayers.map(e => `<span>${evIcon(e.k)}${e.n} <b>${fmt(e.t, t.fromTz)}</b> فوق ${tvEsc(placeName(m.ip(e.f)))}</span>`).join('')}</div><p class="tv-tz">الأوقات بتوقيت ${tvEsc(t.fromCity)}</p>` : ''}`
