@@ -37,3 +37,12 @@ python mosque.py --shot in_hall --res 1080x1350 --samples 64 --out hall.png
 اللقطات: `in_hall`، `in_halaqa`، `in_mushaf`، `in_dome`، `in_shelves`، `in_mihrab`.
 
 المصاحف المفتوحة على الرحلات تعرض الصفحتين الأوليين من المصحف: الفاتحة، وأول سورة البقرة (١–٥).
+
+## الشخصيات (`characters.py`)
+
+طلاب الحلقة ومعلّمهم بأسلوب ثلاثي الأبعاد كرتوني: رأس كبير بخدود ممتلئة، عيون كبيرة بلمعة، حواجب، ابتسامة، وأيدٍ بأصابع. الأجسام من كرات معدنية لينة (metaballs) تتحوّل إلى شبكة ناعمة. للطلاب طاقية أو غترة أو شمّاغ بعقال وأربع درجات لون بشرة، وللمعلّم لحية وبشت فوق الثوب.
+
+```
+python ch_test.py 96 front characters.png      # لوحة عرض الشخصيات
+python mosque.py --shot in_faces --res 1080x1350 --samples 64 --out faces.png
+```

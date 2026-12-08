@@ -369,9 +369,11 @@ def build_interior(mq, M):
     # --- halaqa: rehals with open Mushafs in a circle under the dome, cushions; a second one in the aisle
     rehal = _rehal_mesh(M)
     cushion = _cushion_mesh(M)
-    sitters = [_sitter_mesh(M, 'SitKufi', 'kufi'), _sitter_mesh(M, 'SitGhutra', 'ghutra'), _sitter_mesh(M, 'SitShemagh', 'shemagh'),
-               _sitter_mesh(M, 'SitKufi2', 'kufi', skin='skin2'), _sitter_mesh(M, 'SitGhutra2', 'ghutra', skin='skin2')]
-    teacher = _sitter_mesh(M, 'Teacher', 'shemagh', teacher=True)
+    import characters as chars
+    CM = chars.materials()
+    sitters = [chars.character(f'Kid{i}', 'student', sk, hw, 1.0, CM)
+               for i, (sk, hw) in enumerate(((0, 'kufi'), (1, 'ghutra'), (2, 'shemagh'), (1, 'kufi'), (3, 'ghutra'), (0, 'shemagh'), (2, 'kufi'), (3, 'kufi')))]
+    teacher = chars.character('TeacherToon', 'teacher', 1, 'shemagh', 1.15, CM)
     for (cx, cy, rad, n) in ((0, CY - 1.2, 1.55, 8), (-7.6, 12.6, 1.2, 5)):
         for k in range(n):
             a = 2 * math.pi * k / n + .2
@@ -381,14 +383,14 @@ def build_interior(mq, M):
             c = bpy.data.objects.new(f'Cushion{cx}_{k}', cushion)
             c.location = (cx + (rad + .55) * math.cos(a), cy + (rad + .55) * math.sin(a), 0); mq.link(c, 'Interior')
             if rnd.random() < (.9 if n == 8 else .7):   # a student on most cushions
-                sm = sitters[rnd.randrange(len(sitters))]
+                sm = sitters[(k + (3 if n != 8 else 0)) % len(sitters)]
                 st = bpy.data.objects.new(f'Student{cx}_{k}', sm)
-                st.location = (cx + (rad + .6) * math.cos(a), cy + (rad + .6) * math.sin(a), .04)
-                st.rotation_euler = (0, 0, a + math.pi / 2); st.scale = (rnd.choice([.72, .78, .85, .9]),) * 3
+                st.location = (cx + (rad + .56) * math.cos(a), cy + (rad + .56) * math.sin(a), .1)
+                st.rotation_euler = (0, 0, a + math.pi / 2); st.scale = (rnd.choice([.74, .8, .86]),) * 3
                 mq.link(st, 'Interior')
         if n == 8:  # the teacher's place, a little apart, facing the circle
             c = bpy.data.objects.new('TeacherCushion', cushion); c.location = (cx, cy + rad + 1.4, 0); c.scale = (1.3, 1.3, 1.0); mq.link(c, 'Interior')
-            t = bpy.data.objects.new('TeacherSeat', teacher); t.location = (cx, cy + rad + 1.45, .05); t.rotation_euler = (0, 0, math.pi); mq.link(t, 'Interior')
+            t = bpy.data.objects.new('TeacherSeat', teacher); t.location = (cx, cy + rad + 1.42, .1); t.rotation_euler = (0, 0, math.pi); mq.link(t, 'Interior')
             r = bpy.data.objects.new('TeacherRehal', rehal); r.location = (cx, cy + rad + .9, 0); r.rotation_euler = (0, 0, math.pi); mq.link(r, 'Interior')
 
     # --- chandelier on a chain from the dome apex, aisle lanterns
@@ -536,64 +538,6 @@ def _rehal_mesh(M):
         bm.faces.new([top[n][0], top[n][1], bot[n][1], bot[n][0]]).material_index = 3
     me = bpy.data.meshes.new('Rehal'); bm.to_mesh(me); bm.free()
     for m in (M['wood'], M['page'], M['covers'][0], M['paper']): me.materials.append(m)
-    return me
-
-
-def _sitter_mesh(M, name, head='kufi', teacher=False, skin='skin'):
-    """a person sitting cross-legged, leaning slightly forward over a rehal; faces +y"""
-    bm = bmesh.new()
-    def lathe(prof, cx, cy, z0, mi, seg=20, sx=1.0, sy=1.0, lean=0.0):
-        rings = []
-        for r, z in prof:
-            rings.append([bm.verts.new((cx + r * sx * math.cos(2 * math.pi * k / seg), cy + r * sy * math.sin(2 * math.pi * k / seg) + lean * z, z0 + z)) for k in range(seg)])
-        for i in range(len(rings) - 1):
-            for k in range(seg):
-                bm.faces.new([rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k]]).material_index = mi
-        if prof[-1][0] > 1e-4: bm.faces.new(rings[-1]).material_index = mi
-        if prof[0][0] > 1e-4: bm.faces.new(list(reversed(rings[0]))).material_index = mi
-    def limb(p0, p1, r0, r1, mi, seg=10):
-        p0, p1 = Vector(p0), Vector(p1); q = (p1 - p0).to_track_quat('Z', 'Y')
-        a = [bm.verts.new(p0 + q @ Vector((r0 * math.cos(2 * math.pi * k / seg), r0 * math.sin(2 * math.pi * k / seg), 0))) for k in range(seg)]
-        b = [bm.verts.new(p1 + q @ Vector((r1 * math.cos(2 * math.pi * k / seg), r1 * math.sin(2 * math.pi * k / seg), 0))) for k in range(seg)]
-        for k in range(seg):
-            bm.faces.new([a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]]).material_index = mi
-        bm.faces.new(list(reversed(a))).material_index = mi; bm.faces.new(b).material_index = mi
-    def ball(c, r, mi, sz=1.0, sub=2):
-        res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r, matrix=Matrix.Translation(c) @ Matrix.Diagonal((1, 1, sz, 1)))
-        for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = mi
-    T, SK, GH, SH, AG, BI, BE = 0, 1, 2, 3, 4, 5, 6
-    body = BI if teacher else T
-    # crossed legs: a wide low mound of cloth, knees out to the sides
-    lathe([(.0, .0), (.36, .0), (.4, .06), (.36, .14), (.2, .19), (0, .2)], 0, .1, .08, T, 28, 1.0, .72)
-    for sx in (-1, 1):
-        ball((sx * .3, .16, .16), .1, T, .8)
-    # torso: thobe (teacher wears a bisht over it)
-    lathe([(.2, 0), (.21, .2), (.2, .4), (.17, .52), (.08, .58), (0, .6)], 0, -.02, .2, body, 24, 1.0, .75, lean=.12)
-    if teacher:  # white thobe collar showing at the chest
-        bm_box(bm, -.06, .06, .095, .13, .62, .76, T)
-    # neck + head
-    limb((0, .05, .76), (0, .07, .84), .05, .05, SK)
-    ball((0, .09, .93), .1, SK, 1.12)
-    if teacher:  # beard
-        ball((0, .14, .86), .07, BE, .9)
-    # arms reaching to the stand / resting on the knees
-    for sx in (-1, 1):
-        sh = (sx * .2, .04, .7)
-        el = (sx * .24, .14, .48)
-        hd = (sx * .13, .34, .42) if not teacher else (sx * .22, .3, .3)
-        limb(sh, el, .065, .055, body); limb(el, hd, .055, .045, body)
-        ball(hd, .045, SK, 1.0, 1)
-    # headwear
-    if head == 'kufi':
-        lathe([(.1, 0), (.1, .05), (.07, .08), (0, .09)], 0, .09, .98, GH, 20)
-    else:
-        mat = SH if head == 'shemagh' else GH
-        lathe([(.115, 0), (.12, .05), (.1, .1), (.05, .13), (0, .135)], 0, .085, .96, mat, 24)
-        # drape over the shoulders and back
-        lathe([(.12, 0), (.15, -.12), (.2, -.26), (.24, -.32)], 0, .06, 1.02, mat, 24, 1.0, .9)
-        lathe([(.122, 0), (.122, .025), (0, .03)], 0, .085, 1.04, AG, 24)  # agal ring (approximate)
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.shade_smooth()
-    for k in ('thobe', skin, 'ghutra', 'shemagh', 'agal', 'bisht', 'beard'): me.materials.append(M[k])
     return me
 
 
