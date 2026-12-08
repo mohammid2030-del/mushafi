@@ -225,3 +225,5 @@ body.dark .tv-dt input,body.dark .tv-dt2 input{color-scheme:dark}
 body.dark .tv-est.ok{color:#7fd1a4}
 @media (prefers-reduced-motion:reduce){.tv-est.busy::before{animation:none}}
 .tv-arc i svg path{fill:currentColor;stroke:none}
+.tv-live.radar{background:rgba(64,170,120,.16);color:#1f7a52}
+body.dark .tv-live.radar{color:#7fd1a4}

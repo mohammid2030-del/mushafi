@@ -335,13 +335,13 @@ void main(){
   let scheduleWaiter = null;
   window.onTravelSchedule = r => { if (scheduleWaiter) { const w = scheduleWaiter; scheduleWaiter = null; w(r) } };
   async function scheduleLookup(airport, callsign) {
-    if (window.AndroidReader?.travelSchedule) return new Promise(ok => { scheduleWaiter = ok; AndroidReader.travelSchedule(airport, callsign); setTimeout(() => { if (scheduleWaiter === ok) { scheduleWaiter = null; ok({ error: true }) } }, 40000) });
+    if (window.AndroidReader?.travelSchedule) return new Promise(ok => { scheduleWaiter = ok; AndroidReader.travelSchedule(airport, callsign); setTimeout(() => { if (scheduleWaiter === ok) { scheduleWaiter = null; ok({ error: true }) } }, 70000) });
     const day = 864e5, start = Math.floor(Date.now() / day) * day;
-    for (let k = 1; k <= 4; k++) {
+    for (let k = 1; k <= 7; k++) {
       const b = (start - k * day) / 1000;
       try {
         const r = await fetch(`https://opensky-network.org/api/flights/departure?airport=${airport}&begin=${b}&end=${b + 86399}`, { signal: timed(15000) });
-        if (r.status === 404) continue; if (!r.ok) return { error: true };
+        if (r.status === 404) continue; if (!r.ok) return { error: r.status };
         const f = (await r.json()).find(x => String(x.callsign || '').trim() === callsign);
         if (f) return { dep: f.firstSeen, arr: f.lastSeen, to: f.estArrivalAirport || '' }
       } catch (e) { return { error: true } }
@@ -352,7 +352,7 @@ void main(){
     const note = $('tvEst'); if (!note || navigator.onLine === false) return;
     note.className = 'tv-est busy'; note.textContent = 'نبحث عن وقت إقلاع هذه الرحلة…';
     const r = await scheduleLookup(from.icao, L.callsign); if (S.look !== L || !$('tvEst')) return;
-    if (!r || !r.dep) { note.className = 'tv-est'; note.textContent = 'لم نجد وقت الإقلاع تلقائيًا، اكتبه من بطاقة صعودك'; return }
+    if (!r || !r.dep) { note.className = 'tv-est'; note.textContent = r && r.error ? 'تعذّر الوصول إلى سجل الرحلات الآن، اكتب وقت الإقلاع من بطاقة صعودك' : 'هذه الرحلة غير موجودة في سجل الأسبوع الماضي، اكتب وقت الإقلاع من بطاقة صعودك'; return }
     L.schedule = { dep: r.dep * 1000, dur: r.arr > r.dep && r.to === to.icao && r.arr - r.dep < 20 * 3600 ? (r.arr - r.dep) * 1000 : 0, from, to };
     applySchedule()
   }
@@ -385,7 +385,7 @@ void main(){
     if ($('tvSwap')) $('tvSwap').onclick = () => { const a = $('tvFrom'), b = $('tvTo');[a.value, b.value] = [b.value, a.value];[a.dataset.code, b.dataset.code] = [b.dataset.code, a.dataset.code]; L.legs.reverse(); preview() };
     bindDate('tvDate', () => { preview(); if (S.look.schedule) applySchedule() }); ['tvDep', 'tvArr'].forEach(id => $(id).oninput = () => { $(id).dataset.user = '1'; delete $(id).dataset.est; preview() });
     if (!L.manual && L.callsign && from.icao) findSchedule(L, from, to);
-    $('tvStart').onclick = () => { const t = draftTrip(); if (!t) return; saveTrip(t); S.shown = new Set(); S.live = true; closeSheet(); setTimeout(travelFlight, 320) };
+    $('tvStart').onclick = () => { const t = draftTrip(); if (!t) return; saveTrip(t); S.shown = new Set(); S.live = true; S.radar = null; S.radarAt = 0; S.radarShift = 0; closeSheet(); setTimeout(travelFlight, 320) };
     preview()
   }
   // وقت محلي في منطقة زمنية → لحظة عالمية
@@ -401,7 +401,7 @@ void main(){
     const t0 = zoned(date, dep, from.tz); if (!Number.isFinite(t0)) return null;
     const km = dist([from.lon, from.lat], [to.lon, to.lat]) * 6371; let t1 = t0 + (km / 830 + .5) * 36e5, estimated = true;
     if (arr) { let a = zoned(date, arr, to.tz); while (a <= t0 + 15 * 60000) a += 864e5; if (a - t0 < 22 * 36e5) { t1 = a; estimated = false } }
-    return { flight: L.flight, from: from.iata, to: to.iata, fromCity: from.city, toCity: to.city, fromTz: from.tz, toTz: to.tz, dep: t0, arr: t1, estimated, horizon: readTrip()?.horizon || 'seen', saved: Date.now() }
+    return { flight: L.flight, callsign: L.callsign || '', from: from.iata, to: to.iata, fromCity: from.city, toCity: to.city, fromTz: from.tz, toTz: to.tz, dep: t0, arr: t1, estimated, horizon: readTrip()?.horizon || 'seen', saved: Date.now() }
   }
   function preview() {
     const box = $('tvPrev'), btn = $('tvStart'); if (!box) return; const t = draftTrip(); btn.disabled = !t;
@@ -416,6 +416,41 @@ void main(){
   }
 
   /* ---------- شاشة الرحلة ---------- */
+  /* ---------- الرادار الحي ----------
+     While the flight is around its time and the phone is online, its live position comes from the free community
+     ADS-B networks (adsb.lol, then airplanes.live). The plane, the place below it, the qibla and the time left follow it,
+     and a late or early departure moves the whole trip (and the prayers on it) to the real times. */
+  let radarWaiter = null;
+  window.onTravelLive = r => { if (radarWaiter) { const w = radarWaiter; radarWaiter = null; w(r) } };
+  async function radarLookup(callsign) {
+    if (window.AndroidReader?.travelLive) return new Promise(ok => { radarWaiter = ok; AndroidReader.travelLive(callsign); setTimeout(() => { if (radarWaiter === ok) { radarWaiter = null; ok({ error: true }) } }, 25000) });
+    for (const host of ['https://api.adsb.lol/v2/callsign/', 'https://api.airplanes.live/v2/callsign/']) {
+      try { const r = await fetch(host + encodeURIComponent(callsign), { signal: timed(10000) }); if (!r.ok) continue; const j = await r.json(), a = (j.ac || []).find(x => Number.isFinite(x.lat) && Number.isFinite(x.lon)); return a ? { lat: a.lat, lon: a.lon, track: a.track, gs: a.gs, alt: a.alt_baro, ground: a.alt_baro === 'ground', age: a.seen_pos || 0 } : {} } catch (e) { }
+    }
+    return { error: true }
+  }
+  // Fraction of the route nearest to a live position
+  function routeFraction(m, p) { let best = 0, bd = 9; for (let i = 0; i <= 400; i++) { const d = dist(p, m.ip(i / 400)); if (d < bd) { bd = d; best = i / 400 } } return { f: best, off: bd * 6371 } }
+  function radarPoll(trip, m, rerender) {
+    if (!trip.callsign || S.radarBusy) return; const n = Date.now();
+    if (n < trip.dep - 3 * 36e5 || n > trip.arr + 2 * 36e5 || navigator.onLine === false) return;
+    if (S.radarAt && n - S.radarAt < 45000) return; S.radarAt = n; S.radarBusy = true;
+    radarLookup(trip.callsign).then(r => {
+      S.radarBusy = false; if (readTrip()?.saved !== trip.saved) return;
+      if (!r || !Number.isFinite(r.lat)) { if (S.radar && Date.now() - S.radar.at > 10 * 60000) S.radar = null; return }
+      const p = [r.lon, r.lat], rf = routeFraction(m, p), at = Date.now() - (r.age || 0) * 1000;
+      S.radar = { p, track: r.track, gs: r.gs, alt: r.alt, ground: r.ground, at, f: rf.f, off: rf.off };
+      // Airborne between the two airports: the real position fixes the real departure time
+      if (!r.ground && rf.off < 400 && rf.f > .02 && rf.f < .98) {
+        const dep = Math.round(at - rf.f * m.dur), shift = dep - trip.dep;
+        if (Math.abs(shift) > 8 * 60000 && (!S.radarShift || Date.now() - S.radarShift > 10 * 60000)) {
+          S.radarShift = Date.now(); const t = readTrip(); t.dep += shift; t.arr += shift; t.radar = true; saveTrip(t); rerender()
+        }
+      }
+    })
+  }
+  function radarFresh() { return S.radar && Date.now() - S.radar.at < 5 * 60000 && !S.radar.ground && S.radar.off < 400 }
+
   window.travelFlight = async function () {
     try { await loadData() } catch (e) { return }
     const trip = readTrip(); if (!trip) { travelHome(); return }
@@ -452,16 +487,19 @@ void main(){
     $('tvQ').onclick = travelQibla;
     let last = 0;
     loop(() => {
-      if (S.live) S.f = nowF(); const f = S.f, t = trip.dep + f * m.dur, p = m.ip(f), n = Date.now();
+      radarPoll(trip, m, travelFlight); const live = S.live && radarFresh();
+      if (S.live) S.f = live ? Math.min(1, S.radar.f + (S.radar.gs > 50 ? (Date.now() - S.radar.at) * S.radar.gs * 1.852 / 36e5 / m.km : 0)) : nowF();
+      const f = S.f, t = live ? Date.now() : trip.dep + f * m.dur, p = live ? S.radar.p : m.ip(f), n = Date.now();
       if (draw) draw({ t, f, m });
       if (n - last < 200 && !drag) return; last = n;
       const W = sc.clientWidth - 24; $('tvKnob').style.right = (12 + W * f) + 'px'; $('tvDone').style.width = (W * f) + 'px';
       const before = S.live && n < trip.dep, after = S.live && n > trip.arr;
-      $('tvWh').textContent = before ? trip.fromCity : after ? trip.toCity : placeName(p); $('tvCk').textContent = fmt(t, trip.fromTz);
-      $('tvStateT').textContent = before ? 'الإقلاع بعد ' + hm(trip.dep - n) : after ? 'وصلت بحمد الله' : 'محفوظة · تعمل دون إنترنت';
-      nextCard(m, t, f, before); const q = qiblaAt(m, f);
+      $('tvWh').textContent = live ? placeName(p) : before ? trip.fromCity : after ? trip.toCity : placeName(p); $('tvCk').textContent = fmt(t, trip.fromTz);
+      $('tvStateT').textContent = live ? `من الرادار الآن${Number.isFinite(S.radar.alt) ? ' · ' + Math.round(S.radar.alt * .3048).toLocaleString('en') + ' م' : ''}${S.radar.gs ? ' · ' + Math.round(S.radar.gs * 1.852) + ' كم/س' : ''}` : before ? 'الإقلاع بعد ' + hm(trip.dep - n) : after ? 'وصلت بحمد الله' : trip.callsign && navigator.onLine !== false && n > trip.dep - 3 * 36e5 && n < trip.arr + 2 * 36e5 ? 'نبحث عن الطائرة في الرادار · ومحفوظة دون إنترنت' : 'محفوظة · تعمل دون إنترنت';
+      $('tvLive').classList.toggle('radar', !!live);
+      nextCard(m, t, f, before); const q = qiblaAt(m, f, live ? { lat: S.radar.p[1], lon: S.radar.p[0], course: S.radar.track, speed: (S.radar.gs || 0) * .514 } : null);
       $('tvQt').textContent = `${side(q.rel)} · ${AR(Math.round(q.rel))}°`; $('tvQm').innerHTML = miniQibla(q.rel);
-      const left = Math.max(0, trip.arr - t); $('tvR').textContent = hm(left); $('tvD').textContent = Math.round(m.km * (1 - f)).toLocaleString('en') + ' km';
+      const left = live && S.radar.gs > 80 ? m.km * (1 - f) / (S.radar.gs * 1.852) * 36e5 : Math.max(0, trip.arr - t); $('tvR').textContent = hm(left); $('tvD').textContent = Math.round(m.km * (1 - f)).toLocaleString('en') + ' km';
       const crossed = m.events.filter(e => e.k !== 'sunrise' && e.t <= t && t - e.t < 20 * 60000).pop();
       if (crossed && !S.shown.has(crossed.k + crossed.t)) { S.shown.add(crossed.k + crossed.t); banner(`دخل وقت ${crossed.n}`, `أنت فوق ${placeName(m.ip(crossed.f))} · القبلة ${side(qiblaAt(m, crossed.f).rel)}`) }
     })
@@ -505,14 +543,15 @@ void main(){
     const nowF = () => Math.min(1, Math.max(0, (Date.now() - trip.dep) / m.dur));
     let last = 0;
     loop(() => {
-      if (S.live) S.f = nowF();
-      const gpsOk = S.qMode === 'gps' && S.gps && Date.now() - (S.gps.at || (S.gps.at = Date.now())) < 15000, q = qiblaAt(m, S.f, gpsOk ? S.gps : null);
-      const acc = gpsOk ? (S.gps.course != null && S.gps.speed > 40 ? 3 : 8) : 12; S.qShown = S.qShown == null ? q.rel : S.qShown + ((q.rel - S.qShown + 540) % 360 - 180) * .08; const r = S.qShown;
+      radarPoll(trip, m, travelQibla);
+      if (S.live) S.f = radarFresh() ? S.radar.f : nowF();
+      const gpsOk = S.qMode === 'gps' && S.gps && Date.now() - (S.gps.at || (S.gps.at = Date.now())) < 15000, rd = !gpsOk && S.live && radarFresh(), q = qiblaAt(m, S.f, gpsOk ? S.gps : rd ? { lat: S.radar.p[1], lon: S.radar.p[0], course: S.radar.track, speed: (S.radar.gs || 0) * .514 } : null);
+      const acc = gpsOk ? (S.gps.course != null && S.gps.speed > 40 ? 3 : 8) : rd ? 5 : 12; S.qShown = S.qShown == null ? q.rel : S.qShown + ((q.rel - S.qShown + 540) % 360 - 180) * .08; const r = S.qShown;
       $('tvQd').innerHTML = qDial(r, acc);
       if (performance.now() - last < 250) return; last = performance.now();
       $('tvQh').textContent = 'القبلة ' + side(r); $('tvQa').textContent = AR(Math.round(((r % 360) + 360) % 360)) + '°'; $('tvQc').textContent = '±' + AR(acc) + '°';
       const g = S.gpsState, sat = $('tvSat');
-      $('tvQsub').textContent = gpsOk ? 'موقعك الحقيقي من GPS' : 'حسب مسار الرحلة';
+      $('tvQsub').textContent = gpsOk ? 'موقعك الحقيقي من GPS' : rd ? 'من موقع الطائرة في الرادار الآن' : 'حسب مسار الرحلة';
       sat.classList.toggle('on', S.qMode === 'gps'); sat.classList.toggle('warn', S.qMode === 'gps' && !gpsOk);
       $('tvSatT').textContent = gpsOk ? `GPS يعمل · اتجاه الطائرة ${AR(Math.round(q.h))}°${S.gps.acc > 0 ? ' · دقة الموقع ' + AR(Math.round(S.gps.acc)) + ' م' : ''}` : g === 'unsupported' ? 'GPS غير متاح في هذه النسخة، نستخدم المسار' : g === 'denied' ? 'لم يُسمح بالموقع الدقيق، نستخدم المسار' : g === 'off' ? 'فعّل الموقع (GPS) من إعدادات الجهاز' : 'يبحث عن الأقمار… قرّب الهاتف من النافذة';
       $('tvNote').innerHTML = gpsOk ? 'يعمل GPS في وضع الطيران دون شبكة، فنأخذ <b>موقعك واتجاه الطائرة الفعلي</b>،<br>فتكون القبلة أدق.' : 'نحسب القبلة من موقع الطائرة التقديري واتجاه سيرها، فيكفي أن تعرف <b>أين مقدمة الطائرة</b>.<br>للدقة الأعلى فعّل GPS وضع الهاتف قرب النافذة.'
