@@ -1,0 +1,41 @@
+/* «المناسبات الإسلامية» — a night sky you move through in time. The sky stays night in both themes. */
+body.oc-mode>.app-header,body.oc-mode>nav{display:none}
+body.oc-mode{overflow:hidden;background:#05070f}
+.oc{position:fixed;inset:0;z-index:30;background:#05070f;color:#f6ecd6;font-family:AppArabic,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+.oc canvas.oc-sky{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.oc-ui{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.oc-ui button,.oc-ruler{pointer-events:auto}
+.oc-top{display:flex;align-items:flex-start;gap:12px;padding:16px 20px 0}.oc-when{flex:1;min-width:0}
+.oc-d{font-size:38px;font-weight:900;line-height:1.15;margin:0;text-shadow:0 4px 24px rgba(0,0,0,.4)}
+.oc-s{font-size:13px;font-weight:700;color:rgba(246,236,214,.62);margin-top:6px}
+.oc-back{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:1px solid rgba(246,236,214,.18);background:rgba(255,255,255,.07);display:grid;place-items:center;color:#f6ecd6;padding:0}
+.oc-back svg{width:20px;height:20px}
+.oc-row{display:flex;justify-content:space-between;align-items:center;margin:10px 20px 0;min-height:32px}
+.oc-away{font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:99px;background:rgba(242,215,156,.12);border:1px solid rgba(242,215,156,.25);color:#f2d79c}
+.oc-today{font:800 12.5px AppArabic,sans-serif;color:#0f1a12;background:linear-gradient(145deg,#c8ecd6,#6fbf92);border:0;border-radius:99px;padding:7px 13px;opacity:0;transform:translateY(-6px);transition:.3s;visibility:hidden}
+.oc-today.on{opacity:1;transform:none;visibility:visible}
+.oc-fill{flex:1}
+.oc-story{padding:0 24px;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end}
+.oc-kick{font-size:12px;font-weight:800;color:#f2d79c;opacity:0;transform:translateY(8px);transition:.5s}
+.oc-title{font-size:33px;font-weight:900;line-height:1.3;margin:4px 0 0;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.oc-title span{display:inline-block;opacity:0;transform:translateY(14px);filter:blur(6px);transition:opacity .55s,transform .55s,filter .55s}
+.oc-story.on .oc-kick,.oc-story.on .oc-title span{opacity:1;transform:none;filter:none}
+.oc-virtue{margin:10px 0 0;font-size:15px;line-height:1.9;font-weight:600;color:rgba(246,236,214,.9);opacity:0;transform:translateY(10px);transition:.6s .35s}
+.oc-virtue small{display:block;font-size:11.5px;color:#e2c179;font-weight:800;margin-top:2px}
+.oc-story.on .oc-virtue{opacity:1;transform:none}
+.oc-smart{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#d9f2e3;opacity:0;transform:translateY(10px);transition:.6s .55s}
+.oc-smart i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(111,191,146,.18);border:1px solid rgba(111,191,146,.35);flex-shrink:0;font-style:normal;font-size:14px}
+.oc-story.on .oc-smart{opacity:1;transform:none}
+.oc-acts{display:flex;gap:10px;margin-top:14px;opacity:0;transition:.5s .7s}
+.oc-story.on .oc-acts{opacity:1}
+.oc-pill{border:1px solid rgba(246,236,214,.2);background:rgba(255,255,255,.08);color:#f6ecd6;font:800 13px AppArabic,sans-serif;border-radius:99px;padding:9px 15px;display:flex;align-items:center;gap:7px}
+.oc-pill svg{width:16px;height:16px}
+.oc-quiet{font-size:14px;font-weight:700;color:rgba(246,236,214,.55);line-height:1.9;margin:0}
+.oc-quiet b{color:#f2d79c}
+.oc-ruler{position:relative;height:126px;margin:6px 0 22px;touch-action:none}
+.oc-ruler canvas{width:100%;height:100%;display:block}
+.oc-needle{position:absolute;left:50%;top:20px;bottom:28px;width:2px;margin-left:-1px;background:linear-gradient(#f6e3b4,rgba(246,227,180,0));border-radius:2px;pointer-events:none}
+.oc-needle::before{content:'';position:absolute;top:-8px;left:-6px;border:7px solid transparent;border-top-color:#f6e3b4;border-bottom:0}
+.oc-hint{position:absolute;bottom:calc(6px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11.5px;font-weight:700;color:rgba(246,236,214,.45);pointer-events:none;transition:opacity .6s;margin:0}
+@media (min-height:760px){.oc-d{font-size:42px}.oc-title{font-size:36px}}
+@media (prefers-reduced-motion:reduce){.oc-title span,.oc-kick,.oc-virtue,.oc-smart,.oc-acts{transition:none}}
