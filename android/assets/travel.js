@@ -191,12 +191,13 @@ void main(){
   }
 
   /* ---------- الحالة والحلقة ---------- */
-  const S = { raf: 0, live: true, f: 0, qMode: 'route', gps: null, gpsState: '', shown: new Set(), qShown: null, sheet: null, day: 0, look: null };
+  const S = { raf: 0, live: true, f: 0, qMode: 'route', gps: null, gpsState: '', shown: new Set(), qShown: null, sheet: null, date: '', page: '', look: null };
+  function today(addDays) { return new Intl.DateTimeFormat('en-CA').format(Date.now() + (addDays || 0) * 864e5) }
   const $ = id => document.getElementById(id);
   function loop(fn) { cancelAnimationFrame(S.raf); const step = () => { if (!document.querySelector('.tv') || view !== 'travel') { stopGps(); return } if (!document.hidden) fn(); S.raf = requestAnimationFrame(step) }; S.raf = requestAnimationFrame(step) }
   const PLANE = '<path d="M12 2.6c.95 0 1.5 1.6 1.5 3.4v4l7.2 4.4v1.9l-7.2-2.2v4.3l2.2 1.7v1.5L12 20.5l-3.7 1.1v-1.5l2.2-1.7v-4.3l-7.2 2.2v-1.9L10.5 10V6c0-1.8.55-3.4 1.5-3.4z"/>';
   if (typeof iconPaths === 'object' && !iconPaths.plane) iconPaths.plane = PLANE;
-  const IC = { plane: PLANE, clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', kaaba: '<path d="M4 8.2 12 5l8 3.2v10.6L12 22l-8-3.2z"/><path d="M4 8.2 12 11.4l8-3.2M12 11.4V22"/><path d="M4 11.6l8 3.2 8-3.2"/>', off: '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', fajr: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M5.6 9.6l1.6 1.6M18.4 9.6l-1.6 1.6"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>', route: '<path d="M3 17c4-8 14-8 18 0"/><circle cx="12" cy="17" r="1.5"/>', gps: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/>', chev: '<path d="M15 6l-6 6 6 6"/>', swap: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>' };
+  const IC = { plane: PLANE, calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', kaaba: '<path d="M4 8.2 12 5l8 3.2v10.6L12 22l-8-3.2z"/><path d="M4 8.2 12 11.4l8-3.2M12 11.4V22"/><path d="M4 11.6l8 3.2 8-3.2"/>', off: '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', fajr: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M5.6 9.6l1.6 1.6M18.4 9.6l-1.6 1.6"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>', route: '<path d="M3 17c4-8 14-8 18 0"/><circle cx="12" cy="17" r="1.5"/>', gps: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/>', chev: '<path d="M15 6l-6 6 6 6"/>', swap: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>' };
   const I = k => `<svg class="tvi" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
   const solidPlane = cls => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">${PLANE}</svg>`;
   const evIcon = k => k === 'sunrise' ? I('sun') : I('fajr');
@@ -210,18 +211,18 @@ void main(){
 
   /* ---------- الشاشة الأولى ---------- */
   window.travelHome = function () {
-    enterSection('travel', 'n-more'); S.sheet = null; stopGps();
+    enterSection('travel', 'n-more'); S.page = 'home'; S.sheet = null; stopGps();
     const trip = readTrip(), now = Date.now(), active = trip && now < trip.arr + 3 * 36e5;
     app.innerHTML = heading('رفيقك في السفر', 'صلاتك وقبلتك فوق السحاب', 'travelBack()') + `<div class="tv">
       ${active ? `<button class="tv-current" style="--i:0" onclick="travelFlight()"><span class="tv-tic">${solidPlane()}</span><span><b>رحلتك ${tvEsc(trip.flight || '')}</b><small>${tvEsc(trip.fromCity)} ← ${tvEsc(trip.toCity)} · ${now < trip.dep ? 'الإقلاع ' + fmt(trip.dep, trip.fromTz) : now < trip.arr ? 'في الجو الآن' : 'وصلت'}</small></span><span class="chev">${I('chev')}</span></button>` : ''}
       <section class="tv-hero" style="--i:1"><div class="tv-hglobe" id="tvG1"><canvas class="tv-gl"></canvas><canvas class="tv-ov"></canvas></div><span class="tv-kick">جديد في مصحفي</span><strong>أينما سافرت،<br>صلاتك معك</strong><p>اكتب رقم رحلتك، ونحسب لك مواقيت الصلاة على مسارها واتجاه القبلة داخل الطائرة، حتى في وضع الطيران</p></section>
       <section class="tv-form" style="--i:2"><label class="tv-lbl" for="tvFn">رقم الرحلة</label><div class="tv-fn" id="tvBox">${solidPlane('tv-fn-ic')}<input id="tvFn" placeholder="SV 000" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" dir="ltr"></div>
-        <div class="tv-chips" id="tvDays"><button class="on" data-d="0">اليوم</button><button data-d="1">غدًا</button><button data-d="2">بعد غد</button><button data-d="-1">أمس</button></div>
+        <label class="tv-lbl" for="tvDay">تاريخ الرحلة</label><div class="tv-fn tv-dt" id="tvDayBox">${I('calendar')}<input type="date" id="tvDay" value="${today()}" min="${today(-2)}" max="${today(365)}"></div>
         <button class="tv-go" id="tvGo"><span class="sp"></span><span id="tvGoT">ابحث عن الرحلة</span></button><p class="tv-err" id="tvErr" role="alert"></p><button class="tv-or" onclick="travelManual()">لا تعرف رقم الرحلة؟ <b>اختر المطارين يدويًا</b></button></section>
       <p class="tv-verse" style="--i:3">﴿فَأَيْنَمَا تُوَلُّوا فَثَمَّ وَجْهُ اللَّهِ﴾<small>البقرة · ١١٥</small></p>
       <div class="tv-feats" style="--i:4"><div><span class="tv-tic">${I('clock')}</span>مواقيت الرحلة<small>على مسارها لحظة بلحظة</small></div><div><span class="tv-tic">${I('kaaba')}</span>القبلة في الطائرة<small>من مقدمة الطائرة</small></div><div><span class="tv-tic">${I('off')}</span>بلا إنترنت<small>في وضع الطيران</small></div></div>
-      <p class="tv-credit">صور الأرض: NASA · المطارات: OpenFlights · الحدود: Natural Earth · البحث برقم الرحلة: adsb.lol</p></div>${sheetShell()}`;
-    S.day = 0; $('tvDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.day = +b.dataset.d; $('tvDays').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)) };
+      <p class="tv-credit">صور الأرض: NASA · المطارات: OpenFlights · الحدود: Natural Earth · المسارات: Virtual Radar Server وadsb.lol</p></div>${sheetShell()}`;
+    S.date = today(); const day = $('tvDay'); day.onchange = day.oninput = () => { S.date = day.value || today() }; day.onfocus = () => $('tvDayBox').classList.add('focus'); day.onblur = () => $('tvDayBox').classList.remove('focus');
     const inp = $('tvFn'); inp.onfocus = () => $('tvBox').classList.add('focus'); inp.onblur = () => $('tvBox').classList.remove('focus');
     inp.oninput = () => { const v = inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); if (v !== inp.value) inp.value = v; $('tvErr').textContent = '' };
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); travelSearch() } };
@@ -231,7 +232,17 @@ void main(){
     loop(() => { if (!draw) return; hero += .12; draw({ c: [hero + 20, 14], t: Date.now(), sun: [hero - 25, 8] }) });
     loadData().catch(() => { const e = $('tvErr'); if (e) e.textContent = 'تعذّر تحميل بيانات المطارات' })
   };
-  window.travelBack = function () { if (S.sheet) { closeSheet(); return } moreHome() };
+  // Back steps through the section: sheet → qibla → flight → home → More. The app's general back record
+  // only knows the section as a whole, so the arrow and the system back are taken here before it sees them.
+  window.travelBack = function () { if (S.sheet) { closeSheet(); return } if (S.page === 'qibla') { travelFlight(); return } if (S.page === 'flight') { travelHome(); return } moreHome() };
+  window.addEventListener('click', e => {
+    if (view !== 'travel' || !e.target.closest?.('#app .screen-heading button[data-back], #app .screen-heading > button.round-action:first-child')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); travelBack()
+  }, true);
+  window.addEventListener('load', () => {
+    const previous = window.handleNativeBack;
+    window.handleNativeBack = function (...args) { if (view === 'travel' && document.querySelector('#app .tv')) { travelBack(); return true } return typeof previous === 'function' ? previous.apply(this, args) : false }
+  });
   function sheetShell() { return `<div class="tv-veil" id="tvVeil" onclick="travelCloseSheet()"></div><div class="tv-sheet" id="tvSheet"><div class="tv-pass" id="tvPass"></div></div>` }
   // The dialog role is set only while the sheet is open: accessibility.js makes everything else inert while a modal dialog is visible.
   function openSheet(html, kind) { const p = $('tvPass'), sh = $('tvSheet'); if (!p || !sh) return; S.sheet = kind; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); $('tvVeil').classList.add('on'); sh.classList.add('on'); p.innerHTML = html }
@@ -239,19 +250,39 @@ void main(){
   window.travelCloseSheet = closeSheet;
 
   /* ---------- البحث برقم الرحلة ---------- */
+  // Routes come from the free Virtual Radar Server standing data (CC0), one small file per airline, with adsb.lol as a second source.
+  // An IATA code can belong to several airlines (old and current), so up to three candidates are tried, the busiest first.
+  const ROUTES = 'https://raw.githubusercontent.com/vradarserver/standing-data/main/routes/schema-01/';
   function parseFlight(raw) {
-    const v = String(raw || '').toUpperCase().replace(/\s+/g, ''); let m = v.match(/^([A-Z]{3})(\d{1,4})([A-Z]?)$/);
-    if (m && !DATA.airlines[m[1].slice(0, 2)]) return { label: m[1] + ' ' + m[2], callsign: m[1] + m[2] + m[3] };
-    m = v.match(/^([A-Z0-9]{2})(\d{1,4})([A-Z]?)$/); if (!m || !/[A-Z]/.test(m[1])) return null;
-    const icao = DATA.airlines[m[1]]; return { label: m[1] + ' ' + m[2], callsign: icao ? icao + String(+m[2]) + m[3] : '', iata: m[1] }
+    const v = String(raw || '').toUpperCase().replace(/[\s-]+/g, ''), A = DATA.airlines || {}, icao = new Set(A.icao || []), split = new Set(A.split || []);
+    const cand = (code, num, suf) => { const n = String(+num); return { callsign: code + n + suf, file: code[0] + '/' + code + '-' + (split.has(code) ? n[0] : 'all') + '.csv' } };
+    let m = v.match(/^([A-Z]{3})(\d{1,4})([A-Z]{0,2})$/);
+    if (m && icao.has(m[1])) return { label: m[1] + ' ' + (+m[2]) + m[3], cands: [cand(m[1], m[2], m[3])] };
+    const t = v.match(/^([A-Z0-9]{2})(\d{1,4})([A-Z]?)$/);
+    if (t && /[A-Z]/.test(t[1])) return { label: t[1] + ' ' + (+t[2]) + t[3], cands: ((A.iata || {})[t[1]] || []).map(c => cand(c, t[2], t[3])) };
+    if (m) return { label: m[1] + ' ' + (+m[2]) + m[3], cands: [{ callsign: m[1] + (+m[2]) + m[3], file: '' }] };
+    return null
   }
   let routeWaiter = null;
   window.onTravelRoute = r => { if (routeWaiter) { const w = routeWaiter; routeWaiter = null; w(r) } };
-  function fetchRoute(callsign) {
-    if (window.AndroidReader?.travelRoute) return new Promise(ok => { routeWaiter = ok; AndroidReader.travelRoute(callsign); setTimeout(() => { if (routeWaiter === ok) { routeWaiter = null; ok({ error: true }) } }, 14000) });
-    const ctl = typeof AbortController === 'function' ? new AbortController() : null; if (ctl) setTimeout(() => ctl.abort(), 12000);
-    return fetch('https://api.adsb.lol/api/0/routeset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planes: [{ callsign, lat: 0, lng: 0 }] }), signal: ctl?.signal })
-      .then(r => r.ok ? r.json() : { error: true }).then(list => Array.isArray(list) ? list.map(x => ({ iata: x._airport_codes_iata, icao: x.airport_codes })) : list).catch(() => ({ error: true }))
+  const timed = (ms) => { const c = typeof AbortController === 'function' ? new AbortController() : null; if (c) setTimeout(() => c.abort(), ms); return c?.signal };
+  async function fetchRoute(cands) {
+    if (!cands.length) return [];
+    if (window.AndroidReader?.travelRoute) return new Promise(ok => { routeWaiter = ok; AndroidReader.travelRoute(JSON.stringify(cands)); setTimeout(() => { if (routeWaiter === ok) { routeWaiter = null; ok({ error: true }) } }, 25000) });
+    let reached = false;
+    for (const c of cands) {
+      if (!c.file) continue;
+      try {
+        const r = await fetch(ROUTES + c.file, { signal: timed(12000) }); reached = true; if (!r.ok) continue;
+        const line = (await r.text()).split(/\r?\n/).find(l => l.startsWith(c.callsign + ','));
+        if (line) return [{ callsign: c.callsign, icao: line.split(',')[4] }]
+      } catch (e) { }
+    }
+    try {
+      const r = await fetch('https://api.adsb.lol/api/0/routeset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planes: [{ callsign: cands[0].callsign, lat: 0, lng: 0 }] }), signal: timed(12000) });
+      reached = true; const list = r.ok ? await r.json() : [];
+      return Array.isArray(list) ? list.map(x => ({ iata: x._airport_codes_iata, icao: x.airport_codes })) : []
+    } catch (e) { return reached ? [] : { error: true } }
   }
   function routeAirports(list) {
     if (!Array.isArray(list)) return null;
@@ -268,9 +299,9 @@ void main(){
     const fl = parseFlight(inp.value); if (!fl) { err.textContent = 'اكتب رقم الرحلة كما في تذكرتك، مثل SV 836'; inp.focus(); return }
     inp.blur(); go.classList.add('busy'); $('tvGoT').textContent = 'نبحث عن رحلتك…';
     let legs = null;
-    if (fl.callsign && navigator.onLine !== false) legs = routeAirports(await fetchRoute(fl.callsign));
+    let failed = false; if (navigator.onLine !== false) { const r = await fetchRoute(fl.cands); failed = !!(r && r.error); legs = routeAirports(r) }
     if (!$('tvGo')) return; go.classList.remove('busy'); $('tvGoT').textContent = 'ابحث عن الرحلة';
-    if (!legs) { travelManual(fl.label, navigator.onLine === false ? 'لا يوجد اتصال الآن، اختر المطارين وأكمل دون إنترنت' : 'لم نجد مسار هذه الرحلة، اختر المطارين وأكمل'); return }
+    if (!legs) { travelManual(fl.label, navigator.onLine === false || failed ? 'تعذّر الاتصال الآن، اختر المطارين وأكمل دون إنترنت' : 'لم نجد مسار هذه الرحلة، اختر المطارين وأكمل'); return }
     S.look = { flight: fl.label, legs, leg: 0 }; tripSheet()
   }
 
@@ -290,7 +321,7 @@ void main(){
   /* ---------- ورقة الرحلة: المسار والوقت ---------- */
   function tripSheet() {
     const L = S.look, legs = L.legs, from = legs[0], to = legs[legs.length - 1], via = legs.slice(1, -1);
-    const dayMs = Date.now() + S.day * 864e5, date = from ? new Intl.DateTimeFormat('en-CA', { timeZone: from.tz }).format(dayMs) : new Intl.DateTimeFormat('en-CA').format(dayMs);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(S.date || '') ? S.date : today();
     const apField = (id, a, ph) => `<div class="tv-apf"><span>${ph}</span><input id="${id}" placeholder="المدينة أو رمز المطار" value="${a ? tvEsc(a.city) + ' ' + a.iata : ''}" data-code="${a ? a.iata : ''}" autocomplete="off"><div class="tv-sug" id="${id}S"></div></div>`;
     openSheet(`
       <div class="tv-ph"><b>${tvEsc(L.flight || 'رحلتي')}</b>${L.manual ? `<span class="tv-note">${tvEsc(L.note || 'اختر المطارين ووقت الإقلاع')}</span>` : `<span class="tv-ok">${I('check')}وجدنا رحلتك</span>`}</div>
@@ -339,9 +370,9 @@ void main(){
     try { await loadData() } catch (e) { return }
     const trip = readTrip(); if (!trip) { travelHome(); return }
     const m = flightModel(trip); if (!m) { travelHome(); return }
-    enterSection('travel', 'n-more'); stopGps(); S.sheet = null;
+    enterSection('travel', 'n-more'); S.page = 'flight'; stopGps(); S.sheet = null;
     const now = Date.now(), nowF = () => Math.min(1, Math.max(0, (Date.now() - trip.dep) / m.dur)); if (S.live) S.f = nowF();
-    app.innerHTML = heading(`رحلة ${tvEsc(trip.flight || '')}`, `${tvEsc(trip.fromCity)} ← ${tvEsc(trip.toCity)}`, 'travelHome()') + `<div class="tv">
+    app.innerHTML = heading(`رحلة ${tvEsc(trip.flight || '')}`, `${tvEsc(trip.fromCity)} ← ${tvEsc(trip.toCity)}`, 'travelBack()') + `<div class="tv">
       <div class="tv-state"><span class="tv-live" id="tvLive"><i></i><span id="tvLiveT">مباشر</span></span><span id="tvStateT">محفوظة · تعمل دون إنترنت</span></div>
       <section class="tv-gcard" style="--i:1"><div class="tv-globe" id="tvG2"><canvas class="tv-gl"></canvas><canvas class="tv-ov"></canvas><div class="tv-pshadow" id="tvPs">${solidPlane()}</div><div class="tv-plane" id="tvPl">${solidPlane()}</div>
         <div class="tv-hint" id="tvHint">اسحب لتدوير الأرض · انقر مرتين للاقتراب</div>
@@ -412,8 +443,8 @@ void main(){
   window.travelQibla = async function () {
     try { await loadData() } catch (e) { return }
     const trip = readTrip(), m = trip && flightModel(trip); if (!m) { travelHome(); return }
-    enterSection('travel', 'n-more'); S.qShown = null; S.sheet = null;
-    app.innerHTML = heading('القبلة في الطائرة', '<span id="tvQsub">حسب مسار الرحلة</span>', 'travelFlight()') + `<div class="tv"><section class="tv-qcard" style="--i:1">
+    enterSection('travel', 'n-more'); S.page = 'qibla'; S.qShown = null; S.sheet = null;
+    app.innerHTML = heading('القبلة في الطائرة', '<span id="tvQsub">حسب مسار الرحلة</span>', 'travelBack()') + `<div class="tv"><section class="tv-qcard" style="--i:1">
       <div class="tv-qdial"><svg id="tvQd" viewBox="-150 -150 300 300" role="img" aria-label="اتجاه القبلة من مقدمة الطائرة"></svg><div class="tv-qplane">${solidPlane()}</div></div>
       <h2 id="tvQh"></h2><p>القبلة <b id="tvQa"></b> من مقدمة الطائرة · الدقة <b id="tvQc"></b></p>
       <div class="tv-seg" id="tvSeg"><i></i><button class="on" id="tvE">${I('route')}تقديري من المسار</button><button id="tvG">${I('gps')}دقيق بالـGPS</button></div>

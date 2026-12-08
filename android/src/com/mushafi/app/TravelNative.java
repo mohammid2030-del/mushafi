@@ -45,22 +45,36 @@ final class TravelNative implements LocationListener {
  @Override public void onProviderEnabled(String provider){}
  @Override public void onStatusChanged(String provider,int status,Bundle extras){}
 
- /** Airports of a flight from its ICAO callsign (e.g. SVA836). Only the callsign is sent, with a zero position. */
- static String route(String callsign) throws Exception {
-  if(callsign==null||!callsign.matches("[A-Z]{3}[0-9]{1,4}[A-Z]?"))throw new IllegalArgumentException();
-  HttpURLConnection c=(HttpURLConnection)new URL("https://api.adsb.lol/api/0/routeset").openConnection();
-  c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setInstanceFollowRedirects(false);c.setDoOutput(true);c.setRequestMethod("POST");
-  c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("User-Agent","Mushafi https://mushafiapp.com/");
+ /** Airports of a flight. candidates: JSON array of {callsign, file} from travel.js. The route is looked up in the free
+  *  Virtual Radar Server standing data (one CSV per airline on GitHub), then on adsb.lol. Only the flight number is sent. */
+ static String route(String candidates) throws Exception {
+  JSONArray in=new JSONArray(candidates==null?"[]":candidates);boolean reached=false;String first=null;
+  for(int i=0;i<in.length()&&i<3;i++){JSONObject c=in.optJSONObject(i);if(c==null)continue;
+   String cs=c.optString("callsign"),file=c.optString("file");
+   if(!cs.matches("[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]{0,2}"))continue;if(first==null)first=cs;
+   if(!file.matches("[A-Z0-9]/[A-Z0-9]{2,3}-(all|[0-9])\\.csv"))continue;
+   try{String body=get("https://raw.githubusercontent.com/vradarserver/standing-data/main/routes/schema-01/"+file,null);reached=true;if(body==null)continue;
+    for(String line:body.split("\\r?\\n"))if(line.startsWith(cs+",")){String[] f=line.split(",");if(f.length>4)return new JSONArray().put(new JSONObject().put("callsign",cs).put("icao",f[4])).toString();}
+   }catch(IOException ignored){}
+  }
+  if(first==null)return "[]";
   try{
-   byte[] body=new JSONObject().put("planes",new JSONArray().put(new JSONObject().put("callsign",callsign).put("lat",0).put("lng",0))).toString().getBytes(StandardCharsets.UTF_8);
-   try(OutputStream out=c.getOutputStream()){out.write(body);}
-   if(c.getResponseCode()!=200)throw new IOException("route unavailable");
-   ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>262144)throw new IOException("response too large");}}
-   JSONArray list=new JSONArray(out.toString("UTF-8"));JSONArray result=new JSONArray();
+   String body=get("https://api.adsb.lol/api/0/routeset",new JSONObject().put("planes",new JSONArray().put(new JSONObject().put("callsign",first).put("lat",0).put("lng",0))).toString());reached=true;
+   JSONArray result=new JSONArray();if(body==null)return "[]";JSONArray list=new JSONArray(body);
    for(int i=0;i<list.length()&&i<4;i++){JSONObject item=list.optJSONObject(i);if(item==null)continue;
-    JSONObject keep=new JSONObject().put("callsign",item.optString("callsign")).put("iata",item.optString("_airport_codes_iata")).put("icao",item.optString("airport_codes")).put("plausible",item.opt("plausible"));
-    result.put(keep);}
+    result.put(new JSONObject().put("callsign",item.optString("callsign")).put("iata",item.optString("_airport_codes_iata")).put("icao",item.optString("airport_codes")));}
    return result.toString();
+  }catch(IOException e){if(reached)return "[]";throw e;}
+ }
+ /** GET (post==null) or POST JSON; null on a non-200 answer. */
+ private static String get(String address,String post) throws IOException {
+  HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
+  c.setConnectTimeout(10000);c.setReadTimeout(12000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","Mushafi-Android");
+  try{
+   if(post!=null){c.setDoOutput(true);c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(post.getBytes(StandardCharsets.UTF_8));}}
+   if(c.getResponseCode()!=200)return null;
+   ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1048576)throw new IOException("response too large");}}
+   return out.toString("UTF-8");
   }finally{c.disconnect();}
  }
 }

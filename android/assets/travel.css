@@ -205,3 +205,12 @@ body.dark .tv-note{color:var(--g1)}
 .tv-nr:empty{display:none}
 .tv-nr b{font-size:14.5px}
 @media (prefers-reduced-motion:reduce){.tv>*{animation:none}.tv-arc i{animation:none}}
+.tv-dt{margin:0 0 16px}
+.tv-form .tv-dt{margin-top:0}
+.tv-form label[for=tvDay]{display:block;margin-top:14px}
+.tv-dt>.tvi{width:21px;height:21px;flex-shrink:0;color:var(--g3);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+body.dark .tv-dt>.tvi{color:var(--g1)}
+.tv-dt input{font:700 18px/2.3 AppArabic,sans-serif;letter-spacing:.5px;min-height:50px;color-scheme:light}
+body.dark .tv-dt input{color-scheme:dark}
+.tv-dt{position:relative}
+.tv-dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0;cursor:pointer}
