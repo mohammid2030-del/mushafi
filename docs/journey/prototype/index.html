@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>رحلة مصحفي · نموذج تصميمي</title>
+<style>
+@font-face{font-family:AppArabic;src:url('../../../android/assets/ui-arabic.ttf');font-weight:100 900}
+@font-face{font-family:Quran;src:url('../../../android/assets/quran.ttf')}
+:root{--sand:#e9dcc2;--sand2:#d9c29a;--gold:#c9a35c;--gold2:#f2dfae;--ti:#1d1d20;--ti2:#2b2a2c;--ink:#f6efe0;--mute:rgba(246,239,224,.62);--card:rgba(24,22,22,.72);--line:rgba(242,223,174,.18)}
+body.light{--ink:#2a2216;--mute:rgba(42,34,22,.6);--card:rgba(250,244,232,.86);--line:rgba(120,90,40,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0c0b;font-family:AppArabic,sans-serif;color:var(--ink);user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.fade{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#f2dfae,#c9a35c 60%,#3a2c1c);opacity:0;pointer-events:none;transition:opacity .7s;z-index:20}
+.fade.on{opacity:1}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:14px 16px;z-index:10;background:linear-gradient(rgba(10,9,8,.55),rgba(10,9,8,0))}
+body.light .top{background:linear-gradient(rgba(250,244,232,.8),rgba(250,244,232,0))}
+.rb{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(12px);display:grid;place-items:center;color:var(--ink);font:800 15px AppArabic;flex-shrink:0}
+.rb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:19px;font-weight:900;letter-spacing:-.2px}.tt small{font-size:12px;font-weight:700;color:var(--gold)}
+.streak{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:7px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.streak i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.hero{position:fixed;left:0;right:0;top:22%;text-align:center;z-index:9;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity 1s,transform 1s}
+.hero.on{opacity:1;transform:none}
+.hero h1{font-size:44px;font-weight:900;margin:0;background:linear-gradient(180deg,#fff6e0,#e2c07a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(0,0,0,.5))}
+.hero p{margin:6px 0 0;font-size:14px;font-weight:700;color:#f6efe0;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.tag{position:fixed;z-index:8;transform:translate(-50%,-100%);padding:7px 12px;border-radius:14px;background:rgba(20,18,16,.72);border:1px solid rgba(242,223,174,.35);backdrop-filter:blur(10px);font-size:12.5px;font-weight:800;color:#f6efe0;white-space:nowrap;opacity:0;transition:opacity .5s;display:flex;align-items:center;gap:6px}
+.tag.on{opacity:1}.tag::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:rgba(242,223,174,.35);border-bottom:0}
+.tag em{font-style:normal;font-size:10.5px;color:var(--gold);font-weight:800}
+.bubble{position:fixed;z-index:11;max-width:270px;transform:translate(-50%,-100%) scale(.9);opacity:0;transition:opacity .35s,transform .35s;padding:11px 14px 12px;border-radius:18px;background:rgba(252,247,236,.96);color:#2a2216;font-size:14px;font-weight:700;line-height:1.75;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.bubble.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+.bubble b{display:block;font-size:11px;color:#9a7530;font-weight:900;margin-bottom:1px}
+.bubble::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:rgba(252,247,236,.96);border-bottom:0}
+.lesson{position:fixed;left:10px;right:10px;bottom:12px;z-index:10;border-radius:26px;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);padding:14px 14px 14px;transform:translateY(120%);transition:transform .6s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+.lesson.on{transform:none}
+.steps{display:flex;gap:6px;margin-bottom:10px}
+.steps span{flex:1;text-align:center;font-size:11.5px;font-weight:800;padding:6px 0;border-radius:99px;background:rgba(242,223,174,.08);color:var(--mute);border:1px solid transparent;transition:.3s}
+.steps span.on{background:linear-gradient(145deg,#f6e3b4,#c9a35c);color:#2a1d08}
+.steps span.done{color:var(--gold);border-color:var(--line)}
+.vmeta{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.vmeta b{color:var(--gold)}
+.verse{font-family:Quran,serif;font-size:31px;line-height:1.9;text-align:center;direction:rtl;min-height:62px;padding:2px 0}
+.w{display:inline-block;position:relative;margin:0 4px;transition:color .25s,opacity .5s,text-shadow .3s;border-radius:10px;padding:0 3px}
+.w.hl{color:#f6d98f;text-shadow:0 0 18px rgba(246,217,143,.7)}
+body.light .w.hl{color:#9a6b12;text-shadow:none;background:rgba(201,163,92,.18)}
+.w .ph{position:absolute;left:0;right:0;bottom:12px;height:0;border-bottom:3px dotted var(--gold);opacity:0;transition:opacity .4s}
+.w.hid{color:transparent;text-shadow:none}.w.hid .ph{opacity:1}
+.w.ok{color:#f2d48c}.w.ok::after{content:'';position:absolute;left:50%;bottom:-2px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+body.light .w.ok{color:#8a5f10}
+.w.unsure{color:#f0b46a}.w.unsure::after{content:'؟';position:absolute;top:-8px;left:-6px;font:900 13px AppArabic;color:#f0b46a}
+.w.miss{color:transparent}.w.miss .ph{opacity:1;border-bottom-color:#e08a6a}
+.ctrls{display:flex;align-items:center;gap:8px;margin-top:8px}
+.rep{display:flex;background:rgba(242,223,174,.08);border-radius:99px;padding:3px}
+.rep button{border:0;background:none;color:var(--mute);font:800 12px AppArabic;padding:6px 9px;border-radius:99px}
+.rep button.on{background:var(--ti2);color:var(--gold2)}
+body.light .rep button.on{background:#2b2a2c;color:#f2dfae}
+.sp{flex:1}
+.cb{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(242,223,174,.08);color:var(--ink);display:grid;place-items:center}
+.cb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic{width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(145deg,#f6e3b4,#c9a35c);color:#2a1d08;display:grid;place-items:center;position:relative;box-shadow:0 8px 24px rgba(201,163,92,.45)}
+.mic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.mic.live::before,.mic.live::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(242,212,140,.7);animation:pulse 1.4s infinite}
+.mic.live::after{animation-delay:.7s}
+@keyframes pulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.45);opacity:0}}
+.wave{display:flex;align-items:center;justify-content:center;gap:3px;height:26px;margin-top:6px;opacity:0;transition:opacity .3s}
+.wave.on{opacity:1}.wave i{width:3px;border-radius:2px;background:var(--gold);height:4px}
+.note{font-size:11.5px;font-weight:700;color:var(--mute);text-align:center;margin-top:8px;line-height:1.6;min-height:18px}
+.note b{color:var(--gold)}
+.res{display:flex;gap:6px;justify-content:center;margin-top:6px;opacity:0;transition:opacity .4s;flex-wrap:wrap}
+.res.on{opacity:1}
+.res span{font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:99px;border:1px solid var(--line)}
+.res .a{color:var(--gold)}.res .b{color:#f0b46a}.res .c{color:#e08a6a}
+.toast{position:fixed;top:78px;left:50%;transform:translate(-50%,-10px);z-index:12;opacity:0;transition:.35s;background:rgba(20,18,16,.88);color:#f6efe0;backdrop-filter:blur(10px);border:1px solid rgba(242,223,174,.3);font-weight:800;font-size:13px;padding:10px 15px;border-radius:16px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast i{width:8px;height:8px;border-radius:50%;background:#f0b46a;box-shadow:0 0 10px #f0b46a}
+/* progress board */
+.board{position:fixed;inset:0;z-index:15;background:linear-gradient(180deg,#f7efe0,#efe2c8);color:#2a2216;transform:translateY(100%);transition:transform .7s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.board.on{transform:none}
+.bin{padding:18px 16px 40px;transition:transform 1.4s cubic-bezier(.3,.7,.2,1)}
+.bh{display:flex;align-items:center;gap:10px}.bh .tt b{color:#2a2216}.bh .rb{background:#fff8ea;color:#2a2216;border-color:rgba(120,90,40,.2)}
+.fam{display:flex;gap:8px;margin:14px 0 4px;overflow:hidden}
+.fam span{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:99px;background:#fff8ea;border:1px solid rgba(120,90,40,.15);font-size:12.5px;font-weight:800;white-space:nowrap}
+.fam span.on{background:#2b2a2c;color:#f2dfae;border-color:#2b2a2c}
+.fam i{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,#f6e3b4,#c9a35c);display:grid;place-items:center;font-style:normal;font-size:12px;color:#2a1d08}
+.sample{font-size:10.5px;font-weight:800;color:#9a7530;margin:2px 2px 10px}
+.bc{background:#fffaf0;border:1px solid rgba(120,90,40,.13);border-radius:22px;padding:14px;margin-bottom:12px;box-shadow:0 8px 24px rgba(120,90,40,.08)}
+.bc h3{margin:0 0 10px;font-size:14.5px;font-weight:900;display:flex;justify-content:space-between}.bc h3 small{font-size:11.5px;color:#9a7530;font-weight:800}
+.rings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.rings svg{width:64px;height:64px}.rings b{display:block;font-size:12px;font-weight:900;margin-top:2px}.rings small{font-size:10.5px;color:rgba(42,34,22,.6);font-weight:700}
+.due div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(120,90,40,.1);font-size:13px;font-weight:800}
+.due div:last-child{border:0}.due em{font-style:normal;margin-inline-start:auto;font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(201,163,92,.16);color:#8a5f10}
+.due em.late{background:rgba(224,138,106,.15);color:#a8512f}
+.due .lv{width:34px;height:6px;border-radius:3px;background:rgba(120,90,40,.12);overflow:hidden}.due .lv i{display:block;height:100%;background:#c9a35c}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal i{aspect-ratio:1;border-radius:7px;background:rgba(120,90,40,.08)}
+.cal i.l1{background:#f2dfae}.cal i.l2{background:#dcb76a}.cal i.l3{background:#b8893a}.cal i.t{outline:2px solid #2b2a2c;outline-offset:1px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:90px}.bars div{flex:1;text-align:center;font-size:10px;font-weight:800;color:rgba(42,34,22,.55)}.bars i{display:block;border-radius:8px 8px 3px 3px;background:linear-gradient(#e2c07a,#b8893a);margin-bottom:4px}
+.cert{background:linear-gradient(145deg,#2b2a2c,#1a1a1c);color:#f2dfae;border:0}.cert h3{color:#f2dfae}.cert p{margin:0;font-size:12.5px;line-height:1.8;color:rgba(242,223,174,.8);font-weight:700}
+.priv{display:flex;gap:10px;font-size:12px;font-weight:700;line-height:1.7;color:rgba(42,34,22,.75)}
+.end{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,rgba(20,18,16,.3),rgba(10,9,8,.85));opacity:0;transition:opacity 1s;pointer-events:none}
+.end.on{opacity:1}.end h1{font-size:40px;margin:0;background:linear-gradient(180deg,#fff6e0,#e2c07a);-webkit-background-clip:text;background-clip:text;color:transparent}.end p{color:#f6efe0;font-weight:700;font-size:13.5px;margin:8px 20px 0;line-height:1.8}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="fade" id="fade"></div>
+<div class="top"><button class="rb" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div class="tt"><b>رحلة مصحفي</b><small id="zone">قرية مصحفي</small></div><span class="streak"><i></i><span id="streak">٧ أيام</span></span><button class="rb" id="themeB" aria-label="المظهر"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></div>
+<div class="hero" id="hero"><h1>رحلة مصحفي</h1><p>احفظ كتاب الله في عالم يكبر معك</p></div>
+<div id="tags"></div>
+<div class="bubble" id="bubble"><b id="bWho"></b><span id="bTxt"></span></div>
+<div class="toast" id="toast"><i></i><span id="toastT"></span></div>
+<section class="lesson" id="lesson">
+  <div class="steps" id="steps"><span>استمع</span><span>كرّر</span><span>أخفِ</span><span>سمّع</span></div>
+  <div class="vmeta"><span>سورة الإخلاص · الآية <b id="vn">١</b></span><span>التلاوة: <b>مشاري العفاسي</b></span></div>
+  <div class="verse" id="verse"></div>
+  <div class="wave" id="wave"></div>
+  <div class="res" id="res"></div>
+  <div class="ctrls"><div class="rep" id="rep"><button>١×</button><button class="on">٣×</button><button>٥×</button></div><span class="sp"></span>
+    <button class="cb" aria-label="تلميح" id="hintB"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+    <button class="cb" aria-label="تشغيل" id="playB"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></button>
+    <button class="mic" id="micB" aria-label="ابدأ التسميع"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+  <div class="note" id="note"></div>
+</section>
+<section class="board" id="board"><div class="bin" id="bin">
+  <div class="bh"><button class="rb" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div class="tt"><b>لوحة تقدّم الحفظ</b><small>أحمد · المستوى المتوسط</small></div></div>
+  <div class="fam"><span class="on"><i>أ</i>أحمد</span><span><i>س</i>سارة</span><span><i>ي</i>يوسف</span><span><i>+</i>فرد جديد</span></div>
+  <div class="sample">أرقام توضيحية للتصميم فقط</div>
+  <div class="bc"><h3>إتقان السور <small>جزء عمّ · ٣٨٪</small></h3><div class="rings" id="rings"></div></div>
+  <div class="bc due"><h3>مراجعة اليوم <small>المراجعة المتباعدة</small></h3>
+    <div>الإخلاص ٣–٤<span class="lv"><i style="width:45%"></i></span><em class="late">متأخرة يومًا</em></div>
+    <div>الفلق ١–٥<span class="lv"><i style="width:70%"></i></span><em>اليوم</em></div>
+    <div>الكوثر كاملة<span class="lv"><i style="width:90%"></i></span><em>بعد ٦ أيام</em></div></div>
+  <div class="bc"><h3>تقويم الحفظ <small>ديسمبر</small></h3><div class="cal" id="cal"></div></div>
+  <div class="bc"><h3>وقت الحفظ <small>هذا الأسبوع · ٢ س ١٥ د</small></h3><div class="bars" id="bars"></div></div>
+  <div class="bc cert"><h3>شهادة إنجاز تعليمية <small style="color:#c9a35c">جزء عمّ · ٢٥٪</small></h3><p>تُثبت التزامك ببرنامج الحفظ داخل التطبيق، وليست إجازة قرآنية ولا تغني عن العرض على معلّم متقن مجاز.</p></div>
+  <div class="bc priv"><span>🔒</span><span>صوتك يُعالَج على جهازك ولا يُرسل لأي خادم، ولا تُحفظ التسجيلات. التعرّف الآلي قد يخطئ؛ فهو للإعانة وليس بديلًا عن معلّم متقن.</span></div>
+</div></section>
+<div class="end" id="end"><div><h1>رحلة مصحفي</h1><p>نموذج تصميمي أولي يعمل لحظيًا ثلاثي الأبعاد<br>الشخصيات والمشاهد مبنية برمجيًا للتجربة، والنسخة النهائية بنماذج مصممة في Blender</p></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import { makeCharacter, makeHoopoe } from './chars.js';
+import { makeMosque, makeVillage, makeSky } from './world.js';
+const $ = id => document.getElementById(id), AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const VERSES = [" قُلْ هُوَ ٱللَّهُ أَحَدٌ", "ٱللَّهُ ٱلصَّمَدُ", "لَمْ يَلِدْ وَلَمْ يُولَدْ", "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ"].map(v => v.trim()); // from the app's own quran.js
+
+/* ---------- renderer ---------- */
+const canvas = $('gl'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), fog = new THREE.Fog(0xd9c29a, 60, 220); scene.fog = fog;
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+const camera = new THREE.PerspectiveCamera(42, 1, .05, 800);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * .48;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() } addEventListener('resize', resize); resize();
+
+const sky = makeSky(scene), village = makeVillage(); scene.add(village.group);
+const M0 = new THREE.Vector3(120, 0, 0), mosque = makeMosque(); mosque.group.position.copy(M0); scene.add(mosque.group);
+// characters: the teacher, two companions, the hoopoe
+const sheikh = makeCharacter({ name: 'الشيخ عبد الرحمن', thobe: 0xf6f1e6, bisht: 0x6a4a2a, skin: 0xd9a77e, beard: 0xd8d2c8, brow: 0xb8b0a4, ghutra: true, headR: .115 });
+const omar = makeCharacter({ name: 'عمر', scale: .74, thobe: 0xf4efe4, skin: 0xe0b18a, kufi: 0xfbf8f0, headR: .135, iris: 0x2a1a10 });
+const noor = makeCharacter({ name: 'نور', scale: .72, thobe: 0xe8d6b4, skin: 0xe8bd98, hijab: 0xc9a35c, headR: .135, iris: 0x3a2414, brow: 0x3a2618 });
+const hoopoe = makeHoopoe();
+const at = (c, x, z, ry) => { c.root.position.set(M0.x + x, .1, M0.z + z); c.root.rotation.y = ry; scene.add(c.root) };
+at(sheikh, 0, -1.1, 0); at(omar, -1.2, 1.9, Math.PI - .55); at(noor, 1.2, 1.9, Math.PI + .55);
+hoopoe.root.position.set(M0.x + .55, .0, M0.z - .05); hoopoe.root.rotation.y = -.6; scene.add(hoopoe.root);
+const chars = [sheikh, omar, noor];
+
+/* ---------- virtual clock: real-time when played, frame-stepped when recorded ---------- */
+let T = 0, hour = 6.2, where = 'village', camKeys = null, ev = [], speaking = null;
+const cam = { p: new THREE.Vector3(26, 14, 26), t: new THREE.Vector3(0, 2, 0) };
+function camTo(p, t, dur) { camKeys = { p0: camera.position.clone(), t0: controls.target.clone(), p: new THREE.Vector3(...p), t: new THREE.Vector3(...t), s: T, d: dur } }
+camera.position.copy(cam.p); controls.target.copy(cam.t);
+// speech: lip-synced line in a bubble over the speaker's head
+function say(c, text, dur = Math.max(2.2, text.length * .075)) { c.say(text, dur, T); speaking = { c, until: T + dur + .9 }; $('bWho').textContent = c.root.name || c.name; $('bTxt').textContent = text; $('bubble').classList.add('on'); c.st.smileTo = .7 }
+sheikh.root.name = 'الشيخ عبد الرحمن'; omar.root.name = 'عمر'; noor.root.name = 'نور';
+function hoopSay(text, dur = 3) { speaking = { c: { root: hoopoe.root, hoopoe: true }, until: T + dur }; $('bWho').textContent = 'هدهد مصحفي'; $('bTxt').textContent = text; $('bubble').classList.add('on'); hoopoe.st.hop = 1; hoopoe.st.fanTo = 1 }
+function toast(t, d = 2.4) { $('toastT').textContent = t; $('toast').classList.add('on'); after(d, () => $('toast').classList.remove('on')) }
+function after(d, fn) { ev.push([T + d, fn]) }
+
+/* ---------- zone tags in the village ---------- */
+const ZN = { mosque: ['مسجد التحفيظ', 'الحلقة والتسميع'], garden: ['حديقة المراجعة', '٣ مراجعات اليوم'], library: ['مكتبة المعرفة', 'المعاني والتفسير'], home: ['بيت العائلة', 'الحفظ مع الأسرة'] };
+const tagEls = {}; for (const k in ZN) { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = `${ZN[k][0]} <em>${ZN[k][1]}</em>`; $('tags').appendChild(d); tagEls[k] = d }
+const TAGY = { mosque: 9.6, garden: 6.2, library: 4.2, home: 5.2 };
+
+/* ---------- the memorization panel ---------- */
+let vi = 0;
+function setVerse(i) { vi = i; $('vn').textContent = AR(i + 1); $('verse').innerHTML = VERSES[i].split(' ').map(w => `<span class="w">${w}<span class="ph"></span></span>`).join(' '); }
+const words = () => [...$('verse').querySelectorAll('.w')];
+function step(n) { [...$('steps').children].forEach((s, i) => { s.classList.toggle('on', i === n); s.classList.toggle('done', i < n) }) }
+for (let i = 0; i < 32; i++) $('wave').appendChild(document.createElement('i'));
+setVerse(0);
+// rings, calendar, weekly bars for the board
+const SUR = [['الفاتحة', 100], ['الإخلاص', 75], ['الفلق', 60], ['الناس', 30]];
+$('rings').innerHTML = SUR.map(([n, p]) => { const c = 2 * Math.PI * 26; return `<div><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(120,90,40,.12)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="#c9a35c" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p / 100)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="900" fill="#2a2216" font-family="AppArabic">${AR(p)}٪</text></svg><b>${n}</b></div>` }).join('');
+$('cal').innerHTML = Array.from({ length: 35 }, (_, i) => `<i class="${i === 7 ? 't ' : ''}${i < 8 ? ['l2', 'l1', 'l3', '', 'l2', 'l3', 'l1', 'l2'][i] : ''}"></i>`).join('');
+$('bars').innerHTML = [['س', 22], ['ح', 35], ['ن', 18], ['ث', 40], ['ر', 12], ['خ', 0], ['ج', 8]].map(([d, m]) => `<div><i style="height:${m * 1.8 + 4}px"></i>${d}</div>`).join('');
+$('themeB').onclick = () => document.body.classList.toggle('light');
+
+/* ---------- interaction: tapping a character makes it react ---------- */
+const ray = new THREE.Raycaster();
+canvas.addEventListener('click', e => { const p = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(p, camera); for (const c of chars) if (ray.intersectObject(c.root, true).length) { c.poke(); say(c, c === omar ? 'أنا عمر! رفيقك في رحلة الحفظ' : c === noor ? 'وأنا نور، نحفظ معًا ونراجع معًا' : 'حيّاك الله، أنا معلّمك في الحلقة'); return } if (ray.intersectObject(hoopoe.root, true).length) hoopSay('أنا هدهد مصحفي، أعطيك التلميحات إذا احتجت') });
+
+/* ---------- frame ---------- */
+const v = new THREE.Vector3();
+function frame(dt) {
+  T += dt; while (ev.length && ev[0][0] <= T) { ev.sort((a, b) => a[0] - b[0]); const [, fn] = ev.shift(); fn() } ev.sort((a, b) => a[0] - b[0]);
+  sky.set(hour, where === 'village' ? new THREE.Vector3() : M0);
+  if (where === 'mosque') { scene.fog = null; renderer.toneMappingExposure = .95; sky.hemi.intensity *= .45 } else { scene.fog = fog; renderer.toneMappingExposure = 1.05 }
+  village.update(T, dt, sky.state); mosque.update(T, dt, sky.state); for (const c of chars) c.update(T, dt); hoopoe.update(T, dt);
+  if (camKeys) { const f = Math.min(1, (T - camKeys.s) / camKeys.d), e = f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2; camera.position.lerpVectors(camKeys.p0, camKeys.p, e); controls.target.lerpVectors(camKeys.t0, camKeys.t, e); if (f >= 1) camKeys = null }
+  controls.update();
+  // characters look at the camera unless busy
+  for (const c of chars) c.st.gaze.copy(c.st.lookAt || camera.position);
+  // tags and bubble follow their anchors on screen
+  for (const k in tagEls) { const [x, z] = village.zones[k]; v.set(x, TAGY[k], z).project(camera); tagEls[k].style.left = (v.x * .5 + .5) * innerWidth + 'px'; tagEls[k].style.top = (-v.y * .5 + .5) * innerHeight + 'px' }
+  if (speaking) { const r = speaking.c.root; r.getWorldPosition(v); v.y += speaking.c.hoopoe ? .4 : (r === sheikh.root ? 1.25 : .95); v.project(camera); $('bubble').style.left = Math.max(140, Math.min(innerWidth - 140, (v.x * .5 + .5) * innerWidth)) + 'px'; $('bubble').style.top = Math.max(140, (-v.y * .5 + .5) * innerHeight - 6) + 'px'; if (T > speaking.until) { speaking = null; $('bubble').classList.remove('on'); for (const c of chars) c.st.smileTo = .3; hoopoe.st.fanTo = 0 } }
+  if (micOn) { [...$('wave').children].forEach((b, i) => b.style.height = (4 + Math.abs(Math.sin(T * 9 + i * .7) * Math.sin(T * 3.1 + i * .3)) * 22) + 'px') }
+  renderer.render(scene, camera);
+}
+let micOn = false;
+
+/* ---------- the guided demo (the same steps a real session runs) ---------- */
+const D = []; const at2 = (t, fn) => D.push([t, fn]);
+function tags(on) { for (const k in tagEls) tagEls[k].classList.toggle('on', on) }
+let hourTo = null; const hourAnim = (to, d) => { hourTo = { from: hour, to, s: T, d } };
+at2(0, () => { hour = 5.6; hourAnim(9.5, 7); camTo([22, 12, 22], [0, 1.5, 0], 0.01); camTo([16, 9, 17], [0, 1.5, 0], 8); setTimeout(() => $('hero').classList.add('on'), 0) });
+at2(4.5, () => tags(true));
+at2(7.5, () => $('hero').classList.remove('on'));
+at2(8, () => { hourAnim(19.6, 6.5); camTo([-14, 8, 16], [0, 2, 0], 6.5) });
+at2(14.8, () => { hourAnim(16.8, 2.5); camTo([0, 6, 6], [0, 3, -9], 2.2); $('zone').textContent = 'مسجد التحفيظ' });
+at2(16.5, () => $('fade').classList.add('on'));
+at2(17.4, () => { tags(false); where = 'mosque'; hour = 16.6; hourTo = null; camera.position.set(M0.x + 0, 2.6, M0.z + 7.5); controls.target.set(M0.x, 1, M0.z - 1); camTo([M0.x + 2.6, 2.1, M0.z + 5.2], [M0.x - .2, .8, M0.z + .1], 4.5); $('fade').classList.remove('on') });
+at2(19.8, () => { sheikh.set('wave'); say(sheikh, 'السلام عليكم يا أحمد، سعيد بعودتك. هل نكمل رحلتنا في سورة الإخلاص؟', 4.2) });
+at2(21.3, () => { omar.set('wave'); noor.st.smileTo = 1 });
+at2(23, () => { omar.set('idle'); sheikh.set('talk') });
+at2(24.4, () => { sheikh.set('idle'); $('lesson').classList.add('on'); step(0); camTo([M0.x + .15, 2.35, M0.z + 4.6], [M0.x, .05, M0.z - .9], 2) });
+at2(25.2, () => { sheikh.set('talk'); say(sheikh, 'استمع إلى الآية جيدًا، ثم ردّدها معي.', 2.6) });
+// listen: words light with the reciter, three repeats
+const listen = (t0, rep) => { const ws = words(); ws.forEach((w, i) => { at2(t0 + i * .75, () => { ws.forEach(x => x.classList.remove('hl')); w.classList.add('hl') }) }); at2(t0 + ws.length * .75, () => { ws.forEach(x => x.classList.remove('hl')); $('note').innerHTML = `التكرار <b>${AR(rep)} من ٣</b>` }) };
+at2(28.2, () => { sheikh.set('listen'); omar.set('listen'); noor.set('listen'); $('note').innerHTML = 'التكرار <b>١ من ٣</b>' });
+listen(28.4, 1); at2(31.4, () => step(1)); listen(31.6, 2); listen(34.8, 3);
+// hide words step by step
+at2(38, () => { step(2); sheikh.set('idle'); $('note').innerHTML = 'نخفي كلمة كل مرة حتى تحفظها كاملة' });
+at2(38.6, () => words()[3].classList.add('hid')); at2(39.6, () => words()[2].classList.add('hid')); at2(40.6, () => words()[1].classList.add('hid')); at2(41.6, () => words()[0].classList.add('hid'));
+at2(42.4, () => { noor.set('nod'); omar.set('nod') }); at2(43.6, () => { noor.set('idle'); omar.set('idle') });
+// recite with the microphone
+at2(44, () => { step(3); tap($('micB')); micOn = true; $('micB').classList.add('live'); $('wave').classList.add('on'); $('note').innerHTML = 'أستمع إليك الآن… <b>الصوت يُعالج على جهازك</b>'; sheikh.set('listen'); sheikh.st.lookAt = camera.position.clone(); omar.set('read'); noor.set('read') });
+at2(45.4, () => { words()[0].classList.remove('hid'); words()[0].classList.add('ok') });
+at2(46.4, () => { words()[1].classList.remove('hid'); words()[1].classList.add('ok') });
+at2(47.5, () => { words()[2].classList.remove('hid'); words()[2].classList.add('unsure') });
+at2(48.8, () => { micOn = false; $('micB').classList.remove('live'); $('wave').classList.remove('on'); words()[3].classList.remove('hid'); words()[3].classList.add('miss'); $('res').innerHTML = '<span class="a">٢ صحيحة</span><span class="b">١ غير مؤكدة</span><span class="c">١ لم تُقرأ</span>'; $('res').classList.add('on'); $('note').innerHTML = 'الثقة منخفضة في كلمة «ٱللَّهُ»، فلن تُسجّل خطأً — أعد المحاولة'; omar.set('idle'); noor.set('idle') });
+at2(49.6, () => { sheikh.set('nod'); say(sheikh, 'أحسنت المحاولة، لنعد هذه الآية مرة أخرى.', 2.8) });
+at2(52.6, () => { sheikh.set('idle'); tap($('hintB')); hoopSay('تلميح: الكلمة الأخيرة تبدأ بـ «أَ»', 2.8) });
+at2(55.6, () => { $('res').classList.remove('on'); words().forEach(w => w.className = 'w hid'); tap($('micB')); micOn = true; $('micB').classList.add('live'); $('wave').classList.add('on'); $('note').innerHTML = 'المحاولة الثانية…'; omar.set('read'); noor.set('read') });
+for (let i = 0; i < 4; i++) at2(56.6 + i * .9, () => { const w = words()[i]; w.classList.remove('hid'); w.classList.add('ok') });
+at2(60.4, () => { micOn = false; $('micB').classList.remove('live'); $('wave').classList.remove('on'); $('res').innerHTML = '<span class="a">٤ من ٤ صحيحة</span><span class="a">ستراجعها بعد ٣ أيام</span>'; $('res').classList.add('on'); $('note').innerHTML = 'أُضيفت إلى جدول المراجعة المتباعدة'; omar.set('clap'); noor.set('clap'); sheikh.set('nod'); say(sheikh, 'ما شاء الله، بارك الله فيك! أتقنت الآية الأولى.', 3.2) });
+at2(63.4, () => { omar.set('idle'); noor.set('idle'); sheikh.set('idle') });
+// voice command
+at2(64.2, () => toast('سمعتُ أمرًا صوتيًا: «انتقل للتالية»'));
+at2(65.2, () => { $('res').classList.remove('on'); setVerse(1); step(0); $('note').innerHTML = 'الآية الثانية · اضغط تشغيل للاستماع'; sheikh.set('point'); say(sheikh, 'الآية الثانية، استمع ثم ردّد.', 2.2) });
+at2(67.6, () => { sheikh.set('idle') });
+// touch a character
+at2(68.4, () => { $('lesson').classList.remove('on'); camTo([M0.x - .3, 1.0, M0.z + .6], [M0.x - 1.2, .55, M0.z + 1.9], 1.6) });
+at2(70.4, () => { omar.root.getWorldPosition(v); v.y += .5; v.project(camera); tap(null, (v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight); omar.poke(); say(omar, 'أنا عمر! رفيقك في رحلة الحفظ', 2.6) });
+at2(73.2, () => camTo([M0.x + .3, 1.0, M0.z + .6], [M0.x + 1.2, .55, M0.z + 1.9], 1.3));
+at2(74.7, () => { noor.root.getWorldPosition(v); v.y += .5; v.project(camera); tap(null, (v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight); noor.poke(); say(noor, 'وأنا نور، نحفظ معًا ونراجع معًا', 2.4) });
+// progress board
+at2(76.8, () => { $('board').classList.add('on'); $('zone').textContent = 'لوحة التقدّم' });
+at2(79.5, () => { $('bin').style.transform = 'translateY(-330px)' });
+at2(82, () => { $('bin').style.transform = 'translateY(-800px)' });
+at2(85, () => { $('bin').style.transform = 'translateY(-1150px)' });
+at2(88, () => { $('board').classList.remove('on'); $('bin').style.transform = ''; where = 'village'; hour = 19.2; camera.position.set(18, 10, 20); controls.target.set(0, 1.5, 0); camTo([12, 6.5, 15], [0, 2, 0], 6); tags(true); $('zone').textContent = 'قرية مصحفي' });
+at2(91.5, () => $('end').classList.add('on'));
+D.sort((a, b) => a[0] - b[0]);
+function tap(el, x, y) { if (el) { const r = el.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2 } const d = document.createElement('div'); d.style.cssText = `position:fixed;left:${x - 22}px;top:${y - 22}px;width:44px;height:44px;border-radius:50%;background:rgba(242,223,174,.35);border:2px solid rgba(255,248,230,.95);z-index:99;pointer-events:none;transition:transform .5s,opacity .5s`; document.body.appendChild(d); requestAnimationFrame(() => { d.style.transform = 'scale(1.6)'; d.style.opacity = '0' }); after(.7, () => d.remove()) }
+let di = 0; const demo = new URLSearchParams(location.search).has('demo');
+function tick(dt) { if (hourTo) { const f = Math.min(1, (T - hourTo.s) / hourTo.d); hour = hourTo.from + (hourTo.to - hourTo.from) * (f * f * (3 - 2 * f)); if (f >= 1) hourTo = null } if (demo) while (di < D.length && D[di][0] <= T) D[di++][1](); frame(dt) }
+window.journey = { tick, get T() { return T } };
+if (!new URLSearchParams(location.search).has('capture')) { let last = performance.now(); const loop = now => { tick(Math.min(.05, (now - last) / 1000)); last = now; requestAnimationFrame(loop) }; requestAnimationFrame(loop) }
+</script>
+</body>
+</html>
