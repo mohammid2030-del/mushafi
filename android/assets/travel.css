@@ -30,13 +30,13 @@ body.dark .tv-fn .tv-fn-ic{color:var(--g1)}
 .tv-go .sp{display:none;width:17px;height:17px;border-radius:50%;border:2.4px solid rgba(42,29,8,.25);border-top-color:#2a1d08;animation:tvSpin .8s linear infinite}
 .tv-go.busy .sp{display:block}
 @keyframes tvSpin{to{transform:rotate(360deg)}}
-.tv-or{display:block;width:100%;border:0;background:none;padding:6px;text-align:center;font-size:12.5px;color:var(--mut);margin:12px 0 4px;font-weight:600}
+.tv-or{display:block;width:100%;border:0;background:none;padding:6px;text-align:center;font-size:12.5px;color:var(--mut);margin:8px 0 -4px;font-weight:600}
 .tv-or b{color:var(--g3)}body.dark .tv-or b{color:var(--g1)}
 .tv-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .tv-feats div{border-radius:22px;border:1px solid var(--ln);background:var(--card);padding:13px 10px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink2);line-height:1.6}
 .tv-feats small{font-size:10.5px;color:var(--mut);font-weight:600}
 .tv-tic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#f6e3b4,#c9a35c);color:#2a1d08;box-shadow:0 8px 16px -8px rgba(168,128,60,.6)}
-.tv-verse{text-align:center;font:24px/2 Quran,serif;color:var(--ink2);margin:22px 0 0;opacity:.9}
+.tv-verse{text-align:center;font:24px/2 Quran,serif;color:var(--ink2);margin:18px 0 14px;opacity:.9}
 .tv-verse small{display:block;font:600 11px AppArabic;color:var(--mut)}
 /* sheet */
 .tv-veil{position:fixed;inset:0;z-index:70;background:rgba(20,14,6,.35);opacity:0;pointer-events:none;transition:opacity .35s}

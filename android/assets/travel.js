@@ -217,10 +217,9 @@ void main(){
       <section class="tv-hero" style="--i:1"><div class="tv-hglobe" id="tvG1"><canvas class="tv-gl"></canvas><canvas class="tv-ov"></canvas></div><span class="tv-kick">جديد في مصحفي</span><strong>أينما سافرت،<br>صلاتك معك</strong><p>اكتب رقم رحلتك، ونحسب لك مواقيت الصلاة على مسارها واتجاه القبلة داخل الطائرة، حتى في وضع الطيران</p></section>
       <section class="tv-form" style="--i:2"><label class="tv-lbl" for="tvFn">رقم الرحلة</label><div class="tv-fn" id="tvBox">${solidPlane('tv-fn-ic')}<input id="tvFn" placeholder="SV 000" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" dir="ltr"></div>
         <div class="tv-chips" id="tvDays"><button class="on" data-d="0">اليوم</button><button data-d="1">غدًا</button><button data-d="2">بعد غد</button><button data-d="-1">أمس</button></div>
-        <button class="tv-go" id="tvGo"><span class="sp"></span><span id="tvGoT">ابحث عن الرحلة</span></button><p class="tv-err" id="tvErr" role="alert"></p></section>
-      <button class="tv-or" style="--i:3" onclick="travelManual()">لا تعرف رقم الرحلة؟ <b>اختر المطارين يدويًا</b></button>
+        <button class="tv-go" id="tvGo"><span class="sp"></span><span id="tvGoT">ابحث عن الرحلة</span></button><p class="tv-err" id="tvErr" role="alert"></p><button class="tv-or" onclick="travelManual()">لا تعرف رقم الرحلة؟ <b>اختر المطارين يدويًا</b></button></section>
+      <p class="tv-verse" style="--i:3">﴿فَأَيْنَمَا تُوَلُّوا فَثَمَّ وَجْهُ اللَّهِ﴾<small>البقرة · ١١٥</small></p>
       <div class="tv-feats" style="--i:4"><div><span class="tv-tic">${I('clock')}</span>مواقيت الرحلة<small>على مسارها لحظة بلحظة</small></div><div><span class="tv-tic">${I('kaaba')}</span>القبلة في الطائرة<small>من مقدمة الطائرة</small></div><div><span class="tv-tic">${I('off')}</span>بلا إنترنت<small>في وضع الطيران</small></div></div>
-      <p class="tv-verse" style="--i:5">﴿فَأَيْنَمَا تُوَلُّوا فَثَمَّ وَجْهُ اللَّهِ﴾<small>البقرة · ١١٥</small></p>
       <p class="tv-credit">صور الأرض: NASA · المطارات: OpenFlights · الحدود: Natural Earth · البحث برقم الرحلة: adsb.lol</p></div>${sheetShell()}`;
     S.day = 0; $('tvDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.day = +b.dataset.d; $('tvDays').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)) };
     const inp = $('tvFn'); inp.onfocus = () => $('tvBox').classList.add('focus'); inp.onblur = () => $('tvBox').classList.remove('focus');
