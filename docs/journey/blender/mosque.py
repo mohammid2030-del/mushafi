@@ -651,6 +651,7 @@ SHOTS = {
     'in_halaqa':  dict(loc=(-2.9, 5.9, 1.25), target=(0.2, 9.2, .45), lens=28, exp=-2.5),
     'in_dome':    dict(loc=(0, 5.0, 1.6), target=(0, 10.2, 14), lens=14, exp=-2.5),
     'in_shelves': dict(loc=(-7.4, 3.6, 1.45), target=(-9.0, 11.5, .7), lens=24, exp=-2.5),
+    'in_mushaf':  dict(loc=(2.0, 9.58, 1.15), target=(1.5, 9.1, .42), lens=40, exp=-2.5),
     'in_mihrab':  dict(loc=(-2.2, 12.6, 1.5), target=(.6, 17.4, 2.4), lens=26, exp=-2.5),
     'hero':   dict(loc=(-22, -46, 6.0), target=(2.0, 0, 9.5), lens=32, el=10, az=35),
     'front':  dict(loc=(0, -52, 3.2), target=(0, 0, 8.5), lens=30, el=18, az=-30),

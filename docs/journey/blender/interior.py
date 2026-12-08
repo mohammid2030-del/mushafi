@@ -39,6 +39,32 @@ def make_band(text, path, w=6000, h=300):
                 d.polygon(pts, outline=gold, width=6)
     im.save(path)
 
+def make_page(path):
+    W, Hh = 1400, 1000
+    im = Image.new('RGB', (W, Hh), (243, 234, 214)); d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(_font('quran.ttf'), 40, layout_engine=ImageFont.Layout.RAQM)
+    # the first two pages of the Mushaf: al-Fatiha on the right page, the opening of al-Baqarah (1-5) on the left
+    pages = {1: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ ۝ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ۝ الرَّحْمَنِ الرَّحِيمِ ۝ مَالِكِ يَوْمِ الدِّينِ ۝ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ۝ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ ۝ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ ۝',
+             0: 'الم ۝ ذَلِكَ الْكِتَابُ لَا رَيْبَ فِيهِ هُدًى لِلْمُتَّقِينَ ۝ الَّذِينَ يُؤْمِنُونَ بِالْغَيْبِ وَيُقِيمُونَ الصَّلَاةَ وَمِمَّا رَزَقْنَاهُمْ يُنْفِقُونَ ۝ وَالَّذِينَ يُؤْمِنُونَ بِمَا أُنْزِلَ إِلَيْكَ وَمَا أُنْزِلَ مِنْ قَبْلِكَ وَبِالْآخِرَةِ هُمْ يُوقِنُونَ ۝ أُولَئِكَ عَلَى هُدًى مِنْ رَبِّهِمْ وَأُولَئِكَ هُمُ الْمُفْلِحُونَ ۝'}
+    for half in (0, 1):
+        x0, x1 = (90, W / 2 - 80) if half == 0 else (W / 2 + 80, W - 90)
+        d.rectangle((x0 - 30, 50, x1 + 30, Hh - 50), outline=(196, 152, 74), width=8)
+        d.rectangle((x0 - 18, 62, x1 + 18, Hh - 62), outline=(196, 152, 74), width=3)
+        d.rectangle((x0 + 40, 90, x1 - 40, 170), fill=(214, 182, 112))          # sura title panel
+        words = pages[half].split(' '); line = []; y = 220
+        def flush(ws, y):
+            t = ' '.join(ws); bb = d.textbbox((0, 0), t, font=f, direction='rtl', language='ar')
+            d.text(((x0 + x1) / 2 - (bb[2] - bb[0]) / 2 - bb[0], y), t, font=f, fill=(40, 34, 28), direction='rtl', language='ar')
+        for wd in words:
+            t = ' '.join(line + [wd]); bb = d.textbbox((0, 0), t, font=f, direction='rtl', language='ar')
+            if bb[2] - bb[0] > x1 - x0 and line:
+                flush(line, y); y += 66; line = [wd]
+            else:
+                line.append(wd)
+        if line: flush(line, y)
+    d.line((W / 2, 0, W / 2, Hh), fill=(205, 192, 168), width=8)
+    im.save(path)
+
 def make_carpet(path):
     """One prayer place: 1.0 m wide x 1.2 m deep. Wine field, cream arch outline, gold row line."""
     W, Hh = 500, 600
@@ -80,6 +106,8 @@ def materials(mq, M):
     for t, p in VERSES:
         make_band(t, os.path.join(HERE, p))
     make_carpet(os.path.join(HERE, 'carpet.png'))
+    make_page(os.path.join(HERE, 'page.png'))
+    M['page'], _ = img_mat('MushafPage', os.path.join(HERE, 'page.png'), .75)
     M['band_q'], _ = img_mat('BandQibla', os.path.join(HERE, 'band_qibla.png'), .35)
     M['band_f'], _ = img_mat('BandFront', os.path.join(HERE, 'band_front.png'), .35)
     m, im = img_mat('Carpet', os.path.join(HERE, 'carpet.png'), .95)
@@ -111,10 +139,21 @@ def materials(mq, M):
     M['paper'] = m
     M['cushion'] = mq.mat_basic('Cushion', srgb('#8a2a2e'), rough=.9, **{'Sheen Weight': .6})
     # daylight seen through lattice windows: gold lattice over glowing glass
-    M['win_in'] = mq.mat_pattern('WindowLight', srgb('#d4ad66'), srgb('#fff1d8'), scale=1.4, bg_metal=0.0,
+    M['win_in'] = mq.mat_pattern('WindowLight', srgb('#3a2a1c'), srgb('#fff1d8'), scale=.75, line_metal=0.0, bg_metal=0.0,
                                  bg_emit=srgb('#ffe9c4'), emit_str=2.5)
     M['outside'] = mq.mat_basic('OutsideGlow', srgb('#ffffff'), rough=1.0, **{'Emission Color': (*srgb('#fff3dc'), 1), 'Emission Strength': 6.0})
     M['bulb'] = mq.mat_basic('Bulb', srgb('#ffffff'), rough=.2, **{'Emission Color': (*srgb('#ffd59a'), 1), 'Emission Strength': 40.0})
+    M['thobe'] = mq.mat_basic('ThobeIn', srgb('#f5f3ee'), rough=.85, **{'Sheen Weight': .3})
+    M['skin'] = mq.mat_basic('SkinIn', srgb('#c49a76'), rough=.55, **{'Subsurface Weight': .15})
+    M['skin2'] = mq.mat_basic('SkinIn2', srgb('#a87c58'), rough=.55, **{'Subsurface Weight': .15})
+    M['ghutra'] = mq.mat_basic('GhutraIn', srgb('#fbfaf6'), rough=.85)
+    M['agal'] = mq.mat_basic('AgalIn', srgb('#111111'), rough=.6)
+    M['bisht'] = mq.mat_basic('Bisht', srgb('#3a2a1e'), rough=.7, **{'Sheen Weight': .5})
+    M['beard'] = mq.mat_basic('Beard', srgb('#2a2622'), rough=.9)
+    m = bpy.data.materials.new('ShemaghIn'); m.use_nodes = True
+    nt = m.node_tree; ck = nt.nodes.new('ShaderNodeTexChecker'); ck.inputs['Scale'].default_value = 70
+    ck.inputs['Color1'].default_value = (*srgb('#b3201c'), 1); ck.inputs['Color2'].default_value = (*srgb('#f3efe8'), 1)
+    nt.links.new(ck.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); M['shemagh'] = m
     # Mushaf covers: deep colours, gold-stamped
     M['covers'] = []
     for i, c in enumerate(['#3a1517', '#1d2a3a', '#2a2420', '#14171a', '#4a1e1a', '#243326', '#3b2a18']):
@@ -330,6 +369,9 @@ def build_interior(mq, M):
     # --- halaqa: rehals with open Mushafs in a circle under the dome, cushions; a second one in the aisle
     rehal = _rehal_mesh(M)
     cushion = _cushion_mesh(M)
+    sitters = [_sitter_mesh(M, 'SitKufi', 'kufi'), _sitter_mesh(M, 'SitGhutra', 'ghutra'), _sitter_mesh(M, 'SitShemagh', 'shemagh'),
+               _sitter_mesh(M, 'SitKufi2', 'kufi', skin='skin2'), _sitter_mesh(M, 'SitGhutra2', 'ghutra', skin='skin2')]
+    teacher = _sitter_mesh(M, 'Teacher', 'shemagh', teacher=True)
     for (cx, cy, rad, n) in ((0, CY - 1.2, 1.55, 8), (-7.6, 12.6, 1.2, 5)):
         for k in range(n):
             a = 2 * math.pi * k / n + .2
@@ -338,8 +380,16 @@ def build_interior(mq, M):
             mq.link(o, 'Interior')
             c = bpy.data.objects.new(f'Cushion{cx}_{k}', cushion)
             c.location = (cx + (rad + .55) * math.cos(a), cy + (rad + .55) * math.sin(a), 0); mq.link(c, 'Interior')
+            if rnd.random() < (.9 if n == 8 else .7):   # a student on most cushions
+                sm = sitters[rnd.randrange(len(sitters))]
+                st = bpy.data.objects.new(f'Student{cx}_{k}', sm)
+                st.location = (cx + (rad + .6) * math.cos(a), cy + (rad + .6) * math.sin(a), .04)
+                st.rotation_euler = (0, 0, a + math.pi / 2); st.scale = (rnd.choice([.72, .78, .85, .9]),) * 3
+                mq.link(st, 'Interior')
         if n == 8:  # the teacher's place, a little apart, facing the circle
             c = bpy.data.objects.new('TeacherCushion', cushion); c.location = (cx, cy + rad + 1.4, 0); c.scale = (1.3, 1.3, 1.0); mq.link(c, 'Interior')
+            t = bpy.data.objects.new('TeacherSeat', teacher); t.location = (cx, cy + rad + 1.45, .05); t.rotation_euler = (0, 0, math.pi); mq.link(t, 'Interior')
+            r = bpy.data.objects.new('TeacherRehal', rehal); r.location = (cx, cy + rad + .9, 0); r.rotation_euler = (0, 0, math.pi); mq.link(r, 'Interior')
 
     # --- chandelier on a chain from the dome apex, aisle lanterns
     _chandelier(mq, M, 0, CY, 5.4, zd + 2.58 + Hd - .6)
@@ -437,44 +487,113 @@ def _cabinet(case, books, rnd, x0, x1, y0, y1, h, shelves, along, front):
 
 
 def _rehal_mesh(M):
-    """folding wooden X stand with an open Mushaf resting in the V"""
+    """folding wooden X stand (seen from the reader as an X) with an open Mushaf lying in its V.
+    local: the reader sits on -y, the spine runs along y, pages open to -x and +x."""
     bm = bmesh.new()
-    def slab(angle, mi, w=.34, L=.5, t=.014, z0=0.0):
-        # slab rotated about x axis (stand faces +y); returns nothing
-        vs = []
+    def slab(angle, w=.3, L=.5, t=.016):
         ca, sa = math.cos(angle), math.sin(angle)
-        for (x, l, d) in [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, L, 0), (-w / 2, L, 0), (-w / 2, 0, t), (w / 2, 0, t), (w / 2, L, t), (-w / 2, L, t)]:
-            y = l * sa + d * ca; z = l * ca - d * sa
-            vs.append(bm.verts.new((x, y - L * sa / 2, z + z0)))
+        vs = []
+        for (l, d, y) in [(0, 0, -w / 2), (L, 0, -w / 2), (L, 0, w / 2), (0, 0, w / 2), (0, t, -w / 2), (L, t, -w / 2), (L, t, w / 2), (0, t, w / 2)]:
+            x = l * sa + d * ca; z = l * ca - d * sa
+            vs.append(bm.verts.new((x - L * sa / 2, y, z)))
         for f in [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]:
-            bm.faces.new([vs[i] for i in f]).material_index = mi
-    slab(math.radians(38), 0); slab(math.radians(-38), 0)
-    # open book: two page blocks in the V, cover underneath
+            bm.faces.new([vs[i] for i in f]).material_index = 0
+    slab(math.radians(36)); slab(math.radians(-36))
+    # carved hinge pin
+    for y in (-.15, .15):
+        bm_box(bm, -.02, .02, y - .005, y + .005, .19, .23, 0)
+    # the book: cover (slightly larger, dark) + curved page block, both halves
+    tilt = math.radians(30); ct, st = math.cos(tilt), math.sin(tilt)
+    z0 = .405; PW, PL, n = .17, .25, 10        # page width (out from spine), page length (along y), segments
+    def place(s, u, z):                         # u: distance from the spine along the page, z: height above the page plane
+        return (s * (u * ct - z * st), z0 + u * st + z * ct)
     for s in (-1, 1):
-        a = math.radians(62) * s
-        zc = .33
-        for (dx, mi, thick, ww) in ((0, 1, .018, .3), (.0, 2, .006, .31)):
-            pass
-    # pages lie on the upper arms: build two tilted blocks
-    for s in (-1, 1):
-        ang = math.radians(28)
-        ca, sa = math.cos(ang), math.sin(ang)
-        pts = []
-        for (y, z) in [(0, 0), (.2, 0), (.2, .02), (0, .03)]:
-            yy = s * (y * ca) ; zz = .38 + y * sa * 1.0 + z
-            pts.append((yy, zz))
-        for i, (mi, x0, x1, dz) in enumerate(((2, -.15, .15, -.008), (1, -.14, .14, 0))):
-            vs = []
-            for (x) in (x0, x1):
-                pass
-            q = [(x0, s * 0.0, .38 + dz), (x1, s * 0.0, .38 + dz), (x1, s * .2 * ca, .38 + .2 * sa + dz), (x0, s * .2 * ca, .38 + .2 * sa + dz)]
-            v0 = [bm.verts.new(p) for p in q]
-            v1 = [bm.verts.new((p[0], p[1], p[2] + (.02 if mi == 1 else .006))) for p in q]
-            faces = [v0[::-1], v1, [v0[0], v0[1], v1[1], v1[0]], [v0[1], v0[2], v1[2], v1[1]], [v0[2], v0[3], v1[3], v1[2]], [v0[3], v0[0], v1[0], v1[3]]]
-            for f in faces:
-                bm.faces.new(f).material_index = mi
+        # cover board
+        c0 = [bm.verts.new((place(s, u, -.006)[0], y, place(s, u, -.006)[1])) for u in (0, PW + .012) for y in (-PL / 2 - .012, PL / 2 + .012)]
+        c1 = [bm.verts.new((place(s, u, 0)[0], y, place(s, u, 0)[1])) for u in (0, PW + .012) for y in (-PL / 2 - .012, PL / 2 + .012)]
+        for f in ((0, 1, 3, 2), (4, 6, 7, 5)):
+            vv = c0 + c1; bm.faces.new([vv[i] for i in f]).material_index = 2
+        for (i, j) in ((0, 1), (1, 3), (3, 2), (2, 0)):
+            bm.faces.new([c0[i], c0[j], c1[j], c1[i]]).material_index = 2
+        # page block: top surface rises from the spine and flattens (classic open-book curve)
+        top = []; bot = []
+        for k in range(n + 1):
+            u = PW * k / n
+            h = .022 * math.sin(math.pi * min(1, u / (PW * .55)) / 2) - .004 * (u / PW) ** 3
+            row_t = [bm.verts.new((place(s, u, .002 + h)[0], y, place(s, u, .002 + h)[1])) for y in (-PL / 2, PL / 2)]
+            row_b = [bm.verts.new((place(s, u, .002)[0], y, place(s, u, .002)[1])) for y in (-PL / 2, PL / 2)]
+            top.append(row_t); bot.append(row_b)
+        uvl = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.new('UVMap')
+        for k in range(n):
+            f = bm.faces.new([top[k][0], top[k + 1][0], top[k + 1][1], top[k][1]] if s > 0 else [top[k][1], top[k + 1][1], top[k + 1][0], top[k][0]])
+            f.material_index = 1
+            u0, u1 = k / n, (k + 1) / n
+            uvs = [(u0, 0), (u1, 0), (u1, 1), (u0, 1)] if s > 0 else [(u0, 1), (u1, 1), (u1, 0), (u0, 0)]
+            for lp, uv in zip(f.loops, uvs):
+                lp[uvl].uv = ((1 - uv[0]) * .5 if s < 0 else .5 + uv[0] * .5, uv[1])
+            for j in (0, 1):  # page edges (top and bottom of the block)
+                bm.faces.new([top[k][j], top[k + 1][j], bot[k + 1][j], bot[k][j]]).material_index = 3
+        bm.faces.new([top[n][0], top[n][1], bot[n][1], bot[n][0]]).material_index = 3
     me = bpy.data.meshes.new('Rehal'); bm.to_mesh(me); bm.free()
-    for m in (M['wood'], M['paper'], M['covers'][0]): me.materials.append(m)
+    for m in (M['wood'], M['page'], M['covers'][0], M['paper']): me.materials.append(m)
+    return me
+
+
+def _sitter_mesh(M, name, head='kufi', teacher=False, skin='skin'):
+    """a person sitting cross-legged, leaning slightly forward over a rehal; faces +y"""
+    bm = bmesh.new()
+    def lathe(prof, cx, cy, z0, mi, seg=20, sx=1.0, sy=1.0, lean=0.0):
+        rings = []
+        for r, z in prof:
+            rings.append([bm.verts.new((cx + r * sx * math.cos(2 * math.pi * k / seg), cy + r * sy * math.sin(2 * math.pi * k / seg) + lean * z, z0 + z)) for k in range(seg)])
+        for i in range(len(rings) - 1):
+            for k in range(seg):
+                bm.faces.new([rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k]]).material_index = mi
+        if prof[-1][0] > 1e-4: bm.faces.new(rings[-1]).material_index = mi
+        if prof[0][0] > 1e-4: bm.faces.new(list(reversed(rings[0]))).material_index = mi
+    def limb(p0, p1, r0, r1, mi, seg=10):
+        p0, p1 = Vector(p0), Vector(p1); q = (p1 - p0).to_track_quat('Z', 'Y')
+        a = [bm.verts.new(p0 + q @ Vector((r0 * math.cos(2 * math.pi * k / seg), r0 * math.sin(2 * math.pi * k / seg), 0))) for k in range(seg)]
+        b = [bm.verts.new(p1 + q @ Vector((r1 * math.cos(2 * math.pi * k / seg), r1 * math.sin(2 * math.pi * k / seg), 0))) for k in range(seg)]
+        for k in range(seg):
+            bm.faces.new([a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]]).material_index = mi
+        bm.faces.new(list(reversed(a))).material_index = mi; bm.faces.new(b).material_index = mi
+    def ball(c, r, mi, sz=1.0, sub=2):
+        res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r, matrix=Matrix.Translation(c) @ Matrix.Diagonal((1, 1, sz, 1)))
+        for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = mi
+    T, SK, GH, SH, AG, BI, BE = 0, 1, 2, 3, 4, 5, 6
+    body = BI if teacher else T
+    # crossed legs: a wide low mound of cloth, knees out to the sides
+    lathe([(.0, .0), (.36, .0), (.4, .06), (.36, .14), (.2, .19), (0, .2)], 0, .1, .08, T, 28, 1.0, .72)
+    for sx in (-1, 1):
+        ball((sx * .3, .16, .16), .1, T, .8)
+    # torso: thobe (teacher wears a bisht over it)
+    lathe([(.2, 0), (.21, .2), (.2, .4), (.17, .52), (.08, .58), (0, .6)], 0, -.02, .2, body, 24, 1.0, .75, lean=.12)
+    if teacher:  # white thobe collar showing at the chest
+        bm_box(bm, -.06, .06, .095, .13, .62, .76, T)
+    # neck + head
+    limb((0, .05, .76), (0, .07, .84), .05, .05, SK)
+    ball((0, .09, .93), .1, SK, 1.12)
+    if teacher:  # beard
+        ball((0, .14, .86), .07, BE, .9)
+    # arms reaching to the stand / resting on the knees
+    for sx in (-1, 1):
+        sh = (sx * .2, .04, .7)
+        el = (sx * .24, .14, .48)
+        hd = (sx * .13, .34, .42) if not teacher else (sx * .22, .3, .3)
+        limb(sh, el, .065, .055, body); limb(el, hd, .055, .045, body)
+        ball(hd, .045, SK, 1.0, 1)
+    # headwear
+    if head == 'kufi':
+        lathe([(.1, 0), (.1, .05), (.07, .08), (0, .09)], 0, .09, .98, GH, 20)
+    else:
+        mat = SH if head == 'shemagh' else GH
+        lathe([(.115, 0), (.12, .05), (.1, .1), (.05, .13), (0, .135)], 0, .085, .96, mat, 24)
+        # drape over the shoulders and back
+        lathe([(.12, 0), (.15, -.12), (.2, -.26), (.24, -.32)], 0, .06, 1.02, mat, 24, 1.0, .9)
+        lathe([(.122, 0), (.122, .025), (0, .03)], 0, .085, 1.04, AG, 24)  # agal ring (approximate)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.shade_smooth()
+    for k in ('thobe', skin, 'ghutra', 'shemagh', 'agal', 'bisht', 'beard'): me.materials.append(M[k])
     return me
 
 
@@ -506,9 +625,19 @@ def _minbar(mq, M, x):
         bm_box(bm, x + sx * (w / 2 + .03) - .05, x + sx * (w / 2 + .03) + .05, yb - .2, yb - .1, 0, 2.6, 0)
         for sy in (Y1 - 1.25, Y1 - .4):
             bm_box(bm, x + sx * .45 - .04, x + sx * .45 + .04, sy - .04, sy + .04, top, top + 1.7, 0)
-    bm_box(bm, x - w / 2 - .1, x + w / 2 + .1, yb - .22, yb - .08, 2.4, 2.7, 2)
+    gw = w / 2 + .03
+    arc = mq.arch_outline(w - .1, 1.95, 1.2)                          # opening
+    pan = [(gw + .05, 1.95), (gw + .05, 2.75), (-gw - .05, 2.75), (-gw - .05, 1.95)]
+    pts = [(u, v) for (u, v) in arc[2:-1]] + pan[:1]                   # from the right spring over the apex to the left
+    poly = [(-gw - .05, 1.95)] + [p for p in reversed(arc[2:-1])] + [(gw + .05, 1.95), (gw + .05, 2.75), (-gw - .05, 2.75)]
+    mq.bm_prism(bm, poly, Vector((x, yb - .2, 0)), Vector((1, 0, 0)), Vector((0, 1, 0)), .1, 1, 0)
+    bm_box(bm, x - gw - .12, x + gw + .12, yb - .24, yb - .06, 2.75, 2.85, 2)      # gold cornice
+    for sx in (-1, 1):                                                              # post caps
+        bm_box(bm, x + sx * gw - .08, x + sx * gw + .08, yb - .23, yb - .07, 2.85, 2.95, 2)
     bm_box(bm, x - .55, x + .55, Y1 - 1.35, Y1 - .3, top + 1.7, top + 1.8, 2)
     o = obj(mq, 'Minbar', bm, [M['wood'], M['door'], M['gold']])
+    prof, Hh = mq.pointed_dome_profile(.2, 1.3, 10)
+    mq.lathe('MinbarGateDome', prof, 24, [M['gold']], coll='Interior', center=(x, yb - .15, 2.85))
     prof, Hh = mq.pointed_dome_profile(.55, 1.3, 14)
     mq.lathe('MinbarDome', prof, 32, [M['gold']], coll='Interior', center=(x, Y1 - .82, top + 1.8))
 

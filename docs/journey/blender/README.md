@@ -34,4 +34,6 @@ python mosque.py --shot street --mood night --out street.png
 python mosque.py --shot in_hall --res 1080x1350 --samples 64 --out hall.png
 ```
 
-اللقطات: `in_hall`، `in_halaqa`، `in_dome`، `in_shelves`، `in_mihrab`.
+اللقطات: `in_hall`، `in_halaqa`، `in_mushaf`، `in_dome`، `in_shelves`، `in_mihrab`.
+
+المصاحف المفتوحة على الرحلات تعرض الصفحتين الأوليين من المصحف: الفاتحة، وأول سورة البقرة (١–٥).
