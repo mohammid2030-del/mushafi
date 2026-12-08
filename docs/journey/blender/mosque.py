@@ -714,9 +714,16 @@ def main():
         print('SHOP', sx, sy, fx, fy)
     if a.shot == 'cars':
         par = [o for o in bpy.data.objects if o.name.startswith('Parked')]
-        o = min(par, key=lambda o: math.hypot(o.location.x + 30, o.location.y + 70))
-        ox, oy = o.location.x, o.location.y; fx, fy = math.cos(o.rotation_euler.z), math.sin(o.rotation_euler.z)
-        s = dict(s); s['loc'] = (ox + fx * 6.5 - fy * 4.2, oy + fy * 6.5 + fx * 4.2, 1.45); s['target'] = (ox - fx * 1.5, oy - fy * 1.5, .7)
+        dg = bpy.context.evaluated_depsgraph_get(); best = None
+        for o in sorted(par, key=lambda o: math.hypot(o.location.x + 30, o.location.y + 70))[:12]:
+            ox, oy = o.location.x, o.location.y; fx, fy = math.cos(o.rotation_euler.z), math.sin(o.rotation_euler.z)
+            for sgn in (1, -1):
+                loc = Vector((ox + fx * 6.5 - sgn * fy * 4.2, oy + fy * 6.5 + sgn * fx * 4.2, 1.45))
+                src = Vector((ox + fx * 3.0, oy + fy * 3.0, 1.45)); d = loc - src
+                hit = bpy.context.scene.ray_cast(dg, src, d.normalized(), distance=d.length + 1.0)[0]
+                if not hit: best = (loc, (ox - fx * 1.5, oy - fy * 1.5, .7)); break
+            if best: break
+        s = dict(s); s['loc'] = tuple(best[0]); s['target'] = best[1]
     if a.shot == 'lineup':
         protos = [m for m in bpy.data.meshes if m.name.startswith('Car_')]
         cols = ['#f2f2f0', '#7d2a24', '#1c1d1f', '#2d3e52', '#c9cbcd', '#e2d2b4']

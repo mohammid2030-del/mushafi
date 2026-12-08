@@ -183,7 +183,14 @@ def car_protos(M):
             if kind != 'pickup' or True:
                 bm_box(bm, bx - .06, bx + .06, y0, y1, belt - .03, roof - .04, 0)          # B pillar
             # mirrors
-            bm_box(bm, gf0 - .12, gf0 + .02, sy * (W + .02) - .09, sy * (W + .02) + .09, belt + .02, belt + .14, 0)
+            # mirror: stalk from the door + rounded housing with a glass face looking back
+            yb = sy * W; yo = sy * (W + .2)
+            bm_box(bm, gf0 - .1, gf0 - .02, min(yb, yb + sy * .1), max(yb, yb + sy * .1), belt + .03, belt + .07, 6)
+            before = _mark(bm)
+            bm_prism_xz(bm, [(gf0 - .02, belt + .05), (gf0 - .05, belt + .2), (gf0 - .16, belt + .21), (gf0 - .19, belt + .04)],
+                        min(yb + sy * .07, yo), max(yb + sy * .07, yo), 0)
+            _bevel_new(bm, before, .025, 2)
+            bm_box(bm, gf0 - .2, gf0 - .19, min(yb + sy * .09, yo - sy * .015), max(yb + sy * .09, yo - sy * .015), belt + .06, belt + .19, 8)
             # door seams + handles
             ys = sy * (W + .005)
             for sx in ([gf0 - .05, bx] if kind != 'pickup' else [gf0 - .05, gr0 + .05]):

@@ -27,6 +27,58 @@ def _night_node(nt, val=0.0):
     v = nt.nodes.new('ShaderNodeValue'); v.name = 'NIGHT'; v.outputs[0].default_value = val
     NIGHT_NODES.append(v); return v
 
+def _shop_material(M):
+    """Shop window: glass in front of a lit interior - shelves of coloured goods, a ceiling light strip,
+    a counter at the bottom. Faked in the shader from world position (facades are axis aligned)."""
+    m = bpy.data.materials.new('City_cshop'); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+    geo = N.new('ShaderNodeNewGeometry'); sep = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sep.inputs[0])
+    u = N.new('ShaderNodeMath'); u.operation = 'ADD'; L.new(sep.outputs[0], u.inputs[0]); L.new(sep.outputs[1], u.inputs[1])
+    comb = N.new('ShaderNodeCombineXYZ'); L.new(u.outputs[0], comb.inputs[0]); L.new(sep.outputs[2], comb.inputs[1])
+    # goods: random colour per cell, cells sized like boxes on a shelf
+    mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.7, 2.6, 1); L.new(comb.outputs[0], mp.inputs['Vector'])
+    vor = N.new('ShaderNodeTexVoronoi'); vor.inputs['Randomness'].default_value = .35; L.new(mp.outputs[0], vor.inputs['Vector'])
+    hsv = N.new('ShaderNodeHueSaturation'); hsv.inputs['Saturation'].default_value = .85; hsv.inputs['Value'].default_value = .75
+    L.new(vor.outputs['Color'], hsv.inputs['Color'])
+    # shelf boards every 0.55 m (dark lines), from 0.5 m to 2.5 m
+    sh = N.new('ShaderNodeMath'); sh.operation = 'PINGPONG'; sh.inputs[1].default_value = .275; L.new(sep.outputs[2], sh.inputs[0])
+    shl = N.new('ShaderNodeMath'); shl.operation = 'LESS_THAN'; shl.inputs[1].default_value = .035; L.new(sh.outputs[0], shl.inputs[0])
+    shelf_col = N.new('ShaderNodeMix'); shelf_col.data_type = 'RGBA'; shelf_col.inputs[7].default_value = (*srgb('#3b3128'), 1)
+    L.new(shl.outputs[0], shelf_col.inputs[0]); L.new(hsv.outputs[0], shelf_col.inputs[6])
+    # counter (z<0.9) warm wood, ceiling strip (z>2.65) bright white
+    lo = N.new('ShaderNodeMath'); lo.operation = 'LESS_THAN'; lo.inputs[1].default_value = .9; L.new(sep.outputs[2], lo.inputs[0])
+    m1 = N.new('ShaderNodeMix'); m1.data_type = 'RGBA'; m1.inputs[7].default_value = (*srgb('#8a6a48'), 1)
+    L.new(lo.outputs[0], m1.inputs[0]); L.new(shelf_col.outputs[2], m1.inputs[6])
+    hi = N.new('ShaderNodeMath'); hi.operation = 'GREATER_THAN'; hi.inputs[1].default_value = 2.65; L.new(sep.outputs[2], hi.inputs[0])
+    m2 = N.new('ShaderNodeMix'); m2.data_type = 'RGBA'; m2.inputs[7].default_value = (*srgb('#fff4e0'), 1)
+    L.new(hi.outputs[0], m2.inputs[0]); L.new(m1.outputs[2], m2.inputs[6])
+    # warm interior light falling off towards the floor
+    grad = N.new('ShaderNodeMapRange'); grad.inputs['From Min'].default_value = .2; grad.inputs['From Max'].default_value = 3.0
+    grad.inputs['To Min'].default_value = .45; grad.inputs['To Max'].default_value = 1.0; L.new(sep.outputs[2], grad.inputs['Value'])
+    warm = N.new('ShaderNodeMix'); warm.data_type = 'RGBA'; warm.blend_type = 'MULTIPLY'; warm.inputs[0].default_value = 1.0
+    warm.inputs[7].default_value = (*srgb('#ffe6c4'), 1); L.new(m2.outputs[2], warm.inputs[6])
+    L.new(warm.outputs[2], b.inputs['Emission Color'])
+    dim = N.new('ShaderNodeMix'); dim.data_type = 'RGBA'; dim.blend_type = 'MULTIPLY'; dim.inputs[0].default_value = 1.0
+    dim.inputs[7].default_value = (.13, .13, .14, 1); L.new(warm.outputs[2], dim.inputs[6]); L.new(dim.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = .05; b.inputs['Metallic'].default_value = .15; b.inputs['Coat Weight'].default_value = 1.0
+    ng = _night_node(nt); mm = N.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 1.0
+    gm = N.new('ShaderNodeMath'); gm.operation = 'MULTIPLY'; L.new(grad.outputs[0], gm.inputs[1])
+    L.new(ng.outputs[0], mm.inputs[0]); L.new(mm.outputs[0], gm.inputs[0]); L.new(gm.outputs[0], b.inputs['Emission Strength'])
+    M['cshop'] = m
+
+    # street-tree foliage: per-blob tint from the corner colour + leafy bump
+    m = bpy.data.materials.new('StreetTree'); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+    at = N.new('ShaderNodeAttribute'); at.attribute_name = 'col'
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 9; nz.inputs['Detail'].default_value = 6
+    mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = .55
+    L.new(at.outputs['Color'], mx.inputs[6]); L.new(nz.outputs['Color'], mx.inputs[7]); L.new(mx.outputs[2], b.inputs['Base Color'])
+    vb = N.new('ShaderNodeTexVoronoi'); vb.inputs['Scale'].default_value = 26
+    bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .7; L.new(vb.outputs['Distance'], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+    b.inputs['Roughness'].default_value = .7; b.inputs['Subsurface Weight'].default_value = .0
+    b.inputs['Sheen Weight'].default_value = .3
+    M['ctree'] = m
+
 def city_materials(M):
     # walls: colour from corner attribute 'col' modulated by stone noise
     m = bpy.data.materials.new('CityWall'); m.use_nodes = True
@@ -72,7 +124,8 @@ def city_materials(M):
     M['cwin'] = m
 
     # shop glass / signs: lit with the night factor (shops open)
-    for key, col, st in (('cshop', '#ffe2b0', 1.4), ('clamp', '#ffd08a', 40.0), ('csign', '#f6d58a', 3.0)):
+    _shop_material(M)
+    for key, col, st in (('clamp', '#ffd08a', 40.0), ('csign', '#f6d58a', 3.0)):
         m = bpy.data.materials.new('City_' + key); m.use_nodes = True
         nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
         b.inputs['Base Color'].default_value = (*srgb('#454b52'), 1); b.inputs['Roughness'].default_value = .06; b.inputs['Metallic'].default_value = .5
@@ -135,13 +188,27 @@ class MB:
             if col is not None:
                 for lp in fc.loops: lp[self.col] = (*col, 1.0)
 
-    def blob(self, x, y, z, r, mat, sub=1, sq=1.0):
+    def blob(self, x, y, z, r, mat, sub=1, sq=1.0, jitter=None, col=None, smooth=False):
         res = bmesh.ops.create_icosphere(self.bm, subdivisions=sub, radius=r,
                                          matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, sq, 1)))
+        c = Vector((x, y, z))
+        if jitter:
+            jr, amt = jitter
+            for v in res['verts']: v.co = c + (v.co - c) * (1 + jr.uniform(-amt, amt))
         k = self.mi(mat); fs = set()
         for v in res['verts']: fs.update(v.link_faces)
         for fc in fs:
-            fc.material_index = k; fc[self.lit] = 1e9
+            fc.material_index = k; fc[self.lit] = 1e9; fc.smooth = smooth
+            if col is not None:
+                for lp in fc.loops: lp[self.col] = (*col, 1.0)
+
+    def strut(self, p0, p1, r, mat, seg=6):
+        p0, p1 = Vector(p0), Vector(p1); d = (p1 - p0).normalized()
+        q = d.to_track_quat('Z', 'Y'); k = self.mi(mat)
+        ring = lambda p, rr: [self.bm.verts.new(p + q @ Vector((rr * math.cos(2 * math.pi * i / seg), rr * math.sin(2 * math.pi * i / seg), 0))) for i in range(seg)]
+        a, b = ring(p0, r), ring(p1, r * .55)
+        for i in range(seg):
+            fc = self.bm.faces.new([a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]]); fc.material_index = k; fc[self.lit] = 1e9
 
     def quad(self, pts, mat, uvr):
         u0, u1, v0, v1 = uvr
@@ -242,11 +309,24 @@ def rawshan(mb, rnd, bx0, bx1, by0, by1, front, z, w=2.6):
         bx = cx + ux * (k - 1) * w * .4; by = cy + uy * (k - 1) * w * .4
         x0, x1, y0, y1 = _rect(bx, by, ux, uy, nx, ny, .07, 0, .6); mb.box(x0, x1, y0, y1, z - .9, z - .35, 'cwood')
 
+TREE_COLS = ['#5d7a34', '#4f6d2e', '#6b8a3c', '#577a3a', '#7a8f45']
+
 def tree(mb, rnd, x, y):
-    h = rnd.uniform(2.0, 3.2); r = rnd.uniform(1.4, 2.2)
-    mb.cyl(x, y, 0, h + r * .4, .14, 'bark', seg=7)
-    for k in range(rnd.randint(3, 5)):
-        mb.blob(x + rnd.uniform(-.7, .7) * r * .6, y + rnd.uniform(-.7, .7) * r * .6, h + r * rnd.uniform(.3, .9), r * rnd.uniform(.55, .8), 'leaf', sub=1, sq=.8)
+    h = rnd.uniform(2.2, 3.0); r = rnd.uniform(1.5, 2.1)
+    mb.cyl(x, y, 0, h + .4, .13, 'bark', seg=9)
+    tips = []
+    for k in range(rnd.randint(3, 4)):                       # main branches
+        a = rnd.uniform(0, 2 * math.pi) + k * 2.1; L = r * rnd.uniform(.45, .7)
+        tx, ty, tz = x + math.cos(a) * L, y + math.sin(a) * L, h + rnd.uniform(.6, 1.2)
+        mb.strut((x, y, h * rnd.uniform(.75, .95)), (tx, ty, tz), .06, 'bark'); tips.append((tx, ty, tz))
+    base = srgb(rnd.choice(TREE_COLS))
+    clumps = [(x, y, h + r * .75, r * .62)] + [(tx, ty, tz + .25, r * rnd.uniform(.42, .55)) for tx, ty, tz in tips]
+    for k in range(rnd.randint(5, 8)):                       # small clumps filling the outline
+        a = rnd.uniform(0, 2 * math.pi); d = r * rnd.uniform(.4, .8)
+        clumps.append((x + math.cos(a) * d, y + math.sin(a) * d, h + r * rnd.uniform(.35, 1.1), r * rnd.uniform(.28, .42)))
+    for (cx, cy, cz, cr) in clumps:
+        t = rnd.uniform(.85, 1.15)
+        mb.blob(cx, cy, cz, cr, 'ctree', sub=2, sq=.85, jitter=(rnd, .14), col=tuple(min(1, c * t) for c in base), smooth=True)
 
 def floor_bands(mb, bx0, bx1, by0, by1, floors, fh, col, z0=0.0):
     dc = tuple(c * .9 for c in col)
@@ -330,6 +410,19 @@ def villa(mb, rnd, lot, front, ns):
         mb.box(w0, w0 + rnd.uniform(4, 6), by0 - rnd.uniform(1.0, 1.5), by0 + .2, 0, fh, 'cwall', col=col)
     return H
 
+def shop_frame(mb, a, b, plane, d, axis):
+    """dark aluminium storefront frame on the glass face: posts, transom, kick plate, door bar"""
+    def bx(u0, u1, z0, z1, t=.05):
+        p0, p1 = (plane, plane + t) if d > 0 else (plane - t, plane)
+        if axis == 'y': mb.box(u0, u1, p0, p1, z0, z1, 'ctyre')
+        else: mb.box(p0, p1, u0, u1, z0, z1, 'ctyre')
+    n = max(2, round((b - a) / 1.3))
+    for k in range(n + 1):
+        u = a + (b - a) * k / n; bx(u - .04, u + .04, .2, 3.0)
+    bx(a, b, 2.55, 2.63); bx(a, b, .2, .45, .03); bx(a, b, 2.92, 3.0)
+    m = a + (b - a) / n * (n // 2)
+    bx(m + .2, m + .7, 1.0, 1.04, .08)
+
 def sign(mb, a, b, plane, d, axis):
     import streetlife
     i = SIGN_COUNT[0] % len(streetlife.SHOP_NAMES); SIGN_COUNT[0] += 7
@@ -367,6 +460,7 @@ def apartment(mb, rnd, lot, front, ns):
             a = bx0 + .5 + k * (bx1 - bx0 - 1) / n; b = a + (bx1 - bx0 - 1) / n - .5
             mb.box(a, b, yy - .05 if fy < 0 else yy - .02, yy + .02 if fy < 0 else yy + .05, .2, 3.0, 'cshop' if shop_on and rnd.random() < .8 else 'cwin')
             mb.box(a, b, yy - .25 if fy < 0 else yy, yy if fy < 0 else yy + .25, 3.2, 3.85, 'ccurb')
+            shop_frame(mb, a, b, yy + fy * .05, fy, 'y')
             sign(mb, a, b, yy + fy * .26, fy, 'y')
     else:
         xx = bx0 if fx < 0 else bx1
@@ -375,6 +469,7 @@ def apartment(mb, rnd, lot, front, ns):
             a = by0 + .5 + k * (by1 - by0 - 1) / n; b = a + (by1 - by0 - 1) / n - .5
             mb.box(xx - .05 if fx < 0 else xx - .02, xx + .02 if fx < 0 else xx + .05, a, b, .2, 3.0, 'cshop' if shop_on and rnd.random() < .8 else 'cwin')
             mb.box(xx - .25 if fx < 0 else xx, xx if fx < 0 else xx + .25, a, b, 3.2, 3.85, 'ccurb')
+            shop_frame(mb, a, b, xx + fx * .05, fx, 'x')
             sign(mb, a, b, xx + fx * .26, fx, 'x')
     mb.box(bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, H, 'cwall', col=col)
     lit_p = rnd.choice([.35, .55, .7, .8])
@@ -428,7 +523,7 @@ def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)
     import streetlife; streetlife.sign_material(M)
     M['bench'] = bpy.data.materials.new('Bench'); M['bench'].use_nodes = True
     M['bench'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*srgb('#7a5434'), 1)
-    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre', 'door', 'window', 'leaf', 'bark', 'csignt', 'bench']
+    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre', 'door', 'window', 'leaf', 'bark', 'csignt', 'bench', 'ctree']
     mats_objs = [M[k] for k in keys]
     # road centre lines (mosque super-block spans x in [-32,32], y in [-42,36])
     P = 44.0
