@@ -9,6 +9,10 @@ ROAD = 10.0
 NIGHT_NODES = []
 LAMP_POS = []
 AVENUE = []
+PARKED = []
+SIDEWALKS = []
+SIGN_COUNT = [0]
+SHOPS = []
 
 def srgb(h):
     h = h.lstrip('#'); c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
@@ -68,7 +72,7 @@ def city_materials(M):
     M['cwin'] = m
 
     # shop glass / signs: lit with the night factor (shops open)
-    for key, col, st in (('cshop', '#ffe2b0', 6.0), ('clamp', '#ffd08a', 40.0), ('csign', '#f6d58a', 10.0)):
+    for key, col, st in (('cshop', '#ffe2b0', 1.4), ('clamp', '#ffd08a', 40.0), ('csign', '#f6d58a', 3.0)):
         m = bpy.data.materials.new('City_' + key); m.use_nodes = True
         nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
         b.inputs['Base Color'].default_value = (*srgb('#454b52'), 1); b.inputs['Roughness'].default_value = .06; b.inputs['Metallic'].default_value = .5
@@ -106,6 +110,7 @@ class MB:
         self.col = self.bm.loops.layers.float_color.new('col')
         self.lit = self.bm.faces.layers.float.new('lit_t')
         self.tone = self.bm.faces.layers.float.new('tone')
+        self.uv = self.bm.loops.layers.uv.new('UVMap')
 
     def mi(self, key): return self.mats.index(key)
 
@@ -137,6 +142,13 @@ class MB:
         for v in res['verts']: fs.update(v.link_faces)
         for fc in fs:
             fc.material_index = k; fc[self.lit] = 1e9
+
+    def quad(self, pts, mat, uvr):
+        u0, u1, v0, v1 = uvr
+        vs = [self.bm.verts.new(p) for p in pts]
+        fc = self.bm.faces.new(vs); fc.material_index = self.mi(mat); fc[self.lit] = 1e9
+        for lp, uv in zip(fc.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+            lp[self.uv].uv = uv
 
     def finish(self, name, link, smooth=False):
         me = bpy.data.meshes.new(name); self.bm.to_mesh(me); self.bm.free()
@@ -318,6 +330,21 @@ def villa(mb, rnd, lot, front, ns):
         mb.box(w0, w0 + rnd.uniform(4, 6), by0 - rnd.uniform(1.0, 1.5), by0 + .2, 0, fh, 'cwall', col=col)
     return H
 
+def sign(mb, a, b, plane, d, axis):
+    import streetlife
+    i = SIGN_COUNT[0] % len(streetlife.SHOP_NAMES); SIGN_COUNT[0] += 7
+    uvr = streetlife.sign_uv(i)
+    w = b - a - .2; h = .55
+    if w / h > 6: a, b = (a + b) / 2 - 3 * h, (a + b) / 2 + 3 * h
+    else: a, b = a + .1, b - .1
+    z0, z1 = 3.25, 3.8
+    if axis == 'y':   # facade facing d*y; viewer's right is +x when d<0
+        xs = (a, b) if d < 0 else (b, a)
+        mb.quad([(xs[0], plane, z0), (xs[1], plane, z0), (xs[1], plane, z1), (xs[0], plane, z1)], 'csignt', uvr)
+    else:             # facade facing d*x; viewer's right is -y when d<0
+        ys = (b, a) if d < 0 else (a, b)
+        mb.quad([(plane, ys[0], z0), (plane, ys[1], z0), (plane, ys[1], z1), (plane, ys[0], z1)], 'csignt', uvr)
+
 def dist_c(lot):
     return math.hypot((lot[0] + lot[1]) / 2, (lot[2] + lot[3]) / 2)
 
@@ -332,20 +359,23 @@ def apartment(mb, rnd, lot, front, ns):
     mb.box(bx0, bx1, by0, by1, 0, 4.2, 'cwall', col=col2)
     fx, fy = front
     shop_on = rnd.random() < .8
+    fcx, fcy, _, _, _, _ = _face(bx0, bx1, by0, by1, front); SHOPS.append((fcx, fcy, fx, fy))
     if fy != 0:
         yy = by0 if fy < 0 else by1
         n = max(1, int((bx1 - bx0) // 4.5))
         for k in range(n):
             a = bx0 + .5 + k * (bx1 - bx0 - 1) / n; b = a + (bx1 - bx0 - 1) / n - .5
             mb.box(a, b, yy - .05 if fy < 0 else yy - .02, yy + .02 if fy < 0 else yy + .05, .2, 3.0, 'cshop' if shop_on and rnd.random() < .8 else 'cwin')
-            mb.box(a, b, yy - .25 if fy < 0 else yy, yy if fy < 0 else yy + .25, 3.2, 3.85, 'csign' if shop_on else 'ccurb')
+            mb.box(a, b, yy - .25 if fy < 0 else yy, yy if fy < 0 else yy + .25, 3.2, 3.85, 'ccurb')
+            sign(mb, a, b, yy + fy * .26, fy, 'y')
     else:
         xx = bx0 if fx < 0 else bx1
         n = max(1, int((by1 - by0) // 4.5))
         for k in range(n):
             a = by0 + .5 + k * (by1 - by0 - 1) / n; b = a + (by1 - by0 - 1) / n - .5
             mb.box(xx - .05 if fx < 0 else xx - .02, xx + .02 if fx < 0 else xx + .05, a, b, .2, 3.0, 'cshop' if shop_on and rnd.random() < .8 else 'cwin')
-            mb.box(xx - .25 if fx < 0 else xx, xx if fx < 0 else xx + .25, a, b, 3.2, 3.85, 'csign' if shop_on else 'ccurb')
+            mb.box(xx - .25 if fx < 0 else xx, xx if fx < 0 else xx + .25, a, b, 3.2, 3.85, 'ccurb')
+            sign(mb, a, b, xx + fx * .26, fx, 'x')
     mb.box(bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, H, 'cwall', col=col)
     lit_p = rnd.choice([.35, .55, .7, .8])
     facade_windows(mb, rnd, bx0 + .3, bx1 - .3, by0 + .3, by1 - .3, 4.2, floors - 1, fh, lit_p, rnd.uniform(1.2, 1.8), 1.6, rnd.uniform(2.4, 3.0), rnd.choice([None, 'ccurb']), ns, sill=.9,
@@ -395,7 +425,10 @@ def traditional(mb, rnd, lot, front, ns):
 def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)):
     rnd = random.Random(seed)
     city_materials(M)
-    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre', 'door', 'window', 'leaf', 'bark']
+    import streetlife; streetlife.sign_material(M)
+    M['bench'] = bpy.data.materials.new('Bench'); M['bench'].use_nodes = True
+    M['bench'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*srgb('#7a5434'), 1)
+    keys = ['cwall', 'cwin', 'cshop', 'csign', 'ccurb', 'ctank', 'cwood', 'cyard', 'casph', 'cline', 'clamp', 'ccar', 'cglass', 'ctyre', 'door', 'window', 'leaf', 'bark', 'csignt', 'bench']
     mats_objs = [M[k] for k in keys]
     # road centre lines (mosque super-block spans x in [-32,32], y in [-42,36])
     P = 44.0
@@ -415,6 +448,13 @@ def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)
             x = X0 + k * 6
             if any(abs(x + 1.5 - xx) < ROAD / 2 + 1 for xx in xs): continue
             rd.box(x, x + 3, y - .08, y + .08, -.01, 0.0, 'cline')
+    for x in xs:
+        for y in ys:
+            for (cxw, cyw, vert) in ((x, y - ROAD / 2 - 2.2, True), (x, y + ROAD / 2 + 2.2, True), (x - ROAD / 2 - 2.2, y, False), (x + ROAD / 2 + 2.2, y, False)):
+                for k in range(8):
+                    o = -4.2 + k * 1.2
+                    if vert: rd.box(cxw + o, cxw + o + .55, cyw - 1.5, cyw + 1.5, -.01, .002, 'cline')
+                    else: rd.box(cxw - 1.5, cxw + 1.5, cyw + o, cyw + o + .55, -.01, .002, 'cline')
     rd.finish('Roads', link)
 
     lamps = MB(keys); lamps.mats_objs = mats_objs
@@ -449,17 +489,25 @@ def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)
                 lamps.box(hx - .3, hx + .3, hy - .3, hy + .3, 6.95, 7.1, 'clamp')
                 LAMP_POS.append((hx, hy, 6.8))
                 # parked car (sometimes)
-                if rnd.random() < .45 and not mosque_block:
-                    c = srgb(rnd.choice(CAR_COLS))
-                    along = ((bx - ax) / L, (by - ay) / L)
-                    px, py = cx + nx * 2.6 + along[0] * 6, cy + ny * 2.6 + along[1] * 6
-                    lx, ly = (2.3, .9) if along[0] else (.9, 2.3)
-                    cars.box(px - lx, px + lx, py - ly, py + ly, .35, 1.0, 'ccar', col=c)
-                    cx2, cy2 = (lx * .55, ly * .92) if along[0] else (lx * .92, ly * .55)
-                    cars.box(px - cx2, px + cx2, py - cy2, py + cy2, 1.0, 1.5, 'cglass')
-                    for (wx, wy) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-                        cars.box(px + wx * lx * .7 - .3, px + wx * lx * .7 + .3, py + wy * ly * .95 - .12 if along[0] else py + wy * ly * .7 - .3,
-                                 py + wy * ly * .95 + .12 if along[0] else py + wy * ly * .7 + .3, .05, .62, 'ctyre')
+                along = ((bx - ax) / L, (by - ay) / L)
+                if rnd.random() < .5 and not mosque_block:
+                    px, py = cx + nx * 1.9 + along[0] * 6, cy + ny * 1.9 + along[1] * 6
+                    PARKED.append((px, py, 0.0 if along[0] else math.pi / 2))
+                SIDEWALKS.append((cx - nx * .9, cy - ny * .9, along[0], along[1], dist_c((bx0, bx1, by0, by1)) < 120))
+                # between lamps: street tree, bench or bin
+                mx, my = cx + along[0] * L / n / 2 - nx * .3, cy + along[1] * L / n / 2 - ny * .3
+                rr = rnd.random()
+                if rr < .4:
+                    mb.box(mx - .6, mx + .6, my - .6, my + .6, .15, .2, 'bark')
+                    tree(mb, rnd, mx, my)
+                elif rr < .6:
+                    bx_, by_ = (1.0, .25) if along[0] else (.25, 1.0)
+                    mb.box(mx - bx_, mx + bx_, my - by_, my + by_, .55, .62, 'bench')
+                    for sgn in (-1, 1):
+                        lx_, ly_ = (mx + sgn * bx_ * .8, my) if along[0] else (mx, my + sgn * by_ * .8)
+                        mb.box(lx_ - .05, lx_ + .05, ly_ - .05, ly_ + .05, .15, .55, 'ctyre')
+                elif rr < .72:
+                    mb.cyl(mx, my, .15, 1.0, .22, 'ctyre', seg=10)
         if mosque_block:
             mb.finish(f'Block{bi}', link)
             for (px, py) in ((-25, -34), (25, -34), (-25, 28), (25, 28), (-25, -5), (25, -5)):
@@ -501,4 +549,4 @@ def build_city(M, link, palm_proto=None, seed=7, extent=3, night_spread=(5, 175)
         mb.finish(f'Median{a0:.0f}', link)
     lamps.finish('StreetLamps', link)
     cars.finish('Cars', link)
-    return dict(palms=palms_at, bounds=(X0, X1, Y0, Y1))
+    return dict(palms=palms_at, bounds=(X0, X1, Y0, Y1), parked=PARKED, shops=SHOPS, sidewalks=SIDEWALKS, xs=xs, ys=ys, avenue=AVENUE)

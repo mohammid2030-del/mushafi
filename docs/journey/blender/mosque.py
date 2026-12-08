@@ -6,6 +6,7 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 SEED = 7
+NFRAMES = 160
 Z0 = 0.6  # plinth top
 
 # ---------------------------------------------------------------- materials
@@ -584,6 +585,8 @@ def build(M):
         palm(f'Palm{k}', px, py, Z0 + .5, M, h=6.8 + (k % 2) * 1.0, bend=((1 if px > 0 else -1) * .5, -.3), seed=k); k += 1
     import city
     ci = city.build_city(M, lambda o: link(o, 'City'), seed=SEED)
+    import streetlife
+    streetlife.populate(M, ci, lambda o: link(o, 'Life'), nframes=NFRAMES)
     for (px, py, pz) in ci['palms']:
         palm(f'Palm{k}', px, py, pz, M, h=6 + (k * 7 % 5), bend=(math.sin(k) * .7, math.cos(k) * .7), seed=k); k += 1
     return dict(PY0=PY0, zt=zt, dome_top=zr + .3 + H)
@@ -646,6 +649,7 @@ SHOTS = {
     'facade': dict(loc=(-2.5, -66, 1.7), target=(-14, -58, 4.0), lens=24, el=14, az=35),
     'block':  dict(loc=(-30, -96, 11), target=(-52, -66, 3), lens=28, el=16, az=35),
     'block2': dict(loc=(40, -92, 9), target=(58, -64, 3), lens=28, el=16, az=35),
+    'shops':  dict(loc=(0, 0, 2), target=(0, 0, 2), lens=26, el=16, az=35),
     'orbit':  dict(loc=(0, -50, 9), target=(0, 0, 8.5), lens=32, el=13, az=35),
     'dbg':    dict(loc=(0, -9, 2.0), target=(0, 2, 3.0), lens=24, el=12, az=35),
     'gate':   dict(loc=(-5.5, -17, 2.0), target=(0, -1, 5.8), lens=24, el=12, az=35),
@@ -692,6 +696,12 @@ def main():
                 if nd.type == 'MATH' and nd.operation == 'MULTIPLY': nd.inputs[1].default_value = st
     else:
         world_and_sun(sun_el=s['el'], sun_az=s['az'])
+    if a.shot == 'shops':
+        import city as _c
+        sx, sy, fx, fy = min(_c.SHOPS, key=lambda t: math.hypot(t[0] + 30, t[1] + 70))
+        ux, uy = -fy, fx
+        s = dict(s); s['loc'] = (sx + fx * 9 + ux * 9, sy + fy * 9 + uy * 9, 1.8); s['target'] = (sx - ux * 2, sy - uy * 2, 3.0)
+        print('SHOP', sx, sy, fx, fy)
     cam, tr = camera(s['loc'], s['target'], s['lens'])
     render_setup(a.res, a.samples, a.out)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save)
