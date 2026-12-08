@@ -25,3 +25,13 @@ python mosque.py --glb mosque.glb      # تصدير glTF للتطبيق
 python mosque.py --shot city2 --mood night --seed 21 --out night.png
 python mosque.py --shot street --mood night --out street.png
 ```
+
+## داخل المسجد (`interior.py`)
+
+قاعة الصلاة من الداخل في مشهد مستقل: سجاد بصفوف ومحاريب صغيرة، أروقة بأعمدة رخامية وأقواس مذهّبة، القبة من الداخل بزخرفة ونوافذ رقبتها الست عشرة، ثريا بثلاث حلقات، محراب بتجويف وطاقية مذهّبة، منبر خشبي، خزائن مصاحف على الجدران، حلقة تحفيظ برحلات ومصاحف مفتوحة وجلسات. وعلى إفريز جدار القبلة ﴿إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ﴾، وعلى جدار المدخل ﴿وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ﴾، بخط المصحف من `android/assets/quran.ttf`.
+
+```
+python mosque.py --shot in_hall --res 1080x1350 --samples 64 --out hall.png
+```
+
+اللقطات: `in_hall`، `in_halaqa`، `in_dome`، `in_shelves`، `in_mihrab`.

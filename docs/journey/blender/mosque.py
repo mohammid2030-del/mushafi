@@ -645,7 +645,13 @@ def render_setup(res, samples, out):
         pass
     sc.view_settings.exposure = -.55
 
+Y_IN = 2.4
 SHOTS = {
+    'in_hall':    dict(loc=(0, Y_IN + 1.0, 1.65), target=(0, 17.5, 3.4), lens=20, exp=-2.5),
+    'in_halaqa':  dict(loc=(-2.9, 5.9, 1.25), target=(0.2, 9.2, .45), lens=28, exp=-2.5),
+    'in_dome':    dict(loc=(0, 5.0, 1.6), target=(0, 10.2, 14), lens=14, exp=-2.5),
+    'in_shelves': dict(loc=(-7.4, 3.6, 1.45), target=(-9.0, 11.5, .7), lens=24, exp=-2.5),
+    'in_mihrab':  dict(loc=(-2.2, 12.6, 1.5), target=(.6, 17.4, 2.4), lens=26, exp=-2.5),
     'hero':   dict(loc=(-22, -46, 6.0), target=(2.0, 0, 9.5), lens=32, el=10, az=35),
     'front':  dict(loc=(0, -52, 3.2), target=(0, 0, 8.5), lens=30, el=18, az=-30),
     'aerial': dict(loc=(-40, -52, 36), target=(0, -2, 4), lens=30, el=20, az=35),
@@ -676,8 +682,19 @@ def main():
     a = ap.parse_args(argv)
     global SEED; SEED = a.seed
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    M = materials(); info = build(M)
+    M = materials()
     s = SHOTS[a.shot]
+    if a.shot.startswith('in_'):
+        import interior
+        info = interior.build_interior(sys.modules[__name__], M)
+        bpy.context.scene.frame_current = 1
+        cam, tr = camera(s['loc'], s['target'], s['lens'])
+        render_setup(a.res, a.samples, a.out)
+        bpy.context.scene.view_settings.exposure = s.get('exp', 0.0)
+        if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save)
+        bpy.ops.render.render(write_still=True)
+        print('DONE', info); return
+    info = build(M)
     import city
     sc0 = bpy.context.scene; sc0.frame_current = 400
     if a.mood in ('dusk', 'night'):
