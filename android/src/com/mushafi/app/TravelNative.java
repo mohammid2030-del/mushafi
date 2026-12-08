@@ -66,25 +66,6 @@ final class TravelNative implements LocationListener {
    return result.toString();
   }catch(IOException e){if(reached)return "[]";throw e;}
  }
- /** The flight's take-off and last-seen times on its most recent day (up to a week back) from the OpenSky Network's
-  *  public flight history: departures from the airport for one UTC day at a time, anonymous access.
-  *  {} when the flight is not in the records, {"error":status} when the history could not be read. */
- static String schedule(String airport,String callsign) throws Exception {
-  if(airport==null||!airport.matches("[A-Z0-9]{4}")||callsign==null||!callsign.matches("[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]{0,2}"))return "{}";
-  long day=86400,start=System.currentTimeMillis()/1000/day*day;
-  for(int k=1;k<=4;k++){long b=start-k*day;
-   int[] status=new int[1];String body;
-   try{body=get("https://opensky-network.org/api/flights/departure?airport="+airport+"&begin="+b+"&end="+(b+day-1),null,4194304,status,45000);}
-   catch(SocketTimeoutException e){return "{\"error\":\"timeout\"}";}
-   catch(IOException e){return new JSONObject().put("error",e.getClass().getSimpleName()).toString();}
-   if(status[0]==404)continue;
-   if(body==null)return new JSONObject().put("error",status[0]).toString();
-   JSONArray list=new JSONArray(body);
-   for(int i=0;i<list.length();i++){JSONObject f=list.optJSONObject(i);if(f==null||!callsign.equals(f.optString("callsign").trim()))continue;
-    return new JSONObject().put("dep",f.optLong("firstSeen")).put("arr",f.optLong("lastSeen")).put("to",f.optString("estArrivalAirport","")).toString();}
-  }
-  return "{}";
- }
  /** Live position of a flight by callsign from the community ADS-B networks (adsb.lol, then airplanes.live). */
  static String live(String callsign) throws Exception {
   if(callsign==null||!callsign.matches("[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]{0,2}"))return "{}";

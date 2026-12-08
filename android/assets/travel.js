@@ -221,7 +221,7 @@ void main(){
         <button class="tv-go" id="tvGo"><span class="sp"></span><span id="tvGoT">ابحث عن الرحلة</span></button><p class="tv-err" id="tvErr" role="alert"></p><button class="tv-or" onclick="travelManual()">لا تعرف رقم الرحلة؟ <b>اختر المطارين يدويًا</b></button></section>
       <p class="tv-verse" style="--i:3">﴿فَأَيْنَمَا تُوَلُّوا فَثَمَّ وَجْهُ اللَّهِ﴾<small>البقرة · ١١٥</small></p>
       <div class="tv-feats" style="--i:4"><div><span class="tv-tic">${I('clock')}</span>مواقيت الرحلة<small>على مسارها لحظة بلحظة</small></div><div><span class="tv-tic">${I('kaaba')}</span>القبلة في الطائرة<small>من مقدمة الطائرة</small></div><div><span class="tv-tic">${I('off')}</span>بلا إنترنت<small>في وضع الطيران</small></div></div>
-      <p class="tv-credit">صور الأرض: NASA · المطارات: OpenFlights · الحدود: Natural Earth · المسارات: Virtual Radar Server وadsb.lol · الأوقات: OpenSky Network</p></div>${sheetShell()}`;
+      <p class="tv-credit">صور الأرض: NASA · المطارات: OpenFlights · الحدود: Natural Earth · المسارات: Virtual Radar Server وadsb.lol</p></div>${sheetShell()}`;
     S.date = today(); bindDate('tvDay', v => { S.date = v });
     const inp = $('tvFn'); inp.onfocus = () => $('tvBox').classList.add('focus'); inp.onblur = () => $('tvBox').classList.remove('focus');
     inp.oninput = () => { const v = inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); if (v !== inp.value) inp.value = v; $('tvErr').textContent = '' };
@@ -329,42 +329,6 @@ void main(){
     inp.onchange = inp.oninput = sync; inp.onfocus = () => box.classList.add('focus'); inp.onblur = () => box.classList.remove('focus')
   }
 
-  /* ---------- وقت الإقلاع المعتاد ----------
-     The free route data has no timetable, so the time is estimated from the same flight's most recent days
-     in the OpenSky Network's public flight history (anonymous use, a few days back at most). The user can correct it. */
-  let scheduleWaiter = null;
-  window.onTravelSchedule = r => { if (scheduleWaiter) { const w = scheduleWaiter; scheduleWaiter = null; w(r) } };
-  async function scheduleLookup(airport, callsign) {
-    if (window.AndroidReader?.travelSchedule) return new Promise(ok => { scheduleWaiter = ok; AndroidReader.travelSchedule(airport, callsign); setTimeout(() => { if (scheduleWaiter === ok) { scheduleWaiter = null; ok({ error: 'timeout' }) } }, 200000) });
-    const day = 864e5, start = Math.floor(Date.now() / day) * day;
-    for (let k = 1; k <= 4; k++) {
-      const b = (start - k * day) / 1000;
-      try {
-        const r = await fetch(`https://opensky-network.org/api/flights/departure?airport=${airport}&begin=${b}&end=${b + 86399}`, { signal: timed(45000) });
-        if (r.status === 404) continue; if (!r.ok) return { error: r.status };
-        const f = (await r.json()).find(x => String(x.callsign || '').trim() === callsign);
-        if (f) return { dep: f.firstSeen, arr: f.lastSeen, to: f.estArrivalAirport || '' }
-      } catch (e) { return { error: e && e.name === 'AbortError' ? 'timeout' : 'network' } }
-    }
-    return {}
-  }
-  async function findSchedule(L, from, to) {
-    const note = $('tvEst'); if (!note || navigator.onLine === false) return;
-    note.className = 'tv-est busy'; note.textContent = 'نبحث عن وقت إقلاع هذه الرحلة في سجل الأيام الماضية، قد يأخذ دقيقة…';
-    const r = await scheduleLookup(from.icao, L.callsign); if (S.look !== L || !$('tvEst')) return;
-    if (!r || !r.dep) { note.className = 'tv-est'; note.textContent = r && r.error ? `تعذّر الوصول إلى سجل الرحلات الآن (${r.error === 'timeout' ? 'لم يردّ في الوقت' : 'رمز ' + tvEsc(String(r.error))})، اكتب وقت الإقلاع من بطاقة صعودك` : 'هذه الرحلة غير موجودة في سجل الأسبوع الماضي، اكتب وقت الإقلاع من بطاقة صعودك'; return }
-    L.schedule = { dep: r.dep * 1000, dur: r.arr > r.dep && r.to === to.icao && r.arr - r.dep < 20 * 3600 ? (r.arr - r.dep) * 1000 : 0, from, to };
-    applySchedule()
-  }
-  function applySchedule() {
-    const L = S.look, sc = L.schedule, dep = $('tvDep'), arr = $('tvArr'), note = $('tvEst'); if (!sc || !dep) return;
-    const hhmm = fmt(sc.dep, sc.from.tz);
-    if (!dep.dataset.user) dep.value = hhmm;
-    if (sc.dur && !arr.dataset.user) { const t0 = zoned($('tvDate').value, dep.value, sc.from.tz); if (Number.isFinite(t0)) { arr.value = fmt(t0 + sc.dur, sc.to.tz); delete arr.dataset.est } }
-    const day = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', timeZone: sc.from.tz }).format(sc.dep);
-    note.className = 'tv-est ok'; note.textContent = `وقت تقريبي من آخر رحلة لها يوم ${day}، أقلعت ${hhmm} بتوقيت ${sc.from.city}. إن اختلف في بطاقتك فعدّله`;
-    preview()
-  }
   function tripSheet() {
     const L = S.look, legs = L.legs, from = legs[0], to = legs[legs.length - 1], via = legs.slice(1, -1);
     const date = /^\d{4}-\d{2}-\d{2}$/.test(S.date || '') ? S.date : today();
@@ -375,7 +339,7 @@ void main(){
       <div class="tv-route"><div class="tv-ap"><b>${to.iata}</b><span>${tvEsc(to.city)}</span></div><div class="tv-arc"><svg viewBox="0 0 160 54"><path d="M4 46 Q 80 -6 156 46"/></svg><i>${solidPlane()}</i></div><div class="tv-ap"><b>${from.iata}</b><span>${tvEsc(from.city)}</span></div></div>
       ${via.length ? `<div class="tv-dur">عبر ${via.map(a => tvEsc(a.city)).join('، ')}</div>` : ''}`}
       <div class="tv-times"><label><span>تاريخ الإقلاع</span>${dateField('tvDate', date, 'tv-dt2')}</label><label><span>وقت الإقلاع${from ? ' · بتوقيت ' + tvEsc(from.city) : ''}</span><input type="time" id="tvDep"></label><label><span>وقت الوصول${to ? ' · بتوقيت ' + tvEsc(to.city) : ''}</span><input type="time" id="tvArr"></label></div>
-      <p class="tv-est" id="tvEst"></p><div class="tv-cut"></div><div id="tvPrev" class="tv-prev"><p class="tv-pt">اكتب وقت الإقلاع من بطاقة صعودك، ونحسب لك الصلوات التي تدخل وأنت في الجو</p></div>
+      <p class="tv-est" id="tvEst">${L.manual ? '' : 'اكتب وقت الإقلاع من بطاقة صعودك. وإذا طارت الطائرة وجوالك متصل بالإنترنت، يصحّح الرادار الإقلاع والوصول على الوقت الحقيقي'}</p><div class="tv-cut"></div><div id="tvPrev" class="tv-prev"><p class="tv-pt">اكتب وقت الإقلاع من بطاقة صعودك، ونحسب لك الصلوات التي تدخل وأنت في الجو</p></div>
       <button class="tv-go" id="tvStart" disabled>ابدأ مرافقة الرحلة</button><div class="tv-off">${I('check')}تُحفظ الرحلة وتعمل في وضع الطيران</div>`, 'trip');
     if (L.manual) ['tvFrom', 'tvTo'].forEach((id, i) => {
       const inp = $(id), sug = $(id + 'S');
@@ -383,8 +347,7 @@ void main(){
       sug.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = DATA.byCode.get(b.dataset.c); inp.value = a.city + ' ' + a.iata; inp.dataset.code = a.iata; sug.innerHTML = ''; L.legs[i ? L.legs.length - 1 : 0] = a; preview() }
     });
     if ($('tvSwap')) $('tvSwap').onclick = () => { const a = $('tvFrom'), b = $('tvTo');[a.value, b.value] = [b.value, a.value];[a.dataset.code, b.dataset.code] = [b.dataset.code, a.dataset.code]; L.legs.reverse(); preview() };
-    bindDate('tvDate', () => { preview(); if (S.look.schedule) applySchedule() }); ['tvDep', 'tvArr'].forEach(id => $(id).oninput = () => { $(id).dataset.user = '1'; delete $(id).dataset.est; preview() });
-    if (!L.manual && L.callsign && from.icao) findSchedule(L, from, to);
+    bindDate('tvDate', preview); ['tvDep', 'tvArr'].forEach(id => $(id).oninput = () => { $(id).dataset.user = '1'; delete $(id).dataset.est; preview() });
     $('tvStart').onclick = () => { const t = draftTrip(); if (!t) return; saveTrip(t); S.shown = new Set(); S.live = true; S.radar = null; S.radarAt = 0; S.radarShift = 0; closeSheet(); setTimeout(travelFlight, 320) };
     preview()
   }
