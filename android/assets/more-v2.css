@@ -94,3 +94,22 @@ body.dark .mo-group{background:linear-gradient(155deg,rgba(255,255,255,.075),rgb
 .mo-ic{width:44px;height:44px;border-radius:15px;background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;box-sizing:border-box}
 body.dark .mo-ic{background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
 .mo-ic .hx-dsvg{width:32px;height:32px}
+/* أدواتك: three tiles per row, centred */
+.mo-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.mo-tiles .mo-tile,.mo-tiles .mo-tile:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:13px 7px 12px;border-radius:20px}
+.mo-tiles .mo-tile>.hx-art,.mo-tiles .mo-tile:last-child:nth-child(odd)>.hx-art{width:48px;height:48px;border-radius:16px;margin:0 0 7px}
+.mo-tiles .mo-tile>.hx-art svg{width:37px;height:37px}
+.mo-tiles .mo-tile .mo-tic{margin:0 0 7px}
+.mo-tiles .mo-tt{align-items:center;width:100%}
+.mo-tiles .mo-tile b{font-size:13.5px;line-height:1.35}
+.mo-tiles .mo-tile small{font-size:10.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mo-tiles .mo-tile.hot::after{top:10px;left:10px}
+@media (max-width:350px){.mo-tiles{gap:7px}.mo-tiles .mo-tile b{font-size:12.5px}.mo-tiles .mo-tile small{font-size:10px}}
+/* rows of three; an unfinished last row sits in the middle; one-line subtitles */
+.mo-tiles{display:flex;flex-wrap:wrap;justify-content:center}
+.mo-tiles .mo-tile,.mo-tiles .mo-tile:last-child:nth-child(odd){flex:0 0 calc((100% - 18px) / 3);min-width:0;justify-content:flex-start}
+.mo-tiles .mo-tile small{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block;max-width:100%}
+@media (max-width:350px){.mo-tiles .mo-tile,.mo-tiles .mo-tile:last-child:nth-child(odd){flex-basis:calc((100% - 14px) / 3)}.mo-tiles .mo-tile small{display:none}}
+/* three per row reads cleaner with the title alone (progress shows in the drawn rings and the dot) */
+.mo-tiles .mo-tile small{display:none}
+.mo-tiles .mo-tile{justify-content:center;padding:14px 6px 13px}
