@@ -539,7 +539,7 @@ function ehsanReturned(kind = 'done') {
   box.className = 'ehsan-thanks'; box.dataset.kind = done ? 'done' : 'back'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
   box.innerHTML = done
     ? `<div class="ehsan-thanks-sheet"><span class="ehsan-thanks-ok">${uiIcon('check')}</span><b>تقبّل الله منك</b><p>عدتَ إلى مصحفي بعد التبرع عبر إحسان.<br>إيصال التبرع يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">تبرّع مرة أخرى</button></div>`
-    : `<div class="ehsan-thanks-sheet"><img class="ehsan-thanks-logo" src="images/ehsan-logo.png" alt=""><b>أهلًا بعودتك إلى مصحفي</b><p>إذا أتممت تبرعك، فإيصاله يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">العودة إلى إحسان</button></div>`;
+    : `<div class="ehsan-thanks-sheet"><img class="ehsan-thanks-logo" src="images/mushafi-official-icon.png" alt=""><b>أهلًا بعودتك إلى مصحفي</b><p>إذا أتممت تبرعك، فإيصاله يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">العودة إلى إحسان</button></div>`;
   const close = () => box.remove();
   box.addEventListener('click', e => { if (e.target === box) close() });
   box.querySelector('.ehsan-thanks-main').onclick = close;

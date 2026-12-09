@@ -36,7 +36,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
   await p.locator('#hl-ehsan').click();assert.equal(await p.evaluate(()=>sessionStorage.ehsanAwayAt||''),'','Android does not use the foreground fallback');
   await p.evaluate(()=>{__kind='back';ehsanCheckReturn()});const sheet=p.locator('.ehsan-thanks');await sheet.waitFor();
   let t=(await sheet.innerText()).replace(/\s+/g,' ');assert.match(t,/أهلًا بعودتك إلى مصحفي/);assert.match(t,/إذا أتممت تبرعك/);assert.doesNotMatch(t,/تقبّل الله منك/,'no thanks when the result is unknown');
-  assert.ok(await p.locator('.ehsan-thanks-logo').evaluate(i=>i.complete&&i.naturalWidth>0),'Ehsan logo on the welcome-back sheet');
+  assert.ok(await p.locator('.ehsan-thanks-logo').evaluate(i=>i.complete&&i.naturalWidth>0),'Mushafi icon on the welcome-back sheet');
   if(shots){await p.waitForTimeout(500);await p.screenshot({path:`${shots}/ehsan-back-ar-light.png`})}
   await p.evaluate(()=>{__kind='done';ehsanCheckReturn()});t=(await p.locator('.ehsan-thanks').innerText());assert.equal(await p.locator('.ehsan-thanks').count(),1);assert.match(t,/تقبّل الله منك/,'«done» replaces «back»');
   await p.evaluate(()=>ehsanReturned('back'));assert.match(await p.locator('.ehsan-thanks').innerText(),/تقبّل الله منك/,'«back» never replaces «done»');
