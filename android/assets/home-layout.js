@@ -720,7 +720,6 @@ if (typeof renderHomeWeather === 'function') {
 const hlPreviousPrayerChange = window.onPrayerNativeChanged;
 window.onPrayerNativeChanged = function (...args) { const r = typeof hlPreviousPrayerChange === 'function' ? hlPreviousPrayerChange.apply(this, args) : undefined; const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } return r };
 document.addEventListener('visibilitychange', () => { const sky = app.querySelector('.hl-sky-slot'); if (sky && !document.hidden) { sky.dataset.sig = ''; hlRefresh() } });
-if (view === 'home') homeLayout();
 
 /* After a long time in the background the app reopens on Home (native shells call this). */
 window.onMushafiResumeHome = function () {
@@ -879,3 +878,5 @@ Object.assign(HX_DRAW, {
   p_maghrib: `<path d="M4 28h36" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><path d="M11 28a11 11 0 0 1 22 0z" fill="$G"/><path d="M8 34h28M13 39h18" stroke="$G" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`,
   p_isha: `<path d="M26 7a14 14 0 1 0 10 23A11.5 11.5 0 0 1 26 7z" fill="$G"/><path d="M33 11l1 2.2 2.3.3-1.7 1.6.4 2.4-2-1.2-2 1.2.4-2.4-1.7-1.6 2.3-.3z" fill="$G"/>`
 });
+// first Home render runs last, once every drawing table above is defined
+if (view === 'home') homeLayout();
