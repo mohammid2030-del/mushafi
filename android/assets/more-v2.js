@@ -34,7 +34,7 @@
     const RA = {'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
     const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${safe(() => hxSvg(RA[t] || ic)) || I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
     const A = fn => safe(fn) || '';
-    const ART = {book: () => A(() => hxKhatmaArt()), chart: () => A(() => hxWardArt(w.goal ? Math.min(1, w.today / w.goal) : 0)), beads: () => A(() => hxSebhaArt(sb)), trophy: () => A(() => hxCupArt()), sunrise: () => A(() => hxFajrArt()), plane: () => A(() => hxPlaneArt()), moonStar: () => A(() => hxCrescentArt())};
+    const ART = {book: () => A(() => hxKhatmaArt()), chart: () => A(() => hxWardArt(w.goal ? Math.min(1, w.today / w.goal) : 0)), beads: () => A(() => hxSebhaArt(sb)), trophy: () => A(() => hxCupArt()), sunrise: () => A(() => hxFajrArt()), plane: () => A(() => hxPlaneArt()), moonStar: () => A(() => hxCrescentArt()), mic: () => A(() => hxDrawn('mic'))};
     const tile = (ic, t, sub, action, i, hot) => { const art = ART[ic] ? ART[ic]() : ''; return `<button class="mo-tile${hot ? ' hot' : ''}${art ? ' mo-glass' : ''}" type="button" style="--i:${i}" onclick="${action}">${art || `<span class="mo-tic">${I(ic)}</span>`}<span class="mo-tt"><b>${t}</b><small>${sub}</small></span></button>`; };
     const tiles = [
       tile('book', 'ختمتي', k ? (k.done ? 'أتممت ختمتك 🤍' : kp + '% · باقي ' + k.remaining + ' صفحة') : 'ابدأ خطة تناسبك', 'khatmaHome()', 0, k && k.todayCount < k.target),
@@ -43,7 +43,8 @@
       challenge ? tile('trophy', 'تحدّي مصحفي', 'نافس وتعلّم', 'challengeHome()', 3) : '',
       fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : '',
       typeof travelHome === 'function' ? tile('plane', 'رفيقك في السفر', 'صلاتك وقبلتك في الطائرة', 'travelHome()', 5) : '',
-      typeof occasionsHome === 'function' ? tile('moonStar', 'المناسبات الإسلامية', 'عامك الهجري في سماء واحدة', 'occasionsHome()', 6) : ''
+      typeof occasionsHome === 'function' ? tile('moonStar', 'المناسبات الإسلامية', 'عامك الهجري في سماء واحدة', 'occasionsHome()', 6) : '',
+      safe(() => window.ayahFinderAvailable()) ? tile('mic', 'اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', 7) : ''
     ].join('');
     const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
     app.innerHTML = `<div class="mo">
