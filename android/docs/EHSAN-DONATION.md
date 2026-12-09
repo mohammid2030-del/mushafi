@@ -2,10 +2,11 @@
 
 Approved by Ehsan for Mushafi users. Ehsan asked for the subtitle «عطاؤك يصل في ثوانٍ».
 
-- **Home card**: `hlEhsanCard()` in `assets/home-layout.js`, right under the «تابع القراءة» card. Its colours are the same in light and dark themes. Logo: `assets/images/ehsan-logo.png`, Ehsan's approved coloured partner logo (stacked mark). The card follows the design Ehsan approved: a navy-to-teal strip on top, faint leaves from `images/ehsan-mark.png` behind it, and a «تبرّع ‹» pill.
+- **Home card**: `hlEhsanCard()` in `assets/home-layout.js`, right under the «تابع القراءة» card. Its colours are the same in light and dark themes. Logo: `assets/images/ehsan-logo.png`, Ehsan's approved coloured partner logo (stacked mark). The card follows the design Ehsan approved: a navy-to-teal strip on top, a faint Ehsan logo behind it, and a «تبرّع ‹» pill.
 - **Saudi Arabia only**: donations through Ehsan work only inside the Kingdom, so `ehsanAvailable()` shows the card only there.
-  - If the user confirmed a prayer location, the card shows when that point is inside a simplified Saudi border (`EHSAN_SAUDI`).
-  - Otherwise it shows only when the device time zone is `Asia/Riyadh`.
+  - The device time zone must be `Asia/Riyadh`; it changes by itself when the phone enters or leaves the Kingdom.
+  - If the user also confirmed a prayer location, that point must be inside a simplified Saudi border (`EHSAN_SAUDI`).
+  - This is the same rule as the earlier `ehsan-test` build.
   - Nothing is sent anywhere for this check.
 - **Link**: Ehsan's FastDonation link for Mushafi (constant in `EhsanBrowserActivity.DONATION_URL` and `ExternalLinks.ehsanDonation`).
 - **Android**: `EhsanBrowserActivity`, an isolated WebView with no app JavaScript bridge, restored from the former charity browser. The native bar shows the real host, with Back, reload, open-outside and close. Payment stays on ehsan.sa, and Mushafi reads no amount, card or page data.

@@ -512,13 +512,7 @@ function ehsanInSaudi(lat, lng) {
   }
   return inside;
 }
-function ehsanAvailable() {
-  try {
-    const s = readPrayerData()?.settings || {}, lat = Number(s.latitude), lng = Number(s.longitude);
-    if (s.confirmed && Number.isFinite(lat) && Number.isFinite(lng)) return ehsanInSaudi(lat, lng);
-  } catch (e) {}
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Riyadh' } catch (e) { return false }
-}
+function ehsanAvailable() { let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) {} if (zone !== 'Asia/Riyadh') return false; try { const st = readPrayerData()?.settings || {}, lat = Number(st.latitude), lng = Number(st.longitude); if (st.confirmed && Number.isFinite(lat) && Number.isFinite(lng)) return ehsanInSaudi(lat, lng); } catch (e) {} return true }
 function ehsanDonate() {
   if (typeof window.AndroidReader?.openEhsanDonation === 'function') window.AndroidReader.openEhsanDonation();
   else showSmallNotice('التبرع عبر إحسان متاح في تطبيق مصحفي');

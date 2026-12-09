@@ -27,9 +27,9 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
   await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'return flag is one-shot');
   assert.deepEqual(errors,[]);console.log('PASS Ehsan card',lang,dark?'dark':'light');await p.close()}
 
- // Visibility: confirmed location decides; without one, the device time zone decides.
+ // Visibility: the device time zone must be Asia/Riyadh, and a confirmed location must also be inside the Kingdom.
  for(const[tz,loc,want,label]of[['Asia/Riyadh',null,true,'Riyadh time zone, no location'],['Africa/Cairo',null,false,'outside time zone, no location'],
-   ['Europe/London',[21.49,39.19],true,'location Jeddah'],['Asia/Riyadh',[25.2,55.27],false,'location Dubai'],['Asia/Riyadh',[29.37,47.98],false,'location Kuwait']]){
+   ['Asia/Riyadh',[21.49,39.19],true,'location Jeddah'],['Europe/London',[21.49,39.19],false,'location Jeddah, outside time zone'],['Asia/Riyadh',[25.2,55.27],false,'location Dubai'],['Asia/Riyadh',[29.37,47.98],false,'location Kuwait']]){
   const p=await b.newPage({viewport:{width:393,height:851},timezoneId:tz});
   await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar'});
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
