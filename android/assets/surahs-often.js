@@ -48,6 +48,20 @@
       when: ['ثلاث مرات صباحًا ومساءً وقبل النوم، مع سورة الإخلاص', 'ويُسن عند النوم النفث في الكفين ومسح الجسد بهما'], whenSrc: 'رواه البخاري (5017)'}
   ];
   const byId = id => S.find(s => s.id === id);
+  // Drawn gold icons on glass (shared with Home), and the surah name in Mushaf calligraphy inside a surah-header frame.
+  const ART = {
+    kahf: `<path d="M5 36c0-10 7.6-18 17-18s17 8 17 18z" fill="$G"/><path d="M14 36c0-5 3.6-9 8-9s8 4 8 9z" class="hx-k2"/><g class="hx-ln" stroke-width="1.7" stroke-linecap="round"><path d="M22 6v4M12.5 9.5l2 2.6M31.5 9.5l-2 2.6"/></g><path d="M10.5 24.5a13 13 0 0 1 7-5.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/>`,
+    mulk: `<path d="M26 6.5a15 15 0 1 0 11.5 23.6A12.5 12.5 0 0 1 26 6.5z" fill="$G"/><path d="M12.5 16a11 11 0 0 1 5.6-6" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/><path class="hx-star" d="M33 10.5l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="$G"/>`,
+    sajda: `<path d="M9 37V20a13 13 0 0 1 26 0v17z" fill="$G"/><path d="M15 37V22a7 7 0 0 1 14 0v15z" fill="#fff" fill-opacity=".55"/><path class="hx-ln" d="M6 37.5h32" stroke-width="2" stroke-linecap="round"/><path class="hx-star" d="M22 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#fff" fill-opacity=".85"/>`,
+    baqara: `<path d="M7 20L22 8l15 12v16.5a1.5 1.5 0 0 1-1.5 1.5h-27A1.5 1.5 0 0 1 7 36.5z" fill="$G"/><path d="M18.5 38v-8a3.5 3.5 0 0 1 7 0v8z" fill="#fff" fill-opacity=".75"/><path class="hx-ln" d="M4.5 21L22 7l17.5 14" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    fatiha: `<path d="M22 5l4.6 6.4 7.4-1.4-1.4 7.4L39 22l-6.4 4.6 1.4 7.4-7.4-1.4L22 39l-4.6-6.4-7.4 1.4 1.4-7.4L5 22l6.4-4.6L10 10l7.4 1.4z" fill="$G"/><circle cx="22" cy="22" r="7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/><circle cx="22" cy="22" r="2.2" fill="#fff" fill-opacity=".85"/>`,
+    ikhlas: `<circle cx="22" cy="22" r="16" fill="$G"/><circle cx="22" cy="22" r="11.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/><path d="M22 14.5v15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M12.5 14a12 12 0 0 1 6-5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/>`,
+    muaw: `<path d="M22 5l14 5.6v9.4c0 9.2-6.2 15.6-14 19-7.8-3.4-14-9.8-14-19v-9.4z" fill="$G"/><path d="M15.5 21.5l4.4 4.4 8.6-8.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 13.5l6-2.4" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/>`
+  };
+  const art = (id, cls = '') => typeof hxArt === 'function' && ART[id] ? hxArt('so-art ' + cls, ART[id]) : `<span class="so-ic">${I[id]}</span>`;
+  const FRAME = '<svg class="so-frame" viewBox="0 0 320 70" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M34 6H286C304 6 312 20 318 35 312 50 304 64 286 64H34C16 64 8 50 2 35 8 20 16 6 34 6Z"/><path class="i" d="M40 12H280C294 12 301 23 306 35 301 47 294 58 280 58H40C26 58 19 47 14 35 19 23 26 12 40 12Z"/></svg>';
+  const glyph = c => `<span class="so-gl" translate="no" aria-hidden="true">surah${String(c).padStart(3, '0')}</span>`;
+  const calli = s => `<h2 class="so-cal" aria-label="${s.id === 'muaw' ? 'المعوذتان' : 'سورة ' + s.name}">${FRAME}${s.id === 'muaw' ? glyph(113) + glyph(114) : glyph(s.c)}</h2>`;
 
   function moment() {
     const now = new Date(), d = now.getDay(), h = now.getHours();
@@ -72,10 +86,10 @@
       <div class="so-head"><h3>سور تُقرأ كثيرًا</h3><p>ولماذا يُكثر المسلمون من قراءتها</p></div>
       <section class="so-spot so-${s.id}"><div class="so-sky" aria-hidden="true">${stars}</div>${s.id === 'mulk' ? '<span class="so-moon" aria-hidden="true"></span>' : s.id === 'kahf' ? '<span class="so-sun" aria-hidden="true"></span>' : ''}
         <span class="so-when"><i></i><span>${m.label}</span></span>
-        <h2>${title(s)}</h2>${sub(s)}<div class="so-why">${s.why}</div>${quote(s)}
+        ${calli(s)}<div class="so-why">${s.why}</div>${quote(s)}
         <div class="so-acts"><button type="button" class="so-btn p" data-so-read="${s.id}">${I.book}<span>اقرأها الآن</span></button><button type="button" class="so-btn s" data-so-listen="${s.id}">${I.play}<span>استمع</span></button></div>
       </section>
-      <div class="so-rail">${S.map((x, i) => `<button type="button" class="so-c${x.id === s.id ? ' on' : ''}" data-so-open="${x.id}" style="animation-delay:${150 + i * 70}ms">${x.id === s.id ? '<span class="so-dot"></span>' : ''}<span class="so-ic">${I[x.id]}</span><b>${x.name}</b><span class="so-tag">${x.tag}</span><span class="so-mt">${meta(x).slice(0, 2).join(' · ')}</span></button>`).join('')}</div>
+      <div class="so-rail">${S.map((x, i) => `<button type="button" class="so-c${x.id === s.id ? ' on' : ''}" data-so-open="${x.id}" style="animation-delay:${150 + i * 70}ms">${x.id === s.id ? '<span class="so-dot"></span>' : ''}${art(x.id)}<b>${x.name}</b><span class="so-tag">${x.tag}</span><span class="so-mt">${meta(x).slice(0, 2).join(' · ')}</span></button>`).join('')}</div>
       <div class="so-note"><i></i><span>فضائل هذه السور ثابتة بأحاديث صحيحة أو حسنة، مع ذكر المصدر ودرجته.</span></div>
     </div>`;
   }
@@ -92,7 +106,7 @@
     const s = byId(id); if (!s) return; closeSheet(true);
     const ov = document.createElement('div'); ov.className = 'so-ov';
     const sh = document.createElement('section'); sh.className = 'so-sh'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', title(s));
-    sh.innerHTML = `<div class="so-gr"></div><div class="so-top"><span class="so-big">${I[s.id]}</span><div><h2>${title(s)}</h2>${sub(s)}<div class="so-meta">${meta(s, true).map(t => `<em>${t}</em>`).join('')}</div></div></div>
+    sh.innerHTML = `<div class="so-gr"></div><div class="so-top">${typeof hxArt === 'function' && ART[s.id] ? art(s.id, 'so-big2') : `<span class="so-big">${I[s.id]}</span>`}<div><h2>${title(s)}</h2>${sub(s)}<div class="so-meta">${meta(s, true).map(t => `<em>${t}</em>`).join('')}</div></div></div>
       <div class="so-why2"><span>لماذا تُقرأ كثيرًا؟</span> <span>${s.why}</span></div>${quote(s)}
       ${(s.more || []).map(m => quote(m, 'so-extra')).join('')}
       <div class="so-when2">${I.clock}<span><b>متى تُقرأ؟</b>${s.when.map(w => `<span class="so-wl">${esc2(w)}</span>`).join('')}${s.whenSrc ? `<small class="so-ws">${esc2(s.whenSrc)}</small>` : ''}</span></div>
