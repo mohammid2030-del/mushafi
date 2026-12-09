@@ -31,3 +31,14 @@ body.dark .feature-sheet .fg-cta{background:var(--gold);color:#1b1a14}
 .fg-detail h4{margin:0 0 8px;font-size:16.5px;font-weight:700;color:var(--ink)}
 .fg-detail p{margin:0;font-size:15px;line-height:2;color:var(--ink)}
 .feature-sheet .fg-cta .ui-icon{color:inherit!important;stroke:currentColor!important;display:block!important}
+/* Home dua: no tap-to-open; share and favourite icons only */
+.daily-dua-card{cursor:default}
+.daily-dua-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.daily-dua-foot .daily-reference{display:block;min-width:0}
+.daily-dua-acts{display:flex;gap:8px;flex:none}
+.daily-dua-act{all:unset;box-sizing:border-box;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;cursor:pointer;color:#a87b34;background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.daily-dua-act:active{transform:scale(.92)}
+.daily-dua-act .ui-icon{width:20px;height:20px}
+.daily-dua-fav.on{color:#b8873a}
+.daily-dua-fav.on .ui-icon{fill:currentColor}
+body.dark .daily-dua-act{color:#e2c179;background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
