@@ -121,3 +121,5 @@ body.dark .mq-rv.md{color:#9fd0b8}
 .mq-juzh{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;font-size:12px;font-weight:800;color:var(--mq-acc)}
 .mq-juzh::before,.mq-juzh::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(199,155,79,.5),transparent)}
 .mq-juzh:first-child{padding-top:6px}
+/* Narrow phones (320–370px): keep «تابع القراءة» on one line each, with a smaller page preview. */
+@media (max-width:370px){.mq-page{width:96px;margin:14px 10px 14px 0}.mq-cont-tx{padding:16px 14px 14px}.mq-cont-tx .s{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mq-cont-tx .mq-gbtn{font-size:13px;white-space:nowrap;padding:0 8px}}
