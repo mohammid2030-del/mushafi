@@ -514,16 +514,32 @@ function ehsanInSaudi(lat, lng) {
 }
 function ehsanAvailable() { let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) {} if (zone !== 'Asia/Riyadh') return false; try { const st = readPrayerData()?.settings || {}, lat = Number(st.latitude), lng = Number(st.longitude); if (st.confirmed && Number.isFinite(lat) && Number.isFinite(lng)) return ehsanInSaudi(lat, lng); } catch (e) {} return true }
 function ehsanDonate() {
-  if (typeof window.AndroidReader?.openEhsanDonation === 'function') window.AndroidReader.openEhsanDonation();
-  else showSmallNotice('التبرع عبر إحسان متاح في تطبيق مصحفي');
+  const r = window.AndroidReader;
+  if (typeof r?.openEhsanDonation !== 'function') { showSmallNotice('التبرع عبر إحسان متاح في تطبيق مصحفي'); return }
+  // Where the app cannot watch the payment page (iPhone opens Safari), Mushafi greets the user when they come back.
+  if (typeof r.ehsanConsumeReturnKind !== 'function') try { sessionStorage.ehsanAwayAt = String(Date.now()) } catch (e) {}
+  r.openEhsanDonation();
 }
-// The app keeps a one-shot flag when Ehsan sends the user back with mushafi-app://ehsan/done (after payment).
-function ehsanCheckReturn() { let back = false; try { back = window.AndroidReader?.ehsanConsumeReturn?.() === true } catch (e) {} if (back) ehsanReturned() }
-function ehsanReturned() {
-  document.querySelector('.ehsan-thanks')?.remove();
-  const box = document.createElement('div');
-  box.className = 'ehsan-thanks'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-  box.innerHTML = `<div class="ehsan-thanks-sheet"><span class="ehsan-thanks-ok">${uiIcon('check')}</span><b>تقبّل الله منك</b><p>عدتَ إلى مصحفي بعد التبرع عبر إحسان.<br>إيصال التبرع يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">تبرّع مرة أخرى</button></div>`;
+// Return from Ehsan:
+// - «done»: payment finished (Android saw Ehsan's success page, or Ehsan sent mushafi-app://ehsan/done).
+// - «back»: the user reached the payment step, or came back from Safari, and the result is unknown.
+function ehsanCheckReturn() {
+  let kind = '';
+  try { const r = window.AndroidReader; if (typeof r?.ehsanConsumeReturnKind === 'function') kind = r.ehsanConsumeReturnKind() || ''; else if (r?.ehsanConsumeReturn?.() === true) kind = 'done' } catch (e) {}
+  let away = 0; try { away = +sessionStorage.ehsanAwayAt || 0; if (kind || away) sessionStorage.removeItem('ehsanAwayAt') } catch (e) {}
+  if (kind) { ehsanReturned(kind); return }
+  const gone = Date.now() - away;
+  if (away && gone > 15000 && gone < 7200000) ehsanReturned('back');
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(ehsanCheckReturn, 700) });
+function ehsanReturned(kind = 'done') {
+  const open = document.querySelector('.ehsan-thanks');
+  if (open) { if (kind !== 'done' || open.dataset.kind === 'done') return; open.remove() }
+  const done = kind === 'done', box = document.createElement('div');
+  box.className = 'ehsan-thanks'; box.dataset.kind = done ? 'done' : 'back'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = done
+    ? `<div class="ehsan-thanks-sheet"><span class="ehsan-thanks-ok">${uiIcon('check')}</span><b>تقبّل الله منك</b><p>عدتَ إلى مصحفي بعد التبرع عبر إحسان.<br>إيصال التبرع يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">تبرّع مرة أخرى</button></div>`
+    : `<div class="ehsan-thanks-sheet"><img class="ehsan-thanks-logo" src="images/ehsan-logo.png" alt=""><b>أهلًا بعودتك إلى مصحفي</b><p>إذا أتممت تبرعك، فإيصاله يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">العودة إلى إحسان</button></div>`;
   const close = () => box.remove();
   box.addEventListener('click', e => { if (e.target === box) close() });
   box.querySelector('.ehsan-thanks-main').onclick = close;

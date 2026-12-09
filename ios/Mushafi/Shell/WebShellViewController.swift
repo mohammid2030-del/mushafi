@@ -286,6 +286,8 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
     }
 
     @objc private func appBecameActive() {
+        // Back from Ehsan in Safari: the page greets the user if a donation was opened (one-shot, page-side).
+        callbackRaw("ehsanCheckReturn", "")
         AutomaticLocation.shared.start()
         ReminderService.shared.enter()
         PrayerService.shared.refreshAuthorization { [weak self] in

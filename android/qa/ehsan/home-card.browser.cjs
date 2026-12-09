@@ -1,5 +1,5 @@
 // «تبرّع عبر إحسان» home card: Saudi-only visibility, placement under «تابع القراءة», text, logo, native call,
-// return sheet, English and dark theme.
+// return sheets («done» thank-you and «back» welcome), iPhone return from Safari, English and dark theme.
 // Serve android/assets on 127.0.0.1:8765 first. Optional argv[2]: folder for screenshots.
 const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots=process.argv[2];
 (async()=>{const b=await chromium.launch();try{
@@ -26,6 +26,33 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
   await p.evaluate(()=>ehsanReturned());await p.locator('.ehsan-thanks-main').click();assert.equal(await p.locator('.ehsan-thanks').count(),0);
   await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'return flag is one-shot');
   assert.deepEqual(errors,[]);console.log('PASS Ehsan card',lang,dark?'dark':'light');await p.close()}
+
+ // Return kinds. Android reports «done» (Ehsan's success page) or «back» (left after the payment step);
+ // the iPhone opens Safari and the page greets the user when the app comes back.
+ {const p=await b.newPage({viewport:{width:393,height:851},deviceScaleFactor:shots?2:1,reducedMotion:'reduce',timezoneId:'Asia/Riyadh'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';
+   window.__kind='';window.__calls=[];window.AndroidReader={openEhsanDonation(){__calls.push('open')},ehsanConsumeReturn(){const r=__kind==='done';__kind='';return r},ehsanConsumeReturnKind(){const r=__kind;__kind='';return r}}});
+  await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));await p.evaluate(()=>home());
+  await p.locator('#hl-ehsan').click();assert.equal(await p.evaluate(()=>sessionStorage.ehsanAwayAt||''),'','Android does not use the foreground fallback');
+  await p.evaluate(()=>{__kind='back';ehsanCheckReturn()});const sheet=p.locator('.ehsan-thanks');await sheet.waitFor();
+  let t=(await sheet.innerText()).replace(/\s+/g,' ');assert.match(t,/أهلًا بعودتك إلى مصحفي/);assert.match(t,/إذا أتممت تبرعك/);assert.doesNotMatch(t,/تقبّل الله منك/,'no thanks when the result is unknown');
+  assert.ok(await p.locator('.ehsan-thanks-logo').evaluate(i=>i.complete&&i.naturalWidth>0),'Ehsan logo on the welcome-back sheet');
+  if(shots){await p.waitForTimeout(500);await p.screenshot({path:`${shots}/ehsan-back-ar-light.png`})}
+  await p.evaluate(()=>{__kind='done';ehsanCheckReturn()});t=(await p.locator('.ehsan-thanks').innerText());assert.equal(await p.locator('.ehsan-thanks').count(),1);assert.match(t,/تقبّل الله منك/,'«done» replaces «back»');
+  await p.evaluate(()=>ehsanReturned('back'));assert.match(await p.locator('.ehsan-thanks').innerText(),/تقبّل الله منك/,'«back» never replaces «done»');
+  await p.locator('.ehsan-thanks-main').click();await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'one-shot');
+  assert.deepEqual(errors,[]);console.log('PASS return kinds (Android): back → welcome, done → thanks');await p.close()}
+ {const p=await b.newPage({viewport:{width:393,height:851},timezoneId:'Asia/Riyadh'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';
+   window.__done=false;window.AndroidReader={openEhsanDonation(){},ehsanConsumeReturn(){const r=__done;__done=false;return r}}});
+  await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));await p.evaluate(()=>home());
+  await p.locator('#hl-ehsan').click();assert.ok(+await p.evaluate(()=>sessionStorage.ehsanAwayAt)>0,'iPhone remembers that Ehsan was opened');
+  await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'a quick switch back (under 15 s) shows nothing');
+  await p.evaluate(()=>{sessionStorage.ehsanAwayAt=String(Date.now()-60000);ehsanCheckReturn()});await p.locator('.ehsan-thanks').waitFor();assert.match(await p.locator('.ehsan-thanks').innerText(),/أهلًا بعودتك/);
+  await p.locator('.ehsan-thanks-main').click();await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'greets once');
+  await p.evaluate(()=>{sessionStorage.ehsanAwayAt=String(Date.now()-3*3600000);ehsanCheckReturn()});assert.equal(await p.locator('.ehsan-thanks').count(),0,'not after hours away');
+  await p.evaluate(()=>{sessionStorage.ehsanAwayAt=String(Date.now()-60000);__done=true;ehsanCheckReturn()});assert.match(await p.locator('.ehsan-thanks').innerText(),/تقبّل الله منك/,'return link wins on iPhone');
+  assert.deepEqual(errors,[]);console.log('PASS iPhone: welcome back after Safari, once; return link → thanks');await p.close()}
 
  // Visibility: the device time zone must be Asia/Riyadh, and a confirmed location must also be inside the Kingdom.
  for(const[tz,loc,want,label]of[['Asia/Riyadh',null,true,'Riyadh time zone, no location'],['Africa/Cairo',null,false,'outside time zone, no location'],
