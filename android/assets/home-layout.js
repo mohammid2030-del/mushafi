@@ -743,3 +743,8 @@ if (typeof window.onMushafiWindowInsets === 'function') {
   const hlPreviousInsets = window.onMushafiWindowInsets;
   window.onMushafiWindowInsets = function (...args) { const r = hlPreviousInsets.apply(this, args); try { if (view === 'home') hlLift() } catch (e) {} return r };
 }
+// One shared gold gradient for line icons on glass (Home shortcuts, Adhkar, Duas, Player): drawn in gold like the feature icons.
+(function hxGoldDefs() {
+  const add = () => { if (document.getElementById('hxGoldU')) return; document.body.insertAdjacentHTML('afterbegin', '<svg class="hx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="hxGoldU" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="15" y2="23"><stop offset="0" class="hx-u1"/><stop offset="1" class="hx-u2"/></linearGradient></defs></svg>') };
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+})();
