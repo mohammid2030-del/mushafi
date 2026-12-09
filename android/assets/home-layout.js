@@ -456,6 +456,7 @@ function homeLayout() {
     <div class="hl-quick hx-cap">${hlCap('book', 'المصحف', 'hlOpenMushaf()')}${hlCap('clock', 'المواقيت', 'prayerHome()')}${hlCap('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
     ${typeof tkCapsuleMarkup === 'function' ? tkCapsuleMarkup() : ''}
     <div class="hl-reading-slot"></div>
+    <div class="hl-charity-slot"></div>
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
     <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
@@ -466,7 +467,6 @@ function homeLayout() {
     <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${typeof openMuslimLibrary === 'function' ? hxTool('copy', 'صحيح مسلم', 'openMuslimLibrary(true)') : ''}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${hxTool('heart', 'الأذكار', 'duaHome()')}${hxTool('grid', 'ويدجت الشاشة', 'hlWidgets()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
     <div class="hl-recitation-slot"></div>
     <div class="hl-dua-slot"></div>
-    <div class="hl-charity-slot"></div>
     <div class="hl-footer-slot"></div>`;
   const put = (slot, el, head) => { const s = frag.querySelector(slot); if (!s) return; if (!el) { s.remove(); return } if (head) s.insertAdjacentHTML('beforebegin', head); s.replaceWith(el) };
   const restBox = frag.querySelector('.hl-rest'); rest.forEach(el => restBox.append(el)); if (!rest.length) restBox.remove();
@@ -481,9 +481,9 @@ function homeLayout() {
       : hlNode(`<div class="hl-list" id="hl-reading">${hlRow('book', resume ? 'تابع القراءة' : 'ابدأ القراءة', esc(title + (meta ? ' · ' + meta : '')), go)}</div>`)
   }
   put('.hl-reading-slot', readingRow);
+  put('.hl-charity-slot', ehsanAvailable() ? hlNode(hlEhsanCard()) : null);
   put('.hl-recitation-slot', recitation ? hlNode(`<button class="hx-play" onclick="recitationHub()">${hxIco('headphones')}<span class="hx-pt"><b>المشغل</b><small>القراء والسور والتنزيلات والحفظ</small></span><span class="hx-eq"><i></i><i></i><i></i><i></i></span>${uiIcon('arrow')}</button>`) : null, hlHead('استماع'));
   put('.hl-dua-slot', dua, hlHead('دعاء من القرآن'));
-  put('.hl-charity-slot', hlNode(hlEhsanCard()));
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
   // the recitation card stays (hidden) so its player can still open from it
@@ -500,6 +500,24 @@ function homeLayout() {
 // Android opens it in the isolated in-app browser, iPhone in Safari (App Store 3.2.2).
 function hlEhsanCard() {
   return `<button class="hx-ehsan" id="hl-ehsan" onclick="ehsanDonate()"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع ${uiIcon('arrow')}</span></button>`
+}
+// Ehsan accepts donations only inside Saudi Arabia, so the card is shown only there: by the location the
+// user confirmed for prayer times, or (before any location) by the device time zone.
+const EHSAN_SAUDI = [[34.95,29.36],[36.07,29.19],[36.75,29.87],[37.5,30],[37.67,30.33],[37,31.5],[39.2,32.15],[40.4,31.95],[42.08,31.1],[44.72,29.2],[46.55,29.1],[47.7,28.53],[48.45,28.55],[48.9,27.9],[49.9,27.1],[50.35,26.6],[50.3,25.9],[50.6,25.2],[50.9,24.65],[51.35,24.5],[51.6,24.25],[52.58,22.94],[55.2,22.7],[55.67,22],[55,20],[52,19],[49.12,18.62],[48.18,18.17],[47,16.95],[46.37,17.23],[45.4,17.33],[44,17.4],[43.3,17.55],[43.2,16.6],[42.78,16.37],[41.6,16.5],[40.5,18.5],[38.8,21.5],[37.5,24],[36.6,25.2],[35.9,26.5],[35,27.8],[34.75,28.5],[34.85,29]];
+function ehsanInSaudi(lat, lng) {
+  let inside = false;
+  for (let i = 0, j = EHSAN_SAUDI.length - 1; i < EHSAN_SAUDI.length; j = i++) {
+    const [xi, yi] = EHSAN_SAUDI[i], [xj, yj] = EHSAN_SAUDI[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function ehsanAvailable() {
+  try {
+    const s = readPrayerData()?.settings || {}, lat = Number(s.latitude), lng = Number(s.longitude);
+    if (s.confirmed && Number.isFinite(lat) && Number.isFinite(lng)) return ehsanInSaudi(lat, lng);
+  } catch (e) {}
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Riyadh' } catch (e) { return false }
 }
 function ehsanDonate() {
   if (typeof window.AndroidReader?.openEhsanDonation === 'function') window.AndroidReader.openEhsanDonation();
