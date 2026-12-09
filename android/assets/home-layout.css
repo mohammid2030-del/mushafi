@@ -452,3 +452,12 @@ body.dark .pv-radios .pv-radio-go{background:rgba(255,255,255,.05);border-color:
 /* the favourites tile keeps its gold fill */
 .az2-grid button[data-cat="favorites"] .az2-ic{background:linear-gradient(145deg,#f3dca4,#c99a4c)!important}
 .az2-grid button[data-cat="favorites"] .az2-ic .ui-icon{stroke:#2a1d08!important;filter:none}
+/* drawn icons placed inside existing glass tiles */
+.hx-dsvg{display:block;overflow:visible}
+.hl-quick .hx-ci-d i .hx-dsvg{width:42px;height:42px}
+.az2-grid .az2-ic .hx-dsvg{width:38px;height:38px}
+.pv .pv-tools span .hx-dsvg{width:38px;height:38px}
+.pv-radios .pv-radio-ic .hx-dsvg{width:34px;height:34px}
+.az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32))!important}
+body.dark .az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03))!important}
+.hx-cl{fill:#fffaf0}body.dark .hx-cl{fill:#3a3227}

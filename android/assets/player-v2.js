@@ -5,6 +5,7 @@
 (function () {
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
   const ic = n => safe(() => uiIcon(n)) || '';
+  const dic = n => safe(() => hxSvg(n)) || ic(n);
   const name = id => safe(() => fullReaderName(id)) || safe(() => surahCatalog[id].name) || '';
   const face = (id, cls = '') => safe(() => rhPortrait(id, cls)) || '';
   const W = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
@@ -54,7 +55,7 @@
 
   window.rhRadioCard = rhRadioCard = function (r) {
     const on = rhRadio.id === r.id, playing = on && rhRadio.status === 'playing';
-    return `<button class="pv-radio${on ? ' on' : ''}" data-radio="${r.id}" onclick="rhRadioToggle('${r.id}')"><span class="pv-radio-ic">${on ? eq(playing) : ic('radio')}</span><span class="pv-radio-tx"><strong>${r.title}</strong><small>${on ? (playing ? 'على الهواء الآن' : 'جارٍ الاتصال…') : r.place}</small></span><span class="pv-radio-go">${ic(on ? 'pause' : 'play')}</span></button>`;
+    return `<button class="pv-radio${on ? ' on' : ''}" data-radio="${r.id}" onclick="rhRadioToggle('${r.id}')"><span class="pv-radio-ic">${on ? eq(playing) : dic('radio')}</span><span class="pv-radio-tx"><strong>${r.title}</strong><small>${on ? (playing ? 'على الهواء الآن' : 'جارٍ الاتصال…') : r.place}</small></span><span class="pv-radio-go">${ic(on ? 'pause' : 'play')}</span></button>`;
   };
   const prevPaint = window.rhPaintRadios;
   window.rhPaintRadios = rhPaintRadios = function () { const r = prevPaint.apply(this, arguments); safe(rhRefresh); return r; };
@@ -136,9 +137,9 @@
       <div class="pv-head"><div><h1>المشغل</h1><p>استمع، وتدبّر، واحفظ</p></div><button class="pv-round" aria-label="كل القراء" onclick="openHomeRecitation('readers')">${ic('search')}</button></div>
       <div id="rh-follow">${rhFollowMarkup()}</div>
       <div class="pv-tools">
-        <button onclick="openHomeRecitation('chapters')"><span>${ic('book')}</span><b>السور</b><small>114 سورة</small></button>
-        <button onclick="rhDownloads()"><span>${ic('download')}</span><b>تنزيلاتي</b><small>دون إنترنت</small></button>
-        <button onclick="rhMemorize()"><span>${ic('repeat')}</span><b>الحفظ والتكرار</b><small>آية بآية</small></button>
+        <button onclick="openHomeRecitation('chapters')"><span>${dic('book')}</span><b>السور</b><small>114 سورة</small></button>
+        <button onclick="rhDownloads()"><span>${dic('download')}</span><b>تنزيلاتي</b><small>دون إنترنت</small></button>
+        <button onclick="rhMemorize()"><span>${dic('repeat')}</span><b>الحفظ والتكرار</b><small>آية بآية</small></button>
       </div>
       <section class="pv-sec"><div class="pv-sec-h"><h2>القراء</h2><button class="pv-more" onclick="openHomeRecitation('readers')">عرض الكل ${ic('chevron')}</button></div>
         <div class="pv-readers">${ordered.map((id, i) => `<button class="pv-reader${id === mine ? ' mine' : ''}" style="--i:${i}" onclick="rhOpenReader(${id})"><span class="pv-rface">${face(id, 'round')}</span>${id === mine ? '<em>قارئك</em>' : ''}<b>${esc(surahCatalog[id].name)}</b></button>`).join('')}</div></section>

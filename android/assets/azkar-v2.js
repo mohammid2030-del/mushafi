@@ -5,6 +5,8 @@
 (function () {
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
   const ic = n => safe(() => uiIcon(n)) || '';
+  // drawn gold category icons (home-layout.js), the line icon when there is none
+  const dic = (id, n) => safe(() => hxCatSvg(id, n)) || ic(n);
   const g = id => devotionGroups.find(x => x.id === id);
   const prog = id => safe(() => groupProgress(id)) || { done: 0, total: 0 };
   const has = id => !!g(id) && prog(id).total > 0;
@@ -106,8 +108,8 @@
   function tapState() { const s = safe(() => JSON.parse(localStorage.az2Tap || '{}')) || {}; return s.day === khatmaDay() ? s : { day: khatmaDay(), n: 0 }; }
 
   function grid(kind) {
-    if (kind === 'duas') return `<div class="az2-grid duas">${DUAS.filter(has).map((id, i) => `<button style="--i:${i}" data-cat="${id}"><span class="az2-ic">${ic(g(id).icon)}</span><b>${g(id).title}</b><small>${prog(id).total} دعاءً</small></button>`).join('')}<button style="--i:11" data-cat="favorites" class="fav"><span class="az2-ic">${ic('heart')}</span><b>المفضلة</b><small>ما حفظته لنفسك</small></button></div>`;
-    return `<div class="az2-grid azkar">${AZKAR.filter(has).map((id, i) => `<button style="--i:${i}" data-cat="${id}"><span class="az2-ic">${ic(g(id).icon)}</span><b>${g(id).title}</b><small>${prog(id).total}</small></button>`).join('')}</div>`;
+    if (kind === 'duas') return `<div class="az2-grid duas">${DUAS.filter(has).map((id, i) => `<button style="--i:${i}" data-cat="${id}"><span class="az2-ic">${dic(id, g(id).icon)}</span><b>${g(id).title}</b><small>${prog(id).total} دعاءً</small></button>`).join('')}<button style="--i:11" data-cat="favorites" class="fav"><span class="az2-ic">${dic('favorites', 'heart')}</span><b>المفضلة</b><small>ما حفظته لنفسك</small></button></div>`;
+    return `<div class="az2-grid azkar">${AZKAR.filter(has).map((id, i) => `<button style="--i:${i}" data-cat="${id}"><span class="az2-ic">${dic(id, g(id).icon)}</span><b>${g(id).title}</b><small>${prog(id).total}</small></button>`).join('')}</div>`;
   }
 
   let tab = 'azkar', timer = 0;

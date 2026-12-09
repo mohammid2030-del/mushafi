@@ -748,3 +748,64 @@ if (typeof window.onMushafiWindowInsets === 'function') {
   const add = () => { if (document.getElementById('hxGoldU')) return; document.body.insertAdjacentHTML('afterbegin', '<svg class="hx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="hxGoldU" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="15" y2="23"><stop offset="0" class="hx-u1"/><stop offset="1" class="hx-u2"/></linearGradient></defs></svg>') };
   if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 })();
+// Drawn gold icons for the rest of the app (Home shortcuts, Adhkar and Duas categories, Player tools, radios).
+// hxSvg(key) gives the drawing alone, to sit inside an existing glass tile; '' when there is no drawing.
+const HX_DRAW = {
+  clock: `<rect x="19.5" y="4" width="5" height="3.4" rx="1.2" fill="$G"/><circle cx="22" cy="23" r="15" fill="$G"/><circle cx="22" cy="23" r="11.6" fill="#fff" fill-opacity=".86"/>
+    <path class="hx-ln" d="M22 13.4v1.6M22 31v1.6M12.4 23H14M30 23h1.6" stroke-width="1.5" stroke-linecap="round"/><path class="hx-ln" d="M22 16.5V23l4.6 2.8" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="23" r="1.7" class="hx-rb"/>`,
+  compass: `<circle cx="22" cy="22" r="16" fill="$G"/><circle cx="22" cy="22" r="12.4" fill="#fff" fill-opacity=".86"/><path class="hx-ln" d="M22 11.4v1.8M22 30.8v1.8M11.4 22h1.8M30.8 22h1.8" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M22 12.5l3.6 9.5h-7.2z" class="hx-rb"/><path d="M18.4 22h7.2L22 31.5z" fill="$G"/><circle cx="22" cy="22" r="1.9" fill="#fff"/><rect x="19.6" y="2.6" width="4.8" height="4.8" rx=".8" class="hx-k2"/><path d="M19.6 4.3h4.8" stroke="$G" stroke-width="1"/>`,
+  sun: `<path d="M22 4.5v4.5M22 35v4.5M4.5 22H9M35 22h4.5M9.6 9.6l3.2 3.2M31.2 31.2l3.2 3.2M34.4 9.6l-3.2 3.2M12.8 31.2l-3.2 3.2" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><circle cx="22" cy="22" r="9" fill="$G"/><path d="M16.8 20a5.6 5.6 0 0 1 3.6-3.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  moon: `<path d="M27 7.5a14 14 0 1 0 9.5 22.8A11.5 11.5 0 0 1 27 7.5z" fill="$G"/><path d="M14.6 16.6a10 10 0 0 1 5-5.4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="hx-star" d="M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z" fill="$G"/><path class="hx-star" d="M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z" fill="$G"/>`,
+  mosque: `<path d="M12.5 34V24.5a9.5 9.5 0 0 1 19 0V34z" fill="$G"/><path class="hx-ln" d="M7.5 34V18.5M36.5 34V18.5M5.5 34h33" stroke-width="2" stroke-linecap="round"/><path class="hx-ln" d="M6 18.5h3M35 18.5h3" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M19.5 34v-5a2.5 2.5 0 0 1 5 0v5z" fill="#fff" fill-opacity=".8"/><path d="M22 15v-3.4" class="hx-ln" stroke-width="1.5"/><path d="M22.9 6.6a2.4 2.4 0 1 0 .9 4.2 2 2 0 1 1-.9-4.2z" fill="$G"/>`,
+  bed: `<rect x="5" y="13" width="4.6" height="24" rx="2" fill="$G"/><rect x="5" y="24" width="34" height="8" rx="2.6" fill="$G"/><rect x="11.5" y="18.5" width="9" height="5.5" rx="2.6" fill="#fff" fill-opacity=".85"/>
+    <path d="M22 18.5h12.5a4.5 4.5 0 0 1 4.5 4.5v1H22z" class="hx-k4"/><path class="hx-ln" d="M36.5 32v5" stroke-width="2.4" stroke-linecap="round"/><path class="hx-star" d="M32.6 5.6a3.6 3.6 0 1 0 3.4 4.9 2.9 2.9 0 1 1-3.4-4.9z" fill="$G"/>`,
+  house: `<path d="M7 20L22 8l15 12v16.5a1.5 1.5 0 0 1-1.5 1.5h-27A1.5 1.5 0 0 1 7 36.5z" fill="$G"/><path d="M18.5 38v-8a3.5 3.5 0 0 1 7 0v8z" fill="#fff" fill-opacity=".75"/><path class="hx-ln" d="M4.5 21L22 7l17.5 14" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="22" width="5" height="5" rx="1" fill="#fff" fill-opacity=".7"/>`,
+  drop: `<path d="M21 6c5.5 7.4 11 13.4 11 19.8a11 11 0 0 1-22 0C10 19.4 15.5 13.4 21 6z" fill="$G"/><path d="M15 26a6 6 0 0 0 4 5.6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.7" stroke-linecap="round"/><path d="M35 8c1.7 2.1 3.2 3.9 3.2 5.7a3.2 3.2 0 0 1-6.4 0c0-1.8 1.5-3.6 3.2-5.7z" fill="$G" opacity=".75"/>`,
+  cup: `<path class="hx-ln" d="M15 5.5c-1.5 2 1.5 3.5 0 5.5M20.5 4.5c-1.5 2 1.5 3.5 0 5.5M26 5.5c-1.5 2 1.5 3.5 0 5.5" fill="none" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><path d="M8.5 15h22v10a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9z" fill="$G"/>
+    <path class="hx-ln" d="M30.5 17.5H33a4 4 0 0 1 0 8h-2.5" fill="none" stroke-width="2.3"/><path class="hx-ln" d="M5.5 38h28" stroke-width="2.3" stroke-linecap="round"/><path d="M12.5 19v5a6 6 0 0 0 3 5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  shirt: `<path d="M16 6l-9 5-3 9 6 2.5V38.5h24V22.5l6-2.5-3-9-9-5c-.8 2.6-3.2 4-6 4s-5.2-1.4-6-4z" fill="$G"/><path d="M22 10v13" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/><circle cx="22" cy="15" r="1.1" fill="#fff"/><circle cx="22" cy="19.5" r="1.1" fill="#fff"/><path d="M11 13l-2 6" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/>`,
+  adhan: `<path class="hx-ln" d="M33.5 18a6 6 0 0 1 0 8M37 15a11 11 0 0 1 0 14M10.5 18a6 6 0 0 0 0 8M7 15a11 11 0 0 0 0 14" fill="none" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M17 39V18.5h10V39z" fill="$G"/><rect x="14.5" y="15.5" width="15" height="3.4" rx="1.2" class="hx-k4"/>
+    <path d="M18.5 15.5v-3a3.5 3.5 0 0 1 7 0v3z" fill="$G"/><path class="hx-ln" d="M22 9V5.5" stroke-width="1.5"/><path d="M20 39v-5a2 2 0 0 1 4 0v5z" fill="#fff" fill-opacity=".8"/><path d="M20 23h4M20 27h4" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/>`,
+  rain: `<path d="M13 27a7 7 0 0 1-.6-14 9.5 9.5 0 0 1 18.3 2.2A6 6 0 0 1 31 27z" fill="$G"/><path d="M14 17.5a4 4 0 0 1 3.4-2.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>
+    <path class="hx-ln" d="M15 31.5l-1.8 4.5M22 31.5l-1.8 4.5M29 31.5l-1.8 4.5" stroke-width="2.2" stroke-linecap="round"/>`,
+  chat: `<path d="M35 16h.5a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5H35v4.5L29.5 32H22" class="hx-k4"/><path d="M8.5 8h21a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1-3.5 3.5H17l-6.5 5.5V27h-2A3.5 3.5 0 0 1 5 23.5v-12A3.5 3.5 0 0 1 8.5 8z" fill="$G"/>
+    <circle cx="13" cy="17.5" r="1.9" fill="#fff"/><circle cx="19" cy="17.5" r="1.9" fill="#fff"/><circle cx="25" cy="17.5" r="1.9" fill="#fff"/>`,
+  scroll: `<rect x="11.5" y="8" width="21" height="28" fill="$G"/><rect x="8.5" y="5" width="27" height="6" rx="3" class="hx-k4"/><rect x="8.5" y="33" width="27" height="6" rx="3" class="hx-k4"/><path d="M15.5 16h13M15.5 20.5h13M15.5 25h13M15.5 29.5h8" stroke="#fff" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>`,
+  star: `<path d="M22 4.5l5.1 10.5 11.4 1.6-8.3 8 2 11.4L22 30.6l-10.2 5.4 2-11.4-8.3-8 11.4-1.6z" fill="$G"/><path d="M18.4 14.8l2.5-5.2" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/><path class="hx-star" d="M36.5 30l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z" fill="$G"/>`,
+  heart: `<path d="M22 37s-15-8.6-15-19.2A8.3 8.3 0 0 1 22 13a8.3 8.3 0 0 1 15 4.8C37 28.4 22 37 22 37z" fill="$G"/><path d="M11.4 18.3a4.6 4.6 0 0 1 4.1-4.1" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/><path class="hx-star" d="M36 5.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="$G"/>`,
+  fav: `<path d="M22 37s-15-8.6-15-19.2A8.3 8.3 0 0 1 22 13a8.3 8.3 0 0 1 15 4.8C37 28.4 22 37 22 37z" fill="$G"/><path d="M22 18.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#fff" fill-opacity=".92"/>`,
+  cloudSun: `<g class="hx-ln" stroke-width="1.7" stroke-linecap="round"><path d="M29 4.5v2.6M38.5 14H36M35.7 7.3l-1.8 1.8M22.3 7.3l1.8 1.8"/></g><circle cx="29" cy="14" r="6.3" fill="$G"/>
+    <path d="M12 35a7 7 0 0 1-.5-14 9 9 0 0 1 17.2 2A6 6 0 0 1 29 35z" fill="#fffaf0" fill-opacity=".95" class="hx-cl"/><path d="M12 35a7 7 0 0 1-.5-14 9 9 0 0 1 17.2 2A6 6 0 0 1 29 35z" fill="none" class="hx-ln" stroke-width="1.7"/>`,
+  sprout: `<path class="hx-ln" d="M22 38V19" stroke-width="2.4" stroke-linecap="round"/><path d="M22 23c-1-6.5-6-10-13-10 0 7 5 11 13 10z" fill="$G"/><path d="M22 19c.6-6 5-10 12-10.5.4 7-4.5 11-12 10.5z" fill="$G"/>
+    <path d="M12.5 16.5c3 1.6 5.4 3.6 7.6 5.6M31 11.5c-2.6 1.6-4.8 3.6-6.8 5.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/><path class="hx-ln" d="M10 38.5h24" stroke-width="2.3" stroke-linecap="round"/>`,
+  people: `<circle cx="14.5" cy="12" r="5" fill="$G"/><circle cx="29.5" cy="12" r="5" fill="$G"/><path d="M5.5 34a9 9 0 0 1 18 0z" fill="$G"/><path d="M20.5 34a9 9 0 0 1 18 0z" fill="$G"/>
+    <circle cx="22" cy="25" r="3.6" class="hx-k4"/><path d="M15.5 39a6.5 6.5 0 0 1 13 0z" class="hx-k4"/>`,
+  pulse: `<path d="M22 37s-15-8.6-15-19.2A8.3 8.3 0 0 1 22 13a8.3 8.3 0 0 1 15 4.8C37 28.4 22 37 22 37z" fill="$G"/><path d="M8.5 22h7.5l2.5-4.5 4 9 2.5-4.5h10.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  download: `<path class="hx-ln" d="M7 27v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 5.5h8v12h6L22 29 12 17.5h6z" fill="$G"/><path d="M20.5 8v8" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>`,
+  repeat: `<path class="hx-ln" d="M9 20a9 9 0 0 1 9-9h12M35 24a9 9 0 0 1-9 9H14" fill="none" stroke-width="2.8" stroke-linecap="round"/><path d="M28 5l7 6-7 6z" fill="$G"/><path d="M16 27l-7 6 7 6z" fill="$G"/>
+    <path d="M22 16.5l1.6 3.6 3.9.4-2.9 2.6.8 3.9-3.4-2-3.4 2 .8-3.9-2.9-2.6 3.9-.4z" fill="$G"/>`,
+  radio: `<path class="hx-ln" d="M12 14.5L31 6" stroke-width="2" stroke-linecap="round"/><rect x="5" y="14" width="34" height="23" rx="5" fill="$G"/><circle cx="28.5" cy="25.5" r="6.2" fill="#fff" fill-opacity=".86"/><circle cx="28.5" cy="25.5" r="2.5" class="hx-rb"/>
+    <path d="M10.5 21h9M10.5 25.5h9M10.5 30h6" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>`
+};
+const HX_ALIAS = {home: 'house', speaker: 'adhan', pillars: 'kaaba', playlist: 'book', mushafOpen: 'book', moonStar: 'moon', sunrise: 'fajr'};
+// Adhkar and Duas categories by id
+const HX_CAT = {prayer: 'mosque', sleep: 'bed', home: 'house', daily: 'house', purity: 'drop', food: 'cup', clothes: 'shirt', adhan: 'adhan', weather: 'rain', manners: 'chat', tasbih: 'beads', travel: 'plane',
+  quran: 'book', sunnah: 'scroll', prophets: 'star', tawba: 'heart', hamm: 'cloudSun', rizq: 'sprout', family: 'people', shifa: 'pulse', witr: 'moon', hajj: 'kaaba', favorites: 'fav', morning: 'sun', evening: 'moon'};
+function hxDrawn(key) {
+  key = HX_ALIAS[key] || key;
+  try {
+    if (key === 'book') return hxMushafArt();
+    if (key === 'kaaba') return hxKaabaArt();
+    if (key === 'plane') return hxPlaneArt();
+    if (key === 'fajr') return hxFajrArt();
+    if (key === 'beads') return hxSebhaArt(0).replace(/<b class="hx-count[^>]*>0<\/b>/, '');
+  } catch (e) { return '' }
+  return HX_DRAW[key] ? hxArt('hx-d-' + key, HX_DRAW[key]) : '';
+}
+function hxSvg(key) { const m = hxDrawn(key).match(/<svg[\s\S]*<\/svg>/); return m ? m[0].replace('<svg ', '<svg class="hx-dsvg" ') : '' }
+function hxCatSvg(id, fallback) { return hxSvg(HX_CAT[id] || fallback) }
+// the Home shortcuts draw their icons too
+{ const hlCapPlain = hlCap; hlCap = function (icon, label, action) { const s = hxSvg(icon); return s ? `<button class="hx-ci hx-ci-d" onclick="${action}"><i>${s}</i><span>${label}</span></button>` : hlCapPlain(icon, label, action) } }
