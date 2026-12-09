@@ -830,3 +830,13 @@ function hxNavIcons() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go)); else setTimeout(go);
   addEventListener('load', go);
 })();
+// More: settings and about rows
+Object.assign(HX_DRAW, {
+  globe: `<circle cx="22" cy="22" r="16" fill="$G"/><path d="M6.5 22h31M22 6c-5 4.6-7.4 10-7.4 16s2.4 11.4 7.4 16M22 6c5 4.6 7.4 10 7.4 16S27 33.4 22 38M9 14.5h26M9 29.5h26" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/>`,
+  eye: `<path d="M3.5 22C8 14 14.5 10 22 10s14 4 18.5 12C36 30 29.5 34 22 34S8 30 3.5 22z" fill="$G"/><circle cx="22" cy="22" r="7.4" fill="#fff" fill-opacity=".9"/><circle cx="22" cy="22" r="3.8" class="hx-rb"/><circle cx="23.6" cy="20.4" r="1.2" fill="#fff"/>`,
+  lock: `<path class="hx-ln" d="M14 19v-4.5a8 8 0 0 1 16 0V19" fill="none" stroke-width="3" stroke-linecap="round"/><rect x="8.5" y="18" width="27" height="20" rx="5" fill="$G"/><circle cx="22" cy="26.5" r="2.8" fill="#fff"/><path d="M22 28v4.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
+  grid: `<rect x="6" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="6" y="24" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="24" width="14" height="14" rx="4.2" fill="$G" opacity=".55"/><path d="M31 27.6l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff"/>`,
+  info: `<circle cx="22" cy="22" r="16" fill="$G"/><circle cx="22" cy="14.5" r="2.3" fill="#fff"/><path d="M22 20.5v11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M11.5 15a12 12 0 0 1 5-5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>`,
+  letter: `<rect x="5" y="10" width="34" height="24" rx="4" fill="$G"/><path d="M6.5 12.5L22 24l15.5-11.5" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2" stroke-linejoin="round"/><path class="hx-star" d="M36 4l.8 1.8 1.8.8-1.8.8L36 9.2l-.8-1.8-1.8-.8 1.8-.8z" fill="$G"/>`,
+  feedback: `<path d="M8.5 7h21a3.5 3.5 0 0 1 3.5 3.5v14a3.5 3.5 0 0 1-3.5 3.5H17l-6.5 6v-6h-2A3.5 3.5 0 0 1 5 24.5v-14A3.5 3.5 0 0 1 8.5 7z" fill="$G"/><path d="M11 14h16M11 19h11" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/><path d="M28.5 25.5l7.6-7.6a2 2 0 0 1 2.9 2.9L31.4 28.4 27.5 29.5z" class="hx-k4"/>`
+});

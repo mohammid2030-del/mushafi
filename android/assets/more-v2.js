@@ -31,7 +31,8 @@
     const social = typeof SOCIAL === 'object';
     const { w, k, sb } = day();
     const kp = k ? Math.floor(k.total / 604 * 100) : 0;
-    const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
+    const RA = {'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
+    const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${safe(() => hxSvg(RA[t] || ic)) || I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
     const A = fn => safe(fn) || '';
     const ART = {book: () => A(() => hxKhatmaArt()), chart: () => A(() => hxWardArt(w.goal ? Math.min(1, w.today / w.goal) : 0)), beads: () => A(() => hxSebhaArt(sb)), trophy: () => A(() => hxCupArt()), sunrise: () => A(() => hxFajrArt()), plane: () => A(() => hxPlaneArt()), moonStar: () => A(() => hxCrescentArt())};
     const tile = (ic, t, sub, action, i, hot) => { const art = ART[ic] ? ART[ic]() : ''; return `<button class="mo-tile${hot ? ' hot' : ''}${art ? ' mo-glass' : ''}" type="button" style="--i:${i}" onclick="${action}">${art || `<span class="mo-tic">${I(ic)}</span>`}<span class="mo-tt"><b>${t}</b><small>${sub}</small></span></button>`; };
