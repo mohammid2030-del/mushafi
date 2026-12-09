@@ -42,6 +42,7 @@ function hlTick() {
   hlDuskApply(app);
   const now = Date.now(); let due = false;
   app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
+  app.querySelectorAll('.hl-pbar i[data-to]').forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; if (t > f) el.style.width = Math.min(100, Math.max(0, (now - f) / (t - f) * 100)).toFixed(1) + '%' });
   if (due) { const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } }
 }
 function hlRemain(ms) {
@@ -98,7 +99,6 @@ function hlSkyMarkup(data) {
       <button class="hl-pill" onclick="prayerHome()">${uiIcon('clock')}${pill}</button>
       ${dua ? `<p class="hl-dua hl-words" data-hl-slot="dua" data-hl-key="dua-${dua.key}" lang="ar" dir="rtl" translate="no">${hlWords(dua.text)}<small>${dua.source}</small></p>` : ''}
     </div>
-    ${hlArc(today, now)}
     <div class="hl-sky-times">${hlTimesMarkup(data)}</div>
   </section>`
 }
@@ -362,28 +362,39 @@ function hlTimesMarkup(data) {
   const now = Date.now(), today = hlToday(data, now); if (!today) return '';
   const zone = hlZone(data), phase = prayerPhase(data, now), events = hlEvents(data);
   const nextKey = phase && hlDateKey(phase.prayer?.time || phase.target, zone) === today.date ? phase.key : null;
-  const d = new Date(now), nums = { numberingSystem: uiLocale() === 'ar' ? 'arab' : 'latn', timeZone: zone };
+  const tomorrow = !nextKey && !!phase, activeKey = nextKey || (phase ? phase.key : null);
+  const d = new Date(now), ar = uiLocale() === 'ar';
   let greg = '', hijri = '';
-  try { greg = new Intl.DateTimeFormat(uiLocale(), { ...nums, weekday: 'long', day: 'numeric', month: 'long' }).format(d) } catch (e) {}
-  try { hijri = new Intl.DateTimeFormat(uiLocale() + '-u-ca-islamic-umalqura', { ...nums, day: 'numeric', month: 'long', year: 'numeric' }).format(d) } catch (e) {}
-  const rows = prayerKeys.map(k => {
-    const t = today[k], on = !!s.prayers?.[k]?.adhan, active = k === nextKey;
-    let extra = '';
-    if (active) {
-      const prev = events.filter(e => e.time < phase.target).at(-1)?.time || (phase.target - 3600000);
-      const pct = Math.min(100, Math.max(2, (now - prev) / (phase.target - prev) * 100));
-      extra = `<div class="hl-progress"><span class="hl-bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${phase.kind === 'iqama' ? '<span>الإقامة</span> ' : ''}<span>${hlRemain(phase.target - now)}</span></small></div>`
-    }
-    return `<div class="hl-row${active ? ' active' : ''}${t < now && !active ? ' past' : ''}">
-      <span class="hl-dot" aria-hidden="true"></span>
-      <span class="hl-row-main"><strong>${prayerNames[k]}</strong>${active ? `<em class="hl-next">${phase.kind === 'iqama' ? 'الإقامة' : 'التالية'}</em>` : ''}<span class="hl-time">${prayerClock(t, zone)}</span>${hlSoundButton(k, t, on, now)}</span>
-      ${extra}
+  // Gregorian date in Western digits; the Hijri date keeps Arabic digits
+  try { greg = new Intl.DateTimeFormat(uiLocale(), { numberingSystem: 'latn', timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(d) } catch (e) {}
+  try { hijri = new Intl.DateTimeFormat(uiLocale() + '-u-ca-islamic-umalqura', { numberingSystem: ar ? 'arab' : 'latn', timeZone: zone, day: 'numeric', month: 'long', year: 'numeric' }).format(d) } catch (e) {}
+  const idx = prayerKeys.indexOf(activeKey);
+  let pct = 0, from = 0;
+  if (phase) {
+    from = events.filter(e => e.time <= now && e.time < phase.target).at(-1)?.time || (phase.target - 3600000);
+    pct = Math.min(100, Math.max(0, (now - from) / (phase.target - from) * 100));
+  }
+  // the gold line between the icons fills up to the coming prayer
+  const fill = tomorrow ? 100 : idx > 0 ? Math.min(100, Math.max(0, (idx - 1 + (phase?.kind === 'iqama' ? 1 : pct / 100)) / (prayerKeys.length - 1) * 100)) : 0;
+  const cols = prayerKeys.map(k => {
+    const active = k === activeKey, t = active && phase ? (phase.prayer?.time || phase.target) : today[k];
+    const past = !active && (tomorrow || today[k] < now), on = !!s.prayers?.[k]?.adhan;
+    return `<div class="hl-pc${active ? ' active' : ''}${past ? ' past' : ''}">
+      <span class="hl-pc-ic" aria-hidden="true">${hxSvg('p_' + k)}</span>
+      <strong>${prayerNames[k]}${active && tomorrow ? ' <span>غدًا</span>' : ''}</strong>
+      <span class="hl-time">${prayerClock(t, zone)}</span>${hlSoundButton(k, t, on, now)}
     </div>`
   }).join('');
-  return `<section class="hl-times">
+  const iq = phase?.kind === 'iqama';
+  const bar = phase ? `<div class="hl-pnext">
+      <div class="hl-pnext-l"><strong>${iq ? '<span>إقامة</span> ' : ''}<span>${prayerNames[phase.key]}</span>${tomorrow ? ' <span>غدًا</span>' : ''}</strong><small>${iq ? 'حتى الإقامة' : 'حتى الأذان'}</small></div>
+      <span class="hl-pbar"><i data-from="${from}" data-to="${phase.target}" style="width:${pct.toFixed(1)}%"></i></span>
+      <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span>
+    </div>` : '';
+  return `<section class="hl-times hl-ptx">
     <div class="hl-times-head"><div><strong>${esc(greg)}</strong><small>${esc(hijri)}${s.city ? ' · ' + esc(hlCityName(s)) : ''}</small></div><button class="hl-link" onclick="prayerHome()"><span>كل المواقيت</span>${uiIcon('arrow')}</button></div>
-    <div class="hl-rows">${rows}</div>
-    ${!nextKey && phase ? `<div class="hl-tomorrow"><span><span>${phase.kind === 'iqama' ? '<span>إقامة</span> <span>' + prayerNames[phase.key] + '</span>' : prayerNames[phase.key]}</span> <span>غدًا</span></span><span class="hl-time">${prayerClock(phase.target, zone)}</span><small>${hlRemain(phase.target - now)}</small></div>` : ''}
+    <div class="hl-pcols" style="--fill:${fill.toFixed(1)}%">${cols}</div>
+    ${bar}
   </section>`
 }
 
@@ -860,3 +871,11 @@ Object.assign(HX_DRAW, {
   sliders: `<path class="hx-ln" d="M6 12.5h32M6 22h32M6 31.5h32" stroke-width="2.6" stroke-linecap="round"/><circle cx="28" cy="12.5" r="5" fill="$G"/><circle cx="15" cy="22" r="5" fill="$G"/><circle cx="25" cy="31.5" r="5" fill="$G"/><circle cx="28" cy="12.5" r="1.8" fill="#fff"/><circle cx="15" cy="22" r="1.8" fill="#fff"/><circle cx="25" cy="31.5" r="1.8" fill="#fff"/>`
 });
 Object.assign(HX_ALIAS, {sync: 'repeat', mail: 'letter', settings: 'sliders'});
+// Prayer icons for the times strip on Home
+Object.assign(HX_DRAW, {
+  p_fajr: `<path d="M6 30h32" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><path d="M12 30a10 10 0 0 1 20 0z" fill="$G"/><path d="M22 9v5M10 14l3 3M34 14l-3 3" stroke="$G" stroke-width="2.4" stroke-linecap="round"/><path d="M14 35h16" stroke="$G" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>`,
+  p_dhuhr: `<circle cx="22" cy="22" r="8.5" fill="$G"/><path d="M22 5v5M22 34v5M5 22h5M34 22h5M10 10l3.4 3.4M30.6 30.6 34 34M34 10l-3.4 3.4M13.4 30.6 10 34" stroke="$G" stroke-width="2.4" stroke-linecap="round"/>`,
+  p_asr: `<circle cx="17" cy="20" r="8" fill="$G"/><path d="M17 6v4M5 20H3M8 11l-2-2M26 11l2-2" stroke="$G" stroke-width="2.2" stroke-linecap="round"/><path d="M20 36h12a7 7 0 0 0 0-14 9 9 0 0 0-15 5 5 5 0 0 0 3 9z" fill="#fff" fill-opacity=".9" stroke="$G" stroke-width="1.6"/>`,
+  p_maghrib: `<path d="M4 28h36" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><path d="M11 28a11 11 0 0 1 22 0z" fill="$G"/><path d="M8 34h28M13 39h18" stroke="$G" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`,
+  p_isha: `<path d="M26 7a14 14 0 1 0 10 23A11.5 11.5 0 0 1 26 7z" fill="$G"/><path d="M33 11l1 2.2 2.3.3-1.7 1.6.4 2.4-2-1.2-2 1.2.4-2.4-1.7-1.6 2.3-.3z" fill="$G"/>`
+});
