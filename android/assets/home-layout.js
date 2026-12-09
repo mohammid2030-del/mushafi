@@ -799,6 +799,7 @@ function hxDrawn(key) {
   try {
     if (key === 'book') return hxMushafArt();
     if (key === 'kaaba') return hxKaabaArt();
+    if (key === 'trophy') return hxCupArt();
     if (key === 'plane') return hxPlaneArt();
     if (key === 'fajr') return hxFajrArt();
     if (key === 'beads') return hxSebhaArt(0).replace(/<b class="hx-count[^>]*>0<\/b>/, '');
@@ -840,3 +841,21 @@ Object.assign(HX_DRAW, {
   letter: `<rect x="5" y="10" width="34" height="24" rx="4" fill="$G"/><path d="M6.5 12.5L22 24l15.5-11.5" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2" stroke-linejoin="round"/><path class="hx-star" d="M36 4l.8 1.8 1.8.8-1.8.8L36 9.2l-.8-1.8-1.8-.8 1.8-.8z" fill="$G"/>`,
   feedback: `<path d="M8.5 7h21a3.5 3.5 0 0 1 3.5 3.5v14a3.5 3.5 0 0 1-3.5 3.5H17l-6.5 6v-6h-2A3.5 3.5 0 0 1 5 24.5v-14A3.5 3.5 0 0 1 8.5 7z" fill="$G"/><path d="M11 14h16M11 19h11" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/><path d="M28.5 25.5l7.6-7.6a2 2 0 0 1 2.9 2.9L31.4 28.4 27.5 29.5z" class="hx-k4"/>`
 });
+// Inner pages: privacy, weather source, developer, reading settings, ward, challenge
+Object.assign(HX_DRAW, {
+  pin: `<path d="M22 39s-12-11.6-12-21a12 12 0 0 1 24 0c0 9.4-12 21-12 21z" fill="$G"/><circle cx="22" cy="18" r="4.8" fill="#fff" fill-opacity=".9"/><path d="M14.4 14a8.4 8.4 0 0 1 4-4.4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>`,
+  mic: `<rect x="15" y="4.5" width="14" height="22" rx="7" fill="$G"/><path d="M19 10.5v9" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/><path class="hx-ln" d="M10 20.5a12 12 0 0 0 24 0M22 32.5V38M16 38.5h12" fill="none" stroke-width="2.6" stroke-linecap="round"/>`,
+  steps: `<path d="M10.5 6c3.6-.3 6 3 6 8 0 3.8-1.3 6.4-1.6 8.6-.3 2-5.8 2.2-6.6 0C7.6 20 6 17.4 6 13.6 6 9 7.4 6.2 10.5 6z" fill="$G"/><rect x="8.3" y="25.2" width="7.6" height="6" rx="3" fill="$G"/><path d="M33.5 12.5c-3.6-.3-6 3-6 8 0 3.8 1.3 6.4 1.6 8.6.3 2 5.8 2.2 6.6 0 .7-2.1 2.3-4.7 2.3-8.5 0-4.6-1.4-7.4-4.5-8.1z" fill="$G"/><rect x="28.1" y="31.7" width="7.6" height="6" rx="3" fill="$G"/>`,
+  bell: `<path d="M22 6.5a3 3 0 0 1 3 3v.6a11 11 0 0 1 8 10.6v6.8l3.4 4.2a1.4 1.4 0 0 1-1.1 2.3H8.7a1.4 1.4 0 0 1-1.1-2.3L11 27.5v-6.8a11 11 0 0 1 8-10.6v-.6a3 3 0 0 1 3-3z" fill="$G"/><path d="M17.5 38a4.6 4.6 0 0 0 9 0z" class="hx-rb"/><path d="M15 20.5a7.6 7.6 0 0 1 3.6-5.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  shield: `<path d="M22 4.5L8 10v11c0 9.6 6 16.6 14 19.5 8-2.9 14-9.9 14-19.5V10z" fill="$G"/><path d="M22 9.4l-9.4 3.8v7.6c0 6.8 4 12 9.4 14.4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/><path d="M15.8 22.4l4.4 4.4 8.2-8.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  cloud: `<path d="M13 34a8 8 0 0 1-1.2-15.9A10.5 10.5 0 0 1 32 15.6 9.3 9.3 0 0 1 31.5 34z" fill="$G"/><path d="M14.5 23.5a4.6 4.6 0 0 1 3.6-3.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
+  phone: `<rect x="11.5" y="4" width="21" height="36" rx="5" fill="$G"/><rect x="14.5" y="8.5" width="15" height="24" rx="2" fill="#fff" fill-opacity=".86"/><rect x="18.5" y="35" width="7" height="2" rx="1" fill="#fff"/><path class="hx-ln" d="M17.5 14h9M17.5 18.5h9M17.5 23h6" stroke-width="1.6" stroke-linecap="round"/>`,
+  bulb: `<path d="M22 4.5a12.5 12.5 0 0 0-7.4 22.6c1.3 1 2 2.4 2 4v.9h10.8v-.9c0-1.6.7-3 2-4A12.5 12.5 0 0 0 22 4.5z" fill="$G"/><rect x="16.6" y="33.5" width="10.8" height="3" rx="1.5" class="hx-rb"/><rect x="18.2" y="37.6" width="7.6" height="2.6" rx="1.3" class="hx-rb"/><path d="M14.4 15.4a8 8 0 0 1 4.4-5.2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>`,
+  bug: `<path class="hx-ln" d="M15 12l-4-4M29 12l4-4M10 22H5.5M38.5 22H34M10.5 31l-4.5 3.5M33.5 31l4.5 3.5" fill="none" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="22" cy="25" rx="11" ry="13" fill="$G"/><path d="M15 13.5a7 7 0 0 1 14 0z" class="hx-rb"/><path d="M22 15v22" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>`,
+  gear: `<path d="M19.4 4.5h5.2l.9 4.4 3.3 1.4 3.8-2.5 3.7 3.7-2.5 3.8 1.4 3.3 4.4.9v5.2l-4.4.9-1.4 3.3 2.5 3.8-3.7 3.7-3.8-2.5-3.3 1.4-.9 4.4h-5.2l-.9-4.4-3.3-1.4-3.8 2.5-3.7-3.7 2.5-3.8-1.4-3.3-4.4-.9v-5.2l4.4-.9 1.4-3.3-2.5-3.8 3.7-3.7 3.8 2.5 3.3-1.4z" fill="$G"/><circle cx="22" cy="22" r="6" fill="#fff" fill-opacity=".9"/>`,
+  vib: `<rect x="13.5" y="5" width="17" height="34" rx="4.5" fill="$G"/><rect x="16.5" y="9" width="11" height="22" rx="1.6" fill="#fff" fill-opacity=".86"/><path class="hx-ln" d="M8.5 15v14M4.5 18.5v7M35.5 15v14M39.5 18.5v7" stroke-width="2.4" stroke-linecap="round"/>`,
+  follow: `<rect x="6" y="8" width="20" height="28" rx="3.6" fill="$G"/><path d="M10.5 15h11M10.5 20h11M10.5 25h7" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/><path class="hx-ln" d="M24 22h14M32 16l6 6-6 6" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  chart: `<rect x="7" y="22" width="7" height="14" rx="2.2" fill="$G" opacity=".7"/><rect x="18.5" y="13" width="7" height="23" rx="2.2" fill="$G"/><rect x="30" y="7" width="7" height="29" rx="2.2" fill="$G"/><path class="hx-ln" d="M5 39.5h34" stroke-width="2.4" stroke-linecap="round"/>`,
+  sliders: `<path class="hx-ln" d="M6 12.5h32M6 22h32M6 31.5h32" stroke-width="2.6" stroke-linecap="round"/><circle cx="28" cy="12.5" r="5" fill="$G"/><circle cx="15" cy="22" r="5" fill="$G"/><circle cx="25" cy="31.5" r="5" fill="$G"/><circle cx="28" cy="12.5" r="1.8" fill="#fff"/><circle cx="15" cy="22" r="1.8" fill="#fff"/><circle cx="25" cy="31.5" r="1.8" fill="#fff"/>`
+});
+Object.assign(HX_ALIAS, {sync: 'repeat', mail: 'letter', settings: 'sliders'});

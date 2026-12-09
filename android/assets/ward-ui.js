@@ -19,6 +19,7 @@
   const pagesWord = n => n === 1 ? 'صفحة' : n === 2 ? 'صفحتان' : n <= 10 ? n + ' صفحات' : n + ' صفحة';
   const surahOf = p => safe(() => chapters[+mushafPages[p].keys[0].split(':')[0] - 1].name_arabic) || '';
   const icon = n => safe(() => uiIcon(n)) || '';
+  const wxDraw = n => (typeof hxSvg === 'function' && safe(() => hxSvg(n))) || icon(n);
 
   /* ------------------------------------------------------------------ data */
   const X = {
@@ -90,7 +91,7 @@
     const weekDone = Array.from({length: back + 1}, (_, i) => dayCount(d.w, keyOf(daysAgo(i))) >= d.goal).filter(Boolean).length;
     const read = new Set(d.w.pages);
     const juz = JUZ.map((start, i) => { const end = (JUZ[i + 1] || 605) - 1; let n = 0; for (let p = start; p <= end; p++) if (read.has(p)) n++; const f = n / (end - start + 1); return '<i class="' + (f >= 1 ? 'f' : f > 0 ? 'h' : '') + '" style="--f:' + Math.round(f * 100) + '%" title="الجزء ' + (i + 1) + '"></i>'; }).join('');
-    app.innerHTML = '<div class="wx">' + head('وردي اليومي', 'هدفك اليوم ' + pagesWord(d.goal), 'home', '<button class="wx-ib" data-log aria-label="سجل الورد">' + icon('chart') + '</button><button class="wx-ib" data-goal aria-label="الهدف">' + icon('settings') + '</button>') +
+    app.innerHTML = '<div class="wx">' + head('وردي اليومي', 'هدفك اليوم ' + pagesWord(d.goal), 'home', '<button class="wx-ib" data-log aria-label="سجل الورد">' + wxDraw('chart') + '</button><button class="wx-ib" data-goal aria-label="الهدف">' + wxDraw('settings') + '</button>') +
       '<section class="wx-hero">' + (d.streak === 1 ? '<span class="wx-chip">🔥 أول يوم في سلسلتك</span>' : d.streak ? '<span class="wx-chip">🔥 ' + d.streak + (d.streak === 2 ? ' يومان متتاليان' : d.streak <= 10 ? ' أيام متتالية' : ' يومًا متتاليًا') + '</span>' : '<span class="wx-chip">✨ ابدأ سلسلتك اليوم</span>') +
       '<div class="wx-ring">' + ring(d.today, d.goal, 200) + '<div class="in"><b><span data-count="' + d.today + '">0</span><em> / ' + d.goal + '</em></b><small>' + (done ? 'أتممت ورد اليوم ✓' : 'صفحات اليوم') + '</small></div></div>' +
       '<p class="wx-left">' + (done ? 'ما شاء الله، وصلت هدفك اليوم 🤍' : 'باقي <b>' + pagesWord(left) + '</b> · قرابة ' + Math.max(1, left * 2) + ' دقائق') + '</p>' +

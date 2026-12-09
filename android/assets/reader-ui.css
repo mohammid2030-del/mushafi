@@ -159,3 +159,9 @@ body.dark .rc2-ward{background:rgba(226,193,121,.08);color:#e2c179}
 .rc2-ward em{font-style:normal;font-weight:800;padding:4px 10px;border-radius:99px;background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c}
 .rc2-ward.on em{background:rgba(40,170,120,.14);color:#1d8a5c}
 body.dark .rc2-ward.on em{color:#7fe3b8}
+/* Mushafi identity: glass rows and drawn gold icons */
+.ru-settings .ru-rows{background:linear-gradient(155deg,rgba(255,255,255,.64),rgba(255,251,242,.26));border-color:rgba(255,255,255,.8);box-shadow:0 16px 34px -24px rgba(120,86,34,.5),inset 0 1px 0 rgba(255,255,255,.9)}
+body.dark .ru-settings .ru-rows{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018));border-color:rgba(255,255,255,.1)}
+.ru-settings .ru-ri{width:40px;height:40px;border-radius:14px;background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff}
+body.dark .ru-settings .ru-ri{background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.ru-ri .hx-dsvg{width:28px;height:28px}

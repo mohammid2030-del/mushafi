@@ -21,6 +21,7 @@
     battery: '<rect x="3" y="7.5" width="16" height="9" rx="2"/><path d="M21 11v2M6.5 10.5v3"/>', play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
     tz: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/>'
   };
+  const dic = (n, s) => (typeof hxSvg === 'function' && safe(() => hxSvg(n))) || ic(n, s);
   const ic = (n, s = 18) => `<svg class="ms2-i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const W = s => String(s ?? '').replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);   // western digits outside the Mushaf
@@ -91,19 +92,19 @@
     box.innerHTML = `
       <section class="ms2-hero ms2-row0"><span class="ms2-bell${s.enabled ? ' on' : ''}">${ic('bell', 26)}</span><div class="ms2-f1"><h2>تنبيهات الصلاة والإقامة</h2><p>تعمل حتى والتطبيق في الخلفية</p></div>${sw('ms2-enabled', s.enabled, 'تنبيهات الصلاة والإقامة')}</section>
       ${warn.length ? `<div class="ms2-warns">${warn.map(w => `<p>${ic('info', 16)}<span>${E(w)}</span></p>`).join('')}</div>` : ''}
-      ${canSilent ? `<div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${ic('moon')}</span><div class="ms2-f1"><b>تشغيل الأذان أثناء الصامت</b><small>يستخدم مستوى صوت المنبّه، ويحترم عدم الإزعاج. خاص بهذا الجهاز.</small></div>${sw('ms2-silent', !!st.adhanOnSilent, 'تشغيل الأذان أثناء الصامت')}</div></div>` : ''}
+      ${canSilent ? `<div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${dic('moon')}</span><div class="ms2-f1"><b>تشغيل الأذان أثناء الصامت</b><small>يستخدم مستوى صوت المنبّه، ويحترم عدم الإزعاج. خاص بهذا الجهاز.</small></div>${sw('ms2-silent', !!st.adhanOnSilent, 'تشغيل الأذان أثناء الصامت')}</div></div>` : ''}
       <div class="ms2-sec">صوت الأذان <span>مقتطف قصير · دون إنترنت</span></div>
       <div class="ms2-voices" role="radiogroup" aria-label="صوت الأذان">${voices.map(([k, n]) => `<button type="button" class="ms2-vc${s.voice === k ? ' on' : ''}" data-voice="${k}" role="radio" aria-checked="${s.voice === k}">${av(k)}<b>${E(n)}</b><span class="ms2-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`).join('')}</div>
       <div class="ms2-pair"><button type="button" class="ms2-btn ghost" id="ms2-preview">${ic('play', 16)}معاينة الصوت</button><button type="button" class="ms2-btn ghost" id="ms2-stop">${ic('stop', 14)}إيقاف</button></div>
       <div class="ms2-sec">لكل صلاة <span>أذان · قبل الإقامة · الإقامة</span></div>
       <div class="ms2-card">${prayerKeys.map(k => `<div class="ms2-pr"><span class="ms2-pn"><b>${prayerNames[k]}</b><small class="ms2-n">${t(k)}</small></span><div class="ms2-tg">${chip(k, 'adhan', 'أذان')}${chip(k, 'reminder', 'قبل الإقامة')}${chip(k, 'atIqama', 'الإقامة')}</div></div>`).join('')}</div>
-      ${kinds.length ? `<div class="ms2-sec">تذكيرات الأذكار والدعاء <span>اختيارية</span></div><div class="ms2-card">${kinds.map(([k, l, h]) => `<div class="ms2-row"><span class="ms2-ic">${ic(k === 'night' || k === 'evening' ? 'moon' : k === 'white' ? 'sun' : k === 'dua' ? 'heart' : 'sun')}</span><div class="ms2-f1"><b>${l}</b><small class="ms2-n">${W(h)}</small></div>${sw('ms2-daily-' + k, !!kv[k], l)}</div>`).join('')}</div>` : ''}
+      ${kinds.length ? `<div class="ms2-sec">تذكيرات الأذكار والدعاء <span>اختيارية</span></div><div class="ms2-card">${kinds.map(([k, l, h]) => `<div class="ms2-row"><span class="ms2-ic">${dic(k === 'night' || k === 'evening' ? 'moon' : k === 'white' ? 'sun' : k === 'dua' ? 'heart' : 'sun')}</span><div class="ms2-f1"><b>${l}</b><small class="ms2-n">${W(h)}</small></div>${sw('ms2-daily-' + k, !!kv[k], l)}</div>`).join('')}</div>` : ''}
       <div class="ms2-sec">جاهزية التنبيهات</div>
       <div class="ms2-card">
-        <div class="ms2-row"><span class="ms2-ic">${ic('bell')}</span><div class="ms2-f1"><b>إشعارات التطبيق</b><small>${st.notifications ? 'مسموح بها' : 'يلزم السماح لإظهار التنبيه والصوت'}</small></div><button type="button" class="ms2-pill ${st.notifications ? 'ok' : 'warn'}" id="ms2-notif">${st.notifications ? ic('check', 12) + 'مسموحة' : 'السماح'}</button></div>
-        <div class="ms2-row"><span class="ms2-ic">${ic('clock')}</span><div class="ms2-f1"><b>المنبّهات الدقيقة</b><small>${st.exact ? 'مسموح بها' : 'مطلوبة للتنبيه في الوقت المحدد'}</small></div><button type="button" class="ms2-pill ${st.exact ? 'ok' : 'warn'}" id="ms2-exact">${st.exact ? ic('check', 12) + 'مسموحة' : 'التفعيل'}</button></div>
-        ${st.batteryRestricted ? `<div class="ms2-row"><span class="ms2-ic">${ic('battery')}</span><div class="ms2-f1"><b>قيود البطارية</b><small>التطبيق مقيّد في الخلفية من النظام.</small></div><button type="button" class="ms2-pill warn" id="ms2-battery">مراجعة</button></div>` : ''}
-        <div class="ms2-row ms2-link" id="ms2-channel"><span class="ms2-ic">${ic('gear')}</span><div class="ms2-f1"><b>${st.adhanOnSilent ? 'مستوى صوت المنبّه' : 'صوت الأذان في النظام'}</b><small>إعدادات الإشعارات والصوت</small></div>${ic('ext', 16)}</div>
+        <div class="ms2-row"><span class="ms2-ic">${dic('bell')}</span><div class="ms2-f1"><b>إشعارات التطبيق</b><small>${st.notifications ? 'مسموح بها' : 'يلزم السماح لإظهار التنبيه والصوت'}</small></div><button type="button" class="ms2-pill ${st.notifications ? 'ok' : 'warn'}" id="ms2-notif">${st.notifications ? ic('check', 12) + 'مسموحة' : 'السماح'}</button></div>
+        <div class="ms2-row"><span class="ms2-ic">${dic('clock')}</span><div class="ms2-f1"><b>المنبّهات الدقيقة</b><small>${st.exact ? 'مسموح بها' : 'مطلوبة للتنبيه في الوقت المحدد'}</small></div><button type="button" class="ms2-pill ${st.exact ? 'ok' : 'warn'}" id="ms2-exact">${st.exact ? ic('check', 12) + 'مسموحة' : 'التفعيل'}</button></div>
+        ${st.batteryRestricted ? `<div class="ms2-row"><span class="ms2-ic">${dic('battery')}</span><div class="ms2-f1"><b>قيود البطارية</b><small>التطبيق مقيّد في الخلفية من النظام.</small></div><button type="button" class="ms2-pill warn" id="ms2-battery">مراجعة</button></div>` : ''}
+        <div class="ms2-row ms2-link" id="ms2-channel"><span class="ms2-ic">${dic('gear')}</span><div class="ms2-f1"><b>${st.adhanOnSilent ? 'مستوى صوت المنبّه' : 'صوت الأذان في النظام'}</b><small>إعدادات الإشعارات والصوت</small></div>${ic('ext', 16)}</div>
       </div>
       ${next ? `<p class="ms2-note">${ic('clock', 16)}<span>التنبيه المجدول التالي: ${next}</span></p>` : ''}
       <button type="button" class="ms2-btn" id="ms2-test">${ic('bell', 18)}تجربة تنبيه بالصوت المختار</button>`;
@@ -129,12 +130,12 @@
     const s = data.settings, t = todayTimes(data), pct = m => Math.min(100, m / 40 * 100);
     box.innerHTML = `<section class="ms2-hero"><h2>موعد الإقامة حسب مسجدك</h2><p>المدد تبدأ من دخول وقت الصلاة. لا يوجد وقت إقامة موحّد لكل المساجد.</p></section>
       <div class="ms2-card ms2-mt">${prayerKeys.map(k => { const m = s.prayers[k].iqama; return `<div class="ms2-iq"><div class="ms2-iqh"><b>${prayerNames[k]}${t(k) ? `<small><span>الأذان</span> <bdi class="ms2-n">${t(k)}</bdi></small>` : ''}</b>${stepper('iq-' + k, m)}</div><div class="ms2-tl" data-tl="iq-${k}"><i style="width:${pct(m)}%"></i><em style="inset-inline-start:${pct(m)}%"></em></div></div>`; }).join('')}</div>
-      <div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${ic('bell')}</span><div class="ms2-f1"><b>التذكير قبل الإقامة</b><small>من 1 إلى 15 دقيقة</small></div>${stepper('rem', s.reminderMinutes)}</div></div>
+      <div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${dic('bell')}</span><div class="ms2-f1"><b>التذكير قبل الإقامة</b><small>من 1 إلى 15 دقيقة</small></div>${stepper('rem', s.reminderMinutes)}</div></div>
       <p class="ms2-note">${ic('info', 16)}<span>إذا كانت مدة الإقامة أقل من مدة التذكير أو مساوية لها لا يُنشأ تنبيه «قبل الإقامة». الصفر يلغي عدّاد الإقامة وتنبيهها.</span></p>
       <button type="button" class="ms2-btn ghost" id="ms2-iqdef">${ic('sync', 16)}استعادة المدد الافتراضية</button>
       <div class="ms2-sec">تقدير وقت الضحى</div>
-      <div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${ic('sun')}</span><div class="ms2-f1"><b>بعد الشروق</b><small>بداية الضحى</small></div>${stepper('duha', s.duhaOffset)}</div>
-        <div class="ms2-row"><span class="ms2-ic">${ic('clock')}</span><div class="ms2-f1"><b>التوقف قبل الظهر</b><small>نهاية الضحى</small></div>${stepper('zawal', s.zawalOffset)}</div></div>`;
+      <div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${dic('sun')}</span><div class="ms2-f1"><b>بعد الشروق</b><small>بداية الضحى</small></div>${stepper('duha', s.duhaOffset)}</div>
+        <div class="ms2-row"><span class="ms2-ic">${dic('clock')}</span><div class="ms2-f1"><b>التوقف قبل الظهر</b><small>نهاية الضحى</small></div>${stepper('zawal', s.zawalOffset)}</div></div>`;
     const specs = { rem: { min: 1, max: 15, apply: v => ({ ...copyPrayerSettings(), reminderMinutes: v }) }, duha: { min: 10, max: 30, apply: v => ({ ...copyPrayerSettings(), duhaOffset: v }) }, zawal: { min: 5, max: 20, apply: v => ({ ...copyPrayerSettings(), zawalOffset: v }) } };
     prayerKeys.forEach(k => specs['iq-' + k] = { min: 0, max: 120, live: v => { const tl = box.querySelector(`[data-tl="iq-${k}"]`); tl.querySelector('i').style.width = pct(v) + '%'; tl.querySelector('em').style.insetInlineStart = pct(v) + '%'; }, apply: v => { const x = copyPrayerSettings(); x.prayers[k].iqama = v; return x; } });
     bindSteppers(box, specs);
@@ -147,13 +148,13 @@
     const cur = s.autoMethod ? 'AUTO' : s.method, eff = safe(() => prayerEffectiveMethod(s)) || s.method, needs = !loc.permission || !loc.providers;
     const dayRemote = data.days?.[1]?.source === 'aladhan';
     box.innerHTML = `<section class="ms2-loc"><span class="ms2-pin" aria-hidden="true"></span><div class="ms2-loctx"><span class="ms2-chip">${ic('pin', 12)}${E(label || 'تلقائي')}</span><div><b>${E(s.city || '')}</b><small><bdi class="ms2-n">${E(s.timezone || '')}</bdi></small></div></div></section>
-      ${needs ? `<div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${ic('pin')}</span><div class="ms2-f1"><b>${!loc.permission ? 'السماح بالموقع' : 'تفعيل خدمة الموقع'}</b><small>تتجدّد المواقيت والقبلة والطقس تلقائياً مع موقعك.</small></div><button type="button" class="ms2-pill warn" onclick="requestAutomaticLocationPermission()">تفعيل</button></div></div>` : ''}
+      ${needs ? `<div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${dic('pin')}</span><div class="ms2-f1"><b>${!loc.permission ? 'السماح بالموقع' : 'تفعيل خدمة الموقع'}</b><small>تتجدّد المواقيت والقبلة والطقس تلقائياً مع موقعك.</small></div><button type="button" class="ms2-pill warn" onclick="requestAutomaticLocationPermission()">تفعيل</button></div></div>` : ''}
       ${loc.error ? `<p class="ms2-note">${ic('info', 16)}<span>${E(loc.error)}</span></p>` : ''}
       <div class="ms2-sec">طريقة الحساب</div>
-      <details class="ms2-card ms2-dd" id="ms2-methods"><summary class="ms2-row"><span class="ms2-ic">${ic('globe')}</span><div class="ms2-f1"><b>${E(methods[cur] || '')}</b>${cur === 'AUTO' ? `<small>${E(methods[eff] || '')}</small>` : ''}</div><span class="ms2-chev">${ic('down', 18)}</span></summary>
+      <details class="ms2-card ms2-dd" id="ms2-methods"><summary class="ms2-row"><span class="ms2-ic">${dic('globe')}</span><div class="ms2-f1"><b>${E(methods[cur] || '')}</b>${cur === 'AUTO' ? `<small>${E(methods[eff] || '')}</small>` : ''}</div><span class="ms2-chev">${ic('down', 18)}</span></summary>
         <div class="ms2-opts" role="radiogroup">${Object.entries(methods).map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === cur}" class="${k === cur ? 'on' : ''}" data-method="${k}"><i></i>${E(n)}</button>`).join('')}</div></details>
-      <div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${ic('cloud')}</span><div class="ms2-f1"><b>جلب المواقيت من AlAdhan</b><small>تُرسل إحداثيات الموقع دون بيانات حسابك، ويُحفظ الجدول للعمل دون اتصال.</small></div>${sw('ms2-online', s.onlineSource !== false, 'جلب المواقيت من AlAdhan')}</div>
-        <div class="ms2-row"><span class="ms2-ic">${ic(dayRemote ? 'check' : 'sun')}</span><div class="ms2-f1"><b>${dayRemote ? 'المصدر الحالي: AlAdhan' : 'المصدر الحالي: حساب فلكي محلي'}</b><small>${dayRemote ? 'جدول محفوظ لموقعك وطريقة الحساب، وتستخدمه التنبيهات والويدجت أيضًا.' : s.onlineSource !== false ? 'نستخدم الحساب المحلي حتى يتوفر جدول متصل صالح لموقعك.' : 'يعمل دون إرسال الموقع إلى خدمة مواقيت.'}</small></div></div></div>
+      <div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${dic('cloud')}</span><div class="ms2-f1"><b>جلب المواقيت من AlAdhan</b><small>تُرسل إحداثيات الموقع دون بيانات حسابك، ويُحفظ الجدول للعمل دون اتصال.</small></div>${sw('ms2-online', s.onlineSource !== false, 'جلب المواقيت من AlAdhan')}</div>
+        <div class="ms2-row"><span class="ms2-ic">${dic(dayRemote ? 'check' : 'sun')}</span><div class="ms2-f1"><b>${dayRemote ? 'المصدر الحالي: AlAdhan' : 'المصدر الحالي: حساب فلكي محلي'}</b><small>${dayRemote ? 'جدول محفوظ لموقعك وطريقة الحساب، وتستخدمه التنبيهات والويدجت أيضًا.' : s.onlineSource !== false ? 'نستخدم الحساب المحلي حتى يتوفر جدول متصل صالح لموقعك.' : 'يعمل دون إرسال الموقع إلى خدمة مواقيت.'}</small></div></div></div>
       <div class="ms2-sec">حساب العصر</div>
       <div class="ms2-asr" role="radiogroup" aria-label="حساب العصر">
         <button type="button" role="radio" data-asr="SHAFI" aria-checked="${s.asr !== 'HANAFI'}" class="${s.asr !== 'HANAFI' ? 'on' : ''}">${shadowArt(1)}<b>ظل واحد</b><small>الجمهور</small><p>يدخل العصر حين يصير ظل الشيء مثل طوله، بعد ظل الزوال.</p></button>
@@ -206,9 +207,9 @@
     app.innerHTML = `<div class="ms2">${hdr('الخصوصية', 'بياناتك، بوضوح', 'moreHome()')}
       <section class="ms2-hero"><div class="ms2-row0"><div class="ms2-shield" aria-hidden="true"><svg viewBox="0 0 92 104"><defs><linearGradient id="ms2sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfab"/><stop offset="1" stop-color="#b48a45"/></linearGradient></defs><path d="M46 6 12 20v26c0 24 15 42 34 52 19-10 34-28 34-52V20z" fill="url(#ms2sg)"/><path d="M46 16 21 26v20c0 18 11 32 25 40 14-8 25-22 25-40V26z" fill="rgba(255,255,255,.25)"/><path class="ck" d="m33 52 9 9 18-19" fill="none" stroke="#1a140c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="ms2-f1"><h2>كل شيء على جهازك</h2><p>القراءة لا تحتاج حساباً، ولا نبيع بياناتك.</p></div></div>
-        <div class="ms2-flow" aria-hidden="true"><div><span>${ic('phone')}</span>جهازك</div><i></i><div><span>${ic('lock')}</span>مشفّر</div><i></i><div><span>${ic('cloud')}</span>حسابك<small>اختياري</small></div></div>
+        <div class="ms2-flow" aria-hidden="true"><div><span>${dic('phone')}</span>جهازك</div><i></i><div><span>${dic('lock')}</span>مشفّر</div><i></i><div><span>${dic('cloud')}</span>حسابك<small>اختياري</small></div></div>
         <div class="ms2-nos"><span>${ic('check', 12)}بلا إعلانات</span><span>${ic('check', 12)}بلا تتبّع</span><span>${ic('check', 12)}لا كاميرا ولا جهات اتصال</span></div></section>
-      <div class="ms2-card ms2-mt">${PRIV.map(([i, t, d], n) => `<div class="ms2-acc${n === 0 ? ' open' : ''}"><button type="button" class="ms2-acch" aria-expanded="${n === 0}"><span class="ms2-ic">${ic(i)}</span><b class="ms2-f1">${t}</b><span class="ms2-chev">${ic('down', 16)}</span></button><div class="ms2-accb"><p>${d}</p></div></div>`).join('')}</div>
+      <div class="ms2-card ms2-mt">${PRIV.map(([i, t, d], n) => `<div class="ms2-acc${n === 0 ? ' open' : ''}"><button type="button" class="ms2-acch" aria-expanded="${n === 0}"><span class="ms2-ic">${dic(i)}</span><b class="ms2-f1">${t}</b><span class="ms2-chev">${ic('down', 16)}</span></button><div class="ms2-accb"><p>${d}</p></div></div>`).join('')}</div>
       <button type="button" class="ms2-btn ghost ms2-mt" onclick="accountHome()">${ic('user', 18)}إدارة حسابي وبياناتي</button></div>`;
     app.querySelectorAll('.ms2-acch').forEach(h => h.onclick = () => { const a = h.parentElement, o = !a.classList.contains('open'); a.classList.toggle('open', o); h.setAttribute('aria-expanded', o); haptic(); });
     finish();
@@ -228,10 +229,10 @@
         <div class="tmp">${c ? `<b class="ms2-n" dir="ltr">${Math.round(c.temperature)}°</b>` : `<b class="ic">${ic('cloud', 46)}</b>`}<small>${E(loc?.city || '')}${c && typeof homeWeatherDescription === 'function' ? ' · ' + E(safe(() => homeWeatherDescription(c.symbol)) || '') : ''}</small></div></section>
       <div class="ms2-sec">المصدر</div>
       <div class="ms2-card"><button type="button" class="ms2-row ms2-link" onclick="openWeatherReference('source')"><span class="ms2-met" translate="no">MET<br>Norway</span><div class="ms2-f1"><b translate="no">MET Norway</b><small>المعهد النرويجي للأرصاد الجوية</small></div>${ic('ext', 16)}</button>
-        <button type="button" class="ms2-row ms2-link" onclick="openWeatherReference('license')"><span class="ms2-ic">${ic('info')}</span><div class="ms2-f1"><b>الترخيص</b><small translate="no">CC BY 4.0</small></div>${ic('ext', 16)}</button></div>
+        <button type="button" class="ms2-row ms2-link" onclick="openWeatherReference('license')"><span class="ms2-ic">${dic('info')}</span><div class="ms2-f1"><b>الترخيص</b><small translate="no">CC BY 4.0</small></div>${ic('ext', 16)}</button></div>
       <div class="ms2-sec">كيف نعرضه</div>
-      <div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${ic('clock')}</span><div class="ms2-f1"><b>أقرب ساعة متاحة</b><small>قد تختلف قليلاً عن الحرارة الفعلية في موقعك.</small></div></div>
-        <div class="ms2-row"><span class="ms2-ic">${ic('pin')}</span><div class="ms2-f1"><b>موقع تقريبي فقط</b><small>تُرسل إحداثيات تقريبية دون بيانات حسابك.</small></div></div></div></div>`;
+      <div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${dic('clock')}</span><div class="ms2-f1"><b>أقرب ساعة متاحة</b><small>قد تختلف قليلاً عن الحرارة الفعلية في موقعك.</small></div></div>
+        <div class="ms2-row"><span class="ms2-ic">${dic('pin')}</span><div class="ms2-f1"><b>موقع تقريبي فقط</b><small>تُرسل إحداثيات تقريبية دون بيانات حسابك.</small></div></div></div></div>`;
     finish();
   };
 
@@ -245,7 +246,7 @@
       <section class="ms2-hero ms2-row0"><div class="ms2-env" aria-hidden="true"><span class="b"></span><span class="p"><i></i><i></i><i></i></span><span class="f"></span></div><div class="ms2-f1"><h2>يسعدني سماعك</h2><p>اقتراح، مشكلة، أو كلمة طيبة… أقرأ كل رسالة.</p></div></section>
       <form id="app-feedback-form" novalidate>
       <div class="ms2-sec">نوع الرسالة</div>
-      <div class="ms2-tps" role="radiogroup">${TOPICS.map(([k, l, i], n) => `<button type="button" role="radio" data-topic="${k}" aria-checked="${n === 0}" class="${n === 0 ? 'on' : ''}"><span>${ic(i)}</span>${l}</button>`).join('')}</div>
+      <div class="ms2-tps" role="radiogroup">${TOPICS.map(([k, l, i], n) => `<button type="button" role="radio" data-topic="${k}" aria-checked="${n === 0}" class="${n === 0 ? 'on' : ''}"><span>${dic(i)}</span>${l}</button>`).join('')}</div>
       <div class="ms2-card ms2-mt ms2-form"><label class="ms2-fld"><span>العنوان</span><input id="feedback-subject" name="subject" maxlength="160" required autocomplete="off" placeholder="${E(uiTranslate('عنوان قصير'))}"></label>
         <label class="ms2-fld"><span>رسالتك</span><textarea id="feedback-note" name="note" maxlength="4000" required rows="5" placeholder="${E(uiTranslate('اكتب ملاحظتك هنا…'))}"></textarea></label><div class="ms2-cnt ms2-n" dir="ltr">0 / 4000</div></div>
       <p class="ms2-note">${ic('lock', 16)}<span>يُفتح تطبيق البريد برسالتك جاهزة، ولا ترسل كلمات المرور أو رموز الدخول.<br><bdi dir="ltr" class="ms2-mail" translate="no">${E(mail)}</bdi></span></p>
@@ -275,7 +276,7 @@
         <div class="ms2-nos"><span>${ic('check', 12)}بلا إعلانات</span><span>${ic('check', 12)}بلا تتبّع</span><span>${ic('check', 12)}بلا اشتراكات</span></div>
         <footer class="ms2-sig"><span class="ms2-sav" aria-hidden="true" translate="no">م</span><span class="ms2-f1"><b>محمد المغربي</b><small>مطوّر مصحفي</small></span><span class="ms2-hand" aria-hidden="true" translate="no" data-no-translate>محمد</span></footer></article>
       <div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-logo">${icon}</span><div class="ms2-f1"><b>صُنع بإتقان في الرياض</b><small>إن نفعك التطبيق فلا تنسني من دعائك 🤍</small></div></div></div>
-      <div class="ms2-card ms2-mt"><button type="button" class="ms2-row ms2-link" onclick="openFeedback()"><span class="ms2-ic">${ic('mail')}</span><div class="ms2-f1"><b>تواصل مع المطوّر</b><small>راسلني على بريد الدعم</small></div><span class="ms2-go">${ic('back', 16)}</span></button></div></div>`;
+      <div class="ms2-card ms2-mt"><button type="button" class="ms2-row ms2-link" onclick="openFeedback()"><span class="ms2-ic">${dic('mail')}</span><div class="ms2-f1"><b>تواصل مع المطوّر</b><small>راسلني على بريد الدعم</small></div><span class="ms2-go">${ic('back', 16)}</span></button></div></div>`;
     finish();
   };
 })();

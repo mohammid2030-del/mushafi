@@ -55,7 +55,7 @@
   /* ================= reading settings ================= */
   const turnStyles = [['curl', 'تقليب ورقي'], ['slide', 'انزلاق سريع'], ['none', 'بدون حركة']];
   const papers = [['white', 'أبيض', '#ffffff', '#222'], ['cream', 'كريمي', '#f6edd8', '#2a2116'], ['antique', 'عتيق', '#e9e0cc', '#3a3020'], ['night', 'ليلي', '#0f0d0b', '#e8d9b6']];
-  const row = (id, icon, title, note, on) => `<label class="ru-row"><span class="ru-ri">${ic(icon, 18)}</span><span class="ru-rt"><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" class="ru-tg" data-pref="${id}" ${on ? 'checked' : ''}></label>`;
+  const row = (id, icon, title, note, on) => `<label class="ru-row"><span class="ru-ri">${(typeof hxSvg === 'function' && safe(() => hxSvg(icon))) || ic(icon, 18)}</span><span class="ru-rt"><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" class="ru-tg" data-pref="${id}" ${on ? 'checked' : ''}></label>`;
   showReadingSettings = function () {
     safe(() => hideVerseToolbar());
     const content = featureSheet('إعدادات القراءة', 'reading-settings');

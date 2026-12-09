@@ -135,3 +135,7 @@ body.rc2-on .wx-chipT{bottom:auto;top:calc(82px + var(--app-safe-top,0px))}
 .wx-stats{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}.wx-stats>div{padding-left:4px!important;padding-right:4px!important}
 .wx-today{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:var(--wacc,#9a7232);margin-top:1px}
 .wx-d span{white-space:nowrap;font-size:10.5px!important;letter-spacing:-.2px}
+/* Mushafi identity: glass header buttons with drawn gold icons */
+.wx-ib:has(.hx-dsvg){background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff}
+body.dark .wx-ib:has(.hx-dsvg){background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.wx-ib .hx-dsvg{width:28px;height:28px}
