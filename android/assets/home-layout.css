@@ -351,14 +351,18 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hl-sky.dusk .ps-low{translate:0 calc(var(--sun,0) * 110px);opacity:calc(1 - var(--night,0));transition:translate 1.2s linear,opacity 1.2s linear}
 .hl-sky.hl-sky.dusk.wx{--wx-tint:rgba(8,8,14,calc(.22 * var(--night,0)))}
 /* «تبرّع عبر إحسان» — Ehsan's approved banner, identical in light and dark. */
-.hx-ehsan{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 14px;border-radius:24px;cursor:pointer;background:linear-gradient(120deg,#f8fcfb,#eaf3f5);border:1px solid #bfe0d8;box-shadow:0 6px 18px rgba(15,58,92,.08);position:relative;overflow:hidden}
+.hx-ehsan{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;padding:19px 14px 15px;border-radius:26px;cursor:pointer;background:url(images/ehsan-mark.png) no-repeat left -34px top -18px/190px auto,linear-gradient(120deg,#f9fcfc,#ebf4f6);border:1.5px solid #bfe0d8;box-shadow:0 8px 22px rgba(15,58,92,.10);position:relative;overflow:hidden;isolation:isolate}
+.hx-ehsan::before{content:'';position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,#0f3a5c,#0b7a6a 55%,#0f3a5c)}
+.hx-ehsan::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,rgba(249,252,252,.86),rgba(235,244,246,.80))}
+[dir=ltr] .hx-ehsan{background-position:right -34px top -18px,0 0}
 .hx-ehsan:active{transform:scale(.97)}
-.hx-ehsan-logo{width:54px;height:auto;flex:none}
+.hx-ehsan-logo{width:60px;height:auto;flex:none}
 .hx-ehsan-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.hx-ehsan-t b{font-size:18px;font-weight:800;color:#0f3a5c;line-height:1.3}
-.hx-ehsan-t small{font-size:14px;color:#4b6475;line-height:1.4}
-.hx-ehsan-go{flex:none;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;color:#fff;font-weight:800;font-size:15px;background:linear-gradient(135deg,#0b7a6a,#0f3a5c);box-shadow:0 6px 14px rgba(15,58,92,.22)}
-.hx-ehsan-go .ui-icon{width:16px;height:16px}
+.hx-ehsan-t b{font-size:19px;font-weight:800;color:#0f3a5c;line-height:1.3}
+.hx-ehsan-t small{font-size:14px;color:#4b6475;line-height:1.45}
+.hx-ehsan-go{flex:none;display:inline-flex;align-items:center;gap:7px;padding:13px 18px;border-radius:999px;color:#fff;font-weight:800;font-size:17px;background:linear-gradient(135deg,#0b7a6a,#0f3a5c);box-shadow:0 8px 18px rgba(15,58,92,.26)}
+.hx-ehsan-chev{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+[dir=ltr] .hx-ehsan-chev{transform:scaleX(-1)}
 .ehsan-thanks{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,24,34,.45);animation:ehsanFade .2s ease}
 .ehsan-thanks-sheet{box-sizing:border-box;width:100%;max-width:520px;background:var(--paper);color:var(--ink);border-radius:28px 28px 0 0;padding:26px 22px calc(24px + env(safe-area-inset-bottom));text-align:center;display:flex;flex-direction:column;align-items:stretch;gap:8px;animation:ehsanUp .25s ease}
 .ehsan-thanks-ok{align-self:center;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:#1b160c;background:linear-gradient(145deg,#efd9a6,#b8924d);margin-bottom:6px}
@@ -371,4 +375,4 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 body.dark .ehsan-thanks-sheet .ehsan-thanks-again{color:var(--gold)}
 @keyframes ehsanFade{from{opacity:0}}
 @keyframes ehsanUp{from{transform:translateY(40px)}}
-@media (max-width:360px){.hx-ehsan{gap:9px;padding:12px 11px}.hx-ehsan-logo{width:42px}.hx-ehsan-t b{font-size:15.5px}.hx-ehsan-t small{font-size:12.5px}.hx-ehsan-go{padding:8px 12px;font-size:14px;gap:4px}.hx-ehsan-go .ui-icon{width:14px;height:14px}}
+@media (max-width:360px){.hx-ehsan{gap:8px;padding:16px 10px 12px;background-size:150px auto,auto}.hx-ehsan-logo{width:46px}.hx-ehsan-t b{font-size:15.5px}.hx-ehsan-t small{font-size:12px}.hx-ehsan-go{padding:10px 13px;font-size:15px;gap:5px}.hx-ehsan-chev{width:13px;height:13px}}

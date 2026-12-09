@@ -2,7 +2,7 @@
 
 Approved by Ehsan for Mushafi users. Ehsan asked for the subtitle «عطاؤك يصل في ثوانٍ».
 
-- **Home card**: `hlEhsanCard()` in `assets/home-layout.js`, right under the «تابع القراءة» card. Its colours are the same in light and dark themes. Logo: `assets/images/ehsan-logo.png`, Ehsan's approved coloured partner logo (stacked mark).
+- **Home card**: `hlEhsanCard()` in `assets/home-layout.js`, right under the «تابع القراءة» card. Its colours are the same in light and dark themes. Logo: `assets/images/ehsan-logo.png`, Ehsan's approved coloured partner logo (stacked mark). The card follows the design Ehsan approved: a navy-to-teal strip on top, faint leaves from `images/ehsan-mark.png` behind it, and a «تبرّع ‹» pill.
 - **Saudi Arabia only**: donations through Ehsan work only inside the Kingdom, so `ehsanAvailable()` shows the card only there.
   - If the user confirmed a prayer location, the card shows when that point is inside a simplified Saudi border (`EHSAN_SAUDI`).
   - Otherwise it shows only when the device time zone is `Asia/Riyadh`.

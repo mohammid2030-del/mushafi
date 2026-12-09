@@ -499,7 +499,7 @@ function homeLayout() {
 // «تبرّع عبر إحسان»: Ehsan's official FastDonation link for Mushafi users. Payment happens on ehsan.sa only;
 // Android opens it in the isolated in-app browser, iPhone in Safari (App Store 3.2.2).
 function hlEhsanCard() {
-  return `<button class="hx-ehsan" id="hl-ehsan" onclick="ehsanDonate()"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع ${uiIcon('arrow')}</span></button>`
+  return `<button class="hx-ehsan" id="hl-ehsan" onclick="ehsanDonate()"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع <svg class="hx-ehsan-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></span></button>`
 }
 // Ehsan accepts donations only inside Saudi Arabia, so the card is shown only there: by the location the
 // user confirmed for prayer times, or (before any location) by the device time zone.
