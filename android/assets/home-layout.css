@@ -500,3 +500,9 @@ body.dark .az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){backgroun
 .hl-ptx .hl-pc-ic{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--pt-g1),var(--pt-g2));backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5)}
 .hl-ptx .hl-pc-ic::before{content:"";position:absolute;inset:1px 6px auto;height:46%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
 .hl-ptx .hl-pc-ic .hx-dsvg{position:relative}
+/* prayer icons: rounded-square glass like the quick tiles below (no round bubble highlight) */
+.hl-ptx .hl-pc-ic{border-radius:15px;box-shadow:0 10px 22px -12px rgba(120,86,34,.45),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(180,140,70,.12)}
+.hl-ptx .hl-pc-ic::before{display:none}
+.hl-sky:is(.night,.dusk) .hl-ptx .hl-pc-ic,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .hl-ptx .hl-pc-ic{box-shadow:0 12px 24px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.hl-ptx .hl-pc.active .hl-pc-ic{border-color:color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent),0 10px 22px -12px rgba(0,0,0,.5)}
+@media (max-width:360px){.hl-ptx .hl-pc-ic{border-radius:13px}}

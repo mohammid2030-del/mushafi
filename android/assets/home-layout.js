@@ -79,9 +79,6 @@ function hlSkyMarkup(data) {
   const now = Date.now(), today = hlToday(data, now), phase = typeof prayerPhase === 'function' ? prayerPhase(data, now) : null;
   if (data.error || !today || !phase) return `<section class="hl-sky day"><div class="hl-sky-body"><span class="hl-sky-kicker">مواقيت الصلاة</span><h2>تعذر حساب المواقيت</h2><p>${esc(data.error || 'راجع الموقع والمنطقة الزمنية')}</p><button class="hl-pill" onclick="prayerHome()">${uiIcon('settings')}<span>مراجعة الإعدادات</span></button></div></section>`;
   const events = hlEvents(data), current = events.filter(e => e.time <= now).at(-1);
-  const pill = phase.kind === 'iqama'
-    ? `<span><span>إقامة</span> <span>${prayerNames[phase.key]}</span></span> <span>بعد <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span></span>`
-    : `<span>${prayerNames[phase.key]}</span> <span>بعد <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span></span>`;
   const weather = hlWeatherChip(), sky = hlSky(today, now), wx = hlWeatherKind(), dark = /night|dawn|dusk/.test(sky);
   const night = hlNightVerse(data, today, now), dua = hlDua(today, now);
   const dusk = sky === 'dusk' ? hlDusk(today) : null;
@@ -96,7 +93,6 @@ function hlSkyMarkup(data) {
       ${night
         ? `<p class="hl-verse hl-words" data-hl-slot="head" data-hl-key="fajr-verse" lang="ar" dir="rtl" translate="no">${hlWords('﴿وَقُرْآنَ الْفَجْرِ | إِنَّ قُرْآنَ الْفَجْرِ كَانَ مَشْهُودًا﴾')}<small>الإسراء · ٧٨</small></p>`
         : `<div class="hl-now hl-words" data-hl-slot="head" data-hl-key="now-${current ? current.key : 'isha'}"><span class="hl-sky-kicker">أنت الآن في وقت</span><h2>${current ? prayerNames[current.key] : prayerNames.isha}</h2></div>`}
-      <button class="hl-pill" onclick="prayerHome()">${uiIcon('clock')}${pill}</button>
       ${dua ? `<p class="hl-dua hl-words" data-hl-slot="dua" data-hl-key="dua-${dua.key}" lang="ar" dir="rtl" translate="no">${hlWords(dua.text)}<small>${dua.source}</small></p>` : ''}
     </div>
     <div class="hl-sky-times">${hlTimesMarkup(data)}</div>
