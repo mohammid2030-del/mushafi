@@ -516,7 +516,7 @@ function ehsanAvailable() { let zone = ''; try { zone = Intl.DateTimeFormat().re
 function ehsanDonate() {
   const r = window.AndroidReader;
   if (typeof r?.openEhsanDonation !== 'function') { showSmallNotice('التبرع عبر إحسان متاح في تطبيق مصحفي'); return }
-  // Where the app cannot watch the payment page (iPhone opens Safari), Mushafi greets the user when they come back.
+  // Older app builds without a return report (they opened the Safari app): greet the user when the app comes back.
   if (typeof r.ehsanConsumeReturnKind !== 'function') try { sessionStorage.ehsanAwayAt = String(Date.now()) } catch (e) {}
   r.openEhsanDonation();
 }

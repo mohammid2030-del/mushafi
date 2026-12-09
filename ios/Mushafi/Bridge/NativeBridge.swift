@@ -19,7 +19,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "surahSnapshot", "surahDownloadedList",
             "initializeDailyReminderConsent", "setDailyReminderConsent", "dailyReminderKinds", "setDailyReminderKind", "setHijriOffset", "consumeFridayReminder", "consumeDailyReminderOpen",
             "saveKhatmaPlan", "khatmaStatus", "consumeKhatmaOpen",
-            "automaticLocationSnapshot", "booksSaved", "fajrSave", "fajrStatus", "fajrConsumeLaunch", "setPrayerMute", "wakeStatus", "wakeConsumeLink", "hajjStepStatus", "radioSnapshot", "ehsanConsumeReturn",
+            "automaticLocationSnapshot", "booksSaved", "fajrSave", "fajrStatus", "fajrConsumeLaunch", "setPrayerMute", "wakeStatus", "wakeConsumeLink", "hajjStepStatus", "radioSnapshot", "ehsanConsumeReturn", "ehsanConsumeReturnKind",
         ]
         if CloudSync.isAvailable { list += ["cloudSnapshot", "cloudMatchesAck"] }
         return list
@@ -132,6 +132,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "wakeStatus": value = WakeClient.shared.status()
         case "wakeConsumeLink": value = WakeClient.shared.consumeLink()
         case "ehsanConsumeReturn": value = ExternalLinks.consumeEhsanReturn()
+        case "ehsanConsumeReturnKind": value = ExternalLinks.consumeEhsanReturnKind()
         case "hajjStepStatus": value = HajjNative.shared.status()
         case "radioSnapshot": value = RadioPlayer.shared.snapshot
         case "cloudSnapshot": value = CloudSync.shared.snapshotJSON()
@@ -193,7 +194,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "openWeatherReference": ExternalLinks.openWeatherReference(a.string(0))
         case "openRecitationReference": ExternalLinks.openRecitationReference(a.string(0))
         case "openSupportPage": ExternalLinks.openSupportPage(a.string(0))
-        case "openEhsanDonation": ExternalLinks.openEhsanDonation()
+        case "openEhsanDonation":
+            ExternalLinks.openEhsanDonation(from: shell?.topPresenter) { [weak shell] in shell?.callbackRaw("ehsanCheckReturn", "") }
         case "contactDeveloper": ExternalLinks.contactDeveloper(subject: a.string(0), body: a.string(1))
         case "openLiveBroadcast":
             if let city = a.string(0), LiveBroadcastViewController.cities.contains(city) {
@@ -376,8 +378,7 @@ final class AppRouter {
         }
         // Ehsan sends the user back here after a donation: mushafi-app://ehsan/done
         if url.scheme == "mushafi-app", url.host == "ehsan", url.path == "/done" {
-            ExternalLinks.ehsanReturnPending = true
-            notifyPage("ehsanCheckReturn")
+            ExternalLinks.ehsanDone { [weak self] in self?.notifyPage("ehsanCheckReturn") }
             return true
         }
         guard url.scheme == "mushafi-app", url.host == "open" else { return false }

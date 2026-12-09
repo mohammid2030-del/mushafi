@@ -52,7 +52,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
   await p.locator('.ehsan-thanks-main').click();await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'greets once');
   await p.evaluate(()=>{sessionStorage.ehsanAwayAt=String(Date.now()-3*3600000);ehsanCheckReturn()});assert.equal(await p.locator('.ehsan-thanks').count(),0,'not after hours away');
   await p.evaluate(()=>{sessionStorage.ehsanAwayAt=String(Date.now()-60000);__done=true;ehsanCheckReturn()});assert.match(await p.locator('.ehsan-thanks').innerText(),/تقبّل الله منك/,'return link wins on iPhone');
-  assert.deepEqual(errors,[]);console.log('PASS iPhone: welcome back after Safari, once; return link → thanks');await p.close()}
+  assert.deepEqual(errors,[]);console.log('PASS older builds (Safari app): welcome back once; return link → thanks');await p.close()}
 
  // Visibility: the device time zone must be Asia/Riyadh, and a confirmed location must also be inside the Kingdom.
  for(const[tz,loc,want,label]of[['Asia/Riyadh',null,true,'Riyadh time zone, no location'],['Africa/Cairo',null,false,'outside time zone, no location'],

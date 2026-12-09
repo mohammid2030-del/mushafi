@@ -9,17 +9,23 @@ Approved by Ehsan for Mushafi users. Ehsan asked for the subtitle «عطاؤك �
   - This is the same rule as the earlier `ehsan-test` build.
   - Nothing is sent anywhere for this check.
 - **Link**: Ehsan's FastDonation link for Mushafi (constant in `EhsanBrowserActivity.DONATION_URL` and `ExternalLinks.ehsanDonation`).
-- **Android**: `EhsanBrowserActivity`, an isolated WebView with no app JavaScript bridge, restored from the former charity browser. The native bar shows the real host, with Back, reload, open-outside and close. Payment stays on ehsan.sa, and Mushafi reads no amount, card or page data.
-- **iPhone**: opens in Safari (App Store 3.2.2: donations are completed outside the app).
+- **Android**: `EhsanBrowserActivity`, an isolated in-app WebView with no app JavaScript bridge. The native bar shows the real host, with Back, reload and close. **There is no open-in-browser button, and nothing leaves Mushafi for a browser.**
+  - A payment step that hands off to a bank or wallet app (`intent:` link with its own scheme) may open that app. On Android 11+ the system refuses browsers for it (`FLAG_ACTIVITY_REQUIRE_NON_BROWSER`).
+  - Otherwise the link's https fallback loads in the same screen, or the screen says «هذه الخطوة غير متاحة داخل مصحفي.»
+  - Payment stays on ehsan.sa, and Mushafi never reads card data.
+- **iPhone**: Ehsan opens in Safari's in-app sheet (`SFSafariViewController`, full screen, gold controls), so the user stays inside Mushafi.
+  - The page runs in Safari's own process, with Apple Pay and Safari's cookies, and Mushafi cannot read it.
+  - The sheet's Safari button is Apple's and cannot be removed; using it is the user's choice.
+  - App Review: guideline 3.2.2 asks that charity donations be collected outside the app, via Safari or SMS. The Safari sheet is Safari, but review may still question it; keep this note ready for App Review.
 - **Return after payment** (works without anything from Ehsan):
   - **Android, success**: after the payment step (`eps.ehsan.sa` or `ehsan.sa/Payment`), `EhsanBrowserActivity` checks Ehsan's pages for a success route (success, thank, receipt or completed in the URL) or a success message in the visible text (for example «تمت عملية الدفع بنجاح» or «شكرًا لتبرعك»), with no failure words.
     - The check runs every 2 s, on the device only. Nothing is stored or sent, and form fields are never read.
     - On success, a native panel says «تمّ تبرعك بنجاح، تقبّل الله منك» with a gold «متابعة إلى مصحفي» button. It returns to Mushafi by itself after 5 s, unless the user taps «البقاء في صفحة إحسان».
     - Mushafi then shows «تقبّل الله منك» (`done`).
   - **Android, left early**: closing or going Back after reaching the payment step, without a success page, returns `RESULT_FIRST_USER`. Mushafi then shows the neutral «أهلًا بعودتك إلى مصحفي» (`back`), never a thank-you.
-  - **iPhone**: donations open in Safari (App Store 3.2.2), so Mushafi cannot see the page.
-    - When the app becomes active again, 15 s to 2 h after opening Ehsan, the page shows «أهلًا بعودتك إلى مصحفي» once.
-    - The signal is `sessionStorage.ehsanAwayAt`, checked from both the `visibilitychange` event and the app's `appBecameActive`.
+  - **iPhone**: closing the Safari sheet after at least 15 s reports `back` («أهلًا بعودتك إلى مصحفي»). The return link closes the sheet and reports `done`.
+    - Mushafi cannot see the payment page inside the Safari sheet, so there is no success detection on iPhone without Ehsan's return link.
+    - For older builds that still open the Safari app, the page keeps a fallback: `sessionStorage.ehsanAwayAt`, checked on `visibilitychange` and `appBecameActive`.
   - **Return link**: `mushafi-app://ehsan/done` (or `https://go.mushafiapp.com/ehsan/done` inside the Android browser) still works if Ehsan adds it. It always means `done`.
     - On iPhone the https form would also need the go.mushafiapp.com association file, so only the `mushafi-app://` form works there.
   - **Finding Ehsan's real success page**: `eps.ehsan.sa` answers only from inside Saudi Arabia, so it cannot be probed from CI.
