@@ -29,3 +29,8 @@ body.dark{--nav-glass:linear-gradient(180deg,rgba(40,34,26,.62),rgba(18,15,11,.5
 body>nav.glass-nav{-webkit-backdrop-filter:blur(22px) saturate(160%)!important;backdrop-filter:blur(22px) saturate(160%)!important}
 body>nav.glass-nav .glass-nav-indicator{box-shadow:0 6px 16px -8px rgba(120,86,34,.45),inset 0 1px 0 rgba(255,255,255,.9)!important}
 body.dark>nav.glass-nav .glass-nav-indicator{box-shadow:0 6px 16px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)!important}
+/* drawn gold nav icons: the open tab in full gold, the rest softer */
+body>nav.glass-nav>button .hx-nav-ic{width:25px!important;height:25px!important;overflow:visible;filter:grayscale(.4) opacity(.78);transition:filter .25s,transform 260ms cubic-bezier(.2,.9,.25,1.2)!important}
+body.dark>nav.glass-nav>button .hx-nav-ic{filter:grayscale(.35) opacity(.7)}
+body>nav.glass-nav>button:is(.active,.nav-preview) .hx-nav-ic{filter:drop-shadow(0 2px 3px rgba(140,100,40,.35))}
+body.dark>nav.glass-nav>button:is(.active,.nav-preview) .hx-nav-ic{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}

@@ -809,3 +809,24 @@ function hxSvg(key) { const m = hxDrawn(key).match(/<svg[\s\S]*<\/svg>/); return
 function hxCatSvg(id, fallback) { return hxSvg(HX_CAT[id] || fallback) }
 // the Home shortcuts draw their icons too
 { const hlCapPlain = hlCap; hlCap = function (icon, label, action) { const s = hxSvg(icon); return s ? `<button class="hx-ci hx-ci-d" onclick="${action}"><i>${s}</i><span>${label}</span></button>` : hlCapPlain(icon, label, action) } }
+// Bottom bar: drawn gold icons in place of the line icons (the open tab in full gold, the others softer).
+const HX_NAV = {
+  home: `<path d="M7 20.5L22 8.5l15 12V36a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" fill="$G"/><path d="M18.4 38v-8.4a3.6 3.6 0 0 1 7.2 0V38z" fill="#fff" fill-opacity=".85"/><path class="hx-ln" d="M4 22L22 7.5 40 22" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  book: `<path d="M22 11c-4.4-3-9.6-3.6-15-2.4v24c5.4-1.2 10.6-.6 15 2.4 4.4-3 9.6-3.6 15-2.4v-24c-5.4-1.2-10.6-.6-15 2.4z" fill="$G"/><path d="M22 11v24" stroke="#fff" stroke-opacity=".8" stroke-width="1.8"/><path d="M11 15.5c2.6-.4 5.2 0 7.6 1.1M11 20.5c2.6-.4 5.2 0 7.6 1.1M33 15.5c-2.6-.4-5.2 0-7.6 1.1M33 20.5c-2.6-.4-5.2 0-7.6 1.1" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>`,
+  heart: `<path d="M22 38s-16-9.2-16-20.5A8.8 8.8 0 0 1 22 12.4a8.8 8.8 0 0 1 16 5.1C38 28.8 22 38 22 38z" fill="$G"/><path d="M11.2 17.8a5 5 0 0 1 4.4-4.4" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>`,
+  headphones: `<path class="hx-ln" d="M8 27v-5a14 14 0 0 1 28 0v5" fill="none" stroke-width="3" stroke-linecap="round"/><rect x="5.5" y="23.5" width="9" height="14" rx="3.6" fill="$G"/><rect x="29.5" y="23.5" width="9" height="14" rx="3.6" fill="$G"/><path d="M9 27v6M33 27v6" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
+  grid: `<rect x="6" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="6" y="24" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="24" width="14" height="14" rx="4.2" fill="$G" opacity=".55"/><path d="M31 27.6l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff"/>`
+};
+function hxNavIcons() {
+  const nav = document.querySelector('body>nav.glass-nav') || document.querySelector('body>nav'); if (!nav) return;
+  nav.querySelectorAll(':scope>button>.ui-icon[data-icon]:not(.hx-nav-ic)').forEach(ic => {
+    const body = HX_NAV[ic.dataset.icon]; if (!body) return;
+    const m = hxArt('', body).match(/<svg[\s\S]*<\/svg>/); if (!m) return;
+    ic.outerHTML = m[0].replace('<svg ', `<svg class="ui-icon hx-nav-ic" data-icon="${ic.dataset.icon}" aria-hidden="true" `);
+  });
+}
+(function () {
+  const go = () => { hxNavIcons(); const nav = document.querySelector('body>nav'); if (nav && !nav.dataset.hxNav) { nav.dataset.hxNav = '1'; new MutationObserver(() => hxNavIcons()).observe(nav, {childList: true, subtree: true}); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go)); else setTimeout(go);
+  addEventListener('load', go);
+})();
