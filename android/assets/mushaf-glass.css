@@ -1,0 +1,124 @@
+/* «مصحفي» identity on the Mushaf index, the khatma setup and «ختمتي» (see mushaf-glass.js) */
+#app.mgz{--mg1:rgba(255,255,255,.66);--mg2:rgba(255,251,242,.26);--mbd:rgba(255,255,255,.85);--msh:0 16px 34px -24px rgba(120,86,34,.55),inset 0 1px 0 #fff;--msep:rgba(166,124,55,.16);--mtile:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));--mgold:#a67c37;--mgrad:linear-gradient(150deg,#f3dca6,#c99d52);--mmut:#8a7a5f}
+body.dark #app.mgz{--mg1:rgba(255,255,255,.075);--mg2:rgba(255,255,255,.018);--mbd:rgba(255,255,255,.10);--msh:0 18px 36px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.10);--msep:rgba(255,255,255,.07);--mtile:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));--mgold:#e2c179;--mmut:#a89a80}
+#app.mgz .mgz-glass,#app.mgz .app-segments.mq-seg,#app.mgz .search-field.mq-search,#app.mgz .screen-heading .round-action,#app.mgz .content-card.index-list,#app.mgz .mq-j{background:linear-gradient(155deg,var(--mg1),var(--mg2))!important;border:1px solid var(--mbd)!important;box-shadow:var(--msh)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#app.mgz .screen-heading .round-action{border-radius:16px!important;color:var(--mgold)!important}
+/* segments: gold pill */
+#app.mgz .app-segments.mq-seg{border-radius:20px;padding:5px}
+#app.mgz .app-segments.mq-seg button{border-radius:15px;color:var(--mmut);background:transparent!important;box-shadow:none}
+#app.mgz .app-segments.mq-seg button.selected{background:var(--mgrad)!important;color:#2a1d08!important;box-shadow:0 8px 18px -8px rgba(168,128,60,.8),inset 0 1px 0 rgba(255,255,255,.6)!important}
+#app.mgz .search-field.mq-search{border-radius:18px}
+#app.mgz .search-field.mq-search .ui-icon,#app.mgz .search-field.mq-search svg{color:var(--mgold);stroke:var(--mgold)}
+#app.mgz .search-field.mq-search input{background:transparent!important}
+/* continue card */
+.mgz-cont{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;margin:0 0 14px;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s}
+.mgz-cont:active{transform:scale(.98)}
+.mgz-cont::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 100% 0,rgba(216,180,106,.22),transparent 70%);pointer-events:none}
+.mgz-cont .t{flex:1;min-width:0}.mgz-cont small{display:block;font-size:11px;color:var(--mgold);font-weight:800}
+.mgz-cont b{display:block;font-size:16px;font-weight:800;color:var(--ink);margin-top:1px}.mgz-cont .t>span{font-size:11.5px;color:var(--mmut);font-weight:600}
+.mgz-go{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--mgrad);color:#2a1d08;box-shadow:0 8px 16px -8px rgba(168,128,60,.8)}
+/* counts */
+#app.mgz .list-count{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mmut);font-weight:700;margin:0 4px 8px}
+#app.mgz .list-count b{color:var(--ink);font-size:15px;font-weight:800}
+#app.mgz .content-card.index-list{border-radius:24px!important;padding:4px 0!important;overflow:hidden}
+#app.mgz .mq-juzh{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;color:var(--mgold);font-size:12px;font-weight:800;background:none!important;border:0!important}
+#app.mgz .mq-juzh::before,#app.mgz .mq-juzh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--msep),transparent)}
+#app.mgz .index-row.mq-row{background:transparent;border-bottom:1px solid var(--msep)!important;min-height:66px;position:relative}
+#app.mgz .index-row.mq-row:last-child{border-bottom:0!important}
+#app.mgz .index-row.mq-row.cur{background:linear-gradient(270deg,rgba(216,180,106,.20),transparent 80%)!important}
+#app.mgz .index-row.mq-row.cur::after{content:"";position:absolute;right:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--mgrad)}
+/* drawn star numbers */
+#app.mgz .index-number.mgz-num{position:relative;width:44px!important;height:44px!important;min-width:44px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;display:grid;place-items:center}
+.mgz-num .mgz-star{position:absolute;inset:0;width:100%;height:100%}
+.mgz-star .s{fill:none;stroke:url(#mgzG);stroke-width:1.6}.mgz-star .c{fill:var(--mg1)}
+.mgz-num b{position:relative;font-size:13px;font-weight:800;color:var(--ink)}
+#app.mgz .index-row.cur .mgz-star .s{fill:url(#mgzG)}#app.mgz .index-row.cur .mgz-star .c{fill:none}#app.mgz .index-row.cur .mgz-num b{color:#2a1d08}
+#app.mgz .mq-rv{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 7px;border-radius:9px;font-size:10.5px;font-weight:800;font-style:normal}
+#app.mgz .mq-rv.mk{background:rgba(166,124,55,.12)!important;color:var(--mgold)!important}
+#app.mgz .mq-rv.md{background:rgba(70,140,110,.12)!important;color:#3f8a6c!important}
+body.dark #app.mgz .mq-rv.md{color:#7cc4a3!important}
+#app.mgz .index-page.mq-pg{background:none!important;border:0!important;box-shadow:none!important;min-width:44px}
+#app.mgz .index-page.mq-pg b{font-size:15px;font-weight:800}
+#app.mgz .mq-tag{background:var(--mgrad);color:#2a1d08}
+/* juz grid: three glass tiles with a progress ring */
+#app.mgz .mq-sec{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px}
+#app.mgz .mq-sec span{font-size:12px;color:var(--mmut);font-weight:700}
+#app.mgz .mq-jgrid{grid-template-columns:repeat(3,1fr);gap:10px}
+#app.mgz .mq-j{aspect-ratio:auto;border-radius:22px!important;padding:12px 6px 11px;gap:1px;text-align:center;overflow:visible}
+#app.mgz .mq-j::after{display:none}
+#app.mgz .mq-j .mgz-ring{position:relative;width:58px;height:58px;margin:0 auto 6px;display:block}
+.mgz-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.mgz-ring .bg{fill:none;stroke:var(--msep);stroke-width:3.5}.mgz-ring .fg{fill:none;stroke:url(#mgzG);stroke-width:3.5;stroke-linecap:round}
+#app.mgz .mq-j .mgz-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:800;color:var(--ink)}
+#app.mgz .mq-j strong{display:block;font-family:ReadingNaskh,serif;font-size:15px;font-weight:700;color:var(--ink);line-height:1.4}
+#app.mgz .mq-j small{font-size:10.5px;color:var(--mmut);font-weight:700}
+#app.mgz .mq-j.done{background:linear-gradient(155deg,var(--mg1),var(--mg2))!important}
+#app.mgz .mq-j.done .mgz-ring b{color:var(--mgold)}
+#app.mgz .mq-j.now{border-color:rgba(216,180,106,.75)!important;box-shadow:0 0 0 3px rgba(216,180,106,.18),var(--msh)!important}
+#app.mgz .mq-j.now::before{content:"تقرأ هنا";position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:800;color:#2a1d08;background:var(--mgrad);padding:1px 8px;border-radius:8px;white-space:nowrap;z-index:2}
+html[lang="en"] #app.mgz .mq-j.now::before{content:"You're here"}
+/* hizb: one glass card per juz, quarters under each hizb */
+.mgz-hzs{display:flex;flex-direction:column;gap:10px}
+.mgz-hz{border-radius:22px;padding:4px 0;overflow:hidden}
+.mgz-hz-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px 2px;font-size:12px;font-weight:800;color:var(--mgold)}
+.mgz-hz-h span{color:var(--mmut);font-weight:700;font-size:11px}
+.mgz-qs{display:flex;gap:3px;margin-top:6px}.mgz-qs i{width:14px;height:5px;border-radius:3px;background:var(--msep)}.mgz-qs i.f{background:var(--mgrad)}
+/* khatma welcome */
+.mgz-hero{position:relative;width:132px;height:132px;margin:6px auto 10px;display:grid;place-items:center}
+.mgz-hero .halo{position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,rgba(216,180,106,.35),transparent 65%)}
+.mgz-hero .disc{position:absolute;inset:8px;border-radius:38px}
+.mgz-hero svg{position:relative}
+.mgz-hero .orb{position:absolute;width:6px;height:6px;border-radius:50%;background:#d8b46a;box-shadow:0 0 8px #d8b46a}
+#app.mgz .khatma-welcome blockquote.mgz-glass{position:relative;border-radius:24px!important;padding:20px 18px 14px!important;margin-top:18px}
+#app.mgz .khatma-welcome blockquote .qm{position:absolute;top:-14px;right:20px;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:var(--mgrad);color:#2a1d08;font-size:24px;font-family:serif;line-height:1.3;box-shadow:0 8px 16px -8px rgba(168,128,60,.8)}
+/* duration choices */
+#app.mgz .mq-dur button.mgz-glass{border-radius:22px!important;padding:13px 14px}
+#app.mgz .mq-dur .mgz-ic,#app.mgz .khatma-choice .mgz-ic{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;background:var(--mtile);border:1px solid var(--mbd);margin-bottom:8px}
+#app.mgz .mq-dur button.on{border:1.5px solid rgba(216,180,106,.9)!important;box-shadow:0 0 0 4px rgba(216,180,106,.16),var(--msh)!important}
+#app.mgz .mq-dur button.on .mgz-ic{border-color:rgba(216,180,106,.8);box-shadow:0 0 0 3px rgba(216,180,106,.15)}
+#app.mgz .mq-dur em{color:var(--mgold);background:rgba(216,180,106,.16);padding:2px 7px;border-radius:8px;font-size:10px}
+.mgz-ck{display:none}
+#app.mgz .mq-dur button.on .mgz-ck{position:absolute;bottom:12px;left:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--mgrad);color:#2a1d08}
+#app.mgz .mq-plan.mgz-glass{border-radius:24px!important;color:var(--ink)}
+#app.mgz .mq-plan .h{display:flex;align-items:center;gap:6px;color:var(--mgold)}
+#app.mgz .mq-plan .r{color:var(--mmut);font-weight:700}#app.mgz .mq-plan .r b{color:var(--ink);font-size:17px;font-weight:800}
+.mgz-tl{position:relative;height:32px;margin-top:12px}
+.mgz-tl::before{content:"";position:absolute;top:13px;right:6px;left:6px;height:4px;border-radius:3px;background:var(--msep)}
+.mgz-tl::after{content:"";position:absolute;top:13px;right:6px;width:6%;height:4px;border-radius:3px;background:linear-gradient(270deg,#c99d52,#f3dca6)}
+.mgz-tl i{position:absolute;top:9px;width:12px;height:12px;border-radius:50%;background:var(--mg1);border:1px solid var(--mbd)}
+.mgz-tl span{position:absolute;top:24px;font-size:10px;color:var(--mmut);font-weight:800;transform:translateX(50%);white-space:nowrap}
+/* reminder choices */
+#app.mgz .khatma-choice.mgz-glass{display:flex;align-items:center;gap:12px;border-radius:22px!important;padding:14px!important;position:relative}
+#app.mgz .khatma-choice .mgz-ic{margin:0;width:44px;height:44px;border-radius:15px}
+#app.mgz .khatma-choice input{position:absolute;opacity:0;pointer-events:none}
+#app.mgz .khatma-choice>span:not(.mgz-ic):not(.mgz-rd){flex:1}
+.mgz-rd{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--msep);display:grid;place-items:center;color:transparent}
+#app.mgz .khatma-choice:has(input:checked){border:1.5px solid rgba(216,180,106,.9)!important;box-shadow:0 0 0 4px rgba(216,180,106,.14),var(--msh)!important}
+#app.mgz .khatma-choice:has(input:checked) .mgz-ic{border-color:rgba(216,180,106,.8);box-shadow:0 0 0 3px rgba(216,180,106,.15)}
+#app.mgz .khatma-choice:has(input:checked) .mgz-rd{border:0;background:var(--mgrad);color:#2a1d08}
+#app.mgz .small-note.mgz-note{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:16px!important}
+#app.mgz .small-note.mgz-note svg{flex:none;margin-top:3px}
+/* ختمتي */
+#app.mgz .mq-kh.mgz-glass{border-radius:28px!important;position:relative;overflow:hidden}
+#app.mgz .mq-kh.mgz-glass::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 45%,rgba(216,180,106,.16),transparent 70%);pointer-events:none}
+#app.mgz .mq-big .in em{font-family:inherit;font-size:12.5px;font-weight:800;color:var(--mgold);padding:3px 12px;border-radius:10px;background:rgba(216,180,106,.14);margin-top:8px}
+#app.mgz .mq-today.mgz-glass{border-radius:24px!important;color:var(--ink)}
+#app.mgz .mq-today .t span{color:var(--mgold);font-weight:800}
+#app.mgz .mq-today p{color:var(--mmut);font-weight:700}#app.mgz .mq-today p b{color:var(--ink)}
+#app.mgz .mq-mini>div.mgz-glass{border-radius:20px!important;padding:11px 6px}
+#app.mgz .mq-mini .mgz-ic{display:grid;place-items:center;height:30px;margin-bottom:2px}
+#app.mgz .mq-mini b{color:var(--ink);font-size:19px}
+#app.mgz .khatma-dates.mgz-glass,#app.mgz .khatma-reminder.mgz-glass{border-radius:22px!important}
+#app.mgz .khatma-dates>div{display:flex;align-items:center;gap:10px}
+#app.mgz .khatma-dates>div>span:not(.mgz-ic){flex:1}
+#app.mgz .khatma-dates .mgz-ic,#app.mgz .khatma-reminder .mgz-ic{width:32px;height:32px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--mtile);border:1px solid var(--mbd)}
+#app.mgz .khatma-reminder .text-link{color:var(--mgold);font-weight:800;padding:4px 10px;border-radius:10px;background:rgba(216,180,106,.14)}
+#app.mgz .khatma-bottom-actions{justify-content:center}
+#app.mgz .khatma-bottom-actions .action.mgz-glass{border-radius:17px!important;color:var(--mgold);font-weight:800;flex:1;justify-content:center}
+/* rows inside the hizb cards are plain lines, not cards of their own */
+#app.mgz .mgz-hz .index-row{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;border-top:1px solid var(--msep)!important}
+#app.mgz .mgz-hz .index-row.cur{background:linear-gradient(270deg,rgba(216,180,106,.20),transparent 80%)!important}
+#app.mgz .index-row.cur .mq-pg b,#app.mgz .index-row.cur .mq-pg small{color:var(--ink)!important;opacity:1!important}
+#app.mgz .index-row.cur .mq-pg small{color:var(--mmut)!important}
+/* reminder permission buttons */
+#app.mgz #khatma-reminder-permissions button,#app.mgz .khatma-reminder button:not(.text-link){background:linear-gradient(155deg,var(--mg1),var(--mg2))!important;border:1px solid var(--mbd)!important;color:var(--mgold)!important;border-radius:13px!important;font-weight:800;box-shadow:var(--msh)}
