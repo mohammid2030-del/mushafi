@@ -1,7 +1,7 @@
 'use strict';
 // In-memory reading position per screen. Never replay settings or cache live DOM.
 const sectionScrollMemory=new Map();let sectionScrollFrame=0,sectionScrollTimer=0,sectionScrollObserver=null,sectionScrollRun=0,sectionScrollPending=null,sectionLibraryTab='verses';
-const sectionRootViews=new Set(['home','quran','duas','library','more','recitation']);
+const sectionRootViews=new Set(['home','mushaf','quran','duas','library','more','recitation']);
 function sectionScrollKey(){if(view==='quran')return 'quran:'+quranTab;if(view==='library')return 'library:'+(app.querySelector('#library-duas.selected')?'duas':'verses');if(sectionRootViews.has(view))return view;if(view==='dua-category')return view+':'+systemBackDuaGroup;if(['reader','dua-reader','onboarding','surah-listen'].includes(view))return null;const title=app.querySelector('.screen-heading h1,.screen-heading h2,h1,h2')?.textContent.trim()||'';return view+':'+title}
 function sectionElementPath(element){if(element.id)return '#'+CSS.escape(element.id);if(element.matches('[data-charity-collection]'))return '[data-charity-collection="'+element.dataset.charityCollection+'"]';const parts=[];let node=element;while(node&&node!==app){const parent=node.parentElement;if(!parent)return null;parts.unshift(node.tagName.toLowerCase()+':nth-child('+([...parent.children].indexOf(node)+1)+')');node=parent}return node===app?':scope>'+parts.join('>'):null}
 function sectionFind(path){try{return path?app.querySelector(path):null}catch(e){return null}}
