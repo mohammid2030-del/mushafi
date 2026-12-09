@@ -382,17 +382,53 @@ body.dark .ehsan-thanks-sheet .ehsan-thanks-again{color:var(--gold)}
 .hl-quick .hx-ci i{width:58px;height:58px;border-radius:20px;color:#9a7232;background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,250,238,.28));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 24px -12px rgba(120,86,34,.45),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(180,140,70,.12);transition:transform .2s}
 .hl-quick .hx-ci .ui-icon{width:26px;height:26px}
 body.dark .hl-quick .hx-ci i{color:#e2c179;background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border-color:rgba(255,255,255,.12);box-shadow:0 12px 26px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
-/* Drawn feature icons */
-.hx-art{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:16px;overflow:hidden;position:relative;border:1px solid rgba(180,140,70,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
-.hx-art svg{width:44px;height:44px;display:block}
-.hx-fajr{background:linear-gradient(180deg,#fdf3dc 0%,#f8dfae 70%,#f1cf92 100%)}
-.hx-khatma{background:linear-gradient(150deg,#fffaf0,#f6ead0);color:#b48a45}
-body.dark .hx-fajr{background:linear-gradient(180deg,#1d1a2a 0%,#3a2b1c 70%,#57401f 100%);border-color:rgba(226,193,121,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-body.dark .hx-khatma{background:linear-gradient(150deg,#2a2218,#17130d);color:#e2c179;border-color:rgba(226,193,121,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-body.dark .hx-art path[stroke="#b07f34"]{stroke:#e2c179}
-.hx-fajr .hx-rays{transform-origin:22px 28px;animation:hx-rays 4s ease-in-out infinite}
-.hx-fajr .hx-star{animation:hx-twinkle 2.6s ease-in-out infinite}
-.hx-khatma .hx-arc{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
-@keyframes hx-rays{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
-@keyframes hx-twinkle{0%,100%{opacity:.35}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.hx-fajr .hx-rays,.hx-fajr .hx-star{animation:none}}
+/* Glass cards and drawn icons (Mushafi gold on frosted glass; light and dark) */
+.hx-big,.hx-sm,.hx-t,.hx-read,.tk-cap{background:linear-gradient(155deg,rgba(255,255,255,.64),rgba(255,251,242,.26))!important;border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 16px 34px -24px rgba(120,86,34,.55),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(180,140,70,.10)!important;-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+body.dark .hx-big,body.dark .hx-sm,body.dark .hx-t,body.dark .hx-read,body.dark .tk-cap{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018))!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 18px 36px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.10)!important}
+.hx-big{background:radial-gradient(80% 56% at 50% 26%,rgba(226,190,120,.32),transparent 70%),linear-gradient(155deg,rgba(255,255,255,.64),rgba(255,251,242,.26))!important}
+body.dark .hx-big{background:radial-gradient(80% 56% at 50% 26%,rgba(214,176,106,.20),transparent 70%),linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018))!important}
+.hx-gl,.hx-ti{background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32))!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 22px -12px rgba(120,86,34,.45),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(180,140,70,.14)!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);color:#9a7232}
+body.dark .hx-gl,body.dark .hx-ti{background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03))!important;border-color:rgba(255,255,255,.13)!important;box-shadow:0 12px 26px -12px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14)!important;color:#e2c179}
+.hx-art{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:18px;position:relative}
+.hx-art svg{width:42px;height:42px;display:block;overflow:visible}
+.hx-s1{stop-color:#f7e2ac}.hx-s2{stop-color:#b8873a}
+body.dark .hx-s1{stop-color:#fbe9bb}body.dark .hx-s2{stop-color:#d0a050}
+.hx-ln{stroke:#b07f34}body.dark .hx-ln{stroke:#e2c179}
+.hx-trk{stroke:rgba(160,120,50,.16)}body.dark .hx-trk{stroke:rgba(255,255,255,.10)}
+.hx-rb{fill:#8e6223}body.dark .hx-rb{fill:#7a5320}
+.hx-k1{fill:#3d342a}.hx-k2{fill:#16120e}.hx-k3{fill:#29221b}.hx-k4{fill:#c99a4c}
+body.dark .hx-k1{fill:#4a4034}body.dark .hx-k2{fill:#0d0b09}body.dark .hx-k3{fill:#2a241d}body.dark .hx-k4{fill:#a77b35}
+.hx-arc{animation:hx-draw 1.5s cubic-bezier(.2,.8,.2,1) .3s both}
+@keyframes hx-draw{from{stroke-dashoffset:var(--c)}}
+.hx-fajr .hx-rays{transform-origin:22px 27px;animation:hx-rays 4s ease-in-out infinite}
+.hx-star{transform-box:fill-box;transform-origin:center;animation:hx-twinkle 2.6s ease-in-out infinite}
+@keyframes hx-rays{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes hx-twinkle{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+.hx-sebha .hx-count{position:absolute;left:0;right:0;top:15px;width:auto;height:auto;border:0;border-radius:0;text-align:center;font:800 11.5px/1 var(--ui-font,AppArabic),sans-serif;color:#8e6223;direction:ltr}
+.hx-sebha .hx-count.sm{font-size:8.5px;top:16.5px}body.dark .hx-sebha .hx-count{color:#f2dcaa}
+.hx-t>.hx-art{width:56px;height:56px;border-radius:19px}.hx-t>.hx-art svg{width:44px;height:44px}
+.hx-t{gap:8px;padding:14px 6px 13px}
+/* «صحبة الفجر» and «ختمتي»: the icon above the words, so neither crowds the other */
+.hx-sm{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 14px 12px;min-width:0}
+.hx-sm>span:last-child{flex:none;width:100%}
+.hx-sm b{font-size:15.5px;line-height:1.4;overflow:hidden;text-overflow:ellipsis}.hx-sm small{display:block;overflow:hidden;text-overflow:ellipsis}
+.hx-sm>.hx-art{width:48px;height:48px;border-radius:16px}.hx-sm>.hx-art svg{width:40px;height:40px}
+/* challenge: the trophy floats on a larger glass tile */
+.hx-ti.xl.hx-xl-art{display:grid;place-items:center;width:88px;height:88px;margin-left:-44px;border-radius:28px}
+.hx-xl-art .hx-art{width:auto;height:auto;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hx-xl-art .hx-art svg{width:62px;height:62px}
+/* «ابدأ القراءة» */
+.hx-read>.hx-art{width:56px;height:56px;border-radius:19px}.hx-read>.hx-art svg{width:44px;height:44px}
+/* «علم وأدوات»: no card behind, glass icons only */
+.hx-tools{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px}
+.hx-tool{border:0!important;padding:4px 2px 2px;gap:9px;font-weight:600}
+.hx-tool>.hx-art{width:60px;height:60px;border-radius:20px}.hx-tool>.hx-art svg{width:44px;height:44px}
+.hx-tool:active .hx-art{transform:scale(.92)}
+.hx-tool.hx-rv .hx-art,.hx-t.hx-rv .hx-art{transform:scale(.5);transition:transform .55s cubic-bezier(.3,1.6,.5,1) calc(var(--d,0s) + .15s)}
+.hx-tool.hx-in .hx-art,.hx-t.hx-in .hx-art{transform:none}
+/* «مهام اليوم»: the ring sits on a glass tile */
+.tk-mini{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 22px -12px rgba(120,86,34,.45),inset 0 1px 0 #fff;box-sizing:border-box}
+body.dark .tk-mini{background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 12px 26px -12px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14)}
+.tk-mini svg{width:42px!important;height:42px!important}
+@media (prefers-reduced-motion:reduce){.hx-fajr .hx-rays,.hx-star,.hx-arc{animation:none}}
+@media (max-width:370px){.hx-ti.xl.hx-xl-art{width:70px;height:70px;margin-left:-35px;top:42px;border-radius:22px}.hx-xl-art .hx-art svg{width:50px;height:50px}}

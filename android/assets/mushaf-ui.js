@@ -23,8 +23,9 @@
     return n;
   }
 
-  /* «تابع القراءة»: a page you can flip through, with a smart line and the juz strip. */
-  const pageAyat = p => safe(() => mushafPages[p].keys.slice(0, 7).map(k => { const [c, v] = k.split(':').map(Number); return chapters[c - 1].verses[v - 1].text_uthmani; }).join(' ۝ ')) || '';
+  /* «تابع القراءة»: the surah's calligraphic name in a Mushaf-style frame, the page's opening ayah,
+     a smart line, and pages around your bookmark that you can step through before opening. */
+  const firstAyah = p => safe(() => { const [c, v] = mushafPages[p].keys[0].split(':').map(Number); return chapters[c - 1].verses[v - 1].text_uthmani; }) || '';
   const juzRange = j => [JUZ[j - 1], j < 30 ? JUZ[j] - 1 : 604];
   // Fixed sentences (one per Arabic number form) so every language can translate them exactly.
   function smartLine(p) {
@@ -36,51 +37,49 @@
     if (left <= 2) return `أوشكت على إتمام الجزء ${j}`;
     return `باقي ${left} ${left <= 10 ? 'صفحات' : 'صفحة'} على نهاية الجزء · نحو ${mins} ${mins <= 10 ? 'دقائق' : 'دقيقة'}`;
   }
-  function stripHTML(p) {
-    const [a, b] = juzRange(juzOfPage(p));
-    return Array.from({length: b - a + 1}, (_, i) => `<i class="${a + i < p ? 'r' : a + i === p ? 'on' : ''}"></i>`).join('');
-  }
-  function contFill(card, p, last) {
-    const h = surahOfPage(p), here = p === last;
-    card.querySelector('.mqc-sheet i').textContent = h.ch.name_arabic;
-    card.querySelector('.mqc-sheet b').textContent = pageAyat(p);
-    card.querySelector('.mqc-pno').textContent = p;
-    card.querySelector('.mqc-k').textContent = `${here ? 'تابع القراءة' : 'اقرأ من هنا'} · الجزء ${juzOfPage(p)}`;
-    card.querySelector('.mqc-s').textContent = 'سورة ' + h.ch.name_arabic;
-    card.querySelector('.mqc-m').textContent = smartLine(p);
-    card.querySelector('.mqc-strip').innerHTML = stripHTML(p);
-    card.querySelector('.mqc-go span').textContent = here ? 'أكمل من حيث وقفت' : `افتح صفحة ${p}`;
-    card.querySelector('[data-prev]').disabled = p <= Math.max(1, last - 3);
-    card.querySelector('[data-next]').disabled = p >= Math.min(604, last + 3);
+  const FRAME = '<svg class="mqx-frame" viewBox="0 0 320 70" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M34 6H286C304 6 312 20 318 35 312 50 304 64 286 64H34C16 64 8 50 2 35 8 20 16 6 34 6Z"/><path class="i" d="M40 12H280C294 12 301 23 306 35 301 47 294 58 280 58H40C26 58 19 47 14 35 19 23 26 12 40 12Z"/></svg>';
+  function contFill(card, p, last, dir) {
+    const h = surahOfPage(p), here = p === last, [a, b] = juzRange(juzOfPage(p)), ay = firstAyah(p);
+    card.querySelector('.mqx-k').textContent = `${here ? 'تابع القراءة' : 'اقرأ من هنا'} · الجزء ${juzOfPage(p)}`;
+    card.querySelector('.mqx-pno').textContent = p;
+    card.querySelector('.mqx-sn').textContent = 'surah' + String(h.c).padStart(3, '0');
+    card.querySelector('.mqx-title').setAttribute('aria-label', 'سورة ' + h.ch.name_arabic);
+    card.querySelector('.mqx-ay').textContent = ay ? '﴿' + ay + '﴾' : '';
+    card.querySelector('.mqx-m').textContent = smartLine(p);
+    card.querySelector('.mqx-bar i').style.width = Math.max(4, Math.round((p - a + 1) / (b - a + 1) * 100)) + '%';
+    card.querySelectorAll('.mqx-pages [data-p]').forEach(x => { x.classList.toggle('on', +x.dataset.p === p); x.setAttribute('aria-selected', +x.dataset.p === p); });
+    card.querySelector('.mqx-go span').textContent = here ? 'أكمل من حيث وقفت' : `افتح صفحة ${p}`;
     card.classList.toggle('moved', !here);
+    const st = card.querySelector('.mqx-stage'); st.classList.remove('sl', 'sr'); if (dir) { void st.offsetWidth; st.classList.add(dir > 0 ? 'sl' : 'sr'); }
     safe(() => uiLocalize(card));
   }
   function contCard(p) {
-    return `<div class="mqc mq-in" role="group" aria-label="تابع القراءة">
-      <span class="mqc-orn" aria-hidden="true"></span>
-      <div class="mqc-top">
-        <div class="mqc-book" data-book aria-hidden="true"><span class="mqc-sheet back"></span><span class="mqc-sheet"><i></i><b></b><em class="mqc-pno"></em></span></div>
-        <div class="mqc-tx"><span class="mqc-k"></span><span class="mqc-s"></span><span class="mqc-m"></span>
-          <span class="mqc-nav"><button type="button" data-prev aria-label="الصفحة السابقة">${icon('arrow')}</button><small>اسحب الصفحة للتنقل</small><button type="button" data-next aria-label="الصفحة التالية">${icon('arrow')}</button></span></div>
-      </div>
-      <div class="mqc-strip" aria-hidden="true"></div>
-      <button type="button" class="mqc-go"><span></span>${icon('arrow')}</button></div>`;
+    const from = Math.max(1, Math.min(p - 3, 598)), pages = Array.from({length: 7}, (_, i) => from + i).filter(n => n <= 604);
+    return `<div class="mqx mq-in" role="group" aria-label="تابع القراءة">
+      <span class="mqx-glow" aria-hidden="true"></span>
+      <span class="mqx-rib" aria-hidden="true"><b class="mqx-pno"></b></span>
+      <span class="mqx-k"></span>
+      <div class="mqx-stage" data-stage><div class="mqx-title" role="img">${FRAME}<span class="mqx-sn" translate="no" aria-hidden="true"></span></div>
+        <p class="mqx-ay" data-no-translate translate="no"></p></div>
+      <p class="mqx-m"></p>
+      <div class="mqx-pages" role="tablist">${pages.map(n => `<button type="button" role="tab" data-p="${n}" class="${n === p ? 'here' : ''}" aria-label="صفحة ${n}">${n}</button>`).join('')}</div>
+      <span class="mqx-bar" aria-hidden="true"><i></i></span>
+      <button type="button" class="mqx-go"><span></span>${icon('arrow')}</button></div>`;
   }
   function wireCont(card, last) {
     if (!card) return; let p = last;
-    const book = card.querySelector('[data-book]'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const to = (n, dir) => { n = Math.max(Math.max(1, last - 3), Math.min(Math.min(604, last + 3), n)); if (n === p) return; p = n; book.classList.remove('fl', 'fr'); void book.offsetWidth; if (!reduce) book.classList.add(dir > 0 ? 'fl' : 'fr'); contFill(card, p, last); safe(() => tactile?.()); };
-    const open = () => { if (reduce) return safe(() => showPage(p)); book.classList.add('open'); setTimeout(() => safe(() => showPage(p)), 260); };
-    // right-to-left: the next page lies to the left, as in a printed mushaf
-    card.querySelector('[data-next]').onclick = () => to(p + 1, 1);
-    card.querySelector('[data-prev]').onclick = () => to(p - 1, -1);
-    card.querySelector('.mqc-go').onclick = open;
-    let sx = null, moved = false;
-    book.addEventListener('pointerdown', e => { sx = e.clientX; moved = false; });
-    book.addEventListener('pointermove', e => { if (sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 8) moved = true; book.style.setProperty('--tilt', Math.max(-14, Math.min(14, dx / 6)) + 'deg'); });
-    const up = e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; book.style.removeProperty('--tilt'); if (Math.abs(dx) > 34) to(p + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1); else if (!moved) open(); };
-    book.addEventListener('pointerup', up); book.addEventListener('pointercancel', () => { sx = null; book.style.removeProperty('--tilt'); });
-    contFill(card, p, last);
+    const nums = [...card.querySelectorAll('.mqx-pages [data-p]')].map(b => +b.dataset.p), lo = nums[0], hi = nums[nums.length - 1];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const to = n => { n = Math.max(lo, Math.min(hi, n)); if (n === p) return; const d = n > p ? 1 : -1; p = n; contFill(card, p, last, reduce ? 0 : d); safe(() => tactile?.()); };
+    card.querySelectorAll('.mqx-pages [data-p]').forEach(b => b.onclick = () => to(+b.dataset.p));
+    const open = () => { if (reduce) return safe(() => showPage(p)); card.classList.add('opening'); setTimeout(() => safe(() => showPage(p)), 240); };
+    card.querySelector('.mqx-go').onclick = open;
+    // swipe the title: towards the left is the next page, as in a printed mushaf
+    const st = card.querySelector('[data-stage]'); let sx = null, sy = 0;
+    st.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+    st.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) to(p + (dx > 0 ? 1 : -1)); else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) open(); });
+    st.addEventListener('pointercancel', () => { sx = null; });
+    contFill(card, p, last, 0);
   }
   /* ------------------------------------------------------------------ hub */
   const prevHub = window.mushafHub;
@@ -94,11 +93,11 @@
     const quick = [[18, 'الكهف'], [36, 'يس'], [67, 'الملك'], [55, 'الرحمن']];
     box.className = 'mushaf-hub mq';
     box.innerHTML = `${contCard(page)}
-      <div class="mq-tiles"><button class="mq-tile mq-in" onclick="mushafHubOpen()"><span class="mq-ic">${icon('mushafOpen')}</span><b>المصحف الشريف</b><small>114 سورة · 30 جزءًا</small></button>
-        <button class="mq-tile mq-in" onclick="mushafHubKhatma()"><span class="mq-ring">${ring(pct / 100)}<b>${pct}%</b></span><b>ختمتي</b><small>${ksub}</small></button></div>
+      <div class="mq-tiles"><button class="mq-tile mq-in" onclick="mushafHubOpen()">${typeof hxMushafArt === 'function' ? hxMushafArt('mq-art') : `<span class="mq-ic">${icon('mushafOpen')}</span>`}<b>المصحف الشريف</b><small>114 سورة · 30 جزءًا</small></button>
+        <button class="mq-tile mq-in" onclick="mushafHubKhatma()"><span class="mq-ring hx-gl">${ring(pct / 100)}<b>${pct}%</b></span><b>ختمتي</b><small>${ksub}</small></button></div>
       <div class="mq-sec mq-in"><h3>سور تُقرأ كثيرًا</h3><span>بلمسة</span></div>
       <div class="mq-quick mq-in">${quick.map(([c, n]) => `<button onclick="mqQuickRead(${c})"><b>${n}</b><span>ص ${safe(() => chapterPages[c]) || ''}</span></button>`).join('')}</div>`;
-    wireCont(box.querySelector('.mqc'), page);
+    wireCont(box.querySelector('.mqx'), page);
     animate(box);
     return r;
   };

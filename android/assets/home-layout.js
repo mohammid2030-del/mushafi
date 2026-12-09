@@ -398,34 +398,82 @@ function hlRow(icon, title, sub, action) {
 /* ---------- sections under the prayer times: capsule, reading card, bento, daily trio, tools ---------- */
 function hlCap(icon, label, action) { return `<button class="hx-ci" onclick="${action}"><i>${uiIcon(icon)}</i><span>${label}</span></button>` }
 function hxIco(icon, size = '') { return `<span class="hx-ti ${size}">${uiIcon(icon)}</span>` }
-// Drawn feature icons: dawn over the dunes for «صحبة الفجر», a ring that fills with the real khatma progress for «ختمتي».
+// Drawn feature icons on glass tiles, in Mushafi's gold (light and dark come from CSS: .hx-s1/.hx-s2/.hx-ln).
+// Each drawing has its own gradient id, so the same icon can appear on more than one page.
+let hxArtSeq = 0;
+function hxArt(cls, body, extra = '') {
+  const id = 'hxg' + (++hxArtSeq);
+  return `<span class="hx-art hx-gl ${cls}" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" class="hx-s1"/><stop offset="1" class="hx-s2"/></linearGradient></defs>${body.replace(/\$G/g, `url(#${id})`)}</svg>${extra}</span>`
+}
+function hxArc(f) {
+  const c = 2 * Math.PI * 17;
+  return `<circle class="hx-trk" cx="22" cy="22" r="17" fill="none" stroke-width="3"/><circle class="hx-arc" cx="22" cy="22" r="17" fill="none" stroke="$G" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - f)).toFixed(1)}" style="--c:${c.toFixed(1)}" transform="rotate(-90 22 22)"/>`
+}
 function hxFajrArt() {
-  return `<span class="hx-art hx-fajr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="hxSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3a6"/><stop offset="1" stop-color="#d49a3e"/></linearGradient><clipPath id="hxSky"><rect width="44" height="28"/></clipPath></defs>
-    <g class="hx-rays" stroke="#d4a24c" stroke-width="1.8" stroke-linecap="round"><path d="M22 8v4M11.4 12.4l2.8 2.8M32.6 12.4l-2.8 2.8M7 23h4M33 23h4"/></g>
-    <circle cx="22" cy="28" r="9" fill="url(#hxSun)" clip-path="url(#hxSky)"/>
-    <path d="M5 28h34" stroke="#b07f34" stroke-width="1.8" stroke-linecap="round"/><path d="M9 33c4-2 8-2 12 0s8 2 14 0" fill="none" stroke="#c9a05a" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
-    <path class="hx-star" d="M35 7l.9 2.1L38 10l-2.1.9L35 13l-.9-2.1L32 10l2.1-.9z" fill="#e9c77c"/></svg></span>`
+  return hxArt('hx-fajr', `<g class="hx-rays hx-ln" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M22 7v4M11.4 11.4l2.8 2.8M32.6 11.4l-2.8 2.8M6.5 22.5h4M33.5 22.5h4"/></g>
+    <path d="M12.5 27.5a9.5 9.5 0 0 1 19 0z" fill="$G"/><path d="M16.5 24.5a6 6 0 0 1 4-3.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="hx-ln" d="M6 27.5h32" stroke-width="1.9" stroke-linecap="round"/>
+    <path class="hx-ln" d="M10 33c4-2 8-2 12 0s8 2 12 0" fill="none" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+    <path class="hx-star" d="M35 5.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="$G"/>`)
 }
 function hxKhatmaArt() {
   let p = 0; try { const k = khatmaLoad(); if (k) p = Math.min(1, khatmaStats(k).total / 604) } catch (e) {}
-  const c = 2 * Math.PI * 17;
-  return `<span class="hx-art hx-khatma" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="hxRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d79a"/><stop offset="1" stop-color="#b48a45"/></linearGradient></defs>
-    <circle cx="22" cy="22" r="17" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="3"/>
-    <circle class="hx-arc" cx="22" cy="22" r="17" fill="none" stroke="url(#hxRing)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.max(.06, p))).toFixed(1)}" transform="rotate(-90 22 22)"/>
-    <path d="M22 17v12M14 15.5c3-1 5.5-.4 8 1.5 2.5-1.9 5-2.5 8-1.5v12c-3-1-5.5-.4-8 1.5-2.5-1.9-5-2.5-8-1.5z" fill="none" stroke="#b07f34" stroke-width="1.6" stroke-linejoin="round"/></svg></span>`
+  return hxArt('hx-khatma', hxArc(Math.max(.06, p)) + `<path d="M22 16.5c-2.6-1.7-5.4-2-8-1.4v12.6c2.6-.6 5.4-.3 8 1.4 2.6-1.7 5.4-2 8-1.4V15.1c-2.6-.6-5.4-.3-8 1.4z" fill="$G"/><path d="M22 16.5v12.6" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/>`)
 }
-function hxTool(icon, label, action) { return `<button class="hx-tool" onclick="${action}">${hxIco(icon, 's')}<span>${label}</span></button>` }
+function hxMushafArt(cls = '') {
+  return hxArt('hx-mushaf ' + cls, `<path d="M22 12.5c-3.6-2.4-8-3-12-2v17.2c4-1 8.4-.4 12 2 3.6-2.4 8-3 12-2V10.5c-4-1-8.4-.4-12 2z" fill="$G"/>
+    <path d="M22 12.5v17.2" stroke="#fff" stroke-opacity=".7" stroke-width="1.3"/>
+    <path d="M13.2 16c2.5-.4 4.9 0 6.7 1M13.2 19.6c2.5-.4 4.9 0 6.7 1M13.2 23.2c2.5-.4 4.9 0 6.7 1M30.8 16c-2.5-.4-4.9 0-6.7 1M30.8 19.6c-2.5-.4-4.9 0-6.7 1M30.8 23.2c-2.5-.4-4.9 0-6.7 1" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1.1" stroke-linecap="round"/>
+    <path class="hx-ln" d="M13 37.5l18-6.5M31 37.5l-18-6.5" stroke-width="2.1" stroke-linecap="round"/>
+    <path class="hx-star" d="M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z" fill="$G"/>`)
+}
+function hxTrophyArt() {
+  return `<span class="hx-ti xl hx-gl hx-xl-art">` + hxArt('hx-trophy', `<path d="M14.5 9h15v7.5a7.5 7.5 0 0 1-15 0z" fill="$G"/>
+    <path class="hx-ln" d="M14.5 11.5h-4a1.4 1.4 0 0 0-1.4 1.6c.5 3.6 2.8 5.8 6 6.2M29.5 11.5h4a1.4 1.4 0 0 1 1.4 1.6c-.5 3.6-2.8 5.8-6 6.2" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M20 23.6h4l.8 4.4h-5.6z" fill="$G"/><rect x="15" y="28" width="14" height="4.6" rx="1.6" fill="$G"/>
+    <path d="M17.6 12v4.2c0 1.6.6 3 1.6 4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M22 11.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="#fff" fill-opacity=".9"/>`) + `</span>`
+}
+function hxWardArt(f) {
+  return hxArt('hx-ward', hxArc(Math.max(.04, f)) + `<rect x="15.5" y="13" width="13" height="18" rx="2.4" fill="$G"/><path d="M18.4 18.2h5.2M18.4 21.6h7.2M18.4 25h4.6" stroke="#fff" stroke-opacity=".85" stroke-width="1.5" stroke-linecap="round"/><path class="hx-rb" d="M24.6 13v5.6l1.7-1.2 1.7 1.2V13z"/>`)
+}
+function hxSebhaArt(n) {
+  let beads = '';
+  for (let i = 0; i < 15; i++) { const a = (118 + i * 304 / 14) * Math.PI / 180; beads += `<circle cx="${(22 + 13.5 * Math.cos(a)).toFixed(2)}" cy="${(20 + 13.5 * Math.sin(a)).toFixed(2)}" r="2.3" fill="$G"/>` }
+  return hxArt('hx-sebha', beads + `<circle cx="22" cy="34.2" r="2.6" fill="$G"/><path d="M20.3 36.6h3.4l1.4 5h-6.2z" fill="$G"/>`, `<b class="hx-count${n >= 1000 ? ' sm' : ''}" data-n="${n}">0</b>`)
+}
+function hxKaabaArt() {
+  return hxArt('hx-kaaba', `<path d="M22 8.5l13 5-13 5-13-5z" class="hx-k1"/><path d="M9 13.5l13 5V36L9 31z" class="hx-k2"/><path d="M22 18.5l13-5V31l-13 5z" class="hx-k3"/>
+    <path d="M9 17.6l13 5v2.8l-13-5zM22 22.6l13-5v2.8l-13 5z" fill="$G"/><path d="M27.2 27.6l4-1.5v5.2l-4 1.5z" fill="$G"/>
+    <path d="M22 8.5l13 5-13 5-13-5z" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width=".8"/>`)
+}
+function hxBooksArt() {
+  return hxArt('hx-books', `<rect x="9.5" y="29" width="25" height="5.5" rx="1.6" fill="$G"/><rect x="11.5" y="22.6" width="21.5" height="5.5" rx="1.6" class="hx-k4"/><rect x="10.5" y="16.2" width="22.5" height="5.5" rx="1.6" fill="$G" transform="rotate(-5 22 19)"/>
+    <path d="M12.5 31.8h19M14.5 25.4h15" stroke="#fff" stroke-opacity=".7" stroke-width="1.1" stroke-linecap="round"/><path class="hx-rb" d="M27 9.5h3.4v7.8l-1.7-1.3-1.7 1.3z"/>`)
+}
+function hxBookmarkArt() {
+  return hxArt('hx-bmk', `<path d="M14.5 8.5h15a1.6 1.6 0 0 1 1.6 1.6v25.6L22 29.8l-9.1 5.9V10.1a1.6 1.6 0 0 1 1.6-1.6z" fill="$G"/>
+    <path d="M22 13.6l1.3 2.7 3 .4-2.2 2.1.5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.2-2.1 3-.4z" fill="#fff" fill-opacity=".9"/>`)
+}
+function hxMosqueArt() {
+  return hxArt('hx-mosque', `<path d="M12.5 34V24.5a9.5 9.5 0 0 1 19 0V34z" fill="$G"/><path class="hx-ln" d="M7.5 34V18.5M36.5 34V18.5M5.5 34h33" stroke-width="2" stroke-linecap="round"/><path class="hx-ln" d="M6 18.5h3M35 18.5h3" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M19.5 34v-5a2.5 2.5 0 0 1 5 0v5z" fill="#fff" fill-opacity=".8"/><path d="M22 15v-3.4" class="hx-ln" stroke-width="1.5"/><path d="M22.9 6.6a2.4 2.4 0 1 0 .9 4.2 2 2 0 1 1-.9-4.2z" fill="$G"/>`)
+}
+function hxTasksArt() {
+  return hxArt('hx-tasks', `<rect x="11" y="8.5" width="22" height="27" rx="3.6" fill="$G"/><path d="M15.5 16l2 2 3.4-3.6M15.5 23l2 2 3.4-3.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.5 16.8h5M23.5 23.8h5M15.5 30.5h13" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round"/>`)
+}
+const HX_TOOL_ART = {book: () => hxBooksArt(), bookmark: () => hxBookmarkArt(), settings: () => hxMosqueArt()};
+function hxTool(icon, label, action) { return `<button class="hx-tool" onclick="${action}">${HX_TOOL_ART[icon] ? HX_TOOL_ART[icon]() : hxIco(icon, 's')}<span>${label}</span></button>` }
 function hxChallengeCard() {
-  return `<button class="hx-big" id="hx-challenge" onclick="challengeHome()"><em class="hx-new">جديد</em><span class="hx-glow"></span><span class="hx-spk a">✦</span><span class="hx-spk b">✦</span><span class="hx-spk c">✧</span><span class="hx-spk d">✦</span>${hxIco('trophy', 'xl')}<b>تحدّي مصحفي</b><small id="hx-ch-sub">تحدّي اليوم جاهز · 10 أسئلة</small><span class="hx-who" id="hx-ch-who"></span></button>`
+  return `<button class="hx-big" id="hx-challenge" onclick="challengeHome()"><em class="hx-new">جديد</em><span class="hx-glow"></span><span class="hx-spk a">✦</span><span class="hx-spk b">✦</span><span class="hx-spk c">✧</span><span class="hx-spk d">✦</span>${hxTrophyArt()}<b>تحدّي مصحفي</b><small id="hx-ch-sub">تحدّي اليوم جاهز · 10 أسئلة</small><span class="hx-who" id="hx-ch-who"></span></button>`
 }
 function hxWard() {
   let st = {today: 0, goal: 5}; try { st = wardStats() } catch (e) {}
-  const p = Math.min(100, Math.round(100 * st.today / Math.max(1, st.goal)));
-  return `<button class="hx-t" onclick="wardHome()"><span class="hx-ring" data-p="${p}" style="--p:0">${uiIcon('note')}</span><b>وردي اليومي</b><small>${st.today >= st.goal ? 'أكملت هدفك ✓' : (st.today || 0) + ' من ' + st.goal + ' صفحات'}</small></button>`
+  return `<button class="hx-t" onclick="wardHome()">${hxWardArt(Math.min(1, (st.today || 0) / Math.max(1, st.goal)))}<b>وردي اليومي</b><small>${st.today >= st.goal ? 'أكملت هدفك ✓' : (st.today || 0) + ' من ' + st.goal + ' صفحات'}</small></button>`
 }
 function hxSebha() {
   let n = 0; try { n = +readJSON('sebha', {count: 0}).count || 0 } catch (e) {}
-  return `<button class="hx-t" onclick="sebhaHome()"><span class="hx-count" data-n="${n}">0</span><b>المسبحة</b><small>تسبيحاتك</small></button>`
+  return `<button class="hx-t" onclick="sebhaHome()">${hxSebhaArt(n)}<b>المسبحة</b><small>تسبيحاتك</small></button>`
 }
 // Today's real numbers for the challenge card (players today, top three pictures, or «done»), cached for a few minutes.
 async function hxChallengeLive() {
@@ -478,7 +526,7 @@ function homeLayout() {
     <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
       <button class="hx-sm" onclick="fajrHome('home')">${hxFajrArt()}<span><b>صحبة الفجر</b><small>مع أصحابك</small></span></button>
       <button class="hx-sm" onclick="khatmaHome()">${hxKhatmaArt()}<span><b>ختمتي</b><small>خطتك وتقدمك</small></span></button></div>
-    <div class="hx-tri">${hxWard()}${hxSebha()}<button class="hx-t" onclick="hajjHome('home')">${hxIco('kaaba')}<b>الحج والعمرة</b><small>خطوة بخطوة</small></button></div>
+    <div class="hx-tri">${hxWard()}${hxSebha()}<button class="hx-t" onclick="hajjHome('home')">${hxKaabaArt()}<b>الحج والعمرة</b><small>خطوة بخطوة</small></button></div>
     ${hlHead('علم وأدوات')}
     <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
     <div class="hl-recitation-slot"></div>
@@ -493,7 +541,7 @@ function homeLayout() {
     const resume = !!localStorage.lastPage, title = reading.querySelector('h2')?.textContent || '', meta = reading.querySelector('p')?.textContent.replace(/\s+/g, ' ').trim() || '';
     const go = reading.querySelector('.hero-continue')?.getAttribute('onclick') || 'hlOpenMushaf()';
     let last = null; try { last = lastReading() } catch (e) {}
-    readingRow = last ? hlNode(`<button class="hx-read" id="hl-reading" onclick="${go}"><span class="hx-orn">۞</span>${hxIco('book')}<span class="hx-rt"><small>${resume ? 'تابع القراءة' : 'ابدأ القراءة'} · الجزء ${last.juz}</small><span class="hx-sura">سورة ${esc(last.name)}</span><small>صفحة ${last.page} من 604</small><span class="hx-pb"><i style="--w:${Math.max(2, Math.round(last.page / 604 * 100))}%"></i></span></span><span class="hx-go">${uiIcon('arrow')}</span></button>`)
+    readingRow = last ? hlNode(`<button class="hx-read" id="hl-reading" onclick="${go}"><span class="hx-orn">۞</span>${hxMushafArt('hx-read-art')}<span class="hx-rt"><small>${resume ? 'تابع القراءة' : 'ابدأ القراءة'} · الجزء ${last.juz}</small><span class="hx-sura">سورة ${esc(last.name)}</span><small>صفحة ${last.page} من 604</small><span class="hx-pb"><i style="--w:${Math.max(2, Math.round(last.page / 604 * 100))}%"></i></span></span><span class="hx-go">${uiIcon('arrow')}</span></button>`)
       : hlNode(`<div class="hl-list" id="hl-reading">${hlRow('book', resume ? 'تابع القراءة' : 'ابدأ القراءة', esc(title + (meta ? ' · ' + meta : '')), go)}</div>`)
   }
   put('.hl-reading-slot', readingRow);

@@ -87,8 +87,7 @@
         <div class="ln">ورد اليوم 20 صفحة</div><div class="wv-mrow"><div class="wv-mk"><b>القراءة</b><small>سورة الملك</small><div class="pb"><i style="width:93%"></i></div></div><div class="wv-mk"><b>الحفظ</b><small>جزء عمّ</small><div class="pb"><i style="width:55%"></i></div></div></div></div>
     </div>
     ${N > 4 ? `<div class="wv-layer wv-ehl">
-      <div class="wv-eh wv-float"><span class="wv-eh-strip"></span><span class="wv-eh-shine"></span><img class="wv-eh-logo" src="images/ehsan-logo.png" alt=""><span class="wv-eh-tx"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span>
-        <button type="button" class="wv-eh-pill" data-act="eh-try">تبرّع</button><span class="wv-eh-hearts" aria-hidden="true"></span></div>
+      <div class="wv-eh wv-float"><button type="button" class="hx-ehsan" data-act="eh-try"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع <svg class="hx-ehsan-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></span></button><span class="wv-eh-hearts" aria-hidden="true"></span></div>
       <div class="wv-eh-thanks" aria-live="polite"></div>
       <div class="wv-eh-ay" aria-hidden="true"><b data-no-translate>﴿${EH_AYAH}﴾</b><small>البقرة ١١٠</small></div>
     </div>` : ''}
@@ -217,7 +216,7 @@
   }
   // Ehsan page: small hearts rise from the banner; tapping «تبرّع» here only shows where the real card lives.
   function ehHearts(n) { const box = $('.wv-eh-hearts'); if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return; for (let i = 0; i < n; i++) { const h = document.createElement('i'); h.textContent = i % 2 ? '✦' : '♥'; h.style.setProperty('--x', (Math.random() * 60 - 30).toFixed(0) + 'px'); h.style.animationDelay = (i * .18) + 's'; box.append(h); later(() => h.remove(), 2400); } }
-  function ehTry() { ehHearts(7); const b = $('.wv-eh-pill'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); try { tactile?.(); } catch (e) { } $('.wv-eh-thanks').textContent = uiTranslate('ستجد بطاقة إحسان في الرئيسية، تحت «تابع القراءة».'); }
+  function ehTry() { ehHearts(7); const b = $('.hx-ehsan-go'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); try { tactile?.(); } catch (e) { } $('.wv-eh-thanks').textContent = uiTranslate('ستجد بطاقة إحسان في الرئيسية، تحت «تابع القراءة».'); }
   function next() { if (st.stage !== 'intro') return; if (st.page < N - 1) page(st.page + 1); else if (welcomePreview) closeWelcomePreview(); else show('setup'); }
   function back() { if (st.stage === 'intro') { if (st.page > 0) page(st.page - 1); else if (welcomePreview) closeWelcomePreview(); else show('lang'); } else if (st.stage === 'setup') { st.page = N - 1; show('intro'); } }
 
