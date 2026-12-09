@@ -136,7 +136,7 @@
       <div class="pv-head"><div><h1>المشغل</h1><p>استمع، وتدبّر، واحفظ</p></div><button class="pv-round" aria-label="كل القراء" onclick="openHomeRecitation('readers')">${ic('search')}</button></div>
       <div id="rh-follow">${rhFollowMarkup()}</div>
       <div class="pv-tools">
-        <button onclick="openHomeRecitation('chapters')"><span>${ic('playlist')}</span><b>السور</b><small>114 سورة</small></button>
+        <button onclick="openHomeRecitation('chapters')"><span>${ic('book')}</span><b>السور</b><small>114 سورة</small></button>
         <button onclick="rhDownloads()"><span>${ic('download')}</span><b>تنزيلاتي</b><small>دون إنترنت</small></button>
         <button onclick="rhMemorize()"><span>${ic('repeat')}</span><b>الحفظ والتكرار</b><small>آية بآية</small></button>
       </div>
