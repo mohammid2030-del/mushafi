@@ -14,7 +14,7 @@ for(const [dev,w,h,T,B] of DEV){
   await setIns(p);await p.locator('#wv2 .wv-scr.on[data-s="lang"]').waitFor({state:'visible',timeout:30000});await p.waitForTimeout(1200);
   log(dev,'welcome-lang',await R(p,['#wv2 .wv-scr.on [data-act="lang-next"]',T,B]));await p.screenshot({path:`${OUT}/${dev}__lang.png`});
   await p.locator('#wv2 [data-act="lang-next"]').click();await p.waitForTimeout(900);
-  for(let i=1;i<=4;i++){log(dev,'welcome-intro'+i,await R(p,['#wv2 .wv-scr.on [data-act="next"]',T,B]));if(i===1)await p.screenshot({path:`${OUT}/${dev}__intro1.png`});await p.locator('#wv2 .wv-scr.on [data-act="next"]').first().click();await p.waitForTimeout(900)}
+  for(let i=1;i<=5;i++){if(!(await p.locator('#wv2 .wv-scr.on[data-s="intro"]').count()))break;log(dev,'welcome-intro'+i,await R(p,['#wv2 .wv-scr.on [data-act="next"]',T,B]));if(i===1)await p.screenshot({path:`${OUT}/${dev}__intro1.png`});await p.locator('#wv2 .wv-scr.on [data-act="next"]').first().click({force:true});await p.waitForTimeout(900)}
   const r=await R(p,['#wv2 .wv-scr.on .wv-btn',T,B]);log(dev,'welcome-setup',r);await p.screenshot({path:`${OUT}/${dev}__setup.png`});await c.close()}
  // app
  {const c=await b.newContext({viewport:{width:w,height:h},timezoneId:'Asia/Riyadh',reducedMotion:'no-preference',hasTouch:true});const p=await c.newPage();

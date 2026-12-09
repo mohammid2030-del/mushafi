@@ -201,7 +201,7 @@ function hlDua(today, now) {
   if (key === 'isha' && Number.isFinite(today.fajr) && now < today.fajr - 30 * 60000) day -= 1;
   const pool = HL_DUAS[key];
   let index = ((day % pool.length) + pool.length) % pool.length;
-  // Never show the same dua as the daily «دعاء من القرآن» card below.
+  // Never show the same dua as the daily «أدعية من السنة النبوية» card below.
   let below = null; try { if (typeof dailyPoolItem === 'function' && dailyReminderContent) below = dailyPoolItem(new Date(now)) } catch (e) {}
   for (let i = 0; below && i < pool.length && hlSameDua(pool[index].text, below.text); i++) index = (index + 1) % pool.length;
   return { key: key + '-' + index, ...pool[index] }
@@ -398,6 +398,22 @@ function hlRow(icon, title, sub, action) {
 /* ---------- sections under the prayer times: capsule, reading card, bento, daily trio, tools ---------- */
 function hlCap(icon, label, action) { return `<button class="hx-ci" onclick="${action}"><i>${uiIcon(icon)}</i><span>${label}</span></button>` }
 function hxIco(icon, size = '') { return `<span class="hx-ti ${size}">${uiIcon(icon)}</span>` }
+// Drawn feature icons: dawn over the dunes for «صحبة الفجر», a ring that fills with the real khatma progress for «ختمتي».
+function hxFajrArt() {
+  return `<span class="hx-art hx-fajr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="hxSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3a6"/><stop offset="1" stop-color="#d49a3e"/></linearGradient><clipPath id="hxSky"><rect width="44" height="28"/></clipPath></defs>
+    <g class="hx-rays" stroke="#d4a24c" stroke-width="1.8" stroke-linecap="round"><path d="M22 8v4M11.4 12.4l2.8 2.8M32.6 12.4l-2.8 2.8M7 23h4M33 23h4"/></g>
+    <circle cx="22" cy="28" r="9" fill="url(#hxSun)" clip-path="url(#hxSky)"/>
+    <path d="M5 28h34" stroke="#b07f34" stroke-width="1.8" stroke-linecap="round"/><path d="M9 33c4-2 8-2 12 0s8 2 14 0" fill="none" stroke="#c9a05a" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
+    <path class="hx-star" d="M35 7l.9 2.1L38 10l-2.1.9L35 13l-.9-2.1L32 10l2.1-.9z" fill="#e9c77c"/></svg></span>`
+}
+function hxKhatmaArt() {
+  let p = 0; try { const k = khatmaLoad(); if (k) p = Math.min(1, khatmaStats(k).total / 604) } catch (e) {}
+  const c = 2 * Math.PI * 17;
+  return `<span class="hx-art hx-khatma" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="hxRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d79a"/><stop offset="1" stop-color="#b48a45"/></linearGradient></defs>
+    <circle cx="22" cy="22" r="17" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="3"/>
+    <circle class="hx-arc" cx="22" cy="22" r="17" fill="none" stroke="url(#hxRing)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.max(.06, p))).toFixed(1)}" transform="rotate(-90 22 22)"/>
+    <path d="M22 17v12M14 15.5c3-1 5.5-.4 8 1.5 2.5-1.9 5-2.5 8-1.5v12c-3-1-5.5-.4-8 1.5-2.5-1.9-5-2.5-8-1.5z" fill="none" stroke="#b07f34" stroke-width="1.6" stroke-linejoin="round"/></svg></span>`
+}
 function hxTool(icon, label, action) { return `<button class="hx-tool" onclick="${action}">${hxIco(icon, 's')}<span>${label}</span></button>` }
 function hxChallengeCard() {
   return `<button class="hx-big" id="hx-challenge" onclick="challengeHome()"><em class="hx-new">جديد</em><span class="hx-glow"></span><span class="hx-spk a">✦</span><span class="hx-spk b">✦</span><span class="hx-spk c">✧</span><span class="hx-spk d">✦</span>${hxIco('trophy', 'xl')}<b>تحدّي مصحفي</b><small id="hx-ch-sub">تحدّي اليوم جاهز · 10 أسئلة</small><span class="hx-who" id="hx-ch-who"></span></button>`
@@ -460,11 +476,11 @@ function homeLayout() {
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
     <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
-      <button class="hx-sm" onclick="fajrHome('home')">${hxIco('fajr', 's')}<span><b>صحبة الفجر</b><small>مع أصحابك</small></span></button>
-      <button class="hx-sm" onclick="khatmaHome()">${hxIco('chart', 's')}<span><b>ختمتي</b><small>خطتك وتقدمك</small></span></button></div>
+      <button class="hx-sm" onclick="fajrHome('home')">${hxFajrArt()}<span><b>صحبة الفجر</b><small>مع أصحابك</small></span></button>
+      <button class="hx-sm" onclick="khatmaHome()">${hxKhatmaArt()}<span><b>ختمتي</b><small>خطتك وتقدمك</small></span></button></div>
     <div class="hx-tri">${hxWard()}${hxSebha()}<button class="hx-t" onclick="hajjHome('home')">${hxIco('kaaba')}<b>الحج والعمرة</b><small>خطوة بخطوة</small></button></div>
     ${hlHead('علم وأدوات')}
-    <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${typeof openMuslimLibrary === 'function' ? hxTool('copy', 'صحيح مسلم', 'openMuslimLibrary(true)') : ''}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${hxTool('heart', 'الأذكار', 'duaHome()')}${hxTool('grid', 'ويدجت الشاشة', 'hlWidgets()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
+    <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
     <div class="hl-recitation-slot"></div>
     <div class="hl-dua-slot"></div>
     <div class="hl-footer-slot"></div>`;
@@ -482,8 +498,9 @@ function homeLayout() {
   }
   put('.hl-reading-slot', readingRow);
   put('.hl-charity-slot', ehsanAvailable() ? hlNode(hlEhsanCard()) : null);
-  put('.hl-recitation-slot', recitation ? hlNode(`<button class="hx-play" onclick="recitationHub()">${hxIco('headphones')}<span class="hx-pt"><b>المشغل</b><small>القراء والسور والتنزيلات والحفظ</small></span><span class="hx-eq"><i></i><i></i><i></i><i></i></span>${uiIcon('arrow')}</button>`) : null, hlHead('استماع'));
-  put('.hl-dua-slot', dua, hlHead('دعاء من القرآن'));
+  // The player has its own tab, so Home no longer repeats it.
+  put('.hl-recitation-slot', null);
+  put('.hl-dua-slot', dua, hlHead('أدعية من السنة النبوية'));
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
   // the recitation card stays (hidden) so its player can still open from it

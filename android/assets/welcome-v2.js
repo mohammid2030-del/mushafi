@@ -24,6 +24,11 @@
     ['في مكان واحد', 'كل ما يقرّبك إلى الله', 'أذكار موثّقة بمصادرها، وقبلة من موقعك، ومسبحة بعد الصلاة، كلها دون إنترنت.'],
     ['التلاوة', 'بصوت من تحب', 'عشرة قرّاء، والآية تُضاء مع التلاوة، والتفسير الميسّر معك أثناء الاستماع.'],
     ['ختمتك ووردك', 'لكل رحلة، موضعها', 'خطة ختمة تناسب وقتك، والقراءة والحفظ مستقلة؛ تعود لكل واحدة من حيث توقفت.']];
+  // Fifth page only where the Ehsan donation card is offered (Saudi Arabia, same rule as Home).
+  const EH_COPY = ['بابٌ للعطاء', 'امتدادًا للخير.. إحسان في مصحفي', 'بين وردك وأذكارك، بابٌ للعطاء عبر إحسان؛ تبرّعك من داخل التطبيق بخطوات بسيطة.'];
+  const EH_AYAH = 'وَمَا تُقَدِّمُوا۟ لِأَنفُسِكُم مِّنْ خَيْرٍ تَجِدُوهُ عِندَ ٱللَّهِ';
+  let N = 4;
+  const ehsanPage = () => { try { return typeof ehsanAvailable === 'function' && ehsanAvailable(); } catch (e) { return false; } };
   const DK_ICON = {
     morning: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.6 1.6M18.4 10.6l-1.6 1.6"/></svg>',
     evening: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 13V9M10 11l2 2 2-2"/></svg>',
@@ -42,7 +47,7 @@
     }).join('');
   }
   function markup() {
-    const code = uiLocale(), mode = wvMode();
+    const code = uiLocale(), mode = wvMode(), copy = ehsanPage() ? [...COPY, EH_COPY] : COPY; N = copy.length;
     return `<div id="wv2" role="dialog" aria-modal="true" aria-label="مرحبًا بك في مصحفي">
 <section class="wv-scr wv-load" data-s="load" aria-label="جارٍ تجهيز مصحفك">
   <div class="wv-emb"><svg viewBox="0 0 264 264" aria-hidden="true"><g class="wv-geo">${geo()}</g><circle cx="132" cy="132" r="122" fill="none" stroke="rgba(214,176,106,.12)" stroke-width="1"/>
@@ -81,10 +86,16 @@
       <div class="wv-glass wv-kh wv-float"><div class="wv-big"><svg width="150" height="150"><defs><linearGradient id="wvKg"><stop offset="0" stop-color="#a88246"/><stop offset="1" stop-color="#f6e2b0"/></linearGradient></defs><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(214,176,106,.16)" stroke-width="8"/><circle class="wv-kharc" cx="75" cy="75" r="64" fill="none" stroke="url(#wvKg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/></svg><b><span class="wv-khp" dir="ltr" data-no-translate>0%</span><small>من ختمتك</small></b></div>
         <div class="ln">ورد اليوم 20 صفحة</div><div class="wv-mrow"><div class="wv-mk"><b>القراءة</b><small>سورة الملك</small><div class="pb"><i style="width:93%"></i></div></div><div class="wv-mk"><b>الحفظ</b><small>جزء عمّ</small><div class="pb"><i style="width:55%"></i></div></div></div></div>
     </div>
+    ${N > 4 ? `<div class="wv-layer wv-ehl">
+      <div class="wv-eh wv-float"><span class="wv-eh-strip"></span><span class="wv-eh-shine"></span><img class="wv-eh-logo" src="images/ehsan-logo.png" alt=""><span class="wv-eh-tx"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span>
+        <button type="button" class="wv-eh-pill" data-act="eh-try">تبرّع</button><span class="wv-eh-hearts" aria-hidden="true"></span></div>
+      <div class="wv-eh-thanks" aria-live="polite"></div>
+      <div class="wv-eh-ay" aria-hidden="true"><b data-no-translate>﴿${EH_AYAH}﴾</b><small>البقرة ١١٠</small></div>
+    </div>` : ''}
     <div class="wv-top"><div class="wv-brand" data-no-translate><img src="${ICON}" alt="">مصحفي</div></div>
   </div>
-  <div class="wv-copy">${COPY.map(([k, h, p]) => `<div class="wv-txt"><div class="wv-k">${k}</div><h1 tabindex="-1">${h}</h1><p>${p}</p></div>`).join('')}</div>
-  <div class="wv-ctrl"><div class="wv-pills" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="wv-copy">${copy.map(([k, h, p]) => `<div class="wv-txt"><div class="wv-k">${k}</div><h1 tabindex="-1">${h}</h1><p>${p}</p></div>`).join('')}</div>
+  <div class="wv-ctrl"><div class="wv-pills" aria-hidden="true">${'<i></i>'.repeat(N)}</div>
     <button type="button" class="wv-fab" data-act="next" aria-label="التالي"><span class="lbl">ابدأ التهيئة</span><svg class="r" width="68" height="68" aria-hidden="true"><circle cx="34" cy="34" r="32" fill="none" stroke="rgba(214,176,106,.18)" stroke-width="2"/><circle class="wv-fabarc" cx="34" cy="34" r="32" fill="none" stroke="#d6b06a" stroke-width="2" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="150" style="transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)"/></svg><span class="in">${arrow}</span></button></div>
 </section>
 <section class="wv-scr wv-setup" data-s="setup">
@@ -173,8 +184,8 @@
 
   /* intro heroes */
   const SKY = [['#0f1a33', '#3c3c62', '#8a5e5e'], ['#2a5d93', '#79a7cc', '#e2cfa3'], ['#3f6697', '#b9a37a', '#e2ab6a'], ['#232a55', '#8d4a55', '#e8894c'], ['#060a17', '#111a36', '#232547']];
-  const BG = [null, 'radial-gradient(90% 70% at 70% 30%,#2a2416,#0b0a08 75%)', 'radial-gradient(80% 60% at 50% 35%,#2b2214,#0b0a08 75%)', 'radial-gradient(90% 70% at 40% 30%,#231d12,#0b0a08 75%)'];
-  const BGL = [null, 'radial-gradient(90% 70% at 70% 30%,#fffaf0,#efe4cd 78%)', 'radial-gradient(80% 60% at 50% 35%,#fff8ea,#ece0c6 78%)', 'radial-gradient(90% 70% at 40% 30%,#fffbf2,#efe5d0 78%)'];
+  const BG = [null, 'radial-gradient(90% 70% at 70% 30%,#2a2416,#0b0a08 75%)', 'radial-gradient(80% 60% at 50% 35%,#2b2214,#0b0a08 75%)', 'radial-gradient(90% 70% at 40% 30%,#231d12,#0b0a08 75%)', 'radial-gradient(90% 70% at 60% 28%,#1c2720,#0b0a08 76%)'];
+  const BGL = [null, 'radial-gradient(90% 70% at 70% 30%,#fffaf0,#efe4cd 78%)', 'radial-gradient(80% 60% at 50% 35%,#fff8ea,#ece0c6 78%)', 'radial-gradient(90% 70% at 40% 30%,#fffbf2,#efe5d0 78%)', 'radial-gradient(90% 70% at 60% 28%,#fdfbf3,#ebe3cd 78%)'];
   function heroDay() {
     const sun = $('.wv-sun'), sg = $('.wv-sunG'), p = $('.wv-arcpath'), L = p.getTotalLength(), names = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
     $('.wv-pdots').innerHTML = names.map((n, i) => { const pt = p.getPointAtLength(L * (.06 + i * .22)); return `<circle cx="${pt.x}" cy="${pt.y}" r="3" fill="#f0d9a2" opacity=".85"/><text x="${pt.x}" y="${pt.y + 20}" fill="rgba(255,244,220,.8)" font-size="11" text-anchor="middle">${esc(uiTranslate(n))}</text>`; }).join('');
@@ -189,22 +200,26 @@
     let s = 5050; every(() => { s = s > 0 ? s - 1 : 5050; $('.wv-cd').textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
   }
   function page(i) {
-    st.page = Math.max(0, Math.min(3, i)); save(); stopAll();
+    st.page = Math.max(0, Math.min(N - 1, i)); save(); stopAll();
     $$('.wv-layer').forEach((l, j) => { l.classList.toggle('cur', j === st.page); l.classList.toggle('past', j < st.page); });
     $$('.wv-txt').forEach((t, j) => { t.classList.toggle('cur', j === st.page); t.setAttribute('aria-hidden', j !== st.page); });
     $$('.wv-pills i').forEach((p, j) => p.classList.toggle('on', j === st.page));
-    $('.wv-fabarc').style.strokeDashoffset = 201 * (1 - (st.page + 1) / 4);
-    const fab = $('.wv-fab'); fab.classList.toggle('final', st.page === 3); fab.setAttribute('aria-label', uiTranslate(st.page === 3 ? (welcomePreview ? 'إنهاء الجولة' : 'ابدأ التهيئة') : 'التالي'));
+    $('.wv-fabarc').style.strokeDashoffset = 201 * (1 - (st.page + 1) / N);
+    const fab = $('.wv-fab'); fab.classList.toggle('final', st.page === N - 1); fab.setAttribute('aria-label', uiTranslate(st.page === N - 1 ? (welcomePreview ? 'إنهاء الجولة' : 'ابدأ التهيئة') : 'التالي'));
     $('.wv-fab .lbl').textContent = uiTranslate(welcomePreview ? 'إنهاء الجولة' : 'ابدأ التهيئة');
     if (st.page) $('.wv-bgk').style.background = (wvDark() ? BG : BGL)[st.page]; document.getElementById('wv2')?.classList.toggle('wv-p0', st.page === 0);
     if (st.page === 0) heroDay();
     if (st.page === 1) { let n = 33; every(() => { n = n >= 66 ? 33 : n + 1; $('.wv-cnt').textContent = n; }, 700); }
     if (st.page === 2) { const s = $$('.wv-ay span'); let w = 0; every(() => { s.forEach((x, j) => x.classList.toggle('h', j === w)); w = (w + 1) % s.length; }, 560); }
     if (st.page === 3) { const a = $('.wv-kharc'), pc = $('.wv-khp'); a.style.transition = 'none'; a.style.strokeDashoffset = 402; rafs.push(requestAnimationFrame(() => rafs.push(requestAnimationFrame(() => { a.style.transition = ''; a.style.strokeDashoffset = 402 * .68; })))); let v = 0; every(() => { if (v < 32) pc.textContent = (++v) + '%'; }, 45); }
+    if (st.page === 4) { $('.wv-eh-thanks').textContent = ''; every(() => ehHearts(3), 2600); later(() => ehHearts(4), 500); }
     $$('.wv-txt')[st.page]?.querySelector('h1')?.focus({ preventScroll: true });
   }
-  function next() { if (st.stage !== 'intro') return; if (st.page < 3) page(st.page + 1); else if (welcomePreview) closeWelcomePreview(); else show('setup'); }
-  function back() { if (st.stage === 'intro') { if (st.page > 0) page(st.page - 1); else if (welcomePreview) closeWelcomePreview(); else show('lang'); } else if (st.stage === 'setup') { st.page = 3; show('intro'); } }
+  // Ehsan page: small hearts rise from the banner; tapping «تبرّع» here only shows where the real card lives.
+  function ehHearts(n) { const box = $('.wv-eh-hearts'); if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return; for (let i = 0; i < n; i++) { const h = document.createElement('i'); h.textContent = i % 2 ? '✦' : '♥'; h.style.setProperty('--x', (Math.random() * 60 - 30).toFixed(0) + 'px'); h.style.animationDelay = (i * .18) + 's'; box.append(h); later(() => h.remove(), 2400); } }
+  function ehTry() { ehHearts(7); const b = $('.wv-eh-pill'); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); try { tactile?.(); } catch (e) { } $('.wv-eh-thanks').textContent = uiTranslate('ستجد بطاقة إحسان في الرئيسية، تحت «تابع القراءة».'); }
+  function next() { if (st.stage !== 'intro') return; if (st.page < N - 1) page(st.page + 1); else if (welcomePreview) closeWelcomePreview(); else show('setup'); }
+  function back() { if (st.stage === 'intro') { if (st.page > 0) page(st.page - 1); else if (welcomePreview) closeWelcomePreview(); else show('lang'); } else if (st.stage === 'setup') { st.page = N - 1; show('intro'); } }
 
   /* setup */
   function syncSetup() {
@@ -291,6 +306,7 @@
     if (b.dataset.dk) { toggleDaily(b.dataset.dk); return; }
     switch (b.dataset.act) {
       case 'lang-next': show('intro'); break;
+      case 'eh-try': ehTry(); break;
       case 'next': next(); break;
       case 'skip': welcomePreview ? closeWelcomePreview() : show('setup'); break;
       case 'loc': toggleLoc(); break;

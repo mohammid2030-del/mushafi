@@ -375,3 +375,24 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 body.dark .ehsan-thanks-sheet .ehsan-thanks-again{color:var(--gold)}
 @keyframes ehsanFade{from{opacity:0}}
 @keyframes ehsanUp{from{transform:translateY(40px)}}
+/* Quick actions: glass icons on the page background, no card behind them. */
+.hl-quick.hx-cap{background:none!important;border:0!important;box-shadow:none!important;padding:6px 0 4px;gap:8px!important}
+.hl-quick .hx-ci::before{display:none!important}
+.hl-quick .hx-ci{gap:8px;font-weight:600}
+.hl-quick .hx-ci i{width:58px;height:58px;border-radius:20px;color:#9a7232;background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,250,238,.28));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 24px -12px rgba(120,86,34,.45),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(180,140,70,.12);transition:transform .2s}
+.hl-quick .hx-ci .ui-icon{width:26px;height:26px}
+body.dark .hl-quick .hx-ci i{color:#e2c179;background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border-color:rgba(255,255,255,.12);box-shadow:0 12px 26px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+/* Drawn feature icons */
+.hx-art{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:16px;overflow:hidden;position:relative;border:1px solid rgba(180,140,70,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.hx-art svg{width:44px;height:44px;display:block}
+.hx-fajr{background:linear-gradient(180deg,#fdf3dc 0%,#f8dfae 70%,#f1cf92 100%)}
+.hx-khatma{background:linear-gradient(150deg,#fffaf0,#f6ead0);color:#b48a45}
+body.dark .hx-fajr{background:linear-gradient(180deg,#1d1a2a 0%,#3a2b1c 70%,#57401f 100%);border-color:rgba(226,193,121,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+body.dark .hx-khatma{background:linear-gradient(150deg,#2a2218,#17130d);color:#e2c179;border-color:rgba(226,193,121,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+body.dark .hx-art path[stroke="#b07f34"]{stroke:#e2c179}
+.hx-fajr .hx-rays{transform-origin:22px 28px;animation:hx-rays 4s ease-in-out infinite}
+.hx-fajr .hx-star{animation:hx-twinkle 2.6s ease-in-out infinite}
+.hx-khatma .hx-arc{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+@keyframes hx-rays{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes hx-twinkle{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hx-fajr .hx-rays,.hx-fajr .hx-star{animation:none}}
