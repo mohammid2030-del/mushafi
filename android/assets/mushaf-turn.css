@@ -71,3 +71,17 @@
 @media(prefers-reduced-motion:reduce){.mtc-leaf,.mtc-track,.mtc-hand{animation:none!important}}
 .mtc-opt:focus,.mtc-opt:focus-visible,.mtc-cta:focus,.mtc-more [data-a]:focus{outline:none!important;box-shadow:none}
 .mtc-opt.on:focus,.mtc-opt.on:focus-visible{box-shadow:0 10px 26px rgba(180,143,72,.22)}
+/* Short screens (phone landscape): keep the chooser inside the screen and scrollable. */
+.mtc-sheet{box-sizing:border-box;max-height:calc(100vh - var(--app-safe-top,0px) - 10px);max-height:calc(100dvh - var(--app-safe-top,0px) - 10px);overflow-y:auto;overscroll-behavior:contain}
+@media (orientation:landscape) and (max-height:560px){
+ .mtc-sheet{max-width:640px;padding-top:10px}
+ .mtc-grab{margin-bottom:8px}
+ .mtc-hd h2{font-size:18px;margin-top:6px}
+ .mtc-hd p{display:none}
+ .mtc-opts{margin-top:10px}
+ .mtc-stage{transform:scale(.6);margin:-38px auto -34px}
+ .mtc-opt small{display:none}
+ .mtc-try{display:none}
+ .mtc-cta{margin-top:10px;height:46px}
+}
+@media (orientation:landscape) and (max-height:400px){.mtc-stage{transform:scale(.46);margin:-53px auto -50px}.mtc-hd h2{font-size:16px}.mtc-badge{display:none}}

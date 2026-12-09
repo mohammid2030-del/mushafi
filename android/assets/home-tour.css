@@ -59,7 +59,7 @@ body.dark .t2{--t2-card:#1d1b21;--t2-ink:#f4efe6;--t2-mut:#a39d92;--t2-acc:#f2dc
 @keyframes t2sw{to{transform:translateX(120%)}}
 .t2-settle{animation:t2st .7s cubic-bezier(.2,1,.3,1) both;animation-delay:calc(.15s + var(--t2k) * .07s)}
 @keyframes t2st{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
-.t2-hello{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));z-index:9999;transform:translate(-50%,-30px);opacity:0;padding:11px 20px;border-radius:20px;background:linear-gradient(180deg,#f0d9a2,#c79b4f);color:#1a140a;font-family:var(--ui-font,AppArabic),sans-serif;font-weight:900;font-size:15px;box-shadow:0 12px 30px rgba(120,90,30,.35);transition:opacity .35s,transform .5s cubic-bezier(.2,1.3,.3,1)}
+.t2-hello{position:fixed;left:50%;top:calc(18px + var(--app-safe-top));z-index:9999;transform:translate(-50%,-30px);opacity:0;padding:11px 20px;border-radius:20px;background:linear-gradient(180deg,#f0d9a2,#c79b4f);color:#1a140a;font-family:var(--ui-font,AppArabic),sans-serif;font-weight:900;font-size:15px;box-shadow:0 12px 30px rgba(120,90,30,.35);transition:opacity .35s,transform .5s cubic-bezier(.2,1.3,.3,1)}
 .t2-hello.on{opacity:1;transform:translate(-50%,0)}
 
 /* finale: a calm gold glow and rays around the check (no confetti — that belongs to the challenge) */
