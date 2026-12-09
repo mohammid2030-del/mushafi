@@ -483,7 +483,7 @@ function homeLayout() {
   put('.hl-reading-slot', readingRow);
   put('.hl-recitation-slot', recitation ? hlNode(`<button class="hx-play" onclick="recitationHub()">${hxIco('headphones')}<span class="hx-pt"><b>المشغل</b><small>القراء والسور والتنزيلات والحفظ</small></span><span class="hx-eq"><i></i><i></i><i></i><i></i></span>${uiIcon('arrow')}</button>`) : null, hlHead('استماع'));
   put('.hl-dua-slot', dua, hlHead('دعاء من القرآن'));
-  put('.hl-charity-slot', null);
+  put('.hl-charity-slot', hlNode(hlEhsanCard()));
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
   // the recitation card stays (hidden) so its player can still open from it
@@ -493,8 +493,30 @@ function homeLayout() {
   uiLocalize?.(app);
   hlLift();
   hlAnimate(app);
-  hxReveal(app); hxChallengeLive(); hlLiftWatch(); if (typeof tkHomeHook === 'function') tkHomeHook();
+  hxReveal(app); hxChallengeLive(); hlLiftWatch(); ehsanCheckReturn(); if (typeof tkHomeHook === 'function') tkHomeHook();
   hlStart()
+}
+// «تبرّع عبر إحسان»: Ehsan's official FastDonation link for Mushafi users. Payment happens on ehsan.sa only;
+// Android opens it in the isolated in-app browser, iPhone in Safari (App Store 3.2.2).
+function hlEhsanCard() {
+  return `<button class="hx-ehsan" id="hl-ehsan" onclick="ehsanDonate()"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع ${uiIcon('arrow')}</span></button>`
+}
+function ehsanDonate() {
+  if (typeof window.AndroidReader?.openEhsanDonation === 'function') window.AndroidReader.openEhsanDonation();
+  else showSmallNotice('التبرع عبر إحسان متاح في تطبيق مصحفي');
+}
+// The app keeps a one-shot flag when Ehsan sends the user back with mushafi-app://ehsan/done (after payment).
+function ehsanCheckReturn() { let back = false; try { back = window.AndroidReader?.ehsanConsumeReturn?.() === true } catch (e) {} if (back) ehsanReturned() }
+function ehsanReturned() {
+  document.querySelector('.ehsan-thanks')?.remove();
+  const box = document.createElement('div');
+  box.className = 'ehsan-thanks'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = `<div class="ehsan-thanks-sheet"><span class="ehsan-thanks-ok">${uiIcon('check')}</span><b>تقبّل الله منك</b><p>عدتَ إلى مصحفي بعد التبرع عبر إحسان.<br>إيصال التبرع يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">تبرّع مرة أخرى</button></div>`;
+  const close = () => box.remove();
+  box.addEventListener('click', e => { if (e.target === box) close() });
+  box.querySelector('.ehsan-thanks-main').onclick = close;
+  box.querySelector('.ehsan-thanks-again').onclick = () => { close(); ehsanDonate() };
+  document.body.append(box); uiLocalize?.(box); box.querySelector('.ehsan-thanks-main').focus();
 }
 // «تحديد الموقع» on Home asks for the location straight away, then shows prayer times.
 function hlLocate() { try { requestAutomaticLocationPermission() } catch (e) {} prayerHome() }

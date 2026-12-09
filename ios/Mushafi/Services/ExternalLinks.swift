@@ -55,6 +55,18 @@ enum ExternalLinks {
         if let url = parts.url { open(url) }
     }
 
+    /// «تبرّع عبر إحسان»: Ehsan's official FastDonation link for Mushafi users.
+    /// App Store rule 3.2.2: the donation is completed in Safari, never inside the app.
+    static let ehsanDonation = "https://ehsan.sa/FastDonation/023544911AA3B6BE973774424665F484C3CFDFFF283D6D744E12A20EA020BFE8350C0E567D258DBD42EAE85D79436847"
+    static var ehsanReturnPending = false
+
+    static func openEhsanDonation() { open(ehsanDonation) }
+
+    static func consumeEhsanReturn() -> Bool {
+        defer { ehsanReturnPending = false }
+        return ehsanReturnPending
+    }
+
     static func openAppSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { open(url) }
     }

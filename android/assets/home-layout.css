@@ -350,3 +350,29 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hl-sky.dusk .ps-lowsun{translate:0 calc(var(--sun,0) * 200px);scale:calc(1 - var(--sun,0) * .3);filter:opacity(max(0,1 - var(--night,0) * 2.5));transition:translate 1.2s linear,scale 1.2s linear,filter 1.2s linear}
 .hl-sky.dusk .ps-low{translate:0 calc(var(--sun,0) * 110px);opacity:calc(1 - var(--night,0));transition:translate 1.2s linear,opacity 1.2s linear}
 .hl-sky.hl-sky.dusk.wx{--wx-tint:rgba(8,8,14,calc(.22 * var(--night,0)))}
+/* «تبرّع عبر إحسان» — Ehsan's approved banner look (brand teal → navy). */
+.hx-ehsan{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px 14px;border-radius:24px;cursor:pointer;background:linear-gradient(120deg,#f8fcfb,#eaf3f5);border:1px solid #bfe0d8;box-shadow:0 6px 18px rgba(15,58,92,.08);position:relative;overflow:hidden}
+.hx-ehsan:active{transform:scale(.97)}
+.hx-ehsan-logo{width:54px;height:auto;flex:none}
+.hx-ehsan-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hx-ehsan-t b{font-size:18px;font-weight:800;color:#0f3a5c;line-height:1.3}
+.hx-ehsan-t small{font-size:14px;color:#4b6475;line-height:1.4}
+.hx-ehsan-go{flex:none;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;color:#fff;font-weight:800;font-size:15px;background:linear-gradient(135deg,#0b7a6a,#0f3a5c);box-shadow:0 6px 14px rgba(15,58,92,.22)}
+.hx-ehsan-go .ui-icon{width:16px;height:16px}
+body.dark .hx-ehsan{background:var(--glass-card,#1c2821);border-color:var(--glass-edge,rgba(255,255,255,.12));box-shadow:var(--glass-shadow,none)}
+body.dark .hx-ehsan-logo{background:#fff;border-radius:14px;padding:5px}
+body.dark .hx-ehsan-t b{color:var(--ink)}
+body.dark .hx-ehsan-t small{color:var(--muted)}
+.ehsan-thanks{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,24,34,.45);animation:ehsanFade .2s ease}
+.ehsan-thanks-sheet{box-sizing:border-box;width:100%;max-width:520px;background:var(--paper);color:var(--ink);border-radius:28px 28px 0 0;padding:26px 22px calc(24px + env(safe-area-inset-bottom));text-align:center;display:flex;flex-direction:column;align-items:stretch;gap:8px;animation:ehsanUp .25s ease}
+.ehsan-thanks-ok{align-self:center;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0b7a6a,#0f3a5c);margin-bottom:6px}
+.ehsan-thanks-ok .ui-icon{width:34px;height:34px;stroke-width:2.4}
+.ehsan-thanks-sheet b{font-size:21px}
+.ehsan-thanks-sheet p{margin:0 0 10px;color:var(--muted);font-size:15px;line-height:1.8}
+.ehsan-thanks-sheet button{all:unset;box-sizing:border-box;text-align:center;padding:13px;border-radius:999px;font-weight:800;font-size:16px;cursor:pointer}
+.ehsan-thanks-sheet .ehsan-thanks-main{color:#fff;background:linear-gradient(135deg,#0b7a6a,#0f3a5c)}
+.ehsan-thanks-sheet .ehsan-thanks-again{color:#0b7a6a}
+body.dark .ehsan-thanks-sheet .ehsan-thanks-again{color:var(--gold)}
+@keyframes ehsanFade{from{opacity:0}}
+@keyframes ehsanUp{from{transform:translateY(40px)}}
+@media (max-width:360px){.hx-ehsan{gap:9px;padding:12px 11px}.hx-ehsan-logo{width:42px}.hx-ehsan-t b{font-size:15.5px}.hx-ehsan-t small{font-size:12.5px}.hx-ehsan-go{padding:8px 12px;font-size:14px;gap:4px}.hx-ehsan-go .ui-icon{width:14px;height:14px}}

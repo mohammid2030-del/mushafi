@@ -80,6 +80,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mushafi-app" android:host="wake" />
             </intent-filter>
+            <!-- Return from Ehsan after a donation: mushafi-app://ehsan/done -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mushafi-app" android:host="ehsan" android:path="/done" />
+            </intent-filter>
             <!-- Short invite link https://go.mushafiapp.com/<code> (verified App Link; the old workers.dev host still opens) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -89,6 +96,13 @@
                 <data android:scheme="https" android:host="go.mushafi.workers.dev" android:pathPattern="/.........." />
             </intent-filter>
         </activity>
+
+        <!-- «تبرّع عبر إحسان»: Ehsan's official donation page, started only by MainActivity -->
+        <activity
+            android:name="com.mushafi.app.EhsanBrowserActivity"
+            android:exported="false"
+            android:theme="@style/MushafiBaseTheme"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden" />
 
         <!-- الكتب: PDF reader for books from IslamHouse, started only by MainActivity -->
         <activity
