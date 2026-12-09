@@ -39,6 +39,16 @@ body.dark .feature-sheet .fg-cta{background:var(--gold);color:#1b1a14}
 .daily-dua-act{all:unset;box-sizing:border-box;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;cursor:pointer;color:#a87b34;background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;-webkit-tap-highlight-color:transparent;transition:transform .15s}
 .daily-dua-act:active{transform:scale(.92)}
 .daily-dua-act .ui-icon{width:20px;height:20px}
-.daily-dua-fav.on{color:#b8873a}
-.daily-dua-fav.on .ui-icon{fill:currentColor}
 body.dark .daily-dua-act{color:#e2c179;background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.daily-dua-fav{position:relative;overflow:visible}
+.daily-dua-fav .ui-icon{fill:transparent;transition:fill .25s ease,transform .25s ease}
+.daily-dua-fav.on .ui-icon{fill:currentColor}
+.daily-dua-fav.pop .ui-icon{animation:ddHeart .55s cubic-bezier(.2,1.4,.4,1)}
+.daily-dua-fav::before{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid currentColor;opacity:0;transform:scale(.4);pointer-events:none}
+.daily-dua-fav.pop::before{animation:ddRing .55s ease-out}
+.daily-dua-fav::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 -17px 0 currentColor,12px -12px 0 currentColor,17px 0 0 currentColor,12px 12px 0 currentColor,0 17px 0 currentColor,-12px 12px 0 currentColor,-17px 0 0 currentColor,-12px -12px 0 currentColor}
+.daily-dua-fav.pop::after{animation:ddDots .6s ease-out}
+@keyframes ddHeart{0%{transform:scale(.6)}45%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes ddRing{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes ddDots{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.daily-dua-fav.pop .ui-icon,.daily-dua-fav.pop::before,.daily-dua-fav.pop::after{animation:none}}
