@@ -800,6 +800,7 @@ function hxDrawn(key) {
     if (key === 'book') return hxMushafArt();
     if (key === 'kaaba') return hxKaabaArt();
     if (key === 'trophy') return hxCupArt();
+    if (key === 'bookmark') return hxBookmarkArt();
     if (key === 'plane') return hxPlaneArt();
     if (key === 'fajr') return hxFajrArt();
     if (key === 'beads') return hxSebhaArt(0).replace(/<b class="hx-count[^>]*>0<\/b>/, '');
