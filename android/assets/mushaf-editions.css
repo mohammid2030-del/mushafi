@@ -56,3 +56,44 @@ body.dark.mushaf-tajweed .basmala-line .bsm{font-palette:--tjb}
 body.dark .me-entry.me-banner{border-color:rgba(201,157,82,.30);background:linear-gradient(100deg,rgba(201,157,82,.20),rgba(255,255,255,.035) 60%,rgba(255,255,255,.05));box-shadow:0 18px 36px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08)}
 .me-dots{display:flex;gap:4px;flex:none}
 .me-dots i{width:7px;height:7px;border-radius:50%;display:block}
+/* تجويد الآية في نافذة الضغط المطوّل */
+.tjx{margin-top:12px;padding-top:12px;border-top:1px solid rgba(180,143,72,.18)}
+.tjx-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tjx-h b{font-size:13px;font-weight:700;color:#8a6420;display:flex;align-items:center;gap:6px}
+.tjx-ic{width:14px;height:14px;border-radius:50%;background:conic-gradient(#F40000 0 14%,#FF7B00 0 28%,#CE9E00 0 42%,#09B000 0 57%,#2FADFF 0 71%,#3F48E6 0 85%,#A3A5A5 0)}
+.tjx-h small{font-size:10.5px;color:#9a8a6a}.tjx-all{border:0;background:none;padding:2px 0;font-family:inherit;font-size:11px;font-weight:600;color:#8a6420}
+.tjx-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
+.tjx-chips button{flex:none;font-size:12px;display:flex;align-items:center;gap:6px;padding:7px 11px 7px 9px;border-radius:999px;border:1px solid rgba(180,143,72,.22);background:rgba(255,255,255,.6);font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;color:#3d3220}
+.tjx-chips i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}
+.tjx-chips em{font-style:normal;font-size:10.5px;color:#9a8a6a;background:rgba(180,143,72,.1);border-radius:8px;padding:1px 6px}
+.tjx-chips button.on{background:color-mix(in srgb,var(--c) 12%,#fffaf0);border-color:var(--c);color:#2a2014;box-shadow:0 6px 14px -8px var(--c)}
+.tjx-chips button.on em{background:var(--c);color:#fff}
+.tjx-card{margin-top:10px;padding:12px 13px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 9%,#fffdf7),#fffaf0);border:1px solid color-mix(in srgb,var(--c) 30%,transparent);position:relative;overflow:hidden}
+.tjx-card:before{content:"";position:absolute;inset-inline-start:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--c)}
+.tjx-card-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tjx-card-h b{font-size:15px;color:#2a2014}
+.tjx-meter{display:flex;align-items:center;gap:3px;direction:rtl}.tjx-meter i{width:7px;height:7px;border-radius:50%;background:rgba(120,100,60,.15)}
+.tjx-meter em{font-style:normal;font-size:10.5px;color:#7a6a4a;margin-inline-start:5px}
+.tjx-card p{font-family:ReadingNaskh,'Noto Naskh Arabic',serif;font-size:13px;line-height:1.85;color:#4a3a22;margin:6px 0 8px}
+.tjx-nav{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:#8a7a5a}
+.tjx-nav button{display:grid;place-items:center;padding:0;width:30px;height:30px;border-radius:50%;border:1px solid rgba(180,143,72,.25);background:#fff;font-size:15px;color:#8a6420;font-family:inherit}
+.tjx-nav .tjx-play{width:auto;margin-inline-start:auto;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:600}
+body.dark .tjx{border-color:rgba(226,193,121,.14)}body.dark .tjx-h b{color:#e2c179}body.dark .tjx-h small{color:#9c8f74}body.dark .tjx-all{color:#e2c179}
+body.dark .tjx-chips button{background:rgba(255,255,255,.04);border-color:rgba(226,193,121,.18);color:#efe3c8}
+body.dark .tjx-chips em{background:rgba(226,193,121,.1);color:#bfae88}
+body.dark .tjx-chips button.on{background:color-mix(in srgb,var(--c) 16%,#1c1812);color:#fff}
+body.dark .tjx-chips button.on em{color:#111}
+body.dark .tjx-card{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 12%,#211c15),#1c1812)}
+body.dark .tjx-card-h b{color:#fbf2dd}body.dark .tjx-card p{color:#d9c8a3}body.dark .tjx-meter em{color:#bfae88}body.dark .tjx-meter i{background:rgba(255,255,255,.12)}
+body.dark .tjx-nav button{background:#2a241b;border-color:rgba(226,193,121,.2);color:#e2c179}
+.tjx-nav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tjx-nav .tjx-play{display:flex}
+.tjx-card-h b small{font-size:10.5px;font-weight:500;color:#9a8a6a;margin-inline-start:7px}
+.tjx-ayah{direction:rtl;text-align:center;font-size:25px;line-height:1.85;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid rgba(180,143,72,.14);word-spacing:2px}
+body.dark .tjx-ayah{background:rgba(0,0,0,.25);border-color:rgba(226,193,121,.12)}
+body.dark .tjx-card-h b small{color:#9c8f74}
+.tjx-nav .tjx-play{gap:5px;align-items:center}.tjx-nav .tjx-play svg{width:11px;height:11px;fill:currentColor;stroke:none}
+.lp2-q.tjx-hide{display:none!important}
+.verse-toolbar.lp2.has-tjx{max-height:calc(100dvh - 24px - var(--app-safe-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.tjx-chips button:active,.tjx-nav button:active{transform:scale(.96)}
+.tjx-card{animation:tjx-in .22s ease-out}@keyframes tjx-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

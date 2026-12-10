@@ -165,6 +165,112 @@
     };
   }
 
+  /* ---------------- تجويد الآية في نافذة الضغط المطوّل (مصحف التجويد فقط) ----------------
+     أحكام كل كلمة مقروءة من خط المصحف نفسه: لكل حرف رسومي قناع بتّات بترتيب LEGEND (mushaf/tajweed-v4-rules.json) */
+  const RULES = [
+    { ix: [3], m: 6, t: ['حرف مدّ بعده سكون أصلي ثابت وصلًا ووقفًا، يُمدّ ست حركات لزومًا.', 'A madd letter followed by an original sukun; held for 6 counts.'] },
+    { ix: [9], m: 5, mt: ['٤ أو ٥', '4 or 5'], t: ['حرف مدّ بعده همزة: في كلمته فهو متصل، أو في الكلمة التالية فهو منفصل. يُمدّ أربع أو خمس حركات.', 'A madd letter followed by a hamzah, in the same word (connected) or the next word (separated); 4 or 5 counts.'] },
+    { ix: [4], m: 6, mt: ['٢ أو ٤ أو ٦', '2, 4 or 6'], t: ['حرف مدّ بعده حرف سكّنتَه للوقف: يجوز مدّه حركتين أو أربعًا أو ستًا، وفي الوصل حركتان.', 'A madd letter before a letter you stop on: 2, 4 or 6 counts when stopping; 2 when continuing.'] },
+    { ix: [5], m: 2, t: ['مدّ يُمدّ بمقدار حركتين، كالمدّ الطبيعي ومدّ البدل والعوض والصلة الصغرى.', 'Held for 2 counts: natural madd, badal, iwad and the short silah.'] },
+    { ix: [6], m: 2, t: ['صوت أغنّ يخرج من الخيشوم بمقدار حركتين: في النون والميم المشدّدتين، والإخفاء، والإدغام بغنّة.', 'A nasal sound from the nose for 2 counts: doubled nun and mim, ikhfa and idgham with ghunnah.'] },
+    { ix: [7], t: ['حرف يُنطق مفخّمًا يمتلئ به الفم: حروف الاستعلاء «خُصّ ضغطٍ قِظ»، والراء المفخّمة، ولام لفظ الجلالة بعد فتح أو ضم.', 'A heavy letter that fills the mouth: the raised letters, a heavy ra, and the lam of Allah after a fatha or damma.'] },
+    { ix: [8], t: ['اضطراب الحرف الساكن حتى يُسمع له نبرة قوية، في حروف «قُطْبُ جَدٍ».', 'A bounce on a silent qaf, ta, ba, jim or dal.'] },
+    { ix: [1, 2, 15], t: ['حروف تُكتب ولا تُلفظ: همزة الوصل في الوصل، واللام الشمسية، والحرف المُدغم في ما بعده.', 'Written but not pronounced: hamzat al-wasl when continuing, the sun lam, and merged letters.'] }
+  ];
+  let ruleMap = null, ruleJob = null;
+  function rules() {
+    if (ruleMap) return Promise.resolve(ruleMap);
+    return ruleJob || (ruleJob = fetch('mushaf/tajweed-v4-rules.json').then(r => r.json()).then(j => {
+      ruleMap = {}; for (const p in j) { const s = j[p], m = new Map(); for (let i = 0; i + 1 < s.length; i += 2) m.set(s[i], s.charCodeAt(i + 1) - 0x100); ruleMap[p] = m }
+      return ruleMap;
+    }).catch(() => { ruleJob = null; return null }));
+  }
+  // كلمات الآية من صفحاتها (قد تمتد الآية إلى الصفحة التالية) مع قناع أحكام كل كلمة
+  async function ayahWords(key) {
+    const p0 = typeof versePages !== 'undefined' ? versePages[key] : 0; if (!p0) return [];
+    const [map] = await Promise.all([rules()]); if (!map) return [];
+    const out = [];
+    for (const p of [p0, p0 + 1]) {
+      if (p > 604) break;
+      const d = await (window.mushafQul?.load?.(p) || null); if (!d) break;
+      let n = 0;
+      for (const r of d.rows) for (const w of (r.w || [])) if (w[1] === key && !w[2]) { n++; let m = 0; for (const ch of w[0]) m |= map[p]?.get(ch) || 0; out.push({ g: w[0], p, m }) }
+      if (!n && p > p0) break;
+      if (d.rows.some(r => (r.w || []).some(w => w[1] === key && w[2]))) break;   // نهاية الآية في هذه الصفحة
+    }
+    return out;
+  }
+  const spotDone = new Set();
+  function spot(i, p) {   // لوحة تُبقي لون الحكم وتُبهت ما سواه
+    const name = `--tjs${i}x${p}${dark() ? 'd' : ''}`;
+    if (!spotDone.has(name)) {
+      spotDone.add(name);
+      const keep = RULES[i].ix, fade = dark() ? 'rgba(251,246,234,.34)' : 'rgba(40,30,15,.2)', ov = [];
+      const silent = keep.includes(15), soft = dark() ? 'rgba(251,246,234,.2)' : 'rgba(40,30,15,.11)', strong = dark() ? '#d6d6d6' : '#6b6e70';
+      for (let k = 0; k < 16; k++) ov.push(k + ' ' + (keep.includes(k) ? (silent ? strong : null) : silent ? soft : fade));   // الرمادي يحتاج تباينًا أوضح
+      for (let k = ov.length - 1; k >= 0; k--) if (ov[k].endsWith(' null')) ov.splice(k, 1);
+      let el = document.getElementById('tajweed-spot'); if (!el) { el = document.createElement('style'); el.id = 'tajweed-spot'; document.head.appendChild(el) }
+      el.textContent += `@font-palette-values ${name}{font-family:Page${p};base-palette:${dark() ? 1 : 0};override-colors:${ov.join(',')}}`;
+    }
+    return name;
+  }
+  const numAr = n => isEn() ? String(n) : ar(n);
+  function wordsLabel(n) {
+    if (isEn()) return n === 1 ? 'in 1 word' : `in ${n} words`;
+    return n === 1 ? 'في كلمة واحدة' : n === 2 ? 'في كلمتين' : `في ${ar(n)} ${n <= 10 ? 'كلمات' : 'كلمة'}`;
+  }
+  function tjxRender(box, key, words, sel) {
+    const found = RULES.map((r, i) => ({ i, n: words.filter(w => w.m & (1 << i)).length })).filter(r => r.n);
+    if (!found.length) { box.remove(); return }
+    const col = i => dark() ? LEGEND[i][1] : LEGEND[i][0], name = i => T(LEGEND[i][2], LEGEND[i][3]);
+    const cur = found.find(r => r.i === sel);
+    const meter = i => {
+      const r = RULES[i]; if (!r.m) return '';
+      const label = r.mt ? T(r.mt[0], r.mt[1]) : numAr(r.m);
+      return `<span class="tjx-meter" aria-label="${label}">${Array.from({ length: 6 }, (_, k) => `<i${k < r.m ? ` style="background:${col(i)}"` : ''}></i>`).join('')}<em>${label} ${T(r.m === 2 && !r.mt ? 'حركتان' : 'حركات', 'counts')}</em></span>`;
+    };
+    const chev = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    box.innerHTML = `<div class="tjx-h"><b><span class="tjx-ic"></span>${T('تجويد الآية', 'Tajweed of this ayah')}</b>${cur ? `<button type="button" class="tjx-all" data-tjx="all">${T('عرض الكل', 'Show all')}</button>` : `<small>${T('اضغط حكمًا ليُضيء في الآية', 'Tap a rule to light it up')}</small>`}</div>
+      <div class="tjx-chips" role="tablist">${found.map(r => `<button type="button" role="tab" aria-selected="${r.i === sel}" class="${r.i === sel ? 'on' : ''}" style="--c:${col(r.i)}" data-tjx="${r.i}"><i></i>${name(r.i)}<em translate="no">${numAr(r.n)}</em></button>`).join('')}</div>
+      ${cur ? `<div class="tjx-card" style="--c:${col(cur.i)}">
+        <div class="tjx-card-h"><b>${name(cur.i)}<small>${wordsLabel(cur.n)}</small></b>${meter(cur.i)}</div>
+        <p>${T(RULES[cur.i].t[0], RULES[cur.i].t[1])}</p>
+        <div class="tjx-ayah" translate="no" aria-label="${T('الآية مع إبراز الحكم', 'The ayah with the rule highlighted')}">${words.map(w => `<span style="font-family:Page${w.p};font-palette:${spot(cur.i, w.p)}">${w.g}</span>`).join(' ')}</div>
+        <div class="tjx-nav"><button type="button" data-tjx="prev" aria-label="${T('الحكم السابق', 'Previous rule')}">${chev('M9 6l6 6-6 6')}</button><span translate="no">${numAr(found.indexOf(cur) + 1)} ${T('من', 'of')} ${numAr(found.length)}</span><button type="button" data-tjx="next" aria-label="${T('الحكم التالي', 'Next rule')}">${chev('M15 6l-6 6 6 6')}</button><button type="button" class="tjx-play" data-tjx="play">${chev('M8 5v14l11-7z')}${T('استمع للآية', 'Listen')}</button></div>
+      </div>` : ''}`;
+    const bar = box.closest('.verse-toolbar');
+    const q = bar?.querySelector('.lp2-q'); if (q) q.classList.toggle('tjx-hide', !!cur);
+    box.querySelectorAll('[data-tjx]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const a = b.dataset.tjx, at = cur ? found.indexOf(cur) : -1;
+      if (a === 'play') { bar?.querySelector('[data-lp="audio"]')?.click(); return }
+      const next = a === 'all' ? null : a === 'prev' ? found[(at - 1 + found.length) % found.length].i : a === 'next' ? found[(at + 1) % found.length].i : (+a === sel ? null : +a);
+      try { tactile(1) } catch (x) {}
+      tjxRender(box, key, words, next);
+      try { positionVerseToolbar() } catch (x) {}
+      if (next != null) box.querySelector('.tjx-card')?.scrollIntoView?.({ block: 'nearest' });
+    });
+    try { uiLocalize(box) } catch (e) {}
+  }
+  if (typeof selectVerse === 'function') {
+    const prevSelect = selectVerse;
+    selectVerse = function (key, ...rest) {
+      const r = prevSelect.call(this, key, ...rest);
+      if (active()) {
+        const bar = document.querySelector('.verse-toolbar.lp2'), acts = bar?.querySelector('.lp2-a');
+        if (acts && !bar.querySelector('.tjx')) {
+          const box = document.createElement('div'); box.className = 'tjx'; box.hidden = true; acts.after(box); bar.classList.add('has-tjx');
+          ayahWords(key).then(words => {
+            if (!box.isConnected || !words.length) { box.remove(); return }
+            box.hidden = false; tjxRender(box, key, words, null);
+            try { positionVerseToolbar() } catch (e) {}
+          }).catch(() => box.remove());
+        }
+      }
+      return r;
+    };
+  }
+
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); repaint() } });
   apply();
 })();
