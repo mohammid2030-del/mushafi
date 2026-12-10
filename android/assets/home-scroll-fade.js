@@ -2,7 +2,7 @@
    Opacity is set per frame from each block's place on screen; the one-time entrance in
    home-layout.js (.hx-rv) keeps its slide, its opacity is taken over here. */
 (() => {
-  const SEL = '.hl-sky-slot>*,.sh-season>*,#rj-home,.hl-quick,.tk-cap,.hx-read,.hl-head,.hx-bento>*,.hx-tri>*,.hx-tools>*,.hl-charity-slot>*,.daily-dua-card,.home-footer';
+  const SEL = '.hl-sky-slot>*,.sh-season>*,#rj-home,.hl-quick,.tk-cap,.hx-read,.hl-head,.hx-bento>*,.hx-tri>*,.hx-tools>*,.hx-ehsan,.hx-cap,.daily-dua-card,.home-footer';
   const ZONE = 170;                       // how far from an edge a block takes to fade
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let queued = false, touched = [];

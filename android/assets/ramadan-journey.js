@@ -186,42 +186,87 @@
   }
 
   /* ---------- the map ---------- */
-  function mapPage() {
+  /* the caravan scene at sunset (approved design «القافلة»); its layers move a little with scroll */
+  const CARAVAN = `<svg class="rj-v1-sc" viewBox="0 0 390 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+    <linearGradient id="rjS1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3566"/><stop offset=".28" stop-color="#8b5a86"/><stop offset=".5" stop-color="#e48c62"/><stop offset=".64" stop-color="#f7bf7d"/><stop offset=".75" stop-color="#fbe0ac"/></linearGradient>
+    <radialGradient id="rjSun1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffaf0"/><stop offset=".12" stop-color="#fff0c8"/><stop offset=".4" stop-color="#ffcf8a" stop-opacity=".7"/><stop offset="1" stop-color="#ff9e5a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rjDu1" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#b8694a"/><stop offset=".6" stop-color="#9a5240"/><stop offset="1" stop-color="#7a3c32"/></linearGradient>
+    <linearGradient id="rjDu2" x1="1" y1="0" x2="0" y2=".6"><stop offset="0" stop-color="#e8a16a"/><stop offset=".55" stop-color="#cc8552"/><stop offset="1" stop-color="#a7633d"/></linearGradient>
+    <linearGradient id="rjDu3" x1=".8" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#f6cb8c"/><stop offset=".5" stop-color="#e5ad6c"/><stop offset="1" stop-color="#c78a4d"/></linearGradient>
+    <linearGradient id="rjHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a8" stop-opacity="0"/><stop offset=".5" stop-color="#ffd9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9a8" stop-opacity="0"/></linearGradient>
+    <linearGradient id="rjFade1" x1="0" y1="0" x2="0" y2="1"><stop offset=".42" stop-color="#1c120a" stop-opacity="0"/><stop offset=".62" stop-color="#1c120a" stop-opacity=".55"/><stop offset=".74" stop-color="#1c120a" stop-opacity=".35"/><stop offset=".86" stop-color="#1c120a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="rjRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4d6" stop-opacity="0"/><stop offset="1" stop-color="#fff4d6" stop-opacity=".28"/></linearGradient>
+    <radialGradient id="rjGlowY"><stop offset="0" stop-color="#fff6d6"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
+    <filter id="rjSoft"><feGaussianBlur stdDeviation="6"/></filter>
+    <symbol id="rjLan" viewBox="0 0 40 80"><path d="M15 1h10l-1.5 4h-7z" fill="url(#rjG)"/><path d="M10 5h20c0 4-3 7-10 7S10 9 10 5z" fill="url(#rjG)"/><path d="M9 13h22l4 8c1.5 12 0 25-4 34H9C5 46 3.5 33 5 21z" fill="#ffd885"/><path d="M20 18c4 5 6 11 6 18s-2.6 11-6 11-6-4-6-11 2-13 6-18z" fill="#fff7dc"/><path d="M9 13h22l4 8c1.5 12 0 25-4 34H9C5 46 3.5 33 5 21z" fill="none" stroke="url(#rjG)" stroke-width="1.8"/><path d="M7 55h26l-4 6H11z" fill="url(#rjG)"/><path d="M17 61h6l-1 7h-4z" fill="url(#rjG)"/><circle cx="20" cy="72" r="3" fill="url(#rjG)"/></symbol></defs>
+    <rect width="390" height="800" fill="url(#rjS1)"/>
+    <g class="rj-px" data-k=".35"><g fill="#fff" opacity=".8"><circle cx="40" cy="90" r="1.1"/><circle cx="110" cy="70" r=".9"/><circle cx="320" cy="96" r="1.3"/><circle cx="250" cy="60" r=".8"/><circle cx="190" cy="120" r=".9"/><circle cx="356" cy="150" r="1"/></g>
+    <path d="M88 118a26 26 0 1 0 20 41 21 21 0 0 1-20-41z" fill="#fff4d8" style="filter:drop-shadow(0 0 14px rgba(255,240,200,.8))"/></g>
+    <g class="rj-px" data-k=".25"><g opacity=".8"><path d="M230 330 L120 0 L170 0z" fill="url(#rjRay)" transform="rotate(180 230 330)"/><path d="M230 330 L260 0 L300 0z" fill="url(#rjRay)" transform="rotate(180 230 330)"/><path d="M230 330 L360 0 L390 0z" fill="url(#rjRay)" transform="rotate(180 230 330)"/></g>
+    <circle cx="230" cy="330" r="150" fill="url(#rjSun1)"/><g filter="url(#rjSoft)" opacity=".7"><ellipse class="rj-cl" cx="80" cy="230" rx="70" ry="9" fill="#ffd2b0"/><ellipse class="rj-cl" cx="320" cy="250" rx="60" ry="7" fill="#ffd8b8"/><ellipse cx="200" cy="205" rx="40" ry="5" fill="#f7c0b0"/></g></g>
+    <g class="rj-px" data-k=".15"><g fill="#7a3d44" opacity=".75"><path d="M40 352v-22h34v22z"/><path d="M45 330c0-11 6-17 12-19 6 2 12 8 12 19z"/><rect x="34" y="312" width="3.5" height="40"/><rect x="77" y="312" width="3.5" height="40"/></g>
+    <path d="M0 358 C60 338 120 346 180 354 S300 336 390 346 V420H0z" fill="url(#rjDu1)"/><rect y="330" width="390" height="70" fill="url(#rjHaze)"/>
+    <g class="rj-camels" fill="#5a2c22"><g transform="translate(236 346) scale(.42)"><path d="M0 20c6-10 14-12 20-6l4-8c4-4 9-2 10 2l2 10c6 0 10 3 12 9l-3 1v14h-3V30h-26v12h-3V30c-6-1-11-4-13-10z"/><path d="M58 20c6-10 14-12 20-6l4-8c4-4 9-2 10 2l2 10c6 0 10 3 12 9l-3 1v14h-3V30h-26v12h-3V30c-6-1-11-4-13-10z"/><path d="M116 20c6-10 14-12 20-6l4-8c4-4 9-2 10 2l2 10c6 0 10 3 12 9l-3 1v14h-3V30h-26v12h-3V30c-6-1-11-4-13-10z"/></g></g></g>
+    <g class="rj-px" data-k=".07"><path d="M0 410 C90 380 170 392 240 404 S340 384 390 392 V500H0z" fill="url(#rjDu2)"/><path d="M240 404 C280 396 330 386 390 392" stroke="#ffd9a0" stroke-width="1.5" fill="none" opacity=".7"/>
+    <ellipse cx="110" cy="420" rx="62" ry="9" fill="#e8a37f"/><ellipse cx="110" cy="420" rx="62" ry="9" fill="none" stroke="#fff0d8" stroke-opacity=".6"/><path d="M70 420h80" stroke="#fff6e2" stroke-width="1.2" stroke-dasharray="10 16" opacity=".8"/>
+    <g fill="#4b2a1c"><path d="M74 418c2-22 0-36-5-48" stroke="#4b2a1c" stroke-width="3" fill="none"/><path d="M69 370c-11-7-22-6-29 2 10-2 19 0 29 2zM69 370c-2-11-11-18-22-18 9 4 15 10 22 18zM69 370c5-10 14-13 25-11-9 2-17 6-25 11zM69 370c10-3 20 0 27 9-9-4-18-7-27-9zM69 370c0-10 5-18 14-23-6 7-10 14-14 23z"/><path d="M150 420c1-16 0-26-3-36" stroke="#4b2a1c" stroke-width="2.4" fill="none"/><path d="M147 384c-8-5-16-4-21 2 7-2 14 0 21 2zM147 384c4-7 10-9 18-8-6 1-12 4-18 8zM147 384c7-2 14 0 19 7-6-3-13-5-19-7z"/></g>
+    <g transform="translate(318 404) scale(.7)"><path d="M0 34l26-30 26 30z" fill="#8a4a2a"/><path d="M26 4l10 30h-10z" fill="#ffcf7a" opacity=".85"/><circle cx="30" cy="26" r="22" fill="url(#rjGlowY)" opacity=".55"/></g></g>
+    <path d="M0 470 C120 436 250 452 390 428 V800H0z" fill="url(#rjDu3)"/>
+    <g stroke="#fff0cf" stroke-width="1" fill="none" opacity=".45"><path d="M20 520 C90 500 160 506 230 496"/><path d="M60 560 C140 540 230 546 330 528"/><path d="M10 600 C120 582 230 590 380 570"/><path d="M40 650 C140 630 250 640 380 620"/></g>
+    <rect width="390" height="800" fill="url(#rjFade1)"/>
+    <g class="rj-px" data-k=".45"><g class="rj-sw"><path d="M120 -40v160" stroke="#e8c983" stroke-width="1"/><circle cx="120" cy="146" r="30" fill="url(#rjGlowY)" opacity=".7"/><use href="#rjLan" x="106" y="118" width="28" height="56"/></g>
+    <g class="rj-sw b"><path d="M300 -40v126" stroke="#e8c983" stroke-width="1"/><circle cx="300" cy="112" r="26" fill="url(#rjGlowY)" opacity=".7"/><use href="#rjLan" x="287" y="84" width="26" height="52"/></g></g></svg>`;
+
+  async function mapPage() {
     refresh();
-    const t = tod(), cur = stageOf(), L = stageList();
-    const today = st.phase === 'live' ? st.day : 0;
-    const hero = `<section class="rj-hero">${scene(L[cur].env, t, { cls: 'big' })}
-      <div class="rj-hero-txt"><span class="rj-kick">${st.phase === 'prep' ? 'الاستعداد' : st.phase === 'live' ? `اليوم ${A(st.day)} من ${A(st.days)}` : st.phase === 'eid' ? 'عيدكم مبارك' : 'أثر لا ينتهي'}</span>
-      <h2>رحلتك مع رمضان</h2><p>${st.phase === 'prep' ? `يبدأ الشهر بعد ${A(countdown(st.untilStart)[0] + 1)} ${T('أيام')} بإذن الله` : L[cur].title}</p>
-      ${today ? `<button class="rj-cta" onclick="RJ.day(${today})"><span>محطة اليوم</span>${I.back}</button>` : st.phase === 'prep' ? '<button class="rj-cta" onclick="RJ.prep()"><span>ابدأ استعداداتك</span>' + I.back + '</button>' : ''}</div></section>`;
-    const extras = extrasMarkup();
-    let map = '';
-    L.forEach((s, si) => {
-      const nodes = s.nodes, n = nodes.length, rowH = 84, h = n * rowH + 40;
-      const pts = nodes.map((_, i) => [50 + 30 * Math.sin(i * 1.05 + si), 30 + i * rowH]);
-      let d = `M${pts[0][0]} ${pts[0][1]}`;
-      for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; d += ` C${x0} ${y0 + rowH / 2} ${x1} ${y1 - rowH / 2} ${x1} ${y1}` }
-      const btns = nodes.map((nd, i) => {
-        const open = nodeOpen(nd), isToday = nd.k === 'day' && nd.n === today;
-        const r = nd.k === 'day' ? dayRatio(nd.n) : 0, fin = nd.k === 'day' ? done(nd.n, 'complete') || r >= .99 : false;
-        const label = nd.k === 'day' ? (quickTitle(nd.n) || `${T('اليوم')} ${A(nd.n)}`) : nd.label;
-        const cls = `rj-node${open ? ' open' : ' locked'}${isToday ? ' today' : ''}${fin ? ' fin' : ''}${nd.k === 'day' && [21, 23, 25, 27, 29].includes(nd.n) ? ' odd' : ''}`;
-        const act = nd.k === 'day' ? `RJ.day(${nd.n})` : `RJ.node('${nd.k}')`;
-        const side = pts[i][0] > 50 ? 'l' : 'r';
-        return `<button class="${cls}" style="left:${pts[i][0]}%;top:${pts[i][1]}px;--p:${r.toFixed(2)}" onclick="${act}" aria-label="${H(label)}${open ? '' : ' — ' + T('مقفلة')}"${open ? '' : ' aria-disabled="true"'}>
-          <span class="rj-orb">${nd.k === 'day' ? (open ? `<b>${A(nd.n)}</b>` : I.lock) : (open ? I[nd.icon] : I.lock)}</span>
-          <span class="rj-lbl ${side}">${H(label)}${isToday ? `<small>${T('اليوم')}</small>` : ''}</span></button>`;
-      }).join('');
-      map += `<section class="rj-stage st-${s.id}${si === cur ? ' current' : ''}" id="rj-${s.id}" data-env="${s.env}">
-        <div class="rj-stage-bg">${scene(s.env, si === cur ? t : (si === 3 ? 'night' : si === 0 ? 'dawn' : si === 4 ? 'sunset' : 'day'), { cls: 'band' })}</div>
-        <div class="rj-sh"><span>${A(si + 1)}</span><div><h3>${s.title}</h3><small>${s.sub}</small></div></div>
-        <div class="rj-path" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="rj-trail"/><path d="${d}" class="rj-trail-lit" style="--len:${si < cur ? 1 : si === cur ? litPart(s, nodes) : 0}" pathLength="1"/></svg>${btns}</div></section>`;
-    });
-    page('ramadan', mapPage, `${head('رحلتك مع رمضان', st.confirmed ? 'مواعيد معتمدة' : 'مواعيد تقديرية حسب تقويم أم القرى', 'home()', `<button class="round-action rj-more" onclick="RJ.settings()" aria-label="إعدادات الرحلة">${I.sun}</button>`)}${previewBar()}${hero}
-      ${progressStrip()}${extras}<div class="rj-map" role="list">${map}</div>
-      <p class="rj-foot">تقدّمك وملاحظاتك محفوظة على جهازك فقط، دون حساب أو مقارنة بأحد.</p>`, root => {
-      const cur = root.querySelector('.rj-node.today') || root.querySelector('.rj-stage.current');
-      if (cur && E.store.get('scrolled', '') !== String(st.day)) { E.store.set('scrolled', String(st.day)); setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: motion() ? 'smooth' : 'auto' }), 380) }
+    const cur = stageOf(), L = stageList(), today = st.phase === 'live' ? st.day : 0;
+    const total = st.days;
+    // hero text
+    const kick = st.phase === 'prep' ? T('الاستعداد لرمضان') : today ? `${T('اليوم')} ${A(today)} ${T('من')} ${A(total)} · ${L[cur].title}` : st.phase === 'eid' ? T('عيدكم مبارك') : L[cur].title;
+    const sub = st.phase === 'prep' ? `${T('يبدأ الشهر بعد')} ${A(countdown(st.untilStart)[0] + 1)} ${T('أيام')} ${T('بإذن الله')}`
+      : today ? `${T('محطة اليوم')}: <b>${H(quickTitle(today) || `${T('اليوم')} ${A(today)}`)}</b> — ${T('آية، وحديث، وحلقة الليلة')}` : T('تقبّل الله منّا ومنكم');
+    const cta = today ? [`RJ.day(${today})`, done(today, 'complete') ? T('محطة اليوم') : dayRatio(today) ? T('أكمل محطة اليوم') : T('ابدأ محطة اليوم')]
+      : st.phase === 'prep' ? ['RJ.prep()', T('ابدأ استعداداتك')] : st.phase === 'eid' ? ["RJ.x('eid')", T('بطاقة العيد')] : ["RJ.x('harvest')", T('حصاد رمضان')];
+    let dots = '';
+    if (today) { const s = L[cur]; for (let n = s.from; n <= s.to; n++) dots += `<i class="${n === today ? 'now' : n < today ? 'on' : ''}"></i>` }
+    const hero = `<section class="rj-v1">${CARAVAN}
+      <div class="rj-v1-nav"><button class="rj-rb" onclick="home()" aria-label="${T('رجوع')}">${I.back}</button><button class="rj-rb" onclick="RJ.settings()" aria-label="${T('إعدادات الرحلة')}">${I.sun}</button></div>
+      <div class="rj-v1-t"><span class="rj-v1-kick">${kick}</span><h2>${T('رحلتك مع رمضان')}</h2><p>${sub}</p>
+      <button class="rj-v1-cta" onclick="${cta[0]}"><span>${cta[1]}</span><span class="o">${I.back}</span></button>${dots ? `<div class="rj-v1-dots" aria-hidden="true">${dots}</div>` : ''}</div></section>`;
+    // the road: preparation, the days, the Eid — one long trail you can swipe
+    const stops = [{ k: 'prep', label: T('استعداداتي'), icon: 'check' }, { k: 'goals', label: T('أهدافي'), icon: 'target' }]
+      .concat(Array.from({ length: total }, (_, i) => ({ k: 'day', n: i + 1 }))).concat([{ k: 'eid', label: T('العيد'), icon: 'star' }, { k: 'harvest', label: T('حصادي'), icon: 'leaf' }]);
+    const GAP = 78, W = stops.length * GAP + 40, Y = i => 64 + 22 * Math.sin(i * .95);
+    const X = i => W - 20 - GAP / 2 - i * GAP;
+    let d = `M${W} ${Y(-.5)}`; stops.forEach((_, i) => { const x = X(i), y = Y(i), px = X(i - 1), py = Y(i - 1); d += i ? ` C${px - GAP / 2} ${py} ${x + GAP / 2} ${y} ${x} ${y}` : ` L${x} ${y}` }); d += ` L0 ${Y(stops.length)}`;
+    const marks = { 1: L[1].title, 11: L[2].title, 21: L[3].title };
+    let lastOpen = -1;
+    const nodes = stops.map((nd, i) => {
+      const open = nodeOpen(nd), isToday = nd.k === 'day' && nd.n === today, fin = nd.k === 'day' ? done(nd.n, 'complete') || dayRatio(nd.n) >= .99 : false;
+      if (open) lastOpen = i;
+      const lbl = nd.k !== 'day' ? nd.label : isToday ? T('اليوم') : fin ? `${T('تمّت')} ✓` : nd.n === today + 1 && today ? T('غدًا') : open ? `${T('اليوم')} ${A(nd.n)}` : '';
+      const act = nd.k === 'day' ? `RJ.day(${nd.n})` : nd.k === 'harvest' ? "RJ.x('harvest')" : `RJ.node('${nd.k}')`;
+      return `<button class="rj-st${open ? '' : ' lock'}${isToday ? ' now' : ''}${fin ? ' fin' : ''}" style="left:${X(i)}px;top:${Y(i)}px" onclick="${act}" aria-label="${H(nd.k === 'day' ? `${T('اليوم')} ${A(nd.n)}` : nd.label)}${open ? '' : ' — ' + T('مقفلة')}">
+        ${nd.k === 'day' && marks[nd.n] ? `<em>${H(marks[nd.n])}</em>` : ''}<span class="o">${nd.k === 'day' ? A(nd.n) : I[open ? nd.icon : 'lock']}</span>${lbl ? `<small>${lbl}</small>` : ''}</button>`;
+    }).join('');
+    const litTo = lastOpen < 0 ? 0 : (W - X(lastOpen)) / W;
+    const road = `<div class="rj-sec"><b>${T('طريقك')}</b><small>${T('المرحلة')} ${A(cur + 1)} ${T('من')} ${A(5)}</small></div>
+      <div class="rj-road" dir="rtl"><div class="rj-road-in" style="width:${W}px"><svg viewBox="0 0 ${W} 150" width="${W}" height="150" aria-hidden="true"><path class="wide" d="${d}"/><path class="dash" d="${d}"/><path class="lit" d="${d}" pathLength="1" style="stroke-dasharray:${litTo.toFixed(3)} 1"/></svg>${nodes}</div></div>`;
+    // tonight's episodes: covers only
+    const eps = [];
+    if (st.phase !== 'prep') {
+      const last = today || total;
+      for (let n = last; n >= Math.max(1, last - 6); n--) { const e = await episode(n).catch(() => null); eps.push(`<button class="rj-epc" onclick="RJ.ep(${n})"><span class="cv" style="--h:${(n * 23) % 60}"><span class="pl">${I.play}</span><b>${A(n)}</b></span><small>${H(e?.title || `${T('الليلة')} ${A(n)}`)}<span>${n === today ? T('الليلة') : savedPos(n) ? T('تابع الاستماع') : e?.duration ? dur(e.duration) : ''}</span></small></button>`) }
+      if (today && today < total) eps.push(`<button class="rj-epc lk" onclick="RJ.ep(${today + 1})" aria-disabled="true"><span class="cv" style="--h:${((today + 1) * 23) % 60}"><b>${A(today + 1)}</b></span><small>${T('تُفتح غدًا')}</small></button>`);
+    }
+    const pod = eps.length ? `<div class="rj-sec"><b>${T('ثلاثون ليلة من نور')}</b><button onclick="RJ.podcast()">${T('الكل')} ›</button></div><div class="rj-eps-row" dir="rtl">${eps.join('')}</div>` : '';
+    const comp = `<div class="rj-sec"><b>${T('رفقاء رحلتك')}</b></div><div class="rj-comp" role="navigation" aria-label="${T('أقسام الرحلة')}">${EXTRAS.map(([k, t, i]) => { const o = extraOpen(k); return `<button class="${o ? '' : 'locked'}" onclick="RJ.x('${k}')"${o ? '' : ' aria-disabled="true"'}><span class="i">${I[o ? i : 'lock'] || I.star}</span><span>${T(t)}</span></button>` }).join('')}</div>`;
+    const ayah = `<div class="rj-ayah-band"><p lang="ar" translate="no">﴿شَهۡرُ رَمَضَانَ ٱلَّذِيٓ أُنزِلَ فِيهِ ٱلۡقُرۡءَانُ﴾</p><small>${T('البقرة')} ${A(185)}</small></div>`;
+    page('ramadan', mapPage, `${hero}<div class="rj-v1-body">${previewBar()}${road}${ayah}${pod}${comp}
+      <p class="rj-foot">${T('تقدّمك وملاحظاتك محفوظة على جهازك فقط، دون حساب أو مقارنة بأحد.')}</p></div>`, root => {
+      root.style.setProperty('--rj-pt', (parseFloat(getComputedStyle(app).paddingTop) || 0) + 'px');
+      const sc = root.querySelector('.rj-road'), target = root.querySelector('.rj-st.now') || [...root.querySelectorAll('.rj-st:not(.lock)')].pop();
+      if (sc && target) { const x = parseFloat(target.style.left); sc.scrollLeft = x - W + sc.clientWidth / 2 }
       bindParallax(root);
     });
   }
@@ -236,12 +281,13 @@
   }
   function bindParallax(root) {
     if (!motion() || lite()) return;
-    const hero = root.querySelector('.rj-hero .rj-scene'); if (!hero) return;
-    const layers = [...hero.querySelectorAll('.rj-far,.rj-mid,.rj-mosque,.rj-near,.rj-moon,.rj-sun')];
+    const hero = root.querySelector('.rj-v1'); if (!hero) return;
+    const layers = [...hero.querySelectorAll('.rj-px')], text = hero.querySelector('.rj-v1-t');
     let raf = 0;
-    const on = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!hero.isConnected) { removeEventListener('scroll', on); return } const y = Math.min(260, scrollY); layers.forEach((l, i) => { const k = l.classList.contains('rj-near') ? .05 : l.classList.contains('rj-far') ? .22 : l.matches('.rj-moon,.rj-sun') ? .35 : .12; l.style.transform = `translate3d(0,${(y * k).toFixed(1)}px,0)` }) }) };
+    const on = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!hero.isConnected) { removeEventListener('scroll', on); return } const y = Math.min(500, scrollY); layers.forEach(l => { l.style.transform = `translate(0,${(y * +l.dataset.k).toFixed(1)}px)` }); if (text) text.style.opacity = Math.max(0, 1 - y / 380).toFixed(3) }) };
     addEventListener('scroll', on, { passive: true });
   }
+
 
   /* ---------- extras grid ---------- */
   const EXTRAS = [
