@@ -233,7 +233,7 @@
     box.innerHTML = `<div class="tjx-h"><b><span class="tjx-ic"></span>${T('تجويد الآية', 'Tajweed of this ayah')}</b>${cur ? `<button type="button" class="tjx-all" data-tjx="all">${T('عرض الكل', 'Show all')}</button>` : `<small>${T('اضغط حكمًا ليُضيء في الآية', 'Tap a rule to light it up')}</small>`}</div>
       <div class="tjx-chips" role="tablist">${found.map(r => `<button type="button" role="tab" aria-selected="${r.i === sel}" class="${r.i === sel ? 'on' : ''}" style="--c:${col(r.i)}" data-tjx="${r.i}"><i></i>${name(r.i)}<em translate="no">${numAr(r.n)}</em></button>`).join('')}</div>
       ${cur ? `<div class="tjx-card" style="--c:${col(cur.i)}">
-        <div class="tjx-card-h"><b>${name(cur.i)}<small>${wordsLabel(cur.n)}</small></b>${meter(cur.i)}</div>
+        <div class="tjx-card-h"><b>${name(cur.i)} <small>${wordsLabel(cur.n)}</small></b>${meter(cur.i)}</div>
         <p>${T(RULES[cur.i].t[0], RULES[cur.i].t[1])}</p>
         <div class="tjx-ayah" translate="no" aria-label="${T('الآية مع إبراز الحكم', 'The ayah with the rule highlighted')}">${words.map(w => `<span style="font-family:Page${w.p};font-palette:${spot(cur.i, w.p)}">${w.g}</span>`).join(' ')}</div>
         <div class="tjx-nav"><button type="button" data-tjx="prev" aria-label="${T('الحكم السابق', 'Previous rule')}">${chev('M9 6l6 6-6 6')}</button><span translate="no">${numAr(found.indexOf(cur) + 1)} ${T('من', 'of')} ${numAr(found.length)}</span><button type="button" data-tjx="next" aria-label="${T('الحكم التالي', 'Next rule')}">${chev('M15 6l-6 6 6 6')}</button></div>
