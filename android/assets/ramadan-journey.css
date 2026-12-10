@@ -364,22 +364,11 @@ html[dir=rtl] .rj-mini::after{background:linear-gradient(-90deg,#cf9a4b calc(var
 .rj-set .sw.on::after{inset-inline-start:21px}
 
 /* ---------- the home card ---------- */
-.rj-home{margin:0 16px 14px}
-.rj-home>button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:92px;border-radius:24px;overflow:hidden;isolation:isolate;border:1px solid rgba(255,255,255,.5);padding:14px 16px;text-align:start;color:#fff8ea;background:none;box-shadow:0 16px 30px -18px rgba(60,40,10,.7)}
-.rj-home .rj-scene{z-index:-2}
-.rj-home>button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(25,16,6,.62),rgba(25,16,6,.12))}
-html[dir=rtl] .rj-home>button::before{background:linear-gradient(-90deg,rgba(25,16,6,.62),rgba(25,16,6,.12))}
-.rj-home .t{flex:1;display:flex;flex-direction:column;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-.rj-home .t b{font-size:17px}
-.rj-home .t small{font-size:12.5px;opacity:.92}
-.rj-home .rj-kick{color:#f6dc9b}
-.rj-home>button>svg{width:22px;height:22px;flex:none;transform:scaleX(-1)}
-.rj-home.soon>button>svg{transform:none;opacity:.85}
 .rj-scene.mini .rj-moon{width:30px;height:30px;top:14%}
 .rj-scene.mini .rj-sun{width:40px;height:40px}
 .rj-scene.mini .rj-hang,.rj-scene.mini .rj-palm,.rj-scene.mini .rj-tents{display:none}
 
-@media (prefers-reduced-motion:reduce){.rj-page *,.rj-home *,.rj-mini{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.rj-page *,.rj-hl *,.rj-mini{animation:none!important;transition:none!important}}
 @media (min-width:640px){.rj-extras{grid-template-columns:repeat(6,1fr)}.rj-page{max-width:720px;margin-inline:auto}}
 .rj-page [hidden]{display:none!important}
 .rj-seek{direction:ltr}
@@ -392,3 +381,29 @@ body.dark .rj-code form{color:#efe6d6;background:linear-gradient(150deg,rgba(44,
 body.dark .rj-code input{background:rgba(255,255,255,.06)}
 .rj-code div{display:flex;gap:8px}.rj-code button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.3);background:none;color:inherit;font:inherit;font-weight:700}
 .rj-code .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}
+
+/* Home: the caravan path under the season countdown, drawn on the page like it (no card) */
+.rj-hl{--sg:#a67c37;--sm:#8a7a5f;--sk:#2b2214;--nd:#fbf4e6;position:relative;display:block;text-align:center;margin:2px 12px 22px;padding:16px 0 4px;color:var(--sk);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+body.dark .rj-hl{--sg:#e2c179;--sm:#a89a80;--sk:#f4ead6;--nd:#15120d}
+.rj-hl::before{content:"";position:absolute;top:0;left:28px;right:28px;height:1px;background:linear-gradient(90deg,transparent,var(--sg),transparent);opacity:.4}
+.rj-hl:active .rj-hl-path{transform:scale(.985)}
+.rj-hl-kick{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--sg)}
+.rj-hl-kick::before,.rj-hl-kick::after{content:"";width:26px;height:1.4px;background:linear-gradient(90deg,transparent,var(--sg))}.rj-hl-kick::after{transform:scaleX(-1)}
+.rj-hl-t{display:block;margin-top:4px;font-size:21px;font-weight:800;line-height:1.35;padding:0 10px}
+.rj-hl-path{display:block;width:100%;max-width:360px;height:auto;margin:8px auto 0;overflow:visible;transition:transform .2s}
+.rj-hl-path .bg{fill:none;stroke:rgba(201,157,82,.45);stroke-width:1.6;stroke-dasharray:2 6;stroke-linecap:round}
+.rj-hl-path .fill{fill:none;stroke:url(#rjG);stroke-width:2.6;stroke-linecap:round}
+.rj-hl-path .n .halo{fill:none}
+.rj-hl-path .n .dot{fill:var(--nd);stroke:#c99d52;stroke-width:1.4}
+.rj-hl-path .n.on .dot{fill:url(#rjG)}
+.rj-hl-path .n text{font-size:10.5px;font-weight:800;fill:var(--sm);font-family:inherit}
+.rj-hl-path .n.on text{fill:var(--sg)}
+.rj-hl-path .me{fill:#fff3c8;stroke:#c99d52;stroke-width:1.6;filter:drop-shadow(0 0 6px rgba(246,200,106,.9))}
+.rj-hl-path .lk circle{fill:var(--nd);stroke:#c99d52;stroke-width:1.2}
+.rj-hl-path .lk g{color:var(--sg);fill:none;stroke:currentColor}
+.rj-hl-sub{margin:2px 16px 0;font-size:12.5px;font-weight:800;color:var(--sk);line-height:1.6}.rj-hl-sub small{font-size:11.5px;font-weight:700;color:var(--sm)}
+.rj-hl-lock{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 18px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--sg);border:1px solid rgba(201,157,82,.45);background:rgba(201,157,82,.07)}
+.rj-hl-lock svg{width:14px;height:14px}
+.rj-hl-go{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:10px 24px;border-radius:999px;font-size:14px;font-weight:800;color:#2a1d08;background:linear-gradient(150deg,#f7e1a6,#cf9a4b);box-shadow:0 8px 22px rgba(190,140,60,.35)}
+.rj-hl-go svg{width:16px;height:16px}
+html[dir=rtl] .rj-hl-go svg{transform:scaleX(-1)}

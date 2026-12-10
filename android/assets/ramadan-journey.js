@@ -697,18 +697,55 @@
       <div class="rj-row"><button class="go" onclick="RJ.map()"><span>اعرض الخريطة</span></button><button onclick="RJ.pvHome()"><span>بطاقة الرئيسية</span></button><button onclick="RJ.pvEnd()">${I.close}<span>إنهاء المعاينة</span></button></div>`);
   }
 
-  /* ---------- home card ---------- */
+  /* ---------- home: the caravan path, drawn on the page under the season countdown ---------- */
+  const HP = [0.05, 0.28, 0.51, 0.74, 0.95];          // where each stage sits along the path
+  const HD = 'M340 34C300 50 280 8 246 18S200 56 170 46 120 8 96 20 44 54 24 42L4 36';
+  function homeProg() {
+    if (st.phase === 'soon') return 0;
+    if (st.phase === 'prep') return HP[0];
+    if (st.phase !== 'live') return HP[4];
+    const d = st.day, seg = d <= 10 ? 1 : d <= 20 ? 2 : 3, from = [0, 1, 11, 21][seg], len = seg < 3 ? 10 : Math.max(1, st.days - 20);
+    return HP[seg] + (d - from) / len * (HP[seg + 1] - HP[seg]);
+  }
   function homeCard() {
     refresh(); if (!st) return '';
-    const L = stageList();
     if (st.phase === 'closed' && !st.preview) return '';
-    if (st.phase === 'soon') {
-      const [d, h, m] = countdown(st.untilOpen);
-      return `<section class="rj-home soon" id="rj-home"><button onclick="RJ.open()" aria-label="رحلتك مع رمضان — قريبًا">${scene('dunes', tod(), { cls: 'mini' })}<span class="t"><span class="rj-kick">قريبًا</span><b>رحلتك مع رمضان</b><small>تُفتح بعد <bdi data-rj="d">${A(d)}</bdi> ${T('يومًا')} <bdi data-rj="h">${A(h)}</bdi> ${T('ساعة')} <bdi data-rj="m">${A(m)}</bdi> ${T('دقيقة')}</small></span>${I.lock}</button></section>`;
+    const L = stageList(), soon = st.phase === 'soon', prog = homeProg();
+    const names = [T('الاستعداد'), L[1].title, L[2].title, L[3].title, T('العيد')];
+    const before = Math.round((st.start - st.openAt) / 864e5);
+    let kick = T('رحلتك مع رمضان'), title = '', sub = '', act;
+    if (soon) {
+      sub = before > 0 ? `${T('خمس مراحل وثلاثون محطة تنتظرك')}<br><small>${before === 3 ? T('تُفتح قبل رمضان بثلاثة أيام') : `${T('تُفتح قبل رمضان بـ')} ${A(before)} ${T('أيام')}`}</small>` : T('خمس مراحل وثلاثون محطة تنتظرك');
+      act = `<span class="rj-hl-lock">${I.lock}<span>${T('تُفتح بعد')} <bdi data-rj="d">${A(countdown(st.untilOpen)[0])}</bdi> ${T('يومًا')}</span></span>`;
+    } else {
+      if (st.phase === 'live') { kick += ` · ${T('الليلة')} ${A(st.day)}`; title = `${T('محطة اليوم')}: ${quickTitle(st.day) || L[stageOf()].title}` }
+      else if (st.phase === 'prep') title = T('ابدأ استعداداتك وحدّد أهدافك');
+      else title = L[stageOf()].title;
+      act = `<span class="rj-hl-go"><span>${st.phase === 'prep' ? T('ابدأ الرحلة') : T('تابع رحلتك')}</span>${I.back}</span>`;
     }
-    const s = L[stageOf()];
-    const line = st.phase === 'prep' ? T('ابدأ استعداداتك وحدّد أهدافك') : st.phase === 'live' ? `${T('اليوم')} ${A(st.day)} · ${quickTitle(st.day) || s.title}` : s.title;
-    return `<section class="rj-home" id="rj-home"><button onclick="RJ.open()">${scene(s.env, tod(), { cls: 'mini' })}<span class="t"><span class="rj-kick">${st.preview ? 'معاينة' : st.phase === 'live' ? 'محطة اليوم' : 'رحلتك مع رمضان'}</span><b>${st.phase === 'live' ? 'رحلتك مع رمضان' : s.title}</b><small>${H(line)}</small></span>${I.back}</button></section>`;
+    if (st.preview) kick = `${T('معاينة')} · ${kick}`;
+    const nodes = names.map((n, i) => `<g class="n${prog && HP[i] <= prog + 1e-6 ? ' on' : ''}" data-f="${HP[i]}"><circle class="halo" r="15"/><circle class="dot" r="5.5"/><text text-anchor="middle">${H(n)}</text></g>`).join('');
+    return `<section class="rj-hl${soon ? ' soon' : ''}" id="rj-home" role="button" tabindex="0" aria-label="${T('رحلتك مع رمضان')}" data-p="${prog}">
+      <span class="rj-hl-kick">${kick}</span>${title ? `<b class="rj-hl-t">${H(title)}</b>` : ''}
+      <svg class="rj-hl-path" viewBox="0 0 344 84" aria-hidden="true"><path class="bg" d="${HD}"/><path class="fill" d="${HD}" pathLength="100"/>${nodes}
+        ${soon ? `<g class="lk" transform="translate(332 30)"><circle r="12.5"/><g transform="translate(-7 -7) scale(.58)">${I.lock.replace(/<\/?svg[^>]*>/g, '')}</g></g>` : '<circle class="me" r="7"/>'}</svg>
+      ${sub ? `<p class="rj-hl-sub">${sub}</p>` : ''}${act}</section>`;
+  }
+  // puts the stages and the traveller on the path, then fills it up to today
+  function homePath(node) {
+    const svg = node.querySelector('.rj-hl-path'); if (!svg) return;
+    const path = svg.querySelector('.bg'), len = path.getTotalLength(), prog = +node.dataset.p;
+    svg.querySelectorAll('g.n').forEach(g => { const pt = path.getPointAtLength(+g.dataset.f * len); g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`); g.querySelector('text').setAttribute('y', 25) });
+    const fill = svg.querySelector('.fill'), me = svg.querySelector('.me');
+    if (!prog) { fill.style.display = 'none'; return }
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, ms = reduce ? 0 : 1400;
+    fill.style.strokeDasharray = '100 100'; fill.style.strokeDashoffset = 100 - prog * 100;
+    const place = f => { const pt = path.getPointAtLength(f * len); me.setAttribute('cx', pt.x); me.setAttribute('cy', pt.y) };
+    place(prog);
+    if (!ms || sessionStorage.rjHomeDrawn === String(prog)) { if (!reduce) me.animate([{ opacity: 1 }, { opacity: .55 }, { opacity: 1 }], { duration: 2200, iterations: Infinity }); return }
+    sessionStorage.rjHomeDrawn = String(prog);
+    fill.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 100 - prog * 100 }], { duration: ms, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); place(prog * e); if (k < 1 && me.isConnected) requestAnimationFrame(step); else me.animate([{ opacity: 1 }, { opacity: .55 }, { opacity: 1 }], { duration: 2200, iterations: Infinity }) }; requestAnimationFrame(step);
   }
   let press = 0;
   function renderHome() {
@@ -719,8 +756,10 @@
     const box = document.createElement('div'); box.innerHTML = html; const node = box.firstElementChild;
     if (old) old.replaceWith(node); else { const anchor = app.querySelector('#sh-season') || app.querySelector('.hl-sky-slot'); if (!anchor) return; anchor.after(node) }
     try { uiLocalize?.(node) } catch (e) {}
-    // a long press on the locked card opens the preview (developers and store reviewers)
-    const b = node.querySelector('button');
+    homePath(node);
+    // a long press opens the preview (developers and store reviewers)
+    const b = node;
+    b.addEventListener('click', () => RJ.open()); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); RJ.open() } });
     b.addEventListener('touchstart', () => { press = setTimeout(() => { press = -1; hap(1); previewPanel() }, 1500) }, { passive: true });
     b.addEventListener('touchcancel', () => { if (press > 0) clearTimeout(press) });
     b.addEventListener('contextmenu', e => e.preventDefault());
