@@ -144,3 +144,34 @@ body.dark .az2-ic{background:linear-gradient(145deg,rgba(226,193,121,.18),rgba(2
 .az2-ctx-bar i{display:block;height:100%;background:linear-gradient(270deg,#f0d9a2,#c9a24a)}
 .az2-tap{margin-top:12px}
 .az2-hero p{color:inherit!important}
+/* زجاج قسم الأذكار (نفس زجاج المصحف) */
+.az2-search{background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32))!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 22px -14px rgba(120,86,34,.45),inset 0 1px 0 #fff!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+body.dark .az2-search{background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.03))!important;border-color:rgba(255,255,255,.12)!important;box-shadow:0 12px 26px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.12)!important}
+/* السماء تبقى، ويُضاف لها حافة زجاجية ولمعة علوية */
+.az2-hero{border:1px solid rgba(255,255,255,.3);box-shadow:0 22px 44px -18px rgba(40,25,5,.5),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.06)!important}
+.az2-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,0) 38%)}
+.az2-sw,.az2-hero .az2-kicker{background:linear-gradient(150deg,rgba(255,255,255,.3),rgba(255,255,255,.1))!important;border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px -10px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+.az2-hero-ring{border-radius:50%;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.26),rgba(255,255,255,.06) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -12px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.az2-hero .az2-cta{background:linear-gradient(150deg,rgba(255,250,232,.95),rgba(241,211,145,.85))!important;border:1px solid rgba(255,255,255,.7);box-shadow:0 12px 24px -10px rgba(0,0,0,.45),inset 0 1px 0 #fff!important;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.az2-hero .az2-cta:active{transform:scale(.94)}
+.az2-next{margin-inline:-6px;padding:10px 12px!important;border-top:0!important;border-radius:16px;background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* بطاقة «سبّح بلمسة»: زجاج بدل الأسود */
+.az2-tap{background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32))!important;border:1px solid rgba(255,255,255,.85)!important;color:#3d2c12;box-shadow:0 16px 34px -22px rgba(120,86,34,.55),inset 0 1px 0 #fff!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.az2-tap .az2-kicker{background:rgba(201,157,82,.14)!important;color:#8a6420!important}
+.az2-tap-ar{color:#5a3d10!important}
+.az2-tap small{color:#8a7a5a!important}
+.az2-tap .az2-link{color:#8a6420!important}
+.az2-tap-btn{background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.95),rgba(246,232,200,.45) 72%)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 14px 28px -14px rgba(120,86,34,.55),inset 0 1px 0 #fff,inset 0 -2px 6px rgba(201,157,82,.12)!important;color:#5a3d10!important;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.az2-tap-btn:active{transform:scale(.94)}
+.az2-tap-btn .az2-ring .bg{stroke:rgba(201,157,82,.18)!important}
+.az2-tap-btn .az2-ring .fg{stroke:#c99d52!important}
+.az2-tap-btn small{color:#8a7a5a!important}
+body.dark .az2-tap{background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.025))!important;border-color:rgba(255,255,255,.12)!important;color:#f3e8d0;box-shadow:0 18px 36px -18px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.12)!important}
+body.dark .az2-tap .az2-kicker{background:rgba(226,193,121,.12)!important;color:#e2c179!important}
+body.dark .az2-tap-ar{color:#f6e3b4!important}
+body.dark .az2-tap small,body.dark .az2-tap-btn small{color:rgba(243,232,208,.55)!important}
+body.dark .az2-tap .az2-link{color:#e2c179!important}
+body.dark .az2-tap-btn{background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.14),rgba(255,255,255,.03) 72%)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:0 14px 28px -14px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.14)!important;color:#f6e3b4!important}
+body.dark .az2-tap-btn .az2-ring .bg{stroke:rgba(226,193,121,.14)!important}body.dark .az2-tap-btn .az2-ring .fg{stroke:#e2c179!important}
+.az2-tap.full .az2-tap-btn .az2-ring .fg{stroke:#5fd3a2!important}
+.az2-sw button.on .ui-icon{color:#1a140c!important;opacity:1!important}
