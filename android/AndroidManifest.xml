@@ -409,6 +409,18 @@
                 android:resource="@xml/widget_calendar" />
         </receiver>
 
+        <receiver
+            android:name="com.mushafi.app.MushafiWidget$Now"
+            android:label="@string/widget_now"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_now" />
+        </receiver>
+
         <!-- Hands the verified update APK in cache/updates/ to the system installer -->
         <provider
             android:name="androidx.core.content.FileProvider"
