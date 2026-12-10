@@ -236,14 +236,15 @@
         <div class="tjx-card-h"><b>${name(cur.i)}<small>${wordsLabel(cur.n)}</small></b>${meter(cur.i)}</div>
         <p>${T(RULES[cur.i].t[0], RULES[cur.i].t[1])}</p>
         <div class="tjx-ayah" translate="no" aria-label="${T('الآية مع إبراز الحكم', 'The ayah with the rule highlighted')}">${words.map(w => `<span style="font-family:Page${w.p};font-palette:${spot(cur.i, w.p)}">${w.g}</span>`).join(' ')}</div>
-        <div class="tjx-nav"><button type="button" data-tjx="prev" aria-label="${T('الحكم السابق', 'Previous rule')}">${chev('M9 6l6 6-6 6')}</button><span translate="no">${numAr(found.indexOf(cur) + 1)} ${T('من', 'of')} ${numAr(found.length)}</span><button type="button" data-tjx="next" aria-label="${T('الحكم التالي', 'Next rule')}">${chev('M15 6l-6 6 6 6')}</button><button type="button" class="tjx-play" data-tjx="play">${chev('M8 5v14l11-7z')}${T('استمع للآية', 'Listen')}</button></div>
+        <div class="tjx-nav"><button type="button" data-tjx="prev" aria-label="${T('الحكم السابق', 'Previous rule')}">${chev('M9 6l6 6-6 6')}</button><span translate="no">${numAr(found.indexOf(cur) + 1)} ${T('من', 'of')} ${numAr(found.length)}</span><button type="button" data-tjx="next" aria-label="${T('الحكم التالي', 'Next rule')}">${chev('M15 6l-6 6 6 6')}</button></div>
+        <div class="tjp-wrap" data-key="${key}">${playerHtml(key)}</div>
       </div>` : ''}`;
     const bar = box.closest('.verse-toolbar');
     const q = bar?.querySelector('.lp2-q'); if (q) q.classList.toggle('tjx-hide', !!cur);
-    box.querySelectorAll('[data-tjx]').forEach(b => b.onclick = e => {
+    const pw = box.querySelector('.tjp-wrap'); if (pw) bindPlayer(pw, key);
+    box.querySelectorAll('.tjx-h [data-tjx], .tjx-chips [data-tjx], .tjx-nav [data-tjx]').forEach(b => b.onclick = e => {
       e.stopPropagation();
       const a = b.dataset.tjx, at = cur ? found.indexOf(cur) : -1;
-      if (a === 'play') { bar?.querySelector('[data-lp="audio"]')?.click(); return }
       const next = a === 'all' ? null : a === 'prev' ? found[(at - 1 + found.length) % found.length].i : a === 'next' ? found[(at + 1) % found.length].i : (+a === sel ? null : +a);
       try { tactile(1) } catch (x) {}
       tjxRender(box, key, words, next);
@@ -252,6 +253,83 @@
     });
     try { uiLocalize(box) } catch (e) {}
   }
+
+  /* ---------- مشغّل الآية داخل بطاقة التجويد (يستعمل تلاوة الآية نفسها في التطبيق) ---------- */
+  const SHORT = { 7: 'العفاسي', 133: 'المعيقلي', 6: 'الحصري', 2: 'عبد الباسط', 3: 'السديس', 1001: 'الحذيفي', 1002: 'محمد أيوب', 1003: 'خالد المهنا', 1004: 'إبراهيم الأخضر', 1005: 'أحمد النفيس' };
+  const tjp = { open: false, timer: 0, est: null };
+  const g = f => { try { return f() } catch (e) { return undefined } };
+  const rName = r => !isEn() && SHORT[r] ? SHORT[r] : (g(() => audioIndex[r].name) || '');
+  const rPhoto = r => g(() => surahReaderPortraits[r]) ? `<img src="images/${surahReaderPortraits[r]}.png" alt="" decoding="async">` : `<b>${(rName(r) || '؟').trim().split(/\s+/).pop().slice(0, 1)}</b>`;
+  const readersFor = key => g(() => audioReaderOrder.filter(r => audioVerseAvailable(r, key))) || [];
+  const vStatus = key => g(() => inlineVerse.key === key ? inlineVerse.status : 'stopped') || 'stopped';
+  const IC = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+    spin: '<svg viewBox="0 0 24 24" class="tjp-spin" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
+    down: '<svg viewBox="0 0 24 24" class="s" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'
+  };
+  function playerHtml(key) {
+    const rs = readersFor(key); if (!rs.length) return '';
+    const st = vStatus(key), on = st === 'playing' || st === 'loading' || st === 'paused';
+    const reader = rs.includes(g(() => inlineVerse.reader)) ? inlineVerse.reader : rs[0];
+    const count = g(() => inlineVerse.count) || 1, done = g(() => inlineVerse.completed) || 0;
+    const sub = st === 'loading' ? T('جارٍ تجهيز الآية…', 'Preparing…') : st === 'paused' ? T('متوقفة مؤقتًا', 'Paused') : on
+      ? (count > 1 ? T(`المرة ${ar(Math.min(done + 1, count))} من ${ar(count)} · ${rName(reader)}`, `Time ${Math.min(done + 1, count)} of ${count} · ${rName(reader)}`) : rName(reader))
+      : st === 'ended' ? T('اكتملت التلاوة · أعدها لتتقن الحكم', 'Done · play again to master it') : T('اسمع الحكم بصوت القارئ', 'Hear the rule from the reciter');
+    return `<div class="tjp ${on ? 'on' : ''} ${st === 'playing' ? 'live' : ''}">
+        <button type="button" class="tjp-btn" data-tjp="play" aria-label="${st === 'playing' ? T('إيقاف مؤقت', 'Pause') : T('تشغيل الآية', 'Play the ayah')}"><svg class="tjp-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle class="v" cx="24" cy="24" r="21"/></svg>${st === 'loading' ? IC.spin : st === 'playing' ? IC.pause : IC.play}</button>
+        <div class="tjp-mid"><b>${on ? (st === 'paused' ? T('متوقفة', 'Paused') : T('يُتلى الآن', 'Reciting')) : T('استمع للآية', 'Listen to the ayah')}</b><small>${sub}</small>${st === 'playing' ? '<span class="tjp-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' : ''}</div>
+        <button type="button" class="tjp-reader ${tjp.open ? 'open' : ''}" data-tjp="readers" aria-expanded="${tjp.open}" aria-label="${T('القارئ', 'Reciter')}: ${rName(reader)}"><span class="tjp-ph">${rPhoto(reader)}</span><span>${rName(reader)}</span>${IC.down}</button>
+      </div>
+      ${tjp.open ? `<div class="tjp-readers" role="listbox">${rs.map(r => `<button type="button" role="option" aria-selected="${r === reader}" class="${r === reader ? 'on' : ''}" data-tjp="r${r}"><span class="tjp-ph">${rPhoto(r)}</span><span>${rName(r)}</span></button>`).join('')}</div>` : ''}
+      <div class="tjp-rep"><span>${T('التكرار', 'Repeat')}</span>${[1, 3, 5].map(n => `<button type="button" class="${count === n ? 'on' : ''}" data-tjp="x${n}" aria-pressed="${count === n}" translate="no">×${numAr(n)}</button>`).join('')}<em>${count > 1 ? T('تُعاد الآية لتثبيت الحكم', 'Repeats to fix the rule') : T('كرّر لتتقن النطق', 'Repeat to perfect it')}</em></div>`;
+  }
+  function paintRing(w, key) {
+    const v = w.querySelector('.tjp-ring .v'); if (!v) return;
+    const st = vStatus(key), count = g(() => inlineVerse.count) || 1, done = g(() => inlineVerse.completed) || 0;
+    let part = 0;
+    if (st === 'playing') {
+      const pass = key + ':' + done;
+      if (!tjp.est || tjp.est.pass !== pass) { const n = (g(() => chapters[+key.split(':')[0] - 1].verses[+key.split(':')[1] - 1].text_uthmani) || '').split(' ').length; tjp.est = { pass, t0: performance.now(), dur: Math.max(3000, n * 650) } }
+      part = Math.min(.92, 1 - Math.exp(-(performance.now() - tjp.est.t0) / tjp.est.dur * 1.6));
+    } else if (st !== 'paused') tjp.est = null;
+    const p = st === 'ended' ? 1 : (st === 'playing' || st === 'paused') ? (done + part) / count : 0;
+    v.style.strokeDashoffset = 132 * (1 - Math.max(0, Math.min(1, p)));
+  }
+  function bindPlayer(w, key) {
+    let last = '';
+    const repaint = force => {
+      const sig = [vStatus(key), g(() => inlineVerse.completed), g(() => inlineVerse.count), g(() => inlineVerse.reader), tjp.open].join('|');
+      if (force || sig !== last) { last = sig; w.innerHTML = playerHtml(key); w.querySelectorAll('[data-tjp]').forEach(b => b.onclick = act); w.closest('.tjx-card')?.querySelector('.tjx-ayah')?.classList.toggle('tjp-live', vStatus(key) === 'playing'); try { uiLocalize(w) } catch (e) {} }
+      paintRing(w, key);
+    };
+    const start = () => g(() => {
+      if (inlineVerse.key !== key) { stopInlineVerse(); inlineVerse.key = key; inlineVerse.completed = 0; inlineVerse.message = '' }
+      const rs = readersFor(key); if (!rs.length) return;
+      if (!rs.includes(inlineVerse.reader)) { inlineVerse.reader = rs[0]; localStorage.verseReader = inlineVerse.reader }
+      playInlineVerse();
+    });
+    function act(e) {
+      e.stopPropagation(); const a = this.dataset.tjp, st = vStatus(key);
+      try { tactile(1) } catch (x) {}
+      if (a === 'play') { if (st === 'playing') g(() => pauseInlineVerse()); else if (st === 'paused') g(() => resumeInlineVerse()); else if (st !== 'loading') start() }
+      else if (a === 'readers') { tjp.open = !tjp.open }
+      else if (a[0] === 'r') { const r = +a.slice(1), was = st === 'playing' || st === 'loading' || st === 'paused'; g(() => { inlineVerse.reader = r; localStorage.verseReader = r }); tjp.open = false; if (was) { g(() => stopInlineVerse()); start() } }
+      else if (a[0] === 'x') { const n = +a.slice(1); g(() => { inlineVerse.count = n; if (n !== 5) localStorage.verseRepeat = n }) }
+      repaint(true);
+      try { positionVerseToolbar() } catch (x) {}
+    }
+    clearInterval(tjp.timer);
+    tjp.timer = setInterval(() => {
+      if (!w.isConnected) {   // أُغلقت النافذة أو تغيّر الحكم: لا تترك التلاوة تعمل بلا مشغّل ظاهر
+        clearInterval(tjp.timer); tjp.timer = 0;
+        setTimeout(() => { if (!document.querySelector(`.tjp-wrap[data-key="${key}"]`) && ['playing', 'loading', 'paused'].includes(vStatus(key))) g(() => stopInlineVerse()) }, 60);
+        return;
+      }
+      repaint(false);
+    }, 250);
+    repaint(true);
+  }
   if (typeof selectVerse === 'function') {
     const prevSelect = selectVerse;
     selectVerse = function (key, ...rest) {
@@ -259,7 +337,7 @@
       if (active()) {
         const bar = document.querySelector('.verse-toolbar.lp2'), acts = bar?.querySelector('.lp2-a');
         if (acts && !bar.querySelector('.tjx')) {
-          const box = document.createElement('div'); box.className = 'tjx'; box.hidden = true; acts.after(box); bar.classList.add('has-tjx');
+          tjp.open = false; const box = document.createElement('div'); box.className = 'tjx'; box.hidden = true; acts.after(box); bar.classList.add('has-tjx');
           ayahWords(key).then(words => {
             if (!box.isConnected || !words.length) { box.remove(); return }
             box.hidden = false; tjxRender(box, key, words, null);
