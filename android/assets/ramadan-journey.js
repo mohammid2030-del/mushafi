@@ -667,10 +667,24 @@
   }
 
   /* ---------- preview panel ---------- */
+  /* the app's web view has no prompt() dialog: the review code is typed in a small sheet of our own */
+  function codeSheet() {
+    return new Promise(res => {
+      document.querySelector('.rj-code')?.remove();
+      const w = document.createElement('div'); w.className = 'rj-code'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', T('رمز المعاينة'));
+      w.innerHTML = `<form><b>${T('رمز المعاينة')}</b><small>${T('للمطورين ومراجعي المتجر')}</small><input autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-label="${T('رمز المعاينة')}"><div><button type="button" class="no">${T('إلغاء')}</button><button class="go">${T('دخول')}</button></div></form>`;
+      document.body.append(w);
+      const done = v => { w.remove(); res(v) };
+      w.addEventListener('click', e => { if (e.target === w) done(null) });
+      w.querySelector('.no').onclick = () => done(null);
+      w.querySelector('form').onsubmit = e => { e.preventDefault(); done(w.querySelector('input').value) };
+      setTimeout(() => w.querySelector('input').focus(), 60);
+    });
+  }
   async function previewPanel() {
     refresh();
     if (!st.preview) {
-      const code = E.preview.dev ? 'dev' : prompt(T('رمز المعاينة'));
+      const code = E.preview.dev ? 'dev' : await codeSheet();
       if (code == null) return;
       if (!(await E.preview.unlock(code))) { notice(T('رمز غير صحيح')); return }
       await devContent(); refresh();
@@ -707,8 +721,11 @@
     try { uiLocalize?.(node) } catch (e) {}
     // a long press on the locked card opens the preview (developers and store reviewers)
     const b = node.querySelector('button');
-    b.addEventListener('touchstart', () => { press = setTimeout(() => { press = -1; previewPanel() }, 1600) }, { passive: true });
-    const cancel = () => { if (press > 0) clearTimeout(press) }; b.addEventListener('touchend', e => { cancel(); if (press === -1) { e.preventDefault(); press = 0 } }); b.addEventListener('touchmove', cancel, { passive: true });
+    b.addEventListener('touchstart', () => { press = setTimeout(() => { press = -1; hap(1); previewPanel() }, 1500) }, { passive: true });
+    b.addEventListener('touchcancel', () => { if (press > 0) clearTimeout(press) });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    const cancel = () => { if (press > 0) clearTimeout(press) }; b.addEventListener('touchend', e => { cancel(); if (press === -1) { e.preventDefault(); b.dataset.skip = '1'; press = 0 } });
+    b.addEventListener('click', e => { if (b.dataset.skip) { e.stopImmediatePropagation(); e.preventDefault(); delete b.dataset.skip } }, true); b.addEventListener('touchmove', cancel, { passive: true });
   }
   const prevLayout = homeLayout;
   homeLayout = function (...args) { const r = prevLayout.apply(this, args); try { renderHome() } catch (e) { console.error(e) } return r };

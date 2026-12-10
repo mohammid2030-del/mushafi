@@ -384,3 +384,11 @@ html[dir=rtl] .rj-home>button::before{background:linear-gradient(-90deg,rgba(25,
 .rj-page [hidden]{display:none!important}
 .rj-seek{direction:ltr}
 html[dir=rtl] .rj-seek input{transform:none}
+.rj-code{position:fixed;inset:0;z-index:200;background:rgba(10,8,5,.45);display:flex;align-items:center;justify-content:center;padding:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rj-code form{width:100%;max-width:340px;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:6px;color:#2a1d0c;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,248,232,.85));border:1px solid #fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+body.dark .rj-code form{color:#efe6d6;background:linear-gradient(150deg,rgba(44,40,34,.96),rgba(24,22,19,.94));border-color:rgba(255,255,255,.12)}
+.rj-code b{font-size:17px}.rj-code small{opacity:.7;font-size:12.5px}
+.rj-code input{margin:10px 0 6px;font:600 17px system-ui;letter-spacing:1px;text-align:center;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.4);background:rgba(255,255,255,.6);color:inherit}
+body.dark .rj-code input{background:rgba(255,255,255,.06)}
+.rj-code div{display:flex;gap:8px}.rj-code button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.3);background:none;color:inherit;font:inherit;font-weight:700}
+.rj-code .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}
