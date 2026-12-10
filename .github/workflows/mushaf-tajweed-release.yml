@@ -53,12 +53,13 @@ jobs:
               if len(b) != size or hashlib.sha256(b).hexdigest() != sha: bad.append(name + ' differs')
           if bad: print('\n'.join(bad[:20])); sys.exit('font files do not match the app manifest')
           print('all', len(m), 'fonts verified')
+          import zipfile
+          out = os.path.join('out', os.environ['ZIP'])
+          with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as z:
+              for name in m: z.write(os.path.join(src, name), name)
+              for extra in ('LICENSE.md', 'NOTICE.md'): z.write(os.path.join('work/package', extra), extra)
+          print(out, os.path.getsize(out), 'bytes,', len(m) + 2, 'files')
           EOF
-          cd work/package
-          names=$(python3 -c "import json;print(' '.join(json.load(open('../../android/assets/mushaf/tajweed-v4.json'))['files']))")
-          (cd fonts && zip -q -0 -X "../../../out/$ZIP" $names)
-          zip -q -0 -X "../../out/$ZIP" LICENSE.md NOTICE.md
-          cd ../..
           ls -l "out/$ZIP"; sha256sum "out/$ZIP"
       - name: Publish pre-release
         if: steps.have.outputs.skip != '1'
