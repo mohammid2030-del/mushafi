@@ -175,3 +175,4 @@ body.dark .az2-tap-btn{background:radial-gradient(circle at 50% 30%,rgba(255,255
 body.dark .az2-tap-btn .az2-ring .bg{stroke:rgba(226,193,121,.14)!important}body.dark .az2-tap-btn .az2-ring .fg{stroke:#e2c179!important}
 .az2-tap.full .az2-tap-btn .az2-ring .fg{stroke:#5fd3a2!important}
 .az2-sw button.on .ui-icon{color:#1a140c!important;opacity:1!important}
+.az2-hero.az2-hero .az2-cta,.az2-hero.az2-hero .az2-cta *{color:#2a1d08!important}
