@@ -136,6 +136,12 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Season podcast episodes («ثلاثون ليلة من نور») -->
+        <service
+            android:name="com.mushafi.app.PodcastPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- Adhan audio started from the prayer alarm -->
         <service
             android:name="com.mushafi.app.AdhanPlaybackService"
@@ -174,6 +180,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Season notices (the opening of a season, each new day of the journey) -->
+        <receiver
+            android:name="com.mushafi.app.SeasonNotifyReceiver"
+            android:exported="false" />
 
         <receiver
             android:name="com.mushafi.app.DailyReminderReceiver"

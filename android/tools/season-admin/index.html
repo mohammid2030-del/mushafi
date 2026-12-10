@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة محتوى المواسم — مصحفي</title>
+<style>
+:root{--g:#b7863c;--ink:#2a1d0c;--soft:#7a6243;--bg:#faf5ea;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:#1b160f;color:#f3e6c8;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;flex:1}header button,.btn{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:#efe4cc}.btn.danger{background:#f4c7bb}
+main{display:grid;grid-template-columns:240px 1fr;gap:16px;padding:16px;max-width:1300px;margin:auto}
+nav{background:var(--card);border-radius:14px;padding:10px;height:calc(100vh - 100px);overflow:auto;position:sticky;top:70px}
+nav button{display:block;width:100%;text-align:start;border:0;background:none;padding:7px 10px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:#f3e3bd;font-weight:700}nav h3{font-size:12px;color:var(--soft);margin:12px 8px 4px}
+section{background:var(--card);border-radius:14px;padding:18px}
+label{display:block;font-size:13px;color:var(--soft);margin:12px 0 4px}
+input,textarea,select{width:100%;font:inherit;padding:8px 10px;border:1px solid #e2d4b4;border-radius:9px;background:#fffdf8}
+textarea{min-height:70px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+fieldset{border:1px solid #eadfc6;border-radius:12px;margin:14px 0;padding:6px 14px 14px}legend{font-weight:700;color:var(--g);padding:0 6px}
+.note{font-size:13px;color:var(--soft);background:#fbf3e1;border-radius:10px;padding:10px 12px}
+.warn{background:#fde8e2;color:#7b2a17}.files a{display:inline-block;margin:4px 8px 4px 0}
+.prev{border:1px dashed #d9c18b;border-radius:12px;padding:12px;margin-top:10px;background:#fffaf0}
+</style>
+</head>
+<body>
+<header><h1>لوحة محتوى المواسم · رحلتك مع رمضان</h1>
+<button onclick="openFile()">فتح ملفات</button><button onclick="exportAll()">تصدير للنشر</button><input type="file" id="fin" multiple accept=".json" hidden></header>
+<main><nav id="nav"></nav><section id="pane"></section></main>
+<script>
+'use strict';
+/* Runs on the editor's own computer only (open this file in a browser). Nothing is uploaded from here:
+   «تصدير للنشر» produces seasons.json and the day files, which are then attached to the project's release
+   (season-config for the schedule, ramadan-<year> for the content). The app reads a day file only once its day opens. */
+const S = JSON.parse(localStorage.seasonAdmin || 'null') || {
+  config: { v: 1, seasons: { ramadan: { 1448: { start: '', days: null, manual: null, openBefore: 3, notices: true, content: 'https://github.com/mohammid2030-del/mushafi/releases/download/ramadan-1448/' } } }, previewHash: '' },
+  year: 1448, days: {}
+};
+const save = () => localStorage.seasonAdmin = JSON.stringify(S);
+const LOC = ['ar', 'en', 'fr', 'tr', 'ur', 'bn', 'ru', 'am'];
+let cur = 'schedule';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function nav() {
+  const d = Array.from({ length: 30 }, (_, i) => `<button class="${cur === 'd' + (i + 1) ? 'on' : ''}" onclick="go('d${i + 1}')">اليوم ${i + 1}${S.days[i + 1]?.title ? ' · ' + esc(S.days[i + 1].title).slice(0, 18) : ''}</button>`).join('');
+  document.getElementById('nav').innerHTML = `<button class="${cur === 'schedule' ? 'on' : ''}" onclick="go('schedule')">المواعيد والإطلاق</button><button class="${cur === 'preview' ? 'on' : ''}" onclick="go('preview')">معاينة كل الأيام</button><button class="${cur === 'stats' ? 'on' : ''}" onclick="go('stats')">الإحصاءات</button><h3>المحطات اليومية</h3>${d}`;
+}
+function go(k) { cur = k; nav(); pane() }
+function sea() { return S.config.seasons.ramadan[S.year] }
+function pane() {
+  const P = document.getElementById('pane');
+  if (cur === 'schedule') {
+    const s = sea();
+    P.innerHTML = `<h2>المواعيد والإطلاق — رمضان ${S.year} هـ</h2>
+    <p class="note">اترك تاريخ البداية فارغًا ليحسبه التطبيق من تقويم أم القرى. عند إعلان رؤية الهلال اكتب التاريخ المعتمد وعدد أيام الشهر (٢٩ أو ٣٠) ثم صدّر وانشر <b>seasons.json</b>؛ يصل التعديل للمستخدمين دون تحديث التطبيق.</p>
+    <div class="row"><div><label>السنة الهجرية</label><input type="number" value="${S.year}" onchange="S.year=+this.value;S.config.seasons.ramadan[S.year]=S.config.seasons.ramadan[S.year]||{openBefore:3,notices:true};save();pane()"></div>
+    <div><label>أول يوم في رمضان (معتمد)</label><input type="date" value="${esc(s.start)}" onchange="sea().start=this.value;save()"></div>
+    <div><label>عدد أيام الشهر</label><select onchange="sea().days=this.value?+this.value:null;save()"><option value="">تقديري</option><option ${s.days === 29 ? 'selected' : ''}>29</option><option ${s.days === 30 ? 'selected' : ''}>30</option></select></div>
+    <div><label>الفتح قبل رمضان (أيام)</label><input type="number" min="0" max="10" value="${s.openBefore ?? 3}" onchange="sea().openBefore=+this.value;save()"></div></div>
+    <div class="row"><div><label>فتح / إغلاق يدوي</label><select onchange="sea().manual=this.value||null;save()"><option value="">تلقائي حسب التاريخ</option><option value="open" ${s.manual === 'open' ? 'selected' : ''}>فتح الموسم الآن</option><option value="closed" ${s.manual === 'closed' ? 'selected' : ''}>إغلاق الموسم</option></select></div>
+    <div><label>التنبيهات</label><select onchange="sea().notices=this.value==='1';save()"><option value="1">مفعّلة</option><option value="0" ${s.notices === false ? 'selected' : ''}>موقوفة</option></select></div></div>
+    <label>رابط ملفات المحتوى (إصدار المشروع)</label><input value="${esc(s.content)}" onchange="sea().content=this.value;save()">
+    <label>رمز معاينة لمراجعي المتجر (يُحفظ مُجزّأً SHA-256 فقط)</label><input placeholder="اكتب رمزًا جديدًا لتغييره" onchange="setCode(this.value)"><p class="note">الرمز الحالي مضمّن في التطبيق: MUSHAFI-RAMADAN-REVIEW. المعاينة تعرض محتوى تجريبيًا ولا تفتح المحتوى المعتمد قبل موعده.</p>`;
+    return;
+  }
+  if (cur === 'preview') {
+    P.innerHTML = '<h2>معاينة كل الأيام</h2>' + Array.from({ length: 30 }, (_, i) => { const d = S.days[i + 1]; return `<div class="prev"><b>اليوم ${i + 1}: ${esc(d?.title || '— لم يُكتب بعد')}</b><br><small>${d ? ['ayah', 'hadith', 'story', 'episodeData', 'dua', 'deed', 'question', 'ward'].map(k => (d[k] ? '✓ ' : '✗ ') + k).join(' · ') : ''}</small></div>` }).join('');
+    return;
+  }
+  if (cur === 'stats') { P.innerHTML = '<h2>الإحصاءات</h2><p class="note warn">لا تُجمع أي بيانات استخدام حاليًا. عرض إحصاءات مجمّعة (عدد مرات فتح المحطات دون أي بيانات شخصية) يحتاج خادمًا صغيرًا يستقبل عدّادات مجهولة؛ لم يُنشأ لأنه يحتاج موافقتك.</p>'; return }
+  const n = +cur.slice(1), d = S.days[n] = S.days[n] || { n };
+  const f = (path, label, type = 'input') => { const v = path.split('.').reduce((o, k) => o?.[k], d) ?? ''; return `<label>${label}</label>${type === 'ta' ? `<textarea data-p="${path}">${esc(v)}</textarea>` : `<input data-p="${path}" value="${esc(v)}">`}` };
+  P.innerHTML = `<h2>محطة اليوم ${n}</h2>
+  ${f('title', 'العنوان')}${f('message', 'رسالة اليوم', 'ta')}
+  <fieldset><legend>آية اليوم وتفسيرها</legend><div class="row"><div>${f('ayah.key', 'رقم الآية (سورة:آية) مثل 2:183')}</div><div>${f('ayah.ref', 'الإحالة')}</div></div>${f('ayah.text', 'نص الآية (من المصحف)', 'ta')}${f('ayah.tafsir', 'التفسير', 'ta')}${f('ayah.source', 'مصدر التفسير')}</fieldset>
+  <fieldset><legend>الحديث</legend>${f('hadith.text', 'نص الحديث', 'ta')}${f('hadith.source', 'المصدر والرقم والحكم')}</fieldset>
+  <fieldset><legend>الدعاء والعمل الصالح</legend>${f('dua.text', 'الدعاء', 'ta')}${f('dua.source', 'مصدر الدعاء')}${f('deed', 'العمل الصالح')}</fieldset>
+  <fieldset><legend>سؤال اليوم</legend>${f('question.q', 'السؤال')}<label>الخيارات (سطر لكل خيار، والأول هو الصحيح)</label><textarea id="qopts">${esc((d.question?.options || []).join('\n'))}</textarea>${f('question.note', 'فائدة بعد الإجابة', 'ta')}</fieldset>
+  <fieldset><legend>الورد</legend><div class="row"><div>${f('ward.label', 'الوصف')}</div><div>${f('ward.pages', 'عدد الصفحات')}</div></div></fieldset>
+  <fieldset><legend>حلقة البودكاست «ثلاثون ليلة من نور»</legend>${f('episodeData.title', 'عنوان الحلقة')}${f('episodeData.sub', 'وصف قصير')}<div class="row"><div>${f('episodeData.audio', 'رابط الصوت (من إصدار المشروع)')}</div><div>${f('episodeData.video', 'رابط الفيديو (اختياري)')}</div><div>${f('episodeData.duration', 'المدة بالثواني')}</div></div>${f('episodeData.cover', 'رابط الغلاف (اختياري)')}
+   <label>النص المتزامن: الصق ملف ترجمة SRT أو VTT</label><textarea id="subs" placeholder="00:00:01.000 --> 00:00:04.000&#10;نص السطر"></textarea><small>${(d.episodeData?.transcript || []).length} سطرًا محفوظًا</small></fieldset>
+  <fieldset><legend>القصة</legend><label>القصة بصيغة JSON (العنوان، المشاهد: نص وخلفية dawn|day|sunset|night وصوت اختياري وعنصر تفاعلي lantern|star|palm|door، الأسئلة، المصادر)</label><textarea id="story" style="min-height:160px">${esc(d.story ? JSON.stringify(d.story, null, 1) : '')}</textarea></fieldset>
+  <fieldset><legend>الترجمات</legend><label>اللغة</label><select id="loc">${LOC.filter(l => l !== 'ar').map(l => `<option>${l}</option>`).join('')}</select><label>الحقول المترجمة بصيغة JSON مثل {"title":"…","message":"…","deed":"…"}</label><textarea id="i18n">${esc(JSON.stringify(d.i18n || {}, null, 1))}</textarea></fieldset>
+  <button class="btn" onclick="saveDay(${n})">حفظ المحطة</button> <button class="btn danger" onclick="if(confirm('حذف محتوى اليوم؟')){delete S.days[${n}];save();go('d${n}')}">حذف</button>`;
+}
+function setPath(o, p, v) { const k = p.split('.'); let x = o; for (let i = 0; i < k.length - 1; i++) x = x[k[i]] = x[k[i]] || {}; x[k.at(-1)] = v }
+function parseSubs(text) {
+  const out = [], toS = t => { const m = /(?:(\d+):)?(\d+):(\d+)[.,](\d+)/.exec(t); return m ? (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000 : 0 };
+  for (const b of String(text).replace(/\r/g, '').split(/\n\n+/)) { const L = b.split('\n'), i = L.findIndex(l => l.includes('-->')); if (i >= 0) out.push([Math.round(toS(L[i].split('-->')[0]) * 10) / 10, L.slice(i + 1).join(' ').trim()]) }
+  return out.filter(c => c[1]);
+}
+function saveDay(n) {
+  const d = S.days[n] = { n };
+  document.querySelectorAll('[data-p]').forEach(e => { const v = e.value.trim(); if (v) setPath(d, e.dataset.p, /pages|duration/.test(e.dataset.p) ? +v : v) });
+  const o = document.getElementById('qopts').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (d.question || o.length) { d.question = d.question || {}; d.question.options = o; d.question.answer = 0 }
+  const subs = document.getElementById('subs').value.trim(); const old = JSON.parse(localStorage.seasonAdmin || '{}').days?.[n]?.episodeData?.transcript;
+  if (d.episodeData) d.episodeData.transcript = subs ? parseSubs(subs) : (old || []);
+  try { const st = document.getElementById('story').value.trim(); if (st) d.story = JSON.parse(st) } catch (e) { alert('صيغة القصة غير صحيحة'); return }
+  try { const t = JSON.parse(document.getElementById('i18n').value || '{}'); if (Object.keys(t).length) d.i18n = t } catch (e) { alert('صيغة الترجمات غير صحيحة'); return }
+  if (d.episodeData) d.episode = n;
+  save(); nav(); alert('حُفظت المحطة ' + n);
+}
+async function setCode(code) { if (!code) return; const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code.trim().toUpperCase())); S.config.previewHash = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); save(); alert('حُفظ الرمز الجديد') }
+function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' })); a.download = name; a.textContent = name; return a }
+function exportAll() {
+  const P = document.getElementById('pane'); P.innerHTML = '<h2>ملفات النشر</h2><p class="note">ارفع <b>seasons.json</b> إلى إصدار <b>season-config</b>، وملفات الأيام إلى إصدار المحتوى. انشر ملف اليوم قبل موعده بوقت قصير فقط، لأن الملف المنشور يمكن الوصول إليه برابطه حتى لو لم يطلبه التطبيق.</p><div class="files"></div>';
+  const box = P.querySelector('.files'); box.append(download('seasons.json', S.config));
+  for (const [n, d] of Object.entries(S.days)) if (d.title) box.append(download(`day-${String(n).padStart(2, '0')}.json`, d));
+}
+function openFile() { const i = document.getElementById('fin'); i.onchange = async () => { for (const f of i.files) { const j = JSON.parse(await f.text()); if (j.v === 1 && j.seasons) S.config = j; else if (j.n) S.days[j.n] = j } save(); go(cur) }; i.click() }
+go('schedule');
+</script>
+</body>
+</html>

@@ -1,0 +1,761 @@
+'use strict';
+/* «رحلتك مع رمضان»: the journey map (five stages, one station a day), the daily station, preparations and goals,
+   the podcast «ثلاثون ليلة من نور», stories, and the season's companions (khatma, giving, journal, duas, suhoor,
+   iftar, the last ten nights, the harvest, the Eid card). Dates, locks and content come from season-engine.js.
+   Progress, notes and goals stay on the phone; nothing needs an account. No sound plays unless the user starts it. */
+(function () {
+  const E = window.SeasonEngine; if (!E) return;
+  const ID = 'ramadan';
+  const T = t => (typeof uiTranslate === 'function' ? uiTranslate(t) : t);
+  const A = n => (typeof ar === 'function' ? ar(n) : String(n));
+  const H = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
+  const hap = k => { try { if (window.AndroidReader?.haptic) AndroidReader.haptic(k || 0); else navigator.vibrate?.(k ? 18 : 8) } catch (e) {} };
+  const notice = t => { try { showSmallNotice(t) } catch (e) {} };
+  const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lite = () => localStorage.rjLite === '1' || (localStorage.rjLite !== '0' && ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3)));
+
+  /* ---------- progress (local only) ---------- */
+  let st = null;
+  const key = k => `rj.${st?.hy || 0}.${k}`;
+  const load = (k, d) => { try { const v = localStorage.getItem(key(k)); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
+  const save = (k, v) => { try { localStorage.setItem(key(k), JSON.stringify(v)) } catch (e) {} };
+  const prog = () => load('days', {});
+  function mark(n, step, on = true) { const p = prog(); p[n] = p[n] || {}; p[n][step] = on ? Date.now() : 0; save('days', p); }
+  const done = (n, step) => !!prog()[n]?.[step];
+
+  /* ---------- content: test content in preview, else the published day files ---------- */
+  let dev = null;
+  function devContent() {
+    if (window.RJ_DEV_CONTENT) return Promise.resolve(window.RJ_DEV_CONTENT);
+    if (dev) return dev;
+    return dev = new Promise(res => { const s = document.createElement('script'); s.src = 'ramadan-dev-content.js'; s.onload = () => res(window.RJ_DEV_CONTENT || null); s.onerror = () => res(null); document.head.append(s) });
+  }
+  function cached(n) { return load('c' + n, null) }
+  /* a day file may carry translations: { ..., i18n: { en: { title, message, deed, ... } } } */
+  function localized(c) { try { const l = typeof uiLocale === 'function' ? uiLocale() : 'ar'; const t = c?.i18n?.[l]; return t ? Object.assign({}, c, t) : c } catch (e) { return c } }
+  async function dayContent(n) { return localized(await rawDay(n)) }
+  async function rawDay(n) {
+    if (st.preview) return (await devContent())?.days[n - 1] || null;
+    if (!E.dayOpen(st, n)) return null; // a day that is not open yet is never requested
+    const c = cached(n); if (c) return c;
+    if (!st.content) return null;
+    const j = await E.fetchJson(`${st.content}day-${String(n).padStart(2, '0')}.json`);
+    if (j && typeof j === 'object' && j.n === n) { save('c' + n, j); return j }
+    return null;
+  }
+  async function episode(n) {
+    if (st.preview) return (await devContent())?.episodes[n - 1] || null;
+    const d = await dayContent(n); return d?.episodeData || null;
+  }
+  async function story(idOrObj) {
+    if (idOrObj && typeof idOrObj === 'object') return idOrObj;
+    if (st.preview) return (await devContent())?.stories[idOrObj] || null;
+    return null;
+  }
+  const quickTitle = n => (st.preview ? window.RJ_DEV_CONTENT?.days[n - 1]?.title : cached(n)?.title) || '';
+
+  /* ---------- time of day (from the prayer times when known) ---------- */
+  function tod() {
+    const now = Date.now();
+    try {
+      const d = readPrayerData()?.days?.find(x => x.fajr && Math.abs(x.fajr - now) < 86400000 && new Date(x.fajr).toDateString() === new Date().toDateString());
+      if (d) {
+        if (now < d.fajr - 15 * 60000 || now > d.isha) return 'night';
+        if (now < (d.sunrise || d.fajr + 80 * 60000) + 30 * 60000) return 'dawn';
+        if (now > d.maghrib - 45 * 60000) return now > d.maghrib + 25 * 60000 ? 'night' : 'sunset';
+        return 'day';
+      }
+    } catch (e) {}
+    const h = new Date().getHours();
+    return h < 4 || h >= 20 ? 'night' : h < 7 ? 'dawn' : h >= 17 ? 'sunset' : 'day';
+  }
+
+  /* ---------- scenes: layered sky, sand, water, lanterns — drawn with CSS and SVG, no images ---------- */
+  function stars(count, seed) {
+    let s = seed, out = '';
+    const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < count; i++) out += `<i style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 62).toFixed(1)}%;--s:${(1 + r() * 1.8).toFixed(1)}px;--d:${(r() * 4).toFixed(1)}s"></i>`;
+    return `<div class="rj-stars">${out}</div>`;
+  }
+  const LANTERN = '<svg viewBox="0 0 34 64" aria-hidden="true"><path d="M13 1h8l-1 3h-6z" fill="url(#rjG)"/><path d="M9 4h16c0 3-2 5-8 5S9 7 9 4z" fill="url(#rjG)"/><path d="M8 10h18l3 6c1 9 0 20-3 27H8C5 36 4 25 5 16z" fill="url(#rjLit)"/><path d="M17 14c3 4 5 9 5 14 0 6-2 9-5 9s-5-3-5-9c0-5 2-10 5-14z" fill="#fff6dc"/><path d="M7 43h20l-3 5H10z" fill="url(#rjG)"/><circle cx="17" cy="56" r="2.4" fill="url(#rjG)"/></svg>';
+  const PALM = (x, s) => `<svg class="rj-palm" style="left:${x}%;--k:${s}" viewBox="0 0 60 90" aria-hidden="true"><path d="M30 88c1-20 0-40-3-56" stroke="var(--palm)" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M27 32c-8-6-18-6-25 0 8-1 15 0 25 2zM27 32c-3-9-11-15-20-15 7 3 12 8 20 15zM27 32c4-9 12-13 22-12-8 2-14 7-22 12zM27 32c9-4 19-2 26 5-9-3-17-4-26-5zM27 32c0-9 5-17 13-21-5 6-9 13-13 21z" fill="var(--palm)"/></svg>`;
+  function scene(env, t, opts = {}) {
+    const night = t === 'night', dawn = t === 'dawn';
+    const sky = `<div class="rj-sky"></div>${night || dawn ? stars(night ? 46 : 18, env.length * 97 + 13) : ''}`;
+    const orb = night ? '<div class="rj-moon"><svg viewBox="0 0 24 24"><path d="M14 3.5a8.5 8.5 0 1 0 6.5 13.6A7 7 0 0 1 14 3.5z" fill="url(#rjMoon)"/></svg></div>' : '<div class="rj-sun"></div>';
+    const clouds = !night ? '<div class="rj-clouds"><b></b><b></b><b></b></div>' : '';
+    const far = '<svg class="rj-far" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 C60 60 110 70 160 82 S270 55 330 70 S390 80 400 76 V120 H0z" fill="var(--far)"/></svg>';
+    let mid = '';
+    if (env === 'oasis') mid = `<div class="rj-water"><i></i></div>${PALM(12, 1)}${PALM(22, .7)}${PALM(78, .85)}`;
+    else if (env === 'valley') mid = '<svg class="rj-mid" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 L70 48 L120 86 L190 30 L260 92 L320 56 L400 98 V120H0z" fill="var(--mid)"/></svg><div class="rj-tents"><i></i><i></i></div>';
+    else if (env === 'lanterns') mid = `<svg class="rj-mosque" viewBox="0 0 200 90" aria-hidden="true"><path d="M60 90V58h80v32zM70 58c0-22 13-34 30-38 17 4 30 16 30 38z" fill="var(--mid)"/><path d="M40 90V30l4-8 4 8v60zM152 90V30l4-8 4 8v60z" fill="var(--mid)"/><circle cx="100" cy="16" r="3" fill="var(--mid)"/></svg><div class="rj-hang">${[14, 30, 70, 86].map((x, i) => `<span style="left:${x}%;--l:${22 + (i % 2) * 22}px;--d:${i * .6}s">${LANTERN}</span>`).join('')}</div>`;
+    else if (env === 'garden') mid = `<div class="rj-glows">${Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + i * 10.5}%;--d:${(i * .4).toFixed(1)}s"></i>`).join('')}</div>${PALM(8, .8)}${PALM(90, .9)}`;
+    else mid = '<svg class="rj-mid" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 96 C80 70 140 78 200 92 S320 72 400 88 V120H0z" fill="var(--mid)"/></svg>';
+    const near = '<svg class="rj-near" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 C90 18 170 26 240 40 S350 30 400 22 V80H0z" fill="url(#rjSand)"/><path d="M0 60 C100 40 210 52 400 44 V80H0z" fill="var(--sand2)"/></svg>';
+    return `<div class="rj-scene env-${env} tod-${t}${opts.cls ? ' ' + opts.cls : ''}" aria-hidden="true">${sky}${orb}${clouds}${far}${mid}${near}</div>`;
+  }
+  function defs() {
+    if (document.getElementById('rj-defs')) return;
+    document.body.insertAdjacentHTML('beforeend', '<svg id="rj-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rjG" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f6e2ad"/><stop offset="1" stop-color="#b98a3e"/></linearGradient><radialGradient id="rjLit" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff3c8"/><stop offset=".6" stop-color="#f6c86a"/><stop offset="1" stop-color="#d1913a"/></radialGradient><linearGradient id="rjMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8e2"/><stop offset="1" stop-color="#e9c77e"/></linearGradient><linearGradient id="rjSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sand1a)"/><stop offset="1" stop-color="var(--sand1b)"/></linearGradient></defs></svg>');
+  }
+
+  /* ---------- stages ---------- */
+  function stageList() {
+    const days = st.days;
+    const L = [
+      { id: 'prep', env: 'dunes', title: 'الاستعداد لرمضان', sub: 'قبل الشهر', nodes: [{ k: 'prep', label: 'استعداداتي', icon: 'check' }, { k: 'goals', label: 'أهدافي', icon: 'target' }] },
+      { id: 's1', env: 'oasis', title: 'بداية جديدة', sub: `الأيام ${A(1)}–${A(10)}`, from: 1, to: 10 },
+      { id: 's2', env: 'valley', title: 'زاد القلوب', sub: `الأيام ${A(11)}–${A(20)}`, from: 11, to: 20 },
+      { id: 's3', env: 'lanterns', title: 'ليالٍ من نور', sub: 'العشر الأواخر', from: 21, to: days },
+      { id: 's4', env: 'garden', title: 'أثر لا ينتهي', sub: 'العيد وما بعده', nodes: [{ k: 'eid', label: 'العيد', icon: 'star' }, { k: 'harvest', label: 'حصاد رمضان', icon: 'leaf' }, { k: 'shawwal', label: 'ست من شوال', icon: 'moon' }, { k: 'legacy', label: 'أثرٌ يبقى', icon: 'heart' }] }
+    ];
+    for (const s of L) if (s.from) s.nodes = Array.from({ length: s.to - s.from + 1 }, (_, i) => ({ k: 'day', n: s.from + i }));
+    return L;
+  }
+  const stageOf = () => st.phase === 'soon' || st.phase === 'prep' ? 0 : st.phase === 'live' ? (st.day <= 10 ? 1 : st.day <= 20 ? 2 : 3) : 4;
+  function nodeOpen(nd) {
+    if (nd.k === 'prep' || nd.k === 'goals') return st.phase !== 'soon';
+    if (nd.k === 'day') return E.dayOpen(st, nd.n);
+    if (nd.k === 'harvest') return st.phase === 'live' && st.day >= 1 || ['eid', 'after', 'closed'].includes(st.phase);
+    return ['eid', 'after', 'closed'].includes(st.phase);
+  }
+  const STEPS = ['ayah', 'hadith', 'story', 'podcast', 'dua', 'deed', 'question', 'ward', 'note'];
+  function dayRatio(n) { const p = prog()[n] || {}; const c = STEPS.filter(s => p[s]).length; return c / STEPS.length }
+
+  /* ---------- icons ---------- */
+  const I = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.3 5.4 5.7.5-4.3 3.8 1.3 5.7L12 15.5l-5 2.9 1.3-5.7L4 8.9l5.7-.5z"/></svg>',
+    leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l8-8"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3.5a8.5 8.5 0 1 0 6.5 13.6A7 7 0 0 1 14 3.5z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C7 4.5 9.5 4.6 12 6.5c2.5-1.9 5-2 8-1v13c-3-1-5.5-.9-8 1-2.5-1.9-5-2-8-1z"/><path d="M12 6.5v13"/></svg>',
+    quote: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 7H6.5A2.5 2.5 0 0 0 4 9.5V13h4l-2 4h2.5l2.5-5zM20 7h-3.5A2.5 2.5 0 0 0 14 9.5V13h4l-2 4h2.5l2.5-5z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    hands: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20l-3-5V8.5a1.5 1.5 0 0 1 3 0V13M16 20l3-5V8.5a1.5 1.5 0 0 0-3 0V13M8 13l2.5-6a1.4 1.4 0 0 1 2.6 1L12 12M16 13l-2.5-6"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/></svg>',
+    ask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L19 8.5 15.5 5 5 15.5z"/><path d="M13.5 7l3.5 3.5"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>',
+    r15: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 1-7.4 5"/><path d="M4 4.5v4.6h4.6"/><text x="12" y="15.6" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif" font-weight="700">15</text></svg>',
+    f15: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 0 7.4 5"/><path d="M20 4.5v4.6h-4.6"/><text x="12" y="15.6" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif" font-weight="700">15</text></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
+    sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+  };
+  const ic = (k, cls = '') => `<span class="rj-ic ${cls}">${I[k] || I.star}</span>`;
+
+  /* ---------- page plumbing (system back follows navEntries like every page of the app) ---------- */
+  function page(name, reopen, html, after) {
+    if (view !== name) enterSection(name, 'n-home');
+    try { const entry = () => reopen(); entry.navView = name; if (typeof navEntries !== 'undefined') navEntries[name] = entry } catch (e) {}
+    defs();
+    document.body.classList.toggle('rj-lite', lite());
+    app.innerHTML = `<div class="rj-page rj-${name.replace('ramadan-', '') || 'map'}${st.preview ? ' is-preview' : ''}">${html}</div>`;
+    try { uiLocalize?.(app) } catch (e) {}
+    after?.(app.firstElementChild);
+    mini.sync();
+    try { revealSection() } catch (e) {}
+  }
+  const head = (title, sub, back = 'home()', extra = '') => `<div class="screen-heading rj-head"><button class="round-action" data-back onclick="${back}" aria-label="رجوع">${I.back}</button><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`;
+  const previewBar = () => st.preview ? `<div class="rj-preview-bar" role="status"><b>وضع المعاينة</b><span>محتوى تجريبي للاختبار فقط</span><button onclick="RJ.previewPanel()">${I.eye}<span>اليوم</span></button></div>` : '';
+
+  function refresh() { st = E.state(ID) }
+
+  /* ---------- entry, lock ---------- */
+  function openJourney() {
+    refresh();
+    if (!st) return;
+    if (!E.isOpen(st)) { lockedSheet(); return }
+    mapPage();
+  }
+  function countdown(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60] }
+  function lockedSheet() {
+    hap(0);
+    const [d, h, m] = countdown(st.untilOpen);
+    notice(`${T('تُفتح الرحلة قبل رمضان بثلاثة أيام')} · ${T('بعد')} ${A(d)} ${T('يومًا')} ${A(h)} ${T('ساعة')}${m ? '' : ''}`);
+  }
+
+  /* ---------- the map ---------- */
+  function mapPage() {
+    refresh();
+    const t = tod(), cur = stageOf(), L = stageList();
+    const today = st.phase === 'live' ? st.day : 0;
+    const hero = `<section class="rj-hero">${scene(L[cur].env, t, { cls: 'big' })}
+      <div class="rj-hero-txt"><span class="rj-kick">${st.phase === 'prep' ? 'الاستعداد' : st.phase === 'live' ? `اليوم ${A(st.day)} من ${A(st.days)}` : st.phase === 'eid' ? 'عيدكم مبارك' : 'أثر لا ينتهي'}</span>
+      <h2>رحلتك مع رمضان</h2><p>${st.phase === 'prep' ? `يبدأ الشهر بعد ${A(countdown(st.untilStart)[0] + 1)} ${T('أيام')} بإذن الله` : L[cur].title}</p>
+      ${today ? `<button class="rj-cta" onclick="RJ.day(${today})"><span>محطة اليوم</span>${I.back}</button>` : st.phase === 'prep' ? '<button class="rj-cta" onclick="RJ.prep()"><span>ابدأ استعداداتك</span>' + I.back + '</button>' : ''}</div></section>`;
+    const extras = extrasMarkup();
+    let map = '';
+    L.forEach((s, si) => {
+      const nodes = s.nodes, n = nodes.length, rowH = 84, h = n * rowH + 40;
+      const pts = nodes.map((_, i) => [50 + 30 * Math.sin(i * 1.05 + si), 30 + i * rowH]);
+      let d = `M${pts[0][0]} ${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; d += ` C${x0} ${y0 + rowH / 2} ${x1} ${y1 - rowH / 2} ${x1} ${y1}` }
+      const btns = nodes.map((nd, i) => {
+        const open = nodeOpen(nd), isToday = nd.k === 'day' && nd.n === today;
+        const r = nd.k === 'day' ? dayRatio(nd.n) : 0, fin = nd.k === 'day' ? done(nd.n, 'complete') || r >= .99 : false;
+        const label = nd.k === 'day' ? (quickTitle(nd.n) || `${T('اليوم')} ${A(nd.n)}`) : nd.label;
+        const cls = `rj-node${open ? ' open' : ' locked'}${isToday ? ' today' : ''}${fin ? ' fin' : ''}${nd.k === 'day' && [21, 23, 25, 27, 29].includes(nd.n) ? ' odd' : ''}`;
+        const act = nd.k === 'day' ? `RJ.day(${nd.n})` : `RJ.node('${nd.k}')`;
+        const side = pts[i][0] > 50 ? 'l' : 'r';
+        return `<button class="${cls}" style="left:${pts[i][0]}%;top:${pts[i][1]}px;--p:${r.toFixed(2)}" onclick="${act}" aria-label="${H(label)}${open ? '' : ' — ' + T('مقفلة')}"${open ? '' : ' aria-disabled="true"'}>
+          <span class="rj-orb">${nd.k === 'day' ? (open ? `<b>${A(nd.n)}</b>` : I.lock) : (open ? I[nd.icon] : I.lock)}</span>
+          <span class="rj-lbl ${side}">${H(label)}${isToday ? `<small>${T('اليوم')}</small>` : ''}</span></button>`;
+      }).join('');
+      map += `<section class="rj-stage st-${s.id}${si === cur ? ' current' : ''}" id="rj-${s.id}" data-env="${s.env}">
+        <div class="rj-stage-bg">${scene(s.env, si === cur ? t : (si === 3 ? 'night' : si === 0 ? 'dawn' : si === 4 ? 'sunset' : 'day'), { cls: 'band' })}</div>
+        <div class="rj-sh"><span>${A(si + 1)}</span><div><h3>${s.title}</h3><small>${s.sub}</small></div></div>
+        <div class="rj-path" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="rj-trail"/><path d="${d}" class="rj-trail-lit" style="--len:${si < cur ? 1 : si === cur ? litPart(s, nodes) : 0}" pathLength="1"/></svg>${btns}</div></section>`;
+    });
+    page('ramadan', mapPage, `${head('رحلتك مع رمضان', st.confirmed ? 'مواعيد معتمدة' : 'مواعيد تقديرية حسب تقويم أم القرى', 'home()', `<button class="round-action rj-more" onclick="RJ.settings()" aria-label="إعدادات الرحلة">${I.sun}</button>`)}${previewBar()}${hero}
+      ${progressStrip()}${extras}<div class="rj-map" role="list">${map}</div>
+      <p class="rj-foot">تقدّمك وملاحظاتك محفوظة على جهازك فقط، دون حساب أو مقارنة بأحد.</p>`, root => {
+      const cur = root.querySelector('.rj-node.today') || root.querySelector('.rj-stage.current');
+      if (cur && E.store.get('scrolled', '') !== String(st.day)) { E.store.set('scrolled', String(st.day)); setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: motion() ? 'smooth' : 'auto' }), 380) }
+      bindParallax(root);
+    });
+  }
+  function litPart(s, nodes) { if (!s.from) return st.phase === 'prep' ? .5 : 1; const k = nodes.filter(nd => nodeOpen(nd)).length; return Math.max(0, (k - 1) / Math.max(1, nodes.length - 1)) }
+  function progressStrip() {
+    const p = prog(), opened = st.phase === 'live' ? st.day : ['eid', 'after', 'closed'].includes(st.phase) ? st.days : 0;
+    if (!opened) return '';
+    let stations = 0, steps = 0;
+    for (let n = 1; n <= opened; n++) { const c = STEPS.filter(s => p[n]?.[s]).length; steps += c; if (c) stations++ }
+    const notes = Object.values(p).filter(x => x?.noteText).length;
+    return `<div class="rj-strip" role="group" aria-label="تقدّمك"><div><b>${A(stations)}</b><small>محطة زرتها</small></div><div><b>${A(steps)}</b><small>خطوة خير</small></div><div><b>${A(notes)}</b><small>تأمّل كتبته</small></div></div>`;
+  }
+  function bindParallax(root) {
+    if (!motion() || lite()) return;
+    const hero = root.querySelector('.rj-hero .rj-scene'); if (!hero) return;
+    const layers = [...hero.querySelectorAll('.rj-far,.rj-mid,.rj-mosque,.rj-near,.rj-moon,.rj-sun')];
+    let raf = 0;
+    const on = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!hero.isConnected) { removeEventListener('scroll', on); return } const y = Math.min(260, scrollY); layers.forEach((l, i) => { const k = l.classList.contains('rj-near') ? .05 : l.classList.contains('rj-far') ? .22 : l.matches('.rj-moon,.rj-sun') ? .35 : .12; l.style.transform = `translate3d(0,${(y * k).toFixed(1)}px,0)` }) }) };
+    addEventListener('scroll', on, { passive: true });
+  }
+
+  /* ---------- extras grid ---------- */
+  const EXTRAS = [
+    ['khatma', 'ختمتي', 'book'], ['giving', 'عطائي', 'gift'], ['prep', 'استعداداتي', 'check'], ['journal', 'يومياتي', 'pen'],
+    ['duas', 'أدعيتي', 'hands'], ['challenge', 'تحدي الخير', 'star'], ['suhoor', 'رفيق السحور', 'moon'], ['iftar', 'قبل الإفطار', 'sun'],
+    ['nights', 'ليالي العشر', 'star'], ['podcast', 'ثلاثون ليلة من نور', 'mic'], ['harvest', 'حصادي', 'leaf'], ['eid', 'بطاقة العيد', 'gift']
+  ];
+  function extraOpen(k) {
+    if (k === 'nights') return st.phase === 'live' ? st.day >= 21 : ['eid', 'after', 'closed'].includes(st.phase);
+    if (k === 'eid') return ['eid', 'after', 'closed'].includes(st.phase) || (st.phase === 'live' && st.day >= st.days - 1);
+    if (['suhoor', 'iftar', 'challenge', 'harvest', 'podcast'].includes(k)) return st.phase !== 'prep' && st.phase !== 'soon';
+    return true;
+  }
+  function extrasMarkup() {
+    return `<div class="rj-extras" role="navigation" aria-label="أقسام الرحلة">${EXTRAS.map(([k, t, i]) => { const o = extraOpen(k); return `<button class="${o ? '' : 'locked'}" onclick="RJ.x('${k}')"${o ? '' : ' aria-disabled="true"'}>${ic(o ? i : 'lock')}<span>${t}</span></button>` }).join('')}</div>`;
+  }
+
+  /* ---------- the daily station ---------- */
+  async function dayPage(n) {
+    refresh();
+    if (!E.dayOpen(st, n)) { hap(1); notice(st.phase === 'live' && n === st.day + 1 ? T('تُفتح هذه المحطة غدًا بإذن الله') : `${T('تُفتح في اليوم')} ${A(n)} ${T('من رمضان')}`); return }
+    hap(0);
+    const L = stageList(), si = n <= 10 ? 1 : n <= 20 ? 2 : 3, t = tod();
+    page('ramadan-day', () => dayPage(n), `${head(`${T('اليوم')} ${A(n)}`, L[si].title, 'RJ.map()')}${previewBar()}<div class="rj-day-hero">${scene(L[si].env, t)}<div class="rj-day-txt"><span class="rj-kick">محطة اليوم ${A(n)}</span><h2 class="rj-skel">…</h2></div></div><div class="rj-flow" aria-busy="true"><p class="rj-wait">جارٍ تجهيز محطة اليوم…</p></div>`);
+    const c = await dayContent(n);
+    if (view !== 'ramadan-day') return;
+    const root = app.querySelector('.rj-flow'), h2 = app.querySelector('.rj-day-txt h2');
+    h2.classList.remove('rj-skel');
+    if (!c) { h2.textContent = `${T('اليوم')} ${A(n)}`; root.removeAttribute('aria-busy'); root.innerHTML = `<div class="rj-empty">${ic('moon')}<b>محتوى هذه المحطة لم يُنشر بعد</b><p>سيصلك تنبيه حين يجهز، وتبقى المحطة مفتوحة لك بعدها.</p></div>`; return }
+    h2.textContent = c.title || '';
+    const p = prog()[n] || {};
+    const step = (k, icon, title, body, actLabel) => `<section class="rj-step${p[k] ? ' did' : ''}" data-step="${k}"><div class="rj-sh">${ic(icon)}<h3>${title}</h3><button class="rj-tick" onclick="RJ.tick(${n},'${k}',this)" aria-pressed="${!!p[k]}" aria-label="${actLabel || 'تمّ'}">${I.check}</button></div>${body}</section>`;
+    const sec = [];
+    if (c.message) sec.push(`<p class="rj-msg">${H(c.message)}</p>`);
+    if (c.ayah) { const [cc, vv] = String(c.ayah.key || '').split(':').map(Number); sec.push(step('ayah', 'book', 'آية اليوم', `<p class="rj-ayah" lang="ar" dir="rtl" translate="no">﴿${H(c.ayah.text)}﴾<small>${H(c.ayah.ref || '')}</small></p>${c.ayah.tafsir ? `<details class="rj-tafsir"><summary>التفسير</summary><p>${H(c.ayah.tafsir)}</p>${c.ayah.source ? `<small>${H(c.ayah.source)}</small>` : ''}</details>` : ''}${cc ? `<button class="rj-link" onclick="read(${cc},${vv})">اقرأها في المصحف</button>` : ''}`)) }
+    if (c.hadith) sec.push(step('hadith', 'quote', 'حديث اليوم', `<blockquote class="rj-hadith" lang="ar">${H(c.hadith.text)}<cite>${H(c.hadith.source || '')}</cite></blockquote>`));
+    if (c.story) { const s = await story(c.story); if (s) sec.push(step('story', 'leaf', 'قصة اليوم', `<button class="rj-wide" onclick="RJ.story('${H(typeof c.story === 'string' ? c.story : s.id)}',${n})">${ic('play')}<span><b>${H(s.title)}</b><small>${A(s.scenes?.length || 0)} ${T('مشاهد')}${storyPos(s.id) ? ' · ' + T('تابع من حيث توقفت') : ''}</small></span></button>`)) }
+    if (c.episode || c.episodeData) { const e = await episode(n); if (e) sec.push(step('podcast', 'mic', 'حلقة الليلة', `<button class="rj-wide" onclick="RJ.ep(${n})">${cover(n, 'sm')}<span><b>${H(e.title)}</b><small>${H(e.sub || '')}</small></span></button>`)) }
+    if (c.dua) sec.push(step('dua', 'hands', 'دعاء اليوم', `<p class="rj-dua" lang="ar" dir="rtl">${H(c.dua.text)}${c.dua.source ? `<small>${H(c.dua.source)}</small>` : ''}</p><div class="rj-row"><button onclick="RJ.copy(this)" data-t="${H(c.dua.text)}">${I.copy}<span>نسخ</span></button><button onclick="RJ.share(this)" data-t="${H(c.dua.text)}">${I.share}<span>مشاركة</span></button><button onclick="RJ.addDua(this)" data-t="${H(c.dua.text)}">${I.plus}<span>إلى أدعيتي</span></button></div>`));
+    if (c.deed) sec.push(step('deed', 'heart', 'عمل اليوم الصالح', `<p class="rj-deed">${H(c.deed)}</p>`, 'أنجزته'));
+    if (c.question) { const q = c.question, ans = p.answer; sec.push(step('question', 'ask', 'سؤال اليوم', `<p class="rj-q">${H(q.q)}</p><div class="rj-opts" role="radiogroup">${q.options.map((o, i) => `<button role="radio" aria-checked="${ans === i}" class="${ans == null ? '' : i === q.answer ? 'right' : ans === i ? 'wrong' : ''}" onclick="RJ.answer(${n},${i},this)"${ans == null ? '' : ' disabled'}>${H(o)}</button>`).join('')}</div><p class="rj-why"${ans == null ? ' hidden' : ''}>${H(q.note || '')}</p>`)) }
+    if (c.ward) sec.push(step('ward', 'book', 'وِرد اليوم', `<p class="rj-ward">${H(c.ward.label || 'ورد اليوم')} · ${A(c.ward.pages || 20)} ${T('صفحة')}</p><button class="rj-link" onclick="RJ.ward(${n})">افتح الورد في المصحف</button>`, 'قرأته'));
+    sec.push(step('note', 'pen', 'تأمّلي', `<textarea class="rj-note" rows="4" placeholder="${T('ماذا لمس قلبك اليوم؟ اكتب لنفسك…')}" aria-label="تأمّلي" oninput="RJ.note(${n},this)">${H(p.noteText || '')}</textarea><small class="rj-saved">تُحفظ على جهازك فقط</small>`, 'حفظت'));
+    root.removeAttribute('aria-busy');
+    root.innerHTML = sec.join('') + `<div class="rj-day-end">${ring(n)}<div class="rj-nav">${n > 1 ? `<button onclick="RJ.day(${n - 1})">${I.back}<span>اليوم ${A(n - 1)}</span></button>` : '<span></span>'}${n < st.days ? `<button class="${E.dayOpen(st, n + 1) ? '' : 'locked'}" onclick="RJ.day(${n + 1})"><span>اليوم ${A(n + 1)}</span>${E.dayOpen(st, n + 1) ? I.back : I.lock}</button>` : ''}</div></div>`;
+    try { uiLocalize?.(root) } catch (e) {}
+    if (motion() && !lite()) root.querySelectorAll('.rj-step').forEach((s, i) => s.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+  }
+  function ring(n) { const r = dayRatio(n), c = 2 * Math.PI * 26; return `<div class="rj-ring" role="img" aria-label="${A(Math.round(r * STEPS.length))} ${T('من')} ${A(STEPS.length)}"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" class="bg"/><circle cx="30" cy="30" r="26" class="fg" style="stroke-dasharray:${c};stroke-dashoffset:${c * (1 - r)}"/></svg><b>${A(Math.round(r * STEPS.length))}<small>/${A(STEPS.length)}</small></b></div><p class="rj-ring-t">${r >= .99 ? 'أتممت محطة اليوم، تقبّل الله منك' : 'خطوات اليوم — كل خطوة تُحسب لك'}</p>` }
+
+  function tickStep(n, k, btn) {
+    const on = !done(n, k); mark(n, k, on); hap(on ? 2 : 0);
+    const s = btn.closest('.rj-step'); s?.classList.toggle('did', on); btn.setAttribute('aria-pressed', on);
+    if (on && motion()) s?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.015)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    const e = app.querySelector('.rj-day-end'); if (e) { const tmp = document.createElement('div'); tmp.innerHTML = ring(n); e.querySelector('.rj-ring')?.replaceWith(tmp.children[0]); e.querySelector('.rj-ring-t')?.replaceWith(tmp.children[0]) }
+  }
+  function answer(n, i, btn) {
+    const box = btn.closest('.rj-step'); const p = prog(); p[n] = p[n] || {}; p[n].answer = i; p[n].question = Date.now(); save('days', p);
+    dayContent(n).then(c => {
+      const q = c?.question; if (!q) return;
+      box.querySelectorAll('.rj-opts button').forEach((b, k) => { b.disabled = true; b.classList.toggle('right', k === q.answer); b.classList.toggle('wrong', k === i && i !== q.answer); b.setAttribute('aria-checked', k === i) });
+      hap(i === q.answer ? 2 : 1); box.querySelector('.rj-why').hidden = false; box.classList.add('did');
+    });
+  }
+  let noteTimer = 0;
+  function note(n, ta) { clearTimeout(noteTimer); noteTimer = setTimeout(() => { const p = prog(); p[n] = p[n] || {}; p[n].noteText = ta.value.slice(0, 4000); if (ta.value.trim()) p[n].note = p[n].note || Date.now(); else p[n].note = 0; save('days', p); ta.closest('.rj-step')?.classList.toggle('did', !!ta.value.trim()) }, 400) }
+  function ward(n) {
+    mark(n, 'ward');
+    const g = load('goals', {}), k = Math.max(1, Math.min(3, +g.khatmas || 1)), per = Math.ceil(604 * k / st.days), start = Math.min(604, ((n - 1) * per) % 604 + 1);
+    try { showPage(start) } catch (e) {}
+  }
+
+  /* ---------- covers and podcast ---------- */
+  function cover(n, size = '') { const hue = (n * 11) % 40; return `<span class="rj-cover ${size}" style="--h:${hue};--m:${(n / 30).toFixed(2)}" aria-hidden="true"><i class="moonphase" style="--k:${Math.abs(15 - n) / 15}"></i><b>${A(n)}</b></span>` }
+  function epOpen(n) { return st.preview || E.dayOpen(st, n) }
+  async function podcastPage() {
+    refresh();
+    const t = tod();
+    const rows = [];
+    for (let n = 1; n <= st.days; n++) {
+      const open = epOpen(n), e = open ? await episode(n) : null, dl = downloaded(n);
+      rows.push(`<button class="rj-ep${open ? '' : ' locked'}${pod.state.id === 'ep' + n ? ' now' : ''}" onclick="RJ.ep(${n})"${open ? '' : ' aria-disabled="true"'}>${cover(n)}<span class="t"><b>${open && e ? H(e.title) : `${T('الليلة')} ${A(n)}`}</b><small>${open ? (e ? `${dur(e.duration)}${dl ? ' · ' + T('محفوظة') : ''}${savedPos(n) ? ' · ' + T('تابع') : ''}` : T('لم تُنشر بعد')) : `${T('تُفتح ليلة')} ${A(n)}`}</small></span>${open ? I.play : I.lock}</button>`);
+    }
+    page('ramadan-podcast', podcastPage, `${head('ثلاثون ليلة من نور', 'بودكاست الرحلة · حلقة كل ليلة', 'RJ.map()')}${previewBar()}<section class="rj-pod-hero">${scene('lanterns', t)}<div><span class="rj-kick">بودكاست</span><h2>ثلاثون ليلة من نور</h2><p>تُفتح كل ليلة حلقتها، وتبقى الحلقات السابقة معك.</p></div></section><div class="rj-eps">${rows.join('')}</div>`);
+  }
+  const dur = s => { s = Math.round(+s || 0); if (!s) return ''; const m = Math.floor(s / 60); return `${A(m)} ${T('دقيقة')}` };
+  const savedPos = n => +localStorage.getItem(key('pos.' + n)) || 0;
+  const fname = (n, url) => `ep-${st.hy}-${n}.${(String(url).split('.').pop() || 'mp3').replace(/[^a-z0-9]/g, '').slice(0, 4) || 'mp3'}`;
+  let dlList = null;
+  function downloaded(n) {
+    try { if (!dlList) dlList = JSON.parse(window.AndroidReader?.seasonDownloads?.() || '{}').files || [] } catch (e) { dlList = [] }
+    return dlList.some(f => f.startsWith(`ep-${st.hy}-${n}.`));
+  }
+
+  /* the player: native (screen off, lock screen) on Android, the web audio element elsewhere; silent preview of the
+     transcript when an episode has no audio yet (test content) */
+  const pod = {
+    state: { id: '', status: 'stopped', pos: 0, dur: 0, speed: +localStorage.rjSpeed || 1, sleepAt: 0 }, el: null, sim: 0, ep: null, n: 0, sleepT: 0,
+    native() { return typeof window.AndroidReader?.podcastPlay === 'function' },
+    play(n, e) {
+      this.ep = e; this.n = n;
+      const pos = savedPos(n) * 1000, sp = this.state.speed;
+      clearInterval(this.sim); this.sim = 0;
+      if (!e.audio) { // no audio published yet: the transcript runs on its own so the screen can be reviewed
+        Object.assign(this.state, { id: 'ep' + n, status: 'playing', pos, dur: (e.duration || 240) * 1000, silent: true });
+        this.sim = setInterval(() => { if (this.state.status !== 'playing') return; this.state.pos += 250 * this.state.speed; if (this.state.pos >= this.state.dur) { this.state.pos = this.state.dur; this.state.status = 'ended'; clearInterval(this.sim) } this.update() }, 250);
+        this.update(); return;
+      }
+      this.state.silent = false;
+      if (this.native()) { const f = downloaded(n) ? fname(n, e.audio) : ''; AndroidReader.podcastPlay('ep' + n, e.audio, f, e.title, T('رحلتك مع رمضان'), pos, sp); Object.assign(this.state, { id: 'ep' + n, status: 'loading', pos }); this.update(); return }
+      this.el?.pause(); const a = this.el = new Audio(e.audio); a.preload = 'auto'; a.playbackRate = sp;
+      a.addEventListener('loadedmetadata', () => { if (pos) a.currentTime = pos / 1000 });
+      a.ontimeupdate = () => { this.state.pos = a.currentTime * 1000; this.state.dur = (a.duration || 0) * 1000; this.update() };
+      a.onplaying = () => { this.state.status = 'playing'; this.update() }; a.onpause = () => { if (this.state.status !== 'ended') this.state.status = 'paused'; this.update() };
+      a.onended = () => { this.state.status = 'ended'; this.update() }; a.onerror = () => { this.state.status = 'error'; this.update() };
+      Object.assign(this.state, { id: 'ep' + n, status: 'loading', pos }); a.play().catch(() => { this.state.status = 'error'; this.update() }); this.update();
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: e.title, artist: T('رحلتك مع رمضان') }); navigator.mediaSession.setActionHandler('seekbackward', () => this.jump(-15)); navigator.mediaSession.setActionHandler('seekforward', () => this.jump(15)) } catch (x) {}
+    },
+    ctl(action, v) {
+      if (this.state.silent) {
+        if (action === 'pause') this.state.status = 'paused'; else if (action === 'resume') { if (this.state.status === 'ended') this.state.pos = 0; this.state.status = 'playing' }
+        else if (action === 'seek') this.state.pos = Math.max(0, Math.min(this.state.dur, v)); else if (action === 'stop') { clearInterval(this.sim); this.state = Object.assign(this.state, { id: '', status: 'stopped' }) }
+        this.update(); return;
+      }
+      if (this.native()) { AndroidReader.podcastControl(action, v || 0); return }
+      const a = this.el; if (!a) return;
+      if (action === 'pause') a.pause(); else if (action === 'resume') a.play().catch(() => {}); else if (action === 'seek') a.currentTime = v / 1000; else if (action === 'speed') a.playbackRate = v;
+      else if (action === 'stop') { a.pause(); this.el = null; this.state.id = ''; this.state.status = 'stopped'; this.update() }
+    },
+    toggle() { const s = this.state.status; if (s === 'playing' || s === 'loading') this.ctl('pause'); else this.ctl('resume') },
+    jump(sec) { this.ctl('seek', Math.max(0, this.state.pos + sec * 1000)); hap(0) },
+    speed() { const L = [.75, 1, 1.25, 1.5, 2], i = (L.indexOf(this.state.speed) + 1) % L.length; this.state.speed = L[i]; localStorage.rjSpeed = L[i]; if (!this.state.silent) this.ctl('speed', L[i]); hap(0); this.update() },
+    sleep(min) {
+      clearTimeout(this.sleepT); this.state.sleepAt = 0;
+      if (min === -1) this.state.sleepAt = -1; else if (min > 0) this.state.sleepAt = Date.now() + min * 60000;
+      if (this.native() && !this.state.silent) AndroidReader.podcastControl('sleep', min === -1 ? 1 : min * 60000);
+      else if (min > 0) this.sleepT = setTimeout(() => { this.state.sleepAt = 0; this.ctl('pause') }, min * 60000);
+      this.update();
+    },
+    update() {
+      const s = this.state;
+      if (s.id && this.n && s.pos > 0) { const sec = s.status === 'ended' ? 0 : Math.floor(s.pos / 1000); try { localStorage.setItem(key('pos.' + this.n), String(sec)) } catch (e) {} if (s.status === 'ended') mark(this.n, 'podcast') }
+      if (s.sleepAt === -1 && s.status === 'ended') s.sleepAt = 0;
+      paintPlayer(); mini.sync();
+    }
+  };
+  window.onNativePodcast = function (j) {
+    if (!j) return;
+    if (pod.state.silent && j.status === 'stopped') return;
+    Object.assign(pod.state, { id: j.id || pod.state.id, status: j.status, pos: j.pos ?? pod.state.pos, dur: j.dur || pod.state.dur, sleepAt: j.sleepAt ?? pod.state.sleepAt });
+    if (j.status === 'stopped' || j.status === 'error') { if (j.status === 'error') notice(T('تعذّر تشغيل الحلقة؛ تحقّق من الاتصال')); pod.state.id = j.status === 'error' ? pod.state.id : '' }
+    pod.update();
+  };
+  window.onSeasonDownload = function (j) {
+    if (!j) return;
+    const b = app.querySelector('.rj-dl');
+    if (j.state === 'progress' && b) { b.classList.add('busy'); b.style.setProperty('--p', j.size > 0 ? (j.got / j.size).toFixed(3) : .3); b.querySelector('span').textContent = j.size > 0 ? `${A(Math.round(j.got / j.size * 100))}%` : T('جارٍ الحفظ…') }
+    if (j.state !== 'progress') { dlList = null; if (j.state === 'done') { hap(2); notice(T('حُفظت الحلقة للاستماع دون إنترنت')) } else if (j.state === 'error') notice(T('تعذّر حفظ الحلقة')); if (view === 'ramadan-episode') epPage(pod.viewN) }
+  };
+
+  async function epPage(n) {
+    refresh();
+    if (!epOpen(n)) { hap(1); notice(`${T('تُفتح هذه الحلقة ليلة')} ${A(n)}`); return }
+    const e = await episode(n);
+    if (!e) { notice(T('لم تُنشر هذه الحلقة بعد')); return }
+    pod.viewN = n;
+    const cues = e.transcript || [];
+    const active = pod.state.id === 'ep' + n;
+    page('ramadan-episode', () => epPage(n), `${head(`${T('الليلة')} ${A(n)}`, 'ثلاثون ليلة من نور', 'RJ.podcast()')}${previewBar()}
+      <section class="rj-player" data-n="${n}">
+        <div class="rj-art">${e.video && (!pod.native() || downloaded(n)) ? `<video class="rj-video" src="${pod.native() ? 'season-media/' + fname(n, e.video) : H(e.video)}" playsinline controls preload="metadata"${e.vtt ? '' : ''}>${e.vtt ? `<track kind="subtitles" src="${H(e.vtt)}" default>` : ''}</video>` : cover(n, 'xl')}</div>
+        <h2>${H(e.title)}</h2><p class="sub">${H(e.sub || '')}</p>
+        ${!e.audio ? '<p class="rj-silent">لا يوجد صوت لهذه الحلقة بعد — يعرض النص متزامنًا للمعاينة</p>' : ''}
+        <div class="rj-seek"><input type="range" min="0" max="1000" value="0" aria-label="موضع التشغيل" oninput="RJ.seek(this.value)"><div><bdi class="cur">0:00</bdi><bdi class="tot">${e.duration ? clock(e.duration * 1000) : '--:--'}</bdi></div></div>
+        <div class="rj-ctl"><button onclick="RJ.pod('speed')" class="spd" aria-label="سرعة التشغيل"><b>${A(pod.state.speed)}×</b></button><button onclick="RJ.pod('back')" aria-label="رجوع ١٥ ثانية">${I.r15}</button><button class="main" onclick="RJ.pod('toggle',${n})" aria-label="تشغيل">${I.play}</button><button onclick="RJ.pod('fwd')" aria-label="تقديم ١٥ ثانية">${I.f15}</button><button onclick="RJ.pod('sleepmenu')" class="slp" aria-label="مؤقت النوم">${I.sleep}</button></div>
+        <div class="rj-sleep" hidden>${[[15, '١٥ د'], [30, '٣٠ د'], [45, '٤٥ د'], [-1, 'نهاية الحلقة'], [0, 'إيقاف المؤقت']].map(([m, l]) => `<button onclick="RJ.pod('sleep',${m})">${l}</button>`).join('')}</div>
+        <div class="rj-row">${e.audio && pod.native() ? `<button class="rj-dl${downloaded(n) ? ' ok' : ''}" onclick="RJ.dl(${n})">${downloaded(n) ? I.check : I.down}<span>${downloaded(n) ? 'محفوظة · حذف' : 'حفظ للاستماع دون إنترنت'}</span></button>` : ''}</div>
+      </section>
+      ${cues.length ? `<section class="rj-trans" aria-label="نص الحلقة"><h3>نص الحلقة</h3><div class="rj-cues">${cues.map(([t, x], i) => `<button data-t="${t}" data-i="${i}" onclick="RJ.cue(${t})">${H(x)}</button>`).join('')}</div></section>` : ''}`, () => { if (!active && savedPos(n)) notice(T('ستتابع من حيث توقفت')); paintPlayer() });
+    if (e.vttUrl && !cues.length) loadVtt(e.vttUrl);
+  }
+  const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` };
+  /* subtitles: WebVTT or SRT text → cues */
+  function parseSubs(text) {
+    const out = [], toS = t => { const m = /(?:(\d+):)?(\d+):(\d+)[.,](\d+)/.exec(t); return m ? (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000 : 0 };
+    for (const block of String(text).replace(/\r/g, '').split(/\n\n+/)) { const lines = block.split('\n'), i = lines.findIndex(l => l.includes('-->')); if (i < 0) continue; out.push([toS(lines[i].split('-->')[0]), lines.slice(i + 1).join(' ').trim()]) }
+    return out.filter(c => c[1]);
+  }
+  async function loadVtt(url) { const j = await E.fetchJson(url).catch(() => null); if (!j) return }
+  let lastCue = -1;
+  function paintPlayer() {
+    const P = app.querySelector('.rj-player'); if (!P) return;
+    const n = +P.dataset.n, s = pod.state, mine = s.id === 'ep' + n;
+    const playing = mine && (s.status === 'playing' || s.status === 'loading');
+    const main = P.querySelector('.rj-ctl .main'); if (main) { main.innerHTML = playing ? I.pause : I.play; main.classList.toggle('busy', mine && s.status === 'loading'); main.setAttribute('aria-label', playing ? 'إيقاف مؤقت' : 'تشغيل') }
+    const pos = mine ? s.pos : savedPos(n) * 1000, total = mine && s.dur ? s.dur : (pod.ep?.duration || 0) * 1000;
+    const r = P.querySelector('.rj-seek input'); if (r && total && document.activeElement !== r) r.value = Math.round(pos / total * 1000);
+    const cur = P.querySelector('.rj-seek .cur'); if (cur) cur.textContent = clock(pos);
+    if (total) { const tot = P.querySelector('.rj-seek .tot'); if (tot) tot.textContent = clock(total) }
+    const spd = P.querySelector('.spd b'); if (spd) spd.textContent = `${A(s.speed)}×`;
+    const slp = P.querySelector('.slp'); if (slp) slp.classList.toggle('on', !!s.sleepAt);
+    const cues = [...app.querySelectorAll('.rj-cues button')];
+    if (cues.length) {
+      let k = -1; const sec = pos / 1000; for (let i = 0; i < cues.length; i++) if (+cues[i].dataset.t <= sec) k = i;
+      if (k !== lastCue) { cues.forEach((c, i) => { c.classList.toggle('on', i === k); c.classList.toggle('past', i < k) }); if (k >= 0 && mine) { const box = app.querySelector('.rj-cues'); const c = cues[k]; box.scrollTo({ top: c.offsetTop - box.clientHeight / 2 + c.clientHeight / 2, behavior: motion() ? 'smooth' : 'auto' }) } lastCue = k }
+    }
+  }
+  async function podAction(a, v) {
+    if (a === 'toggle') { const n = v; if (pod.state.id === 'ep' + n) pod.toggle(); else { const e = await episode(n); if (e) { hap(0); pod.play(n, e) } } return }
+    if (a === 'back') return pod.jump(-15); if (a === 'fwd') return pod.jump(15); if (a === 'speed') return pod.speed();
+    if (a === 'sleepmenu') { const m = app.querySelector('.rj-sleep'); if (m) m.hidden = !m.hidden; return }
+    if (a === 'sleep') { pod.sleep(v); const m = app.querySelector('.rj-sleep'); if (m) m.hidden = true; notice(v === 0 ? T('أُوقف مؤقت النوم') : v === -1 ? T('يتوقف التشغيل عند نهاية الحلقة') : `${T('يتوقف التشغيل بعد')} ${A(v)} ${T('دقيقة')}`) }
+  }
+  function seek(v) { const P = app.querySelector('.rj-player'); const n = +P?.dataset.n; if (pod.state.id !== 'ep' + n) return; const total = pod.state.dur || (pod.ep?.duration || 0) * 1000; pod.ctl('seek', total * v / 1000) }
+  async function cue(t) { const n = pod.viewN; if (pod.state.id !== 'ep' + n) { const e = await episode(n); if (!e) return; localStorage.setItem(key('pos.' + n), String(t)); pod.play(n, e) } else pod.ctl('seek', t * 1000); hap(0) }
+  async function dl(n) {
+    const e = await episode(n); if (!e?.audio) return;
+    const f = fname(n, e.audio);
+    if (downloaded(n)) { AndroidReader.seasonDelete(f); dlList = null; epPage(n); return }
+    AndroidReader.seasonDownload(f, e.audio);
+  }
+
+  /* the mini player: on every page of the journey while an episode is open */
+  const mini = {
+    el: null,
+    sync() {
+      const s = pod.state, show = !!s.id && s.status !== 'stopped' && typeof view === 'string' && view.startsWith('ramadan') && view !== 'ramadan-episode';
+      if (!show) { this.el?.remove(); this.el = null; document.body.classList.remove('rj-has-mini'); return }
+      if (!this.el) { this.el = document.createElement('div'); this.el.className = 'rj-mini'; this.el.setAttribute('role', 'region'); this.el.setAttribute('aria-label', T('المشغّل')); document.body.append(this.el) }
+      document.body.classList.add('rj-has-mini');
+      const n = +s.id.slice(2), playing = s.status === 'playing' || s.status === 'loading', r = s.dur ? s.pos / s.dur : 0;
+      this.el.style.setProperty('--p', r.toFixed(3));
+      this.el.innerHTML = `<button class="open" onclick="RJ.ep(${n})">${cover(n, 'sm')}<span><b>${H(pod.ep?.title || '')}</b><small>${clock(s.pos)}</small></span></button><button onclick="RJ.pod('back')" aria-label="رجوع ١٥ ثانية">${I.r15}</button><button class="pp" onclick="RJ.pod('toggle',${n})" aria-label="${playing ? 'إيقاف مؤقت' : 'تشغيل'}">${playing ? I.pause : I.play}</button><button onclick="RJ.stopPod()" aria-label="إغلاق">${I.close}</button>`;
+    }
+  };
+  const prevEnter = enterSection;
+  enterSection = function (...a) { const r = prevEnter.apply(this, a); setTimeout(() => mini.sync(), 0); return r };
+
+  /* ---------- stories ---------- */
+  const storyPos = id => +localStorage.getItem(key('story.' + id)) || 0;
+  async function storyPage(id, n, at) {
+    refresh();
+    const s = await story(id); if (!s) { notice(T('لم تُنشر هذه القصة بعد')); return }
+    const total = s.scenes.length, i = Math.max(0, Math.min(at ?? storyPos(id), total));
+    const finished = i >= total;
+    const sc = finished ? null : s.scenes[i];
+    const env = { night: 'lanterns', dawn: 'dunes', day: 'oasis', sunset: 'valley' };
+    const body = finished ? storyEnd(s, n) : `<div class="rj-st-text" aria-live="polite"><p>${H(sc.text)}</p></div>
+      ${sc.object ? `<button class="rj-obj k-${H(sc.object.kind)}" onclick="RJ.touch(this)" aria-label="${H(sc.object.prompt || '')}">${objectSvg(sc.object.kind)}<small>${H(sc.object.prompt || '')}</small></button>` : ''}`;
+    page('ramadan-story', () => storyPage(id, n), `${head(H(s.title), `${T('المشهد')} ${A(Math.min(i + 1, total))} ${T('من')} ${A(total)}`, n ? `RJ.day(${n})` : 'RJ.map()')}${previewBar()}
+      <section class="rj-story${finished ? ' end' : ''}">${scene(env[sc?.bg] || 'dunes', sc?.bg || 'sunset', { cls: 'full' })}
+        <div class="rj-st-dots">${s.scenes.map((_, k) => `<i class="${k < i ? 'past' : k === i ? 'on' : ''}"></i>`).join('')}</div>
+        ${body}
+        ${finished ? '' : `<div class="rj-st-nav"><button onclick="RJ.story('${H(id)}',${n || 0},${i - 1})"${i ? '' : ' disabled'} aria-label="السابق">${I.back}</button>${sc.audio ? `<button class="aud" onclick="RJ.narrate('${H(id)}',${i})">${I.mic}<span>استمع</span></button>` : ''}<button class="next" onclick="RJ.story('${H(id)}',${n || 0},${i + 1})"><span>${i + 1 < total ? 'التالي' : 'الختام'}</span>${I.back}</button></div>`}
+      </section>`, root => {
+      try { localStorage.setItem(key('story.' + id), String(i)) } catch (e) {}
+      if (finished && n) mark(n, 'story');
+      if (motion() && !lite()) root.querySelector('.rj-st-text,.rj-st-end')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      bindStorySwipe(root, id, n, i, total);
+    });
+  }
+  function storyEnd(s, n) {
+    const q = (s.questions || []).map((x, qi) => `<div class="rj-st-q"><p>${H(x.q)}</p><div class="rj-opts">${x.options.map((o, k) => `<button onclick="RJ.sq(this,${k},${x.answer})">${H(o)}</button>`).join('')}</div><p class="rj-why" hidden>${H(x.why || '')}</p></div>`).join('');
+    return `<div class="rj-st-end"><span class="rj-kick">تمّت القصة</span>${q ? `<h3>أسئلة بعد القصة</h3>${q}` : ''}${(s.sources || []).length ? `<h3>المصادر</h3><ul class="rj-src">${s.sources.map(x => `<li>${H(x)}</li>`).join('')}</ul>` : ''}<div class="rj-row"><button onclick="RJ.story('${H(s.id)}',${n || 0},0)">${I.r15}<span>من البداية</span></button>${n ? `<button class="go" onclick="RJ.day(${n})"><span>عودة إلى المحطة</span></button>` : ''}</div></div>`;
+  }
+  function bindStorySwipe(root, id, n, i, total) {
+    const el = root.querySelector('.rj-story'); if (!el || i >= total) return;
+    let x0 = null;
+    el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX }, { passive: true });
+    el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) { const rtl = document.dir !== 'ltr'; const next = (dx > 0) === rtl; if (next) storyPage(id, n, i + 1); else if (i) storyPage(id, n, i - 1) } }, { passive: true });
+  }
+  function objectSvg(k) {
+    if (k === 'lantern') return `<span class="rj-o">${LANTERN}</span>`;
+    if (k === 'star') return `<span class="rj-o">${I.star}</span>`;
+    if (k === 'palm') return `<span class="rj-o">${PALM(0, 1)}</span>`;
+    if (k === 'door') return '<span class="rj-o"><svg viewBox="0 0 40 60"><path d="M4 58V22C4 10 12 3 20 3s16 7 16 19v36z" fill="url(#rjG)"/><path class="glow" d="M9 58V23c0-8 5-14 11-14s11 6 11 14v35z" fill="#fff2cc"/></svg></span>';
+    return `<span class="rj-o">${I.star}</span>`;
+  }
+  function touch(btn) { btn.classList.add('lit'); hap(2); if (motion()) btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 480, easing: 'cubic-bezier(.3,1.6,.5,1)' }) }
+  function sq(btn, k, right) { const box = btn.closest('.rj-st-q'); box.querySelectorAll('button').forEach((b, i) => { b.disabled = true; b.classList.toggle('right', i === right); b.classList.toggle('wrong', i === k && k !== right) }); box.querySelector('.rj-why').hidden = false; hap(k === right ? 2 : 1) }
+  async function narrate(id, i) { const s = await story(id); const a = s?.scenes[i]?.audio; if (!a) return; if (pod.native()) AndroidReader.podcastPlay('st-' + id + '-' + i, a, '', s.title, T('قصة'), 0, 1); else new Audio(a).play().catch(() => {}) }
+
+  /* ---------- preparations and goals ---------- */
+  const PREP = ['نيّة صادقة لاستقبال الشهر', 'التوبة وتجديد العهد مع الله', 'قضاء ما فات من صيام', 'ترتيب وقتٍ يومي للقرآن', 'خطة للصدقة والعطاء', 'صلة رحمٍ مؤجلة', 'تخفيف الانشغال بالهاتف', 'تهيئة البيت والأسرة للشهر'];
+  function prepPage() {
+    refresh(); if (!E.isOpen(st)) { lockedSheet(); return }
+    const done = load('prep', {}), custom = load('prepCustom', []), all = PREP.concat(custom);
+    const c = all.filter(x => done[x]).length;
+    page('ramadan-prep', prepPage, `${head('استعداداتي', 'خطوات قبل الشهر، بالترتيب الذي يناسبك', 'RJ.map()')}${previewBar()}<div class="rj-prep-hero">${scene('dunes', 'dawn')}<div><b>${A(c)}</b><span>${T('من')} ${A(all.length)} ${T('خطوة')}</span></div></div>
+      <ul class="rj-checks">${all.map((x, i) => `<li><button class="${done[x] ? 'on' : ''}" onclick="RJ.prepTick(${i})" aria-pressed="${!!done[x]}">${ic('check', 'box')}<span>${H(x)}</span></button></li>`).join('')}</ul>
+      <form class="rj-add" onsubmit="RJ.prepAdd(event)"><input maxlength="80" placeholder="${T('أضف استعدادًا خاصًا بك…')}" aria-label="استعداد جديد"><button aria-label="إضافة">${I.plus}</button></form>
+      <button class="rj-link big" onclick="RJ.node('goals')">أهدافي لرمضان ${I.back}</button>`);
+  }
+  function prepTick(i) { const done = load('prep', {}), all = PREP.concat(load('prepCustom', [])), x = all[i]; done[x] = !done[x]; save('prep', done); hap(done[x] ? 2 : 0); prepPage() }
+  function prepAdd(ev) { ev.preventDefault(); const v = ev.target.querySelector('input').value.trim(); if (!v) return; const c = load('prepCustom', []); c.push(v.slice(0, 80)); save('prepCustom', c); prepPage() }
+  function goalsPage() {
+    refresh(); if (!E.isOpen(st)) { lockedSheet(); return }
+    const g = load('goals', {}), k = +g.khatmas || 1, per = Math.ceil(604 * k / st.days);
+    page('ramadan-goals', goalsPage, `${head('أهدافي', 'أهداف تخصّك وحدك، تعدّلها متى شئت', 'RJ.map()')}${previewBar()}
+      <section class="rj-goal"><h3>${ic('book')}ختمات القرآن</h3><div class="rj-seg">${[1, 2, 3].map(x => `<button class="${k === x ? 'on' : ''}" onclick="RJ.goal('khatmas',${x})">${A(x)}</button>`).join('')}</div><p>${T('وردك اليومي:')} <b>${A(per)}</b> ${T('صفحة')} · ${A(Math.round(per / 4))} ${T('صفحات بعد كل صلاة تقريبًا')}</p></section>
+      <section class="rj-goal"><h3>${ic('gift')}العطاء</h3><textarea rows="2" maxlength="300" placeholder="${T('مثال: صدقة يومية ولو قليلة')}" oninput="RJ.goal('giving',this.value)">${H(g.giving || '')}</textarea></section>
+      <section class="rj-goal"><h3>${ic('target')}أهداف شخصية</h3><textarea rows="4" maxlength="800" placeholder="${T('عادة أتركها، خُلق أكتسبه، دعاء أُلحّ به…')}" oninput="RJ.goal('personal',this.value)">${H(g.personal || '')}</textarea></section>
+      <p class="rj-foot">لا تُرسل أهدافك إلى أي مكان.</p>`);
+  }
+  let goalT = 0;
+  function goal(k, v) { const g = load('goals', {}); g[k] = v; if (k === 'khatmas') { save('goals', g); hap(0); goalsPage(); return } clearTimeout(goalT); goalT = setTimeout(() => save('goals', g), 300) }
+
+  /* ---------- companions ---------- */
+  function xPage(k) {
+    refresh();
+    if (!E.isOpen(st) && k !== 'prep') { lockedSheet(); return }
+    if (!extraOpen(k)) { hap(1); notice(k === 'nights' ? T('تُفتح مع العشر الأواخر') : k === 'eid' ? T('تُفتح مع العيد') : T('تُفتح مع أول أيام رمضان')); return }
+    if (k === 'prep') return prepPage();
+    if (k === 'podcast') return podcastPage();
+    if (k === 'khatma') return khatmaPage();
+    const R = { giving: givingPage, journal: journalPage, duas: duasPage, challenge: challengePage, suhoor: () => timePage('suhoor'), iftar: () => timePage('iftar'), nights: nightsPage, harvest: harvestPage, eid: eidPage };
+    R[k]?.();
+  }
+  function khatmaPage() {
+    const g = load('goals', {}), k = +g.khatmas || 1, per = Math.ceil(604 * k / st.days), p = prog();
+    const opened = st.phase === 'live' ? st.day : ['eid', 'after', 'closed'].includes(st.phase) ? st.days : 0;
+    const read = Object.entries(p).filter(([n, x]) => +n <= st.days && x?.ward).length;
+    page('ramadan-x', () => xPage('khatma'), `${head('ختمتي', `${A(k)} ${T('ختمة')} · ${A(per)} ${T('صفحة يوميًا')}`, 'RJ.map()')}${previewBar()}
+      <div class="rj-big-ring">${bigRing(read / st.days)}<p><b>${A(read)}</b> ${T('من')} ${A(st.days)} ${T('ورد')}</p></div>
+      <div class="rj-days-grid">${Array.from({ length: st.days }, (_, i) => `<button class="${p[i + 1]?.ward ? 'on' : ''}${i + 1 > opened ? ' locked' : ''}" onclick="RJ.wardDay(${i + 1})" aria-label="${T('اليوم')} ${A(i + 1)}">${A(i + 1)}</button>`).join('')}</div>
+      <div class="rj-row"><button onclick="RJ.ward(${Math.max(1, opened)})">${I.book}<span>ورد اليوم في المصحف</span></button><button onclick="khatmaHome()">${I.target}<span>خطة الختمة الكاملة</span></button></div>`);
+  }
+  function wardDay(n) { if (n > (st.phase === 'live' ? st.day : st.days)) { hap(1); return } mark(n, 'ward', !done(n, 'ward')); hap(2); khatmaPage() }
+  function bigRing(r) { const c = 2 * Math.PI * 52; return `<svg viewBox="0 0 120 120" class="rj-bring"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" style="stroke-dasharray:${c};stroke-dashoffset:${c * (1 - Math.min(1, r))}"/></svg>` }
+  function givingPage() {
+    const list = load('giving', []);
+    const canEhsan = typeof ehsanAvailable === 'function' && ehsanAvailable() && typeof ehsanDonate === 'function';
+    page('ramadan-x', () => xPage('giving'), `${head('عطائي', 'سجلّ خفيّ بينك وبين الله', 'RJ.map()')}${previewBar()}
+      <p class="rj-ayah small" lang="ar" dir="rtl" translate="no">﴿لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ﴾<small>سورة آل عمران: ٩٢</small></p>
+      ${canEhsan ? `<button class="rj-ehsan" onclick="ehsanDonate()">${ic('gift')}<span><b>تبرّع عبر منصة إحسان</b><small>المنصة الوطنية للعمل الخيري</small></span>${I.back}</button>` : ''}
+      <form class="rj-add" onsubmit="RJ.give(event)"><input maxlength="100" placeholder="${T('سجّل عطاءً (بلا مبالغ إن شئت)…')}" aria-label="عطاء جديد"><button aria-label="إضافة">${I.plus}</button></form>
+      <ul class="rj-log">${list.slice().reverse().map(x => `<li><b>${H(x.t)}</b><small>${new Intl.DateTimeFormat(typeof uiLocale === 'function' ? uiLocale() : 'ar', { day: 'numeric', month: 'short' }).format(x.at)}</small></li>`).join('') || '<li class="empty">لا شيء بعد — كل عطاء يُكتب هنا لك وحدك</li>'}</ul>`);
+  }
+  function give(ev) { ev.preventDefault(); const v = ev.target.querySelector('input').value.trim(); if (!v) return; const l = load('giving', []); l.push({ t: v.slice(0, 100), at: Date.now() }); save('giving', l); hap(2); givingPage() }
+  function journalPage() {
+    const p = prog(), list = Object.entries(p).filter(([, x]) => x?.noteText).sort((a, b) => b[0] - a[0]);
+    page('ramadan-x', () => xPage('journal'), `${head('يومياتي', 'تأمّلاتك في محطات الرحلة', 'RJ.map()')}${previewBar()}
+      <ul class="rj-journal">${list.map(([n, x]) => `<li><button onclick="RJ.day(${n})"><span class="d">${A(n)}</span><span><b>${H(quickTitle(+n) || T('اليوم') + ' ' + A(n))}</b><small>${H(x.noteText.slice(0, 160))}</small></span></button></li>`).join('') || `<li class="empty">${ic('pen')}<p>اكتب تأمّلك في نهاية كل محطة، وستجده هنا.</p></li>`}</ul>`);
+  }
+  function duasPage() {
+    const list = load('duas', []);
+    page('ramadan-x', () => xPage('duas'), `${head('أدعيتي', 'دعوات تُلحّ بها في رمضان', 'RJ.map()')}${previewBar()}
+      <form class="rj-add" onsubmit="RJ.duaAdd(event)"><input maxlength="300" placeholder="${T('اكتب دعوة تريد أن تلحّ بها…')}" aria-label="دعاء جديد"><button aria-label="إضافة">${I.plus}</button></form>
+      <ul class="rj-duas">${list.map((d, i) => `<li class="${d.ans ? 'ans' : ''}"><p>${H(d.t)}</p><div><button onclick="RJ.duaAns(${i})" aria-pressed="${!!d.ans}">${I.check}<span>${d.ans ? 'استُجيبت، الحمد لله' : 'استُجيبت؟'}</span></button><button onclick="RJ.duaDel(${i})" aria-label="حذف">${I.close}</button></div></li>`).join('') || '<li class="empty">أضف دعواتك، وتذكّرها عند الإفطار وفي الأسحار</li>'}</ul>`);
+  }
+  const duaChange = f => { const l = load('duas', []); f(l); save('duas', l); duasPage() };
+  function challengePage() {
+    const n = st.phase === 'live' ? st.day : st.days;
+    const CH = ['صِل رحمك باتصال قصير', 'أطعم صائمًا ولو بتمرة', 'اقرأ صفحة بتدبّر', 'سامح شخصًا في قلبك', 'ساعد في إعداد الإفطار', 'تصدّق بما تيسّر', 'ابتسم لمن تلقاه', 'ادعُ لوالديك بالاسم', 'أهدِ كلمة طيبة', 'ذكّر صديقًا بالخير', 'اسقِ ماءً', 'زُر مريضًا أو اتصل به', 'أمسك لسانك عن الجدال اليوم', 'اقضِ حاجة لأحد أهلك', 'رتّب مكان صلاتك'];
+    const c = cached(n)?.deed || (st.preview && window.RJ_DEV_CONTENT?.days[n - 1]?.deed) || CH[(n - 1) % CH.length];
+    const p = prog(), streak = (() => { let s = 0; for (let d = n; d >= 1 && p[d]?.deed; d--) s++; return s })();
+    page('ramadan-x', () => xPage('challenge'), `${head('تحدي الخير اليومي', `${T('اليوم')} ${A(n)}`, 'RJ.map()')}${previewBar()}
+      <section class="rj-chal${p[n]?.deed ? ' did' : ''}">${scene('oasis', tod())}<div><span class="rj-kick">تحدي اليوم</span><h2>${H(c)}</h2><button class="rj-cta" onclick="RJ.chal(${n})">${p[n]?.deed ? I.check + '<span>أنجزته، تقبّل الله</span>' : '<span>أنجزته</span>'}</button></div></section>
+      <p class="rj-foot">${streak > 1 ? `${A(streak)} ${T('أيام متتالية من الخير')}` : 'خطوة صغيرة كل يوم'}</p>`);
+  }
+  function timePage(kind) {
+    let target = 0, label = '';
+    try { const now = Date.now(), days = readPrayerData()?.days || []; const k = kind === 'suhoor' ? 'fajr' : 'maghrib'; const t = days.map(d => d[k]).filter(x => x > now).sort((a, b) => a - b)[0]; if (t) { target = t; label = new Intl.DateTimeFormat(typeof uiLocale === 'function' ? uiLocale() : 'ar', { hour: 'numeric', minute: '2-digit' }).format(t) } } catch (e) {}
+    const S = kind === 'suhoor'
+      ? { t: 'رفيق السحور', sub: 'حتى أذان الفجر', env: 'dunes', tod: 'dawn', h: 'تسحّروا فإنّ في السَّحور بركة', src: 'صحيح البخاري ١٩٢٣ · صحيح مسلم ١٠٩٥', tips: ['اشرب الماء على دفعات', 'اجعل للاستغفار نصيبًا في السحر', 'ادعُ بما في قلبك قبل الفجر'] }
+      : { t: 'قبل الإفطار', sub: 'حتى أذان المغرب', env: 'valley', tod: 'sunset', h: 'ذهب الظمأ، وابتلّت العروق، وثبت الأجر إن شاء الله', src: 'سنن أبي داود ٢٣٥٧', tips: ['للصائم عند فطره دعوة، فأكثر من الدعاء', 'فطّر صائمًا ولو بتمرة', 'عجّل الفطر عند سماع الأذان'] };
+    page('ramadan-x', () => timePage(kind), `${head(S.t, S.sub, 'RJ.map()')}${previewBar()}
+      <section class="rj-time">${scene(S.env, S.tod)}<div><span class="rj-kick">${label ? (kind === 'suhoor' ? 'الفجر ' : 'المغرب ') + label : 'فعّل مواقيت الصلاة لعرض الوقت'}</span><h2 data-until="${target}">${target ? clock(target - Date.now()) : '—'}</h2></div></section>
+      <blockquote class="rj-hadith">${S.h}<cite>${S.src}</cite></blockquote>
+      <ul class="rj-tips">${S.tips.map(x => `<li>${ic('star')}<span>${x}</span></li>`).join('')}</ul>`, root => {
+      const h = root.querySelector('[data-until]'); const at = +h?.dataset.until; if (!at) return;
+      const iv = setInterval(() => { if (!h.isConnected) { clearInterval(iv); return } h.textContent = clock(at - Date.now()) }, 1000);
+    });
+  }
+  function nightsPage() {
+    const first = 21, nights = load('nights', {}), cur = st.phase === 'live' ? st.day : st.days;
+    page('ramadan-x', () => xPage('nights'), `${head('ليالي العشر', 'التمسوها في الوتر من العشر الأواخر', 'RJ.map()')}${previewBar()}
+      <section class="rj-nights-hero">${scene('lanterns', 'night')}<p class="rj-dua" lang="ar" dir="rtl">اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي<small>جامع الترمذي ٣٥١٣</small></p></section>
+      <div class="rj-nights">${Array.from({ length: st.days - 20 }, (_, i) => { const n = first + i, open = n <= cur, x = nights[n] || {}; return `<div class="rj-night${n % 2 ? ' odd' : ''}${open ? '' : ' locked'}"><b>${A(n)}</b>${['qiyam', 'dua', 'quran'].map(k => `<button class="${x[k] ? 'on' : ''}" onclick="RJ.night(${n},'${k}')"${open ? '' : ' disabled'}>${{ qiyam: 'قيام', dua: 'دعاء', quran: 'قرآن' }[k]}</button>`).join('')}</div>` }).join('')}</div>`);
+  }
+  function harvestPage() {
+    const p = prog(), opened = st.phase === 'live' ? st.day : st.days;
+    let steps = 0, stations = 0, deeds = 0, wards = 0, notes = 0;
+    for (let n = 1; n <= opened; n++) { const x = p[n] || {}; const c = STEPS.filter(s => x[s]).length; steps += c; if (c) stations++; if (x.deed) deeds++; if (x.ward) wards++; if (x.noteText) notes++ }
+    const nights = Object.values(load('nights', {})).reduce((a, x) => a + Object.values(x).filter(Boolean).length, 0), giving = load('giving', []).length, duas = load('duas', []).length;
+    const it = [['محطة زرتها', stations, 'moon'], ['خطوة خير', steps, 'star'], ['عمل صالح', deeds, 'heart'], ['وِرد قرأته', wards, 'book'], ['تأمّل كتبته', notes, 'pen'], ['ليلة أحييتها', nights, 'star'], ['عطاء سجّلته', giving, 'gift'], ['دعوة تلحّ بها', duas, 'hands']];
+    page('ramadan-x', () => xPage('harvest'), `${head('حصاد رمضان', 'ما زرعته في رحلتك — لك وحدك', 'RJ.map()')}${previewBar()}
+      <section class="rj-harvest">${scene('garden', 'sunset')}<div><span class="rj-kick">حصادك</span><h2>${A(steps)}</h2><p>خطوة خير حتى الآن</p></div></section>
+      <div class="rj-hgrid">${it.map(([t, v, i]) => `<div>${ic(i)}<b>${A(v)}</b><small>${t}</small></div>`).join('')}</div>
+      <p class="rj-foot">الأجر عند الله، وهذه الأرقام تذكرةٌ لك لا ميزان.</p>`);
+  }
+  function eidPage() {
+    const name = localStorage.rjEidName || '';
+    page('ramadan-x', () => xPage('eid'), `${head('بطاقة العيد', 'هنّئ من تحب', 'RJ.map()')}${previewBar()}
+      <div class="rj-eid"><canvas width="1080" height="1350" aria-label="بطاقة العيد"></canvas></div>
+      <input class="rj-eid-name" maxlength="40" value="${H(name)}" placeholder="${T('اسمك على البطاقة (اختياري)')}" aria-label="الاسم على البطاقة" oninput="RJ.eidName(this.value)">
+      <div class="rj-row"><button class="go" onclick="RJ.eidShare('share')">${I.share}<span>مشاركة</span></button><button onclick="RJ.eidShare('save')">${I.down}<span>حفظ</span></button></div>`, () => paintEid());
+  }
+  function paintEid() {
+    const c = app.querySelector('.rj-eid canvas'); if (!c) return; const g = c.getContext('2d'), W = c.width, Hh = c.height;
+    const sky = g.createLinearGradient(0, 0, 0, Hh); sky.addColorStop(0, '#0e1220'); sky.addColorStop(.55, '#3a2c3f'); sky.addColorStop(.8, '#c98a4b'); sky.addColorStop(1, '#e9c27d'); g.fillStyle = sky; g.fillRect(0, 0, W, Hh);
+    let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 120; i++) { g.globalAlpha = .3 + r() * .7; g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(r() * W, r() * Hh * .55, 1 + r() * 2.4, 0, 7); g.fill() } g.globalAlpha = 1;
+    g.fillStyle = '#f3dca0'; g.beginPath(); g.arc(435, 330, 96, 0, 7); g.fill(); g.fillStyle = '#1a1a2c'; g.beginPath(); g.arc(475, 306, 86, 0, 7); g.fill();
+    for (let i = 0; i < 5; i++) { const x = 120 + i * 210, l = 120 + (i % 2) * 90; g.strokeStyle = 'rgba(243,220,160,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, l); g.stroke(); const lg = g.createRadialGradient(x, l + 40, 4, x, l + 40, 60); lg.addColorStop(0, 'rgba(255,230,160,.95)'); lg.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = lg; g.beginPath(); g.arc(x, l + 40, 60, 0, 7); g.fill(); g.fillStyle = '#d9a752'; g.fillRect(x - 18, l + 14, 36, 52) }
+    g.fillStyle = '#b07b3c'; g.beginPath(); g.moveTo(0, Hh * .84); g.bezierCurveTo(W * .3, Hh * .76, W * .6, Hh * .8, W, Hh * .74); g.lineTo(W, Hh); g.lineTo(0, Hh); g.fill();
+    g.fillStyle = '#8a5a2b'; g.beginPath(); g.moveTo(0, Hh * .92); g.bezierCurveTo(W * .4, Hh * .86, W * .7, Hh * .9, W, Hh * .88); g.lineTo(W, Hh); g.lineTo(0, Hh); g.fill();
+    g.direction = 'rtl'; g.textAlign = 'center'; g.fillStyle = '#fff4d6';
+    g.font = '700 118px AppArabic, serif'; g.fillText(T('عيدكم مبارك'), W / 2, Hh * .5);
+    g.font = '500 54px AppArabic, serif'; g.fillStyle = '#f3dca0'; g.fillText(T('تقبّل الله منّا ومنكم'), W / 2, Hh * .5 + 96);
+    const nm = (localStorage.rjEidName || '').trim(); if (nm) { g.font = '500 44px AppArabic, serif'; g.fillStyle = '#fff'; g.fillText(nm, W / 2, Hh * .5 + 186) }
+    g.font = '400 30px AppArabic, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(T('من تطبيق مصحفي'), W / 2, Hh - 50);
+  }
+
+  /* ---------- settings: light mode, notices, preview code ---------- */
+  function settingsPage() {
+    const off = E.store.get('noticesOff', false), lt = lite();
+    page('ramadan-x', settingsPage, `${head('إعدادات الرحلة', '', 'RJ.map()')}${previewBar()}
+      <ul class="rj-set"><li><button onclick="RJ.setLite()" aria-pressed="${lt}"><span><b>الوضع الخفيف</b><small>مشاهد أبسط وحركة أقل للأجهزة الضعيفة والبطارية</small></span><i class="sw${lt ? ' on' : ''}"></i></button></li>
+      <li><button onclick="RJ.setNotices()" aria-pressed="${!off}"><span><b>تنبيهات الرحلة</b><small>عند فتح الرحلة وكل محطة جديدة</small></span><i class="sw${off ? '' : ' on'}"></i></button></li>
+      <li><button onclick="RJ.previewPanel()"><span><b>${st.preview ? 'وضع المعاينة مفعّل' : 'وضع المعاينة'}</b><small>للمطورين ومراجعي المتجر</small></span>${I.eye}</button></li></ul>
+      <p class="rj-foot">${st.confirmed ? 'بداية الشهر معتمدة برؤية الهلال' : 'بداية الشهر تقديرية حسب تقويم أم القرى، وتُحدَّث عند إعلان الرؤية'} · ${st.lengthConfirmed ? `${A(st.days)} ${T('يومًا')}` : T('الشهر ٢٩ أو ٣٠ يومًا')}</p>`);
+  }
+
+  /* ---------- preview panel ---------- */
+  async function previewPanel() {
+    refresh();
+    if (!st.preview) {
+      const code = E.preview.dev ? 'dev' : prompt(T('رمز المعاينة'));
+      if (code == null) return;
+      if (!(await E.preview.unlock(code))) { notice(T('رمز غير صحيح')); return }
+      await devContent(); refresh();
+    }
+    const p = E.preview.state() || {};
+    const PH = [['soon', 'قبل الفتح'], ['prep', 'الاستعداد'], ['live', 'أيام الشهر'], ['eid', 'العيد'], ['after', 'ما بعد العيد']];
+    page('ramadan-x', previewPanel, `${head('وضع المعاينة', 'اختر المرحلة واليوم', 'RJ.map()')}
+      <div class="rj-seg wrap">${PH.map(([k, t]) => `<button class="${(p.phase || st.phase) === k ? 'on' : ''}" onclick="RJ.pv({phase:'${k}'})">${t}</button>`).join('')}</div>
+      <div class="rj-days-grid">${Array.from({ length: 30 }, (_, i) => `<button class="${p.day === i + 1 && (p.phase || 'live') === 'live' ? 'on' : ''}" onclick="RJ.pv({phase:'live',day:${i + 1}})">${A(i + 1)}</button>`).join('')}</div>
+      <div class="rj-row"><button class="go" onclick="RJ.map()"><span>اعرض الخريطة</span></button><button onclick="RJ.pvHome()"><span>بطاقة الرئيسية</span></button><button onclick="RJ.pvEnd()">${I.close}<span>إنهاء المعاينة</span></button></div>`);
+  }
+
+  /* ---------- home card ---------- */
+  function homeCard() {
+    refresh(); if (!st) return '';
+    const L = stageList();
+    if (st.phase === 'closed' && !st.preview) return '';
+    if (st.phase === 'soon') {
+      const [d, h, m] = countdown(st.untilOpen);
+      return `<section class="rj-home soon" id="rj-home"><button onclick="RJ.open()" aria-label="رحلتك مع رمضان — قريبًا">${scene('dunes', tod(), { cls: 'mini' })}<span class="t"><span class="rj-kick">قريبًا</span><b>رحلتك مع رمضان</b><small>تُفتح بعد <bdi data-rj="d">${A(d)}</bdi> ${T('يومًا')} <bdi data-rj="h">${A(h)}</bdi> ${T('ساعة')} <bdi data-rj="m">${A(m)}</bdi> ${T('دقيقة')}</small></span>${I.lock}</button></section>`;
+    }
+    const s = L[stageOf()];
+    const line = st.phase === 'prep' ? T('ابدأ استعداداتك وحدّد أهدافك') : st.phase === 'live' ? `${T('اليوم')} ${A(st.day)} · ${quickTitle(st.day) || s.title}` : s.title;
+    return `<section class="rj-home" id="rj-home"><button onclick="RJ.open()">${scene(s.env, tod(), { cls: 'mini' })}<span class="t"><span class="rj-kick">${st.preview ? 'معاينة' : st.phase === 'live' ? 'محطة اليوم' : 'رحلتك مع رمضان'}</span><b>${st.phase === 'live' ? 'رحلتك مع رمضان' : s.title}</b><small>${H(line)}</small></span>${I.back}</button></section>`;
+  }
+  let press = 0;
+  function renderHome() {
+    if (view !== 'home') return;
+    const old = document.getElementById('rj-home'), html = homeCard();
+    if (!html) { old?.remove(); return }
+    defs();
+    const box = document.createElement('div'); box.innerHTML = html; const node = box.firstElementChild;
+    if (old) old.replaceWith(node); else { const anchor = app.querySelector('#sh-season') || app.querySelector('.hl-sky-slot'); if (!anchor) return; anchor.after(node) }
+    try { uiLocalize?.(node) } catch (e) {}
+    // a long press on the locked card opens the preview (developers and store reviewers)
+    const b = node.querySelector('button');
+    b.addEventListener('touchstart', () => { press = setTimeout(() => { press = -1; previewPanel() }, 1600) }, { passive: true });
+    const cancel = () => { if (press > 0) clearTimeout(press) }; b.addEventListener('touchend', e => { cancel(); if (press === -1) { e.preventDefault(); press = 0 } }); b.addEventListener('touchmove', cancel, { passive: true });
+  }
+  const prevLayout = homeLayout;
+  homeLayout = function (...args) { const r = prevLayout.apply(this, args); try { renderHome() } catch (e) { console.error(e) } return r };
+  setInterval(() => {
+    if (document.hidden || view !== 'home') return; const n = document.getElementById('rj-home'); if (!n?.classList.contains('soon')) return;
+    refresh(); if (st.phase !== 'soon') { renderHome(); return } const [d, h, m] = countdown(st.untilOpen);
+    for (const [k, v] of [['d', d], ['h', h], ['m', m]]) { const e = n.querySelector(`[data-rj="${k}"]`); if (e && e.textContent !== A(v)) e.textContent = A(v) }
+  }, 15000);
+
+  /* notices: rescheduled once a day and whenever the schedule changes */
+  function notices() { refresh(); if (!st || st.preview) return; const k = `${new Date().toDateString()}|${st.start}|${st.days}`; if (E.store.get('noticeKey', '') === k) return; E.store.set('noticeKey', k); E.scheduleNotices(ID, n => (cached(n)?.title ? `${T('محطة اليوم')}: ${cached(n).title}` : '')) }
+  E.on(() => { notices(); if (view === 'home') renderHome(); else if (view === 'ramadan') mapPage() });
+  setTimeout(notices, 4000);
+  window.openSeasonFromNotification = () => openJourney();
+  setTimeout(() => { try { if (window.AndroidReader?.seasonOpenRequested?.()) openJourney() } catch (e) {} }, 1800);
+  if (typeof view !== 'undefined' && view === 'home') setTimeout(renderHome, 0);
+
+  window.RJ = {
+    open: openJourney, map: mapPage, day: dayPage, prep: prepPage, podcast: podcastPage, ep: epPage, story: (id, n, i) => storyPage(id, n || 0, i), settings: settingsPage, previewPanel,
+    node(k) { refresh(); const nd = { k }; if (!nodeOpen(nd)) { hap(1); notice(k === 'prep' || k === 'goals' ? T('تُفتح قبل رمضان بثلاثة أيام') : T('تُفتح مع العيد بإذن الله')); return } if (k === 'prep') prepPage(); else if (k === 'goals') goalsPage(); else if (k === 'eid') eidPage(); else if (k === 'harvest') harvestPage(); else if (k === 'shawwal') shawwalPage(); else legacyPage() },
+    x: xPage, tick: tickStep, answer, note, ward, wardDay, pod: podAction, seek, cue, dl, stopPod() { pod.ctl('stop'); if (pod.native() && !pod.state.silent) AndroidReader.podcastControl('stop', 0); pod.state.id = ''; pod.state.status = 'stopped'; mini.sync() },
+    touch, sq, narrate, prepTick, prepAdd, goal, give,
+    duaAdd(ev) { ev.preventDefault(); const v = ev.target.querySelector('input').value.trim(); if (!v) return; duaChange(l => l.push({ t: v.slice(0, 300), at: Date.now() })); hap(2) },
+    duaAns(i) { duaChange(l => { l[i].ans = !l[i].ans }); hap(2) }, duaDel(i) { duaChange(l => l.splice(i, 1)) },
+    addDua(b) { const l = load('duas', []); if (!l.some(x => x.t === b.dataset.t)) { l.push({ t: b.dataset.t, at: Date.now() }); save('duas', l) } hap(2); notice(T('أُضيف إلى أدعيتي')) },
+    chal(n) { mark(n, 'deed', !done(n, 'deed')); hap(2); challengePage() },
+    night(n, k) { const x = load('nights', {}); x[n] = x[n] || {}; x[n][k] = !x[n][k]; save('nights', x); hap(x[n][k] ? 2 : 0); nightsPage() },
+    copy(b) { const t = b.dataset.t; try { if (window.AndroidReader?.copyText) AndroidReader.copyText(t); else navigator.clipboard.writeText(t); notice(T('تم النسخ')) } catch (e) {} },
+    share(b) { const t = `${b.dataset.t}\n\n${T('من تطبيق مصحفي')}`; try { if (window.AndroidReader?.shareText) AndroidReader.shareText(t); else navigator.share?.({ text: t }) } catch (e) {} },
+    eidName(v) { localStorage.rjEidName = v.slice(0, 40); paintEid() },
+    eidShare(a) { const c = app.querySelector('.rj-eid canvas'); if (c && typeof scDeliver === 'function') scDeliver(c, 'eid-mushafi.png', a) },
+    setLite() { localStorage.rjLite = lite() ? '0' : '1'; hap(0); settingsPage() },
+    setNotices() { E.store.set('noticesOff', !E.store.get('noticesOff', false)); E.store.set('noticeKey', ''); if (E.store.get('noticesOff', false)) { try { AndroidReader?.seasonSchedule?.('[]') } catch (e) {} } else notices(); hap(0); settingsPage() },
+    pv(p) { E.preview.set(p); hap(0); previewPanel() }, pvEnd() { E.preview.end(); pod.ctl('stop'); home() }, pvHome() { home() },
+    get state() { refresh(); return st }, _parseSubs: parseSubs
+  };
+  function shawwalPage() {
+    const x = load('shawwal', {});
+    page('ramadan-x', shawwalPage, `${head('ست من شوال', 'من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر', 'RJ.map()')}
+      <p class="rj-foot">صحيح مسلم ١١٦٤</p><div class="rj-days-grid six">${[1, 2, 3, 4, 5, 6].map(i => `<button class="${x[i] ? 'on' : ''}" onclick="RJ.six(${i})">${A(i)}</button>`).join('')}</div>`);
+  }
+  RJ.six = i => { const x = load('shawwal', {}); x[i] = !x[i]; save('shawwal', x); hap(x[i] ? 2 : 0); shawwalPage() };
+  function legacyPage() {
+    const g = load('legacy', '');
+    page('ramadan-x', legacyPage, `${head('أثرٌ يبقى', 'ما الذي تحمله معك بعد رمضان؟', 'RJ.map()')}
+      <section class="rj-harvest">${scene('garden', 'day')}<div><span class="rj-kick">أحبّ الأعمال إلى الله أدومها وإن قلّ</span><p>صحيح البخاري ٦٤٦٤ · صحيح مسلم ٧٨٣</p></div></section>
+      <textarea class="rj-note" rows="5" maxlength="800" placeholder="${T('عادة واحدة أستمر عليها بعد رمضان…')}" oninput="RJ.legacy(this.value)">${H(g)}</textarea>`);
+  }
+  RJ.legacy = v => save('legacy', v);
+})();
