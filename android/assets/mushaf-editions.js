@@ -330,6 +330,16 @@
     }, 250);
     repaint(true);
   }
+  // حين تملأ النافذة الشاشة وتصير قابلة للتمرير لا معنى للسهم المشير إلى الآية (كان يظهر فوق الأزرار)
+  if (typeof positionVerseToolbar === 'function') {
+    const prevPos = positionVerseToolbar;
+    positionVerseToolbar = function (...a) {
+      const r = prevPos.apply(this, a);
+      const bar = document.querySelector('.verse-toolbar.lp2');
+      if (bar) bar.classList.toggle('tall', bar.scrollHeight > bar.clientHeight + 2);
+      return r;
+    };
+  }
   if (typeof selectVerse === 'function') {
     const prevSelect = selectVerse;
     selectVerse = function (key, ...rest) {
@@ -340,7 +350,7 @@
           tjp.open = false; const box = document.createElement('div'); box.className = 'tjx'; box.hidden = true; acts.after(box); bar.classList.add('has-tjx');
           ayahWords(key).then(words => {
             if (!box.isConnected || !words.length) { box.remove(); return }
-            box.hidden = false; tjxRender(box, key, words, null);
+            box.hidden = false; tjxRender(box, key, words, null); setTimeout(() => box.classList.add('seen'), 600);
             try { positionVerseToolbar() } catch (e) {}
           }).catch(() => box.remove());
         }

@@ -137,3 +137,15 @@ body.dark .tjp-readers button{color:#cbbb98}body.dark .tjp-readers .on span{colo
 .tjp-mid small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tjp-reader>span:not(.tjp-ph){max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tjp-btn>svg.tjp-spin{fill:none}
+/* زجاج قسم التجويد */
+.tjx-chips button,.tjx-nav button,.tjp-reader,.tjp-rep button:not(.on),.tjx-ayah{background:var(--gl-bg)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.tjx-chips button.on{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 22%,rgba(255,255,255,.85)),color-mix(in srgb,var(--c) 8%,rgba(255,250,238,.35)))!important;border-color:color-mix(in srgb,var(--c) 55%,#fff)!important;box-shadow:0 10px 22px -10px var(--c),inset 0 1px 0 rgba(255,255,255,.9)!important}
+body.dark .tjx-chips button.on{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 30%,rgba(255,255,255,.08)),color-mix(in srgb,var(--c) 10%,rgba(255,255,255,.02)))!important;border-color:color-mix(in srgb,var(--c) 55%,transparent)!important;box-shadow:0 12px 24px -12px var(--c),inset 0 1px 0 rgba(255,255,255,.16)!important}
+.tjx-card,.tjp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 10%,rgba(255,255,255,.78)),rgba(255,250,238,.3))!important;border:1px solid color-mix(in srgb,var(--c) 22%,rgba(255,255,255,.85))!important;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--c) 70%,rgba(120,86,34,.6)),inset 0 1px 0 #fff!important;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+body.dark .tjx-card,body.dark .tjp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 14%,rgba(255,255,255,.07)),rgba(255,255,255,.02))!important;border-color:color-mix(in srgb,var(--c) 25%,rgba(255,255,255,.1))!important;box-shadow:0 16px 32px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12)!important}
+.tjx-ayah.tjp-live{border-color:var(--c)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 15%,transparent),0 10px 24px -14px var(--c)!important}
+.tjp-btn{box-shadow:0 10px 22px -8px var(--c),inset 0 1px 0 rgba(255,255,255,.55)!important;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.tjx-chips button,.tjx-nav button,.tjp-reader,.tjp-rep button,.tjp-readers button{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.tjx-chips button:active,.tjx-nav button:active,.tjp-reader:active,.tjp-rep button:active,.tjp-btn:active,.tjp-readers button:active{transform:scale(.92)}
+.tjx:not(.seen) .tjx-chips button{animation:lp2-pop .38s cubic-bezier(.34,1.56,.64,1) both}
+.verse-toolbar.lp2.tall .lp2-arrow{display:none}
