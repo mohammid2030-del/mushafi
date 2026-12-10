@@ -118,7 +118,7 @@
     document.querySelectorAll('.me-entry small').forEach(s => s.textContent = entryNote());
   }
   window.mushafEditions = function () {
-    enterSection('mushaf', 'n-quran');
+    enterSection('mushaf-editions', 'n-quran');
     app.innerHTML = sectionHeading(T('المصاحف', 'Mushafs'), T('اختر المصحف الذي تقرأ به، ويمكنك التبديل في أي وقت', 'Choose the Mushaf you read from; switch any time'), 'mushafHub()') + `<div class="me-lib" data-me-root="lib">${libBody()}</div>`;
     bind(app);
     try { uiLocalize(app) } catch (e) {}
@@ -157,7 +157,9 @@
       const r = prevHub.apply(this, args);
       const hub = app.querySelector('.mushaf-hub');
       if (hub && !hub.querySelector('.me-entry')) {
-        hub.insertAdjacentHTML('beforeend', `<button class="me-entry" onclick="mushafEditions()"><span class="me-entry-ic">${uiIcon('mushafOpen')}</span><span class="me-entry-t"><b>${T('المصاحف', 'Mushafs')}</b><small>${entryNote()}</small></span><span class="me-entry-go">${uiIcon('back')}</span></button>`);
+        const html = `<button class="me-entry me-banner" onclick="mushafEditions()"><span class="me-entry-ic">${uiIcon('mushafOpen')}</span><span class="me-entry-t"><b>${T('المصاحف', 'Mushafs')}</b><small>${entryNote()}</small></span><span class="me-dots" aria-hidden="true">${[0, 3, 4, 5, 6].map(i => LEGEND[i]).map(x => `<i style="background:${x[0]}"></i>`).join('')}</span><span class="me-entry-go">${uiIcon('back')}</span></button>`;
+        const cont = hub.querySelector('.mqx');
+        if (cont) cont.insertAdjacentHTML('afterend', html); else hub.insertAdjacentHTML('afterbegin', html);
       }
       return r;
     };

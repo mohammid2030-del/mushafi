@@ -29,7 +29,7 @@
 .me-dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font:400 17px/1 Quran,serif;color:var(--gold);flex:none}
 .me-foot{text-align:center;font-size:10.5px;color:var(--muted);line-height:1.9;margin:22px 10px 0}
 .me-entry{display:flex;align-items:center;gap:13px;width:100%;margin-top:14px;padding:14px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);text-align:start;font-family:inherit}
-.me-entry-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#f3dca6,#c99d52);color:#2a1d08;flex:none}
+.me-entry-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#f3dca6,#c99d52);color:#2a1d08!important;flex:none}
 .me-entry-ic .ui-icon{width:20px;height:20px}
 .me-entry-t{flex:1;min-width:0}.me-entry-t b{display:block;font-size:14px;font-weight:700}.me-entry-t small{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
 .me-entry-go .ui-icon{width:16px;height:16px;color:var(--muted);transform:scaleX(-1)}
@@ -51,3 +51,8 @@ html[dir=ltr] .me-entry-go .ui-icon{transform:none}
 body.mushaf-tajweed .mushaf-reader qline,body.mushaf-tajweed .qline{-webkit-text-stroke:0!important}
 body.mushaf-tajweed .basmala-line .bsm{font-family:BasmalaTJ,BasmalaQCF;-webkit-text-stroke:0}
 body.dark.mushaf-tajweed .basmala-line .bsm{font-palette:--tjb}
+/* بانر المصاحف تحت «تابع القراءة» */
+.me-entry.me-banner{box-sizing:border-box;margin-top:12px;padding:12px 14px;border:1px solid rgba(201,157,82,.38);border-radius:22px;background:linear-gradient(100deg,rgba(243,220,166,.55),rgba(255,251,242,.32) 55%,rgba(255,255,255,.5));box-shadow:0 16px 34px -26px rgba(120,86,34,.6),inset 0 1px 0 rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer}
+body.dark .me-entry.me-banner{border-color:rgba(201,157,82,.30);background:linear-gradient(100deg,rgba(201,157,82,.20),rgba(255,255,255,.035) 60%,rgba(255,255,255,.05));box-shadow:0 18px 36px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08)}
+.me-dots{display:flex;gap:4px;flex:none}
+.me-dots i{width:7px;height:7px;border-radius:50%;display:block}

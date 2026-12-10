@@ -1,0 +1,72 @@
+name: Mushaf tajweed fonts release
+# Packs the KFGQPC V4 tajweed page fonts (QUL, via npm) into the zip the app downloads on demand,
+# checks every file against android/assets/mushaf/tajweed-v4.json, and publishes it as a pre-release
+# (never marked latest; it is not an app update). Does nothing if the release already has the zip.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-ec8de07a-qqx19h]
+    paths: [.github/workflows/mushaf-tajweed-release.yml]
+permissions:
+  contents: write
+concurrency:
+  group: mushaf-tajweed-release
+  cancel-in-progress: false
+env:
+  TAG: mushaf-tajweed-v4
+  ZIP: mushaf-tajweed-v4.zip
+  PKG: "@tlawat/mushaf-fonts-qpc-v4-tajweed@1.20260912.0"
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: android/assets/mushaf/tajweed-v4.json, sparse-checkout-cone-mode: false}
+      - name: Already published?
+        id: have
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "$ZIP"; then
+            echo "Release $TAG already has $ZIP — nothing to do."; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fetch fonts from npm
+        if: steps.have.outputs.skip != '1'
+        run: |
+          mkdir -p work && cd work
+          npm pack --silent "$PKG" > name.txt
+          tar -xzf "$(cat name.txt)"
+          ls package/fonts | wc -l
+      - name: Verify against the app manifest and build the zip
+        if: steps.have.outputs.skip != '1'
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, os, sys
+          m = json.load(open('android/assets/mushaf/tajweed-v4.json'))['files']
+          src = 'work/package/fonts'
+          os.makedirs('out', exist_ok=True)
+          bad = []
+          for name, (size, sha) in m.items():
+              p = os.path.join(src, name)
+              if not os.path.isfile(p): bad.append(name + ' missing'); continue
+              b = open(p, 'rb').read()
+              if len(b) != size or hashlib.sha256(b).hexdigest() != sha: bad.append(name + ' differs')
+          if bad: print('\n'.join(bad[:20])); sys.exit('font files do not match the app manifest')
+          print('all', len(m), 'fonts verified')
+          EOF
+          cd work/package
+          names=$(python3 -c "import json;print(' '.join(json.load(open('../../android/assets/mushaf/tajweed-v4.json'))['files']))")
+          (cd fonts && zip -q -0 -X "../../../out/$ZIP" $names)
+          zip -q -0 -X "../../out/$ZIP" LICENSE.md NOTICE.md
+          cd ../..
+          ls -l "out/$ZIP"; sha256sum "out/$ZIP"
+      - name: Publish pre-release
+        if: steps.have.outputs.skip != '1'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Mushaf tajweed fonts (KFGQPC V4)" \
+              --notes "Page fonts for the colour-coded tajweed Mushaf, downloaded by the app on demand. KFGQPC fonts via QUL (Tarteel), see LICENSE.md and NOTICE.md inside the zip. Not an app update."
+          fi
+          gh release upload "$TAG" "out/$ZIP" --clobber
