@@ -1,0 +1,53 @@
+/* مكتبة المصاحف ومصحف التجويد */
+.me-lib{padding-bottom:30px}
+.me-grp{display:flex;align-items:center;gap:8px;margin:18px 2px 2px;font-size:12px;font-weight:700;color:var(--gold)}
+.me-grp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+[dir=rtl] .me-grp::after,html:not([dir=ltr]) .me-grp::after{background:linear-gradient(270deg,var(--line),transparent)}
+.me-row{display:flex;gap:14px;align-items:flex-start;padding:14px 2px;position:relative}
+.me-row+.me-row{border-top:1px solid var(--line)}
+.me-th{width:74px;height:148px;max-height:112px;border-radius:8px;overflow:hidden;flex:none;box-shadow:0 10px 22px -12px rgba(60,40,10,.55),0 0 0 1px rgba(172,136,76,.3);position:relative;background:var(--paper)}
+.me-th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.me-th.on::after{content:"";position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 0 0 2px #c99d52}
+.me-ri{flex:1;min-width:0}
+.me-ri b{display:block;font-size:15px;font-weight:700;color:var(--ink)}
+.me-ri small{display:block;font-size:11px;color:var(--muted);line-height:1.8;margin-top:2px}
+.me-tag{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font:700 11.5px/1.4 inherit;font-family:inherit;padding:6px 12px;border-radius:20px;border:0;background:transparent;color:var(--ink)}
+.me-tag.cur{background:linear-gradient(150deg,#f3dca6,#c99d52);color:#2a1d08}
+.me-tag.dl,.me-tag.use{color:var(--gold);border:1px solid rgba(201,157,82,.6)}
+.me-tag.soon{color:var(--muted);border:1px dashed var(--line);font-weight:500}
+.me-chips{display:flex;gap:5px;margin-top:7px}.me-chips i{width:10px;height:10px;border-radius:50%}
+.me-links{display:flex;gap:16px;margin-top:6px}
+.me-link{border:0;background:transparent;color:var(--gold);font:700 11.5px inherit;font-family:inherit;padding:6px 0}
+.me-link.mute{color:var(--muted);font-weight:500}
+.me-dl{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:11.5px;color:var(--muted)}
+.me-bar{flex:1;max-width:130px;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.me-bar span{display:block;height:100%;background:linear-gradient(90deg,#c99d52,#f3dca6);border-radius:5px;transition:width .3s}
+.me-soon{display:flex;align-items:center;gap:12px;padding:10px 2px}
+.me-soon+.me-soon{border-top:1px solid var(--line)}
+.me-soon b{flex:1;font-size:13.5px;font-weight:600;color:var(--ink)}
+.me-soon .me-tag{margin:0}
+.me-dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font:400 17px/1 Quran,serif;color:var(--gold);flex:none}
+.me-foot{text-align:center;font-size:10.5px;color:var(--muted);line-height:1.9;margin:22px 10px 0}
+.me-entry{display:flex;align-items:center;gap:13px;width:100%;margin-top:14px;padding:14px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);text-align:start;font-family:inherit}
+.me-entry-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#f3dca6,#c99d52);color:#2a1d08;flex:none}
+.me-entry-ic .ui-icon{width:20px;height:20px}
+.me-entry-t{flex:1;min-width:0}.me-entry-t b{display:block;font-size:14px;font-weight:700}.me-entry-t small{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
+.me-entry-go .ui-icon{width:16px;height:16px;color:var(--muted);transform:scaleX(-1)}
+html[dir=ltr] .me-entry-go .ui-icon{transform:none}
+.me-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.me-pick button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:16px;padding:10px 8px;color:var(--ink);font:600 12px inherit;font-family:inherit}
+.me-pick button.on{border-color:#c99d52;box-shadow:0 0 0 1px #c99d52 inset}
+.me-pick img{width:56px;height:80px;object-fit:cover;object-position:top;border-radius:6px;box-shadow:0 6px 14px -8px rgba(60,40,10,.5)}
+.me-pick small{font-size:10.5px;color:var(--gold);font-weight:700;min-height:1em}
+.me-pick button:disabled{opacity:.55}
+.me-link.legend{display:block;margin:0 auto 4px}
+.me-legend{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:4px 2px 6px}
+.me-legend div{display:flex;align-items:flex-start;gap:9px}
+.me-legend i{width:14px;height:14px;border-radius:50%;flex:none;margin-top:4px;box-shadow:0 0 0 3px var(--paper)}
+.me-legend b{display:block;font-size:13px;font-weight:700;color:var(--ink)}
+.me-legend small{display:block;font-size:10.5px;color:var(--muted);line-height:1.6}
+.me-note{font-size:10.5px;color:var(--muted);line-height:1.9;margin:12px 0 0;text-align:center}
+/* الصفحة الملوّنة: حدّ الحبر يُخفي حواف الألوان، فيُطفأ في مصحف التجويد */
+body.mushaf-tajweed .mushaf-reader qline,body.mushaf-tajweed .qline{-webkit-text-stroke:0!important}
+body.mushaf-tajweed .basmala-line .bsm{font-family:BasmalaTJ,BasmalaQCF;-webkit-text-stroke:0}
+body.dark.mushaf-tajweed .basmala-line .bsm{font-palette:--tjb}

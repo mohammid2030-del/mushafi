@@ -79,6 +79,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
    if(!trustedOrigin(uri)||!uri.getPath().startsWith("/assets/"))return denied();
    String path=uri.getPath().substring(8);if(path.isEmpty()||path.contains("..")||path.startsWith("/"))return denied();
    if(path.startsWith("mushaf-db/page/")&&path.endsWith(".json")){Map<String,String> h=new HashMap<>();h.put("Cache-Control","no-cache");h.put("X-Content-Type-Options","nosniff");return new WebResourceResponse("application/json","UTF-8",200,"OK",h,new ByteArrayInputStream(MushafDb.page(this,Integer.parseInt(path.substring(15,path.length()-5))).getBytes("UTF-8")));}
+   if(path.startsWith("mushaf-tajweed/")){File f=MushafTajweed.font(this,path.substring(15));if(f==null)return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<>(),new ByteArrayInputStream(new byte[0]));Map<String,String> h=new HashMap<>();h.put("Cache-Control","no-cache");h.put("X-Content-Type-Options","nosniff");return new WebResourceResponse(f.getName().endsWith(".woff")?"font/woff":"font/woff2",null,200,"OK",h,new java.io.FileInputStream(f));}
    String ext=path.contains(".")?path.substring(path.lastIndexOf('.')+1):"";
    String mime=MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
    if(ext.equals("js")||ext.equals("mjs"))mime="text/javascript";if(ext.equals("wasm"))mime="application/wasm";if(mime==null)mime="application/octet-stream";
@@ -109,6 +110,11 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
   bindService(new Intent(this,SurahPlaybackService.class),surahConnection,BIND_AUTO_CREATE);web.loadUrl(getPreferences(MODE_PRIVATE).getBoolean("originMigrated",false)?HOME:MIGRATION);PrayerScheduler.schedule(this);if(android.os.Build.VERSION.SDK_INT>=33){systemBackCallback=this::dispatchAppBack;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,systemBackCallback);}
  }
  /** Quran radio: streamed by RadioPlaybackService (the web view cannot reach the web), state back to the page. */
+ private MushafTajweed tajweed;private MushafTajweed tajweed(){if(tajweed==null&&web!=null)tajweed=new MushafTajweed(this,web);return tajweed;}
+ @JavascriptInterface public String tajweedState(){MushafTajweed t=tajweed();return t==null?"{}":t.state();}
+ @JavascriptInterface public void tajweedDownload(){runOnUiThread(()->{MushafTajweed t=tajweed();if(t!=null)t.download();});}
+ @JavascriptInterface public void tajweedCancel(){MushafTajweed t=tajweed;if(t!=null)t.cancel();}
+ @JavascriptInterface public void tajweedDelete(){runOnUiThread(()->{MushafTajweed t=tajweed();if(t!=null)t.delete();});}
  private AyahFinder ayahFinder;private AyahFinder ayahFinder(){if(ayahFinder==null&&web!=null)ayahFinder=new AyahFinder(this,web);return ayahFinder;}
  @JavascriptInterface public boolean ayahFinderAvailable(){AyahFinder f=ayahFinder();return f!=null&&f.available();}
  @JavascriptInterface public void ayahFinderStart(){runOnUiThread(()->{AyahFinder f=ayahFinder();if(f!=null&&foreground){if(audio!=null)audio.stop();f.start();}});}
