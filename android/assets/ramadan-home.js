@@ -29,11 +29,12 @@
 
   /* Preview only: a chosen time of day. The clock is moved by a fixed offset taken when it was chosen, so the
      counters still run. */
-  const TODS = [['now', 'الوقت الحالي'], ['day', 'نهار الصيام'], ['iftar', 'قبل الإفطار'], ['night', 'بعد التراويح'], ['suhoor', 'وقت السحور']];
+  const TODS = [['now', 'الوقت الحالي'], ['day', 'نهار الصيام'], ['iftar', 'قبل الإفطار'], ['maghrib', 'بعد المغرب'], ['night', 'بعد التراويح'], ['suhoor', 'وقت السحور']];
   function clockShift(data) {
     const p = E()?.preview?.state?.(); if (!p || !p.on || !p.tod || p.tod === 'now') return 0;
     const at = p.set || Date.now(), d = todayOf(data, at); if (!d) return 0;
     const target = p.tod === 'day' ? d.fajr + (d.maghrib - d.fajr) * 0.55 : p.tod === 'iftar' ? d.maghrib - 7 * MIN
+      : p.tod === 'maghrib' ? d.maghrib + 20 * MIN
       : p.tod === 'night' ? d.isha + 95 * MIN : d.fajr - 50 * MIN;
     return target - at;
   }
@@ -121,9 +122,14 @@
           <div class="rh-big rh-g">${count(to)}</div><p class="rh-sub">${T('حتى الفجر')}</p>`,
       bot: verse('وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ', 'البقرة · ١٨٥') + cta(T('حصاد رمضان'), "RJ.x('harvest')") };
     const third = from + (to - from) * 2 / 3, odd = night >= 21 && night % 2 === 1;
-    return { key: 'night' + night, html: `<span class="rh-k">${T('ليلة')} ${A(night)} ${T('من رمضان')}${odd ? ' · ' + T('من ليالي الوتر') : ''}</span>
+    // between Maghrib and Isha the count is to Isha; from Isha on it is to imsak
+    const isha = after ? d.isha : 0, toIsha = after && isha > now;
+    const kick = `<span class="rh-k">${T('ليلة')} ${A(night)} ${T('من رمضان')}${odd ? ' · ' + T('من ليالي الوتر') : ''}</span>`;
+    return { key: (toIsha ? 'isha' : 'night') + night, html: toIsha ? `${kick}
+        ${arc((now - from) / (isha - from), `${T('المغرب')} ${clock(from, zone)}`, `${names('isha')} ${clock(isha, zone)}`, `<span class="rh-al t">${names('isha')} ${T('بعد')}</span><div class="rh-big rh-g">${count(isha)}</div>`, true)}
+        <div class="rh-chips">${hint(`${T('الإمساك')} <b>${clock(to, zone)}</b>`)}${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}</div>` : `${kick}
         ${arc((now - from) / (to - from), `${T('الإفطار')} ${clock(from, zone)}`, `${T('الإمساك')} ${clock(to, zone)}`, `<span class="rh-al t">${T('الإمساك بعد')}</span><div class="rh-big rh-g">${count(to)}</div>`, true)}
-        <div class="rh-chips">${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}${next && next.key === 'isha' ? hint(`${names('isha')} ${T('بعد')} ${count(next.time)}`) : hint(T('تسحّروا فإن في السحور بركة'))}</div>`,
+        <div class="rh-chips">${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}${hint(T('تسحّروا فإن في السحور بركة'))}</div>`,
       bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') + cta(odd ? T('ليالي العشر') : T('أدعية رمضان'), odd ? "RJ.x('nights')" : "RJ.x('duas')") };
   }
   const verse = (t, ref) => `<p class="rh-ay" lang="ar" dir="rtl" translate="no"><span>﴿</span>${t}<span>﴾</span><small>${ref}</small></p>`;
