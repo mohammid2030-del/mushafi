@@ -150,7 +150,8 @@
     sky.insertAdjacentHTML('afterbegin', lanterns());
     // while the front is only held for its way out (the phase has already left prep/live), keep its last middle
     const held = st.phase !== 'prep' && st.phase !== 'live';
-    const now = Date.now() + shift, m = held && lastMid ? lastMid : middle(st, data, now);
+    // drawn on the moved clock (preview), so each counter's first text already matches what the ticker will show
+    const now = Date.now() + shift, m = held && lastMid ? lastMid : withClock(shift, () => middle(st, data, now));
     if (!held) lastMid = m;
     const body = sky.querySelector('.hl-sky-body');
     const anim = m.key !== lastKey; lastKey = m.key;
@@ -186,31 +187,45 @@
   function redraw() { const s = app.querySelector('.hl-sky-slot'); if (!s) return; s.dataset.sig = ''; try { hlRefresh() } catch (e) {} }
   const ease = 'cubic-bezier(.4,0,.2,1)';
   function headerParts() { const h = document.querySelector('header.home-logo-header'); return { h, w: h?.querySelector('.home-user-welcome'), side: [h?.querySelector('.brand-button'), h?.querySelector('.home-left-actions')].filter(Boolean) } }
+  /* The animations run on the sky inside the slot, never on the slot itself: Home measures the slot (hlLift and
+     its watch) to keep the sky under the status bar, and a moved slot would be measured as a gap and shifted. */
+  let playing = false;
+  const skyOf = () => app.querySelector('.hl-sky-slot > .hl-sky');
   async function play(to) {
-    const slot = app.querySelector('.hl-sky-slot'); if (!slot) { force = null; return }
-    const { w, side } = headerParts();
-    const sea = document.getElementById('sh-season');
-    const fromY = to === 'rh' && sea ? sea.getBoundingClientRect().top : null;
-    await Promise.all([
-      slot.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-40px)', filter: 'blur(6px)' }], { duration: 1000, easing: ease, fill: 'forwards' }).finished,
-      ...side.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).finished)
-    ]).catch(() => {});
-    const w0 = w?.getBoundingClientRect();
-    force = null; setLast(to); redraw();
-    const s2 = app.querySelector('.hl-sky-slot') || slot;
-    s2.getAnimations().forEach(a => a.cancel()); side.forEach(e => e.getAnimations().forEach(a => a.cancel()));
-    try { hlLift() } catch (e) {}
-    const w1 = w?.getBoundingClientRect();
-    if (w && w0 && w1) w.animate([{ translate: `${w0.left - w1.left}px ${w0.top - w1.top}px` }, { translate: '0 0' }], { duration: 1000, easing: ease });
-    const top = s2.getBoundingClientRect().top;
-    if (to === 'rh') {
-      const lns = s2.querySelector('.rh-lns');
-      lns?.animate([{ transform: 'translateY(-190px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1300, easing: 'cubic-bezier(.2,.8,.2,1.12)' });
-      const dy = fromY != null ? Math.max(0, fromY - top) : 120;
-      s2.animate([{ transform: `translateY(${dy}px)`, opacity: 0 }, { transform: `translateY(${dy * 0.35}px)`, opacity: .6, offset: .5 }, { transform: 'none', opacity: 1 }], { duration: 1500, easing: ease });
-    } else {
-      side.forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }));
-      s2.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 1200, easing: ease });
+    const slot = app.querySelector('.hl-sky-slot'), sky0 = skyOf();
+    if (!slot || !sky0 || playing) { force = null; setLast(to); redraw(); return }
+    playing = true;
+    try {
+      const { w, side } = headerParts();
+      const sea = document.getElementById('sh-season');
+      const fromY = to === 'rh' && sea ? sea.getBoundingClientRect().top : null;
+      await Promise.all([
+        sky0.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-28px)' }], { duration: 650, easing: ease, fill: 'forwards' }).finished,
+        ...side.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).finished)
+      ]).catch(() => {});
+      const w0 = w?.getBoundingClientRect();
+      force = null; setLast(to);
+      if (view !== 'home' || !slot.isConnected) return;
+      redraw();
+      // the old sky may have been patched in place: drop what the fade left on it
+      sky0.getAnimations().forEach(a => a.cancel()); side.forEach(e => e.getAnimations().forEach(a => a.cancel()));
+      const sky = skyOf(); if (!sky) return;
+      sky.getAnimations().forEach(a => a.cancel());
+      try { hlLift() } catch (e) {}
+      const w1 = w?.getBoundingClientRect();
+      if (w && w0 && w1 && (w0.left !== w1.left || w0.top !== w1.top)) w.animate([{ translate: `${w0.left - w1.left}px ${w0.top - w1.top}px` }, { translate: '0 0' }], { duration: 900, easing: ease });
+      if (to === 'rh') {
+        sky.querySelector('.rh-lns')?.animate([{ transform: 'translateY(-170px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, easing: 'cubic-bezier(.2,.8,.2,1.08)' });
+        const top = sky.getBoundingClientRect().top, dy = fromY != null ? Math.min(260, Math.max(0, fromY - top)) : 120;
+        await sky.animate([{ transform: `translateY(${dy}px)`, opacity: 0 }, { transform: `translateY(${dy * 0.3}px)`, opacity: .7, offset: .45 }, { transform: 'none', opacity: 1 }], { duration: 1200, easing: ease }).finished.catch(() => {});
+      } else {
+        side.forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 800 }));
+        await sky.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 1000, easing: ease }).finished.catch(() => {});
+      }
+    } finally {
+      playing = false;
+      // one last measure once everything is still
+      if (view === 'home') try { hlLift() } catch (e) {}
     }
   }
 
@@ -218,7 +233,9 @@
      the change a moment later. */
   function settle() {
     const want = isRamadanLook(season()) ? 'rh' : 'home', last = lastLook();
-    const change = want !== last && view === 'home' && !document.hidden && !reduce.matches;
+    if (playing) { force = null; return null }   // a change is already on screen: let it finish
+    // the way out holds the front's last middle: with none drawn yet (left Home before it came in), just switch
+    const change = want !== last && view === 'home' && !document.hidden && !reduce.matches && (want === 'rh' || !!lastMid);
     force = change ? last : null;
     if (!change && want !== last) setLast(want);
     return change ? () => setTimeout(() => { if (view === 'home' && force === last) play(want); else force = null }, 900) : null;

@@ -19,13 +19,23 @@
     set(k, v) { try { localStorage.setItem('season.' + k, JSON.stringify(v)) } catch (e) {} }
   };
 
+  /* Hijri dates: one formatter, and each day worked out once (finding a season's first day looks at hundreds of days,
+     and Home asks for the season's state many times a minute). */
+  let hijriFmt = null;
+  const hijriMemo = new Map();
   function hijriOf(date) {
     try {
       const shift = +(localStorage.hijriOffset || 0) || 0;
       const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + shift, 12);
-      const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12)));
+      const key = d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+      const hit = hijriMemo.get(key); if (hit) return hit;
+      hijriFmt = hijriFmt || new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      const parts = hijriFmt.formatToParts(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12)));
       const get = t => +(parts.find(p => p.type === t)?.value || '').replace(/\D/g, '');
-      return { d: get('day'), m: get('month'), y: get('year') };
+      const h = { d: get('day'), m: get('month'), y: get('year') };
+      if (hijriMemo.size > 3000) hijriMemo.clear();
+      hijriMemo.set(key, h);
+      return h;
     } catch (e) { return null }
   }
   const midnight = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() };
@@ -103,9 +113,19 @@
     return null;
   }
   /* The season instance that matters now: the running one, or else the next one. */
+  // the instance only changes with the day, the Hijri adjustment or the schedule: worked out once for each
+  const instMemo = new Map();
   function instance(id = 'ramadan') {
     const S = SEASONS[id]; if (!S) return null;
     const now = trustedNow(), today = midnight(now);
+    const memoKey = id + '|' + today + '|' + (localStorage.hijriOffset || 0);
+    const memo = instMemo.get(memoKey); if (memo && memo.config === config) return Object.assign({}, memo.value);
+    const value = instanceAt(id, S, today);
+    if (instMemo.size > 20) instMemo.clear();
+    instMemo.set(memoKey, { config, value });
+    return value ? Object.assign({}, value) : null;
+  }
+  function instanceAt(id, S, today) {
     const c = config?.seasons?.[id] || {};
     let base = computedStart(id, addDays(today, -(S.days + S.after + 2)));
     if (!base) return null;
