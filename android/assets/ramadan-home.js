@@ -137,6 +137,7 @@
   const cta = (t, on) => `<button class="rh-cta" onclick="${on}"><span class="sp">✦</span><span>${t}</span></button>`;
 
   /* the sky's markup, turned into the Ramadan front */
+  let lastMid = null;
   function front(html, data, shift) {
     const st = season(); if (!st) return html;
     const tpl = document.createElement('template'); tpl.innerHTML = html.trim();
@@ -147,7 +148,10 @@
     sky.removeAttribute('data-dusk');
     sky.querySelectorAll(':scope > .hl-veil, :scope > .hl-stars, :scope > .hl-wx').forEach(n => n.remove());
     sky.insertAdjacentHTML('afterbegin', lanterns());
-    const now = Date.now() + shift, m = middle(st, data, now);
+    // while the front is only held for its way out (the phase has already left prep/live), keep its last middle
+    const held = st.phase !== 'prep' && st.phase !== 'live';
+    const now = Date.now() + shift, m = held && lastMid ? lastMid : middle(st, data, now);
+    if (!held) lastMid = m;
     const body = sky.querySelector('.hl-sky-body');
     const anim = m.key !== lastKey; lastKey = m.key;
     const mid = `<div class="rh-mid${anim ? ' rh-in' : ''}">${m.html}</div>`;
