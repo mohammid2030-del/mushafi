@@ -812,7 +812,8 @@
   }
   function homeCard() {
     refresh(); if (!st) return '';
-    if (st.phase === 'closed' && !st.preview) return '';
+    // from Eid (1 Shawwal) Home is back to how it was: no Ramadan banner
+    if (st.phase === 'eid' || st.phase === 'after' || st.phase === 'closed') return '';
     const L = stageList(), soon = st.phase === 'soon', prog = homeProg();
     const names = [T('الاستعداد'), L[1].title, L[2].title, L[3].title, T('العيد')];
     const before = Math.round((st.start - st.openAt) / 864e5);

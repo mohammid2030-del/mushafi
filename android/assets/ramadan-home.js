@@ -1,0 +1,251 @@
+'use strict';
+/* Home in Ramadan: three days before the 1st (season phase «prep») and through the month («live»), the top of Home
+   becomes the Ramadan front in the look of «رمضان يقترب»: lanterns hanging from the top of the screen, the Mushafi
+   crescent as the emblem, and in the middle what matters now: the days left before Ramadan, the time left to iftar
+   by day (with the fasting arc), the minutes before Maghrib, or the time left to imsak by night. The prayer times,
+   the date and the next-prayer bar stay exactly as on Home. On the day of Eid (phase «eid», 1 Shawwal) Home returns
+   to its usual sky and all of this is gone.
+   The front is drawn by wrapping hlSkyMarkup, so the sky's own refresh, its ticking counters (.hl-count) and its
+   in-place patching keep working. The change between the two looks plays once, the first time Home shows the new
+   look. In preview mode (SeasonEngine.preview) a time of day can be chosen to see each state. */
+(function () {
+  if (typeof hlSkyMarkup !== 'function' || typeof homeLayout !== 'function') return;
+  const E = () => window.SeasonEngine;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const A = n => (typeof ar === 'function' ? ar(n) : String(n));
+  const T = t => (typeof uiTranslate === 'function' ? uiTranslate(t) : t);
+  const MIN = 60000, HOUR = 3600000, DAY = 86400000;
+  let force = null;          // the look to draw while a change between looks is about to play
+  let lastKey = '';          // the middle's state when it was last drawn: it animates in only when that changes
+
+  /* ---------- when ---------- */
+  function season() { try { return E()?.state('ramadan') || null } catch (e) { return null } }
+  const isRamadanLook = st => !!st && (st.phase === 'prep' || st.phase === 'live');
+  function look() { return force || (isRamadanLook(season()) ? 'rh' : 'home') }
+  // the look last shown, kept apart for preview so testing never changes what the real season plays
+  function lastKey_() { return season()?.preview ? 'rh.look.pv' : 'rh.look' }
+  function lastLook() { try { return (season()?.preview ? sessionStorage : localStorage).getItem(lastKey_()) || 'home' } catch (e) { return 'home' } }
+  function setLast(v) { try { (season()?.preview ? sessionStorage : localStorage).setItem(lastKey_(), v) } catch (e) {} }
+
+  /* Preview only: a chosen time of day. The clock is moved by a fixed offset taken when it was chosen, so the
+     counters still run. */
+  const TODS = [['now', 'الوقت الحالي'], ['day', 'نهار الصيام'], ['iftar', 'قبل الإفطار'], ['night', 'بعد التراويح'], ['suhoor', 'وقت السحور']];
+  function clockShift(data) {
+    const p = E()?.preview?.state?.(); if (!p || !p.on || !p.tod || p.tod === 'now') return 0;
+    const at = p.set || Date.now(), d = todayOf(data, at); if (!d) return 0;
+    const target = p.tod === 'day' ? d.fajr + (d.maghrib - d.fajr) * 0.55 : p.tod === 'iftar' ? d.maghrib - 7 * MIN
+      : p.tod === 'night' ? d.isha + 95 * MIN : d.fajr - 50 * MIN;
+    return target - at;
+  }
+  function todayOf(data, now) { try { return hlToday(data, now) } catch (e) { return null } }
+  function nextDay(data, d) { const days = data?.days || [], i = days.indexOf(d); return i >= 0 ? days[i + 1] || null : null }
+  function prevDay(data, d) { const days = data?.days || [], i = days.indexOf(d); return i > 0 ? days[i - 1] : null }
+  let shifting = false;
+  function withClock(shift, f) {
+    if (!shift || shifting) return f();
+    const real = Date.now; Date.now = () => real() + shift; shifting = true;
+    try { return f() } finally { Date.now = real; shifting = false }
+  }
+
+  /* ---------- drawing ---------- */
+  const SPOTS = [[9, 62], [25, 38], [75, 40], [91, 64]];
+  function lantern() {
+    return `<svg class="rh-lsvg" width="34" height="64" viewBox="0 0 34 64" aria-hidden="true">
+      <path d="M13 1h8l-1 3h-6z" fill="url(#rhG)"/><path d="M9 4h16c0 3-2 5-8 5S9 7 9 4z" fill="url(#rhG)"/>
+      <path d="M8 10h18l3 6c1 9 0 20-3 27H8C5 36 4 25 5 16z" fill="url(#rhLit)"/>
+      <path d="M8 10h18l3 6c1 9 0 20-3 27H8C5 36 4 25 5 16z" fill="none" stroke="url(#rhG)" stroke-width="1.4"/>
+      <path d="M17 13c3 4 5 9 5 15 0 6-2 10-5 10s-5-4-5-10c0-6 2-11 5-15z" fill="#fff4d6"/>
+      <path d="M10.5 16v22M23.5 16v22" stroke="rgba(160,110,40,.5)" stroke-width="1"/>
+      <path d="M7 43h20l-3 5H10z" fill="url(#rhG)"/><path d="M15 48h4l-.6 6h-2.8z" fill="url(#rhG)"/><circle cx="17" cy="57" r="2.2" fill="url(#rhG)"/></svg>`;
+  }
+  const lanterns = () => `<div class="rh-lns" aria-hidden="true"><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rhG" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f6e2ad"/><stop offset="1" stop-color="#b98a3e"/></linearGradient><radialGradient id="rhLit" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff3c8"/><stop offset=".6" stop-color="#f3cf7e"/><stop offset="1" stop-color="#c8913f"/></radialGradient></defs></svg>${SPOTS.map(([x, len], i) => `<span class="rh-ln" style="left:${x}%;--sw:${(i * 0.7).toFixed(1)}s"><span class="rh-str" style="height:calc(${len}px + var(--app-safe-top,0px))"></span>${lantern()}</span>`).join('')}</div>`;
+
+  const count = to => `<bdi class="hl-count" dir="ltr" data-to="${Math.round(to)}">${typeof hlCount === 'function' ? hlCount(to - Date.now()) : ''}</bdi>`;
+  const clock = (t, zone) => (typeof prayerClock === 'function' ? prayerClock(t, zone) : '');
+  const names = k => (typeof prayerNames === 'object' && prayerNames[k]) || k;
+  const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  function nowNext(data, now) {
+    const ev = (typeof hlEvents === 'function' ? hlEvents(data) : []).filter(e => PRAYERS.includes(e.key));
+    return { cur: ev.filter(e => e.time <= now).at(-1) || null, next: ev.find(e => e.time > now) || null };
+  }
+  /* the arc of the fast (imsak → iftar) or of the night (iftar → imsak), with the sun or the moon on it */
+  function arc(f, fromLabel, toLabel, inner, moon) {
+    const k = Math.max(0, Math.min(1, f)), a = Math.PI * (1 - k);
+    const x = 165 - 150 * Math.cos(a), y = 112 - 96 * Math.sin(a);
+    const cx = x.toFixed(1), cy = y.toFixed(1);
+    return `<div class="rh-arc${moon ? ' moon' : ''}"><svg viewBox="0 0 330 124" aria-hidden="true">
+      <path d="M315 112A150 96 0 0 0 15 112" class="tr"/>
+      <path d="M315 112A150 96 0 0 0 15 112" class="pr" pathLength="1" style="stroke-dasharray:${k.toFixed(3)} 1"/>
+      <circle cx="${cx}" cy="${cy}" r="17" class="gl"/><circle cx="${cx}" cy="${cy}" r="7" class="dt"/></svg>
+      <span class="rh-al s">${fromLabel}</span><span class="rh-al e">${toLabel}</span>
+      <div class="rh-ain">${inner}</div></div>`;
+  }
+  const hint = (t, cls = '') => `<span class="rh-chip${cls}">${t}</span>`;
+
+  function middle(st, data, now) {
+    const zone = typeof hlZone === 'function' ? hlZone(data) : undefined;
+    const d = data?.settings?.confirmed ? todayOf(data, now) : null;
+    const { cur, next } = d ? nowNext(data, now) : {};
+    // three days before the 1st
+    if (st.phase === 'prep') {
+      let start = st.start;
+      if (st.preview && start - now > 3 * DAY) start = E().midnight(now) + 3 * DAY;
+      const days = Math.max(1, Math.round((E().midnight(start) - E().midnight(now)) / DAY));
+      const eve = days === 1 && d && now >= d.maghrib;
+      let wd = ''; try { wd = new Intl.DateTimeFormat(uiLocale(), { weekday: 'long' }).format(new Date(start + 12 * HOUR)) } catch (e) {}
+      const big = days === 1 ? `<div class="rh-days one"><b class="rh-g">${eve ? T('الليلة') : T('غدًا')}</b></div>` : `<div class="rh-days"><b class="rh-g">${days}</b><span>${days === 2 ? T('يومان') : T('أيام')}<small>${wd} ١ ${T('رمضان')} ${A(st.hy)} هـ${st.confirmed ? '' : ' (' + T('تقديري') + ')'}</small></span></div>`;
+      return { key: 'prep' + days + (eve ? 'e' : ''), html: `<span class="rh-k">${eve ? T('أول ليالي رمضان') : days === 1 ? T('رمضان يبدأ') : T('رمضان بعد')}</span>${big}
+        <p class="rh-sub">${eve ? T('صلاة التراويح الليلة بإذن الله') : `${T('حتى الأول من رمضان')} ${count(start)}`}</p>
+        ${cur && next ? hint(`${names(cur.key)} ${T('الآن')} · ${names(next.key)} ${T('بعد')} ${count(next.time)}`, ' wide') : ''}`,
+        bot: verse('شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ', 'البقرة · ١٨٥') + cta(T('ابدأ الاستعداد'), 'RJ.prep()') };
+    }
+    const n = st.day;
+    if (!d) return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span><div class="rh-days"><b class="rh-g">${n}</b><span>${T('رمضان')}<small>${A(st.hy)} هـ</small></span></div>`, bot: cta(T('محطة اليوم'), 'RJ.open()') };
+    const fajr = d.fajr, maghrib = d.maghrib;
+    if (now >= fajr && now < maghrib) {
+      const left = maghrib - now;
+      if (left <= 15 * MIN) return { key: 'iftar' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span>
+          <p class="rh-sub top">${T('اقترب الإفطار · أكثِر من الدعاء')}</p><div class="rh-big xl rh-g">${count(maghrib)}</div>
+          ${hint(`«${T('ذهب الظمأ، وابتلّت العروق، وثبت الأجر إن شاء الله')}»`, ' wide')}`,
+        bot: hadith('للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه', 'متفق عليه') + cta(T('أدعية رمضان'), "RJ.x('duas')") };
+      const f = (now - fajr) / (maghrib - fajr);
+      return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span>
+          ${arc(f, `${T('الإمساك')} ${clock(fajr, zone)}`, `${T('الإفطار')} ${clock(maghrib, zone)}`, `<span class="rh-al t">${T('الإفطار بعد')}</span><div class="rh-big rh-g">${count(maghrib)}</div>`)}
+          <div class="rh-chips">${hint(`${T('صُمت')} <b>${A(Math.floor(f * 100))}٪</b> ${T('من يومك')}`)}${next && next.time < maghrib ? hint(`${names(next.key)} ${T('بعد')} ${count(next.time)}`) : ''}</div>`,
+        bot: hadith('من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه', 'متفق عليه') + cta(T('محطة اليوم'), `RJ.day(${n})`) };
+    }
+    // the night: after Maghrib it is the night of the next day; before Fajr, the night of today
+    const after = now >= maghrib, night = after ? n + 1 : n;
+    const from = after ? maghrib : (prevDay(data, d)?.maghrib || maghrib - DAY), to = after ? (nextDay(data, d)?.fajr || fajr + DAY) : fajr;
+    if (after && n >= st.days) return { key: 'eve', html: `<span class="rh-k">${T('ليلة العيد')}</span><p class="rh-sub top">${T('تقبّل الله منا ومنكم صالح الأعمال')}</p>
+          <div class="rh-big rh-g">${count(to)}</div><p class="rh-sub">${T('حتى الفجر')}</p>`,
+      bot: verse('وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ', 'البقرة · ١٨٥') + cta(T('حصاد رمضان'), "RJ.x('harvest')") };
+    const third = from + (to - from) * 2 / 3, odd = night >= 21 && night % 2 === 1;
+    return { key: 'night' + night, html: `<span class="rh-k">${T('ليلة')} ${A(night)} ${T('من رمضان')}${odd ? ' · ' + T('من ليالي الوتر') : ''}</span>
+        ${arc((now - from) / (to - from), `${T('الإفطار')} ${clock(from, zone)}`, `${T('الإمساك')} ${clock(to, zone)}`, `<span class="rh-al t">${T('الإمساك بعد')}</span><div class="rh-big rh-g">${count(to)}</div>`, true)}
+        <div class="rh-chips">${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}${next && next.key === 'isha' ? hint(`${names('isha')} ${T('بعد')} ${count(next.time)}`) : hint(T('تسحّروا فإن في السحور بركة'))}</div>`,
+      bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') + cta(odd ? T('ليالي العشر') : T('أدعية رمضان'), odd ? "RJ.x('nights')" : "RJ.x('duas')") };
+  }
+  const verse = (t, ref) => `<p class="rh-ay" lang="ar" dir="rtl" translate="no"><span>﴿</span>${t}<span>﴾</span><small>${ref}</small></p>`;
+  const hadith = (t, ref) => `<p class="rh-ay h" lang="ar" dir="rtl" translate="no">«${t}»<small>${T(ref)}</small></p>`;
+  const cta = (t, on) => `<button class="rh-cta" onclick="${on}"><span class="sp">✦</span><span>${t}</span></button>`;
+
+  /* the sky's markup, turned into the Ramadan front */
+  function front(html, data, shift) {
+    const st = season(); if (!st) return html;
+    const tpl = document.createElement('template'); tpl.innerHTML = html.trim();
+    const sky = tpl.content.querySelector('.hl-sky'); if (!sky) return html;
+    const setup = sky.classList.contains('hl-sky-setup') || !sky.querySelector('.hl-sky-times');
+    sky.className = 'hl-sky night rh-sky';
+    sky.removeAttribute('data-dusk');
+    sky.querySelectorAll(':scope > .hl-veil, :scope > .hl-stars, :scope > .hl-wx').forEach(n => n.remove());
+    sky.insertAdjacentHTML('afterbegin', lanterns());
+    const now = Date.now() + shift, m = middle(st, data, now);
+    const body = sky.querySelector('.hl-sky-body');
+    const anim = m.key !== lastKey; lastKey = m.key;
+    const mid = `<div class="rh-mid${anim ? ' rh-in' : ''}">${m.html}</div>`;
+    if (body && !setup) { body.className = 'hl-sky-body rh-body'; body.innerHTML = mid }
+    else if (body) body.insertAdjacentHTML('afterbegin', mid);
+    sky.insertAdjacentHTML('beforeend', `<div class="rh-bot${anim ? ' rh-in' : ''}">${m.bot || ''}</div>`);
+    let out = tpl.innerHTML;
+    // counters were drawn on the moved clock: put their targets back on the real one
+    if (shift) out = out.replace(/data-(to|from)="(\d+)"/g, (_, k, v) => `data-${k}="${Math.round(+v - shift)}"`);
+    return out;
+  }
+
+  const prevSky = hlSkyMarkup;
+  hlSkyMarkup = function (data) {
+    const mode = look();
+    document.body.classList.toggle('rh-on', mode === 'rh');
+    if (!force && lastLook() !== mode) setLast(mode);   // a look that came in on its own (e.g. at midnight) counts as seen
+    if (mode !== 'rh') return prevSky.apply(this, arguments);
+    const shift = clockShift(data);
+    try { return front(withClock(shift, () => prevSky.call(this, data)), data, shift) } catch (e) { console.error(e); return prevSky.call(this, data) }
+  };
+  if (typeof hlTimesMarkup === 'function') {
+    const prevTimes = hlTimesMarkup;
+    hlTimesMarkup = function (data) {
+      if (look() !== 'rh' || shifting) return prevTimes.apply(this, arguments);   // inside the sky the clock is already moved
+      const shift = clockShift(data); if (!shift) return prevTimes.apply(this, arguments);
+      return withClock(shift, () => prevTimes.call(this, data)).replace(/data-(to|from)="(\d+)"/g, (_, k, v) => `data-${k}="${Math.round(+v - shift)}"`);
+    };
+  }
+
+  /* ---------- the change between looks: once, the first time Home shows the new one ---------- */
+  function redraw() { const s = app.querySelector('.hl-sky-slot'); if (!s) return; s.dataset.sig = ''; try { hlRefresh() } catch (e) {} }
+  const ease = 'cubic-bezier(.4,0,.2,1)';
+  function headerParts() { const h = document.querySelector('header.home-logo-header'); return { h, w: h?.querySelector('.home-user-welcome'), side: [h?.querySelector('.brand-button'), h?.querySelector('.home-left-actions')].filter(Boolean) } }
+  async function play(to) {
+    const slot = app.querySelector('.hl-sky-slot'); if (!slot) { force = null; return }
+    const { w, side } = headerParts();
+    const sea = document.getElementById('sh-season');
+    const fromY = to === 'rh' && sea ? sea.getBoundingClientRect().top : null;
+    await Promise.all([
+      slot.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-40px)', filter: 'blur(6px)' }], { duration: 1000, easing: ease, fill: 'forwards' }).finished,
+      ...side.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).finished)
+    ]).catch(() => {});
+    const w0 = w?.getBoundingClientRect();
+    force = null; setLast(to); redraw();
+    const s2 = app.querySelector('.hl-sky-slot') || slot;
+    s2.getAnimations().forEach(a => a.cancel()); side.forEach(e => e.getAnimations().forEach(a => a.cancel()));
+    try { hlLift() } catch (e) {}
+    const w1 = w?.getBoundingClientRect();
+    if (w && w0 && w1) w.animate([{ translate: `${w0.left - w1.left}px ${w0.top - w1.top}px` }, { translate: '0 0' }], { duration: 1000, easing: ease });
+    const top = s2.getBoundingClientRect().top;
+    if (to === 'rh') {
+      const lns = s2.querySelector('.rh-lns');
+      lns?.animate([{ transform: 'translateY(-190px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1300, easing: 'cubic-bezier(.2,.8,.2,1.12)' });
+      const dy = fromY != null ? Math.max(0, fromY - top) : 120;
+      s2.animate([{ transform: `translateY(${dy}px)`, opacity: 0 }, { transform: `translateY(${dy * 0.35}px)`, opacity: .6, offset: .5 }, { transform: 'none', opacity: 1 }], { duration: 1500, easing: ease });
+    } else {
+      side.forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }));
+      s2.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 1200, easing: ease });
+    }
+  }
+
+  /* Decide, each time Home is drawn, whether the look changes now; if it does, draw the old look first and play
+     the change a moment later. */
+  function settle() {
+    const want = isRamadanLook(season()) ? 'rh' : 'home', last = lastLook();
+    const change = want !== last && view === 'home' && !document.hidden && !reduce.matches;
+    force = change ? last : null;
+    if (!change && want !== last) setLast(want);
+    return change ? () => setTimeout(() => { if (view === 'home' && force === last) play(want); else force = null }, 900) : null;
+  }
+  const prevLayout = homeLayout;
+  homeLayout = function (...args) {
+    const go = settle();
+    const r = prevLayout.apply(this, args);
+    if (view === 'home') { document.body.classList.toggle('rh-on', look() === 'rh'); pvPill(); go?.() }
+    return r;
+  };
+
+  /* preview only: a small way back to the preview panel, since from Eid Home has no Ramadan entry */
+  function pvPill() {
+    document.getElementById('rh-pv')?.remove();
+    const st = season();
+    // previewing Eid while the real date is before Ramadan: the real countdown below would read as part of the season
+    document.body.classList.toggle('rh-pv-after', !!st?.preview && ['eid', 'after', 'closed'].includes(st.phase));
+    if (!st?.preview || view !== 'home') return;
+    const L = { soon: 'قبل الفتح', prep: 'الاستعداد', live: 'اليوم ' + A(st.day), eid: 'العيد', after: 'ما بعد العيد', closed: 'مغلق' };
+    app.insertAdjacentHTML('beforeend', `<button id="rh-pv" class="rh-pv" onclick="RJ.previewPanel()"><b>${T('معاينة رمضان')}</b><span>${T(L[st.phase] || '')}</span></button>`);
+  }
+
+  /* the preview panel gains a row of times of day while the season is shown in prep or live */
+  function addTimesOfDay() {
+    if (typeof RJ === 'undefined' || !RJ.previewPanel || RJ._rhTod) return;
+    const prevPanel = RJ.previewPanel;
+    RJ.previewPanel = async function () {
+      await prevPanel.apply(this, arguments);
+      const p = E()?.preview?.state?.(); if (!p?.on || view !== 'ramadan-x') return;
+      const seg = app.querySelector('.rj-days-grid'); if (!seg || app.querySelector('.rh-tods')) return;
+      seg.insertAdjacentHTML('afterend', `<p class="rh-tods-t">${T('وقت اليوم في واجهة الرئيسية')}</p><div class="rj-seg wrap rh-tods">${TODS.map(([k, t]) => `<button class="${(p.tod || 'now') === k ? 'on' : ''}" onclick="RJ.pvTod('${k}')">${T(t)}</button>`).join('')}</div>`);
+    };
+    RJ.pvTod = k => { E().preview.set({ tod: k }); try { AndroidReader?.haptic?.(0) } catch (e) {} RJ.previewPanel() };
+    RJ._rhTod = true;
+  }
+  addTimesOfDay();
+  try { E()?.on?.(() => { lastKey = ''; if (view === 'home') { redraw(); pvPill() } }) } catch (e) {}
+  // Home was first drawn before this file loaded: take it from here
+  if (typeof view !== 'undefined' && view === 'home') { const go = settle(); redraw(); pvPill(); go?.() }
+})();
