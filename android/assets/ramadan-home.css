@@ -85,3 +85,27 @@ body.rh-on.home-screen #sh-season,body.rh-on.home-screen #rj-home,body.rh-pv-aft
 .rh-tods-t{margin:18px 0 8px;font-size:13px;font-weight:800;color:var(--gold)}
 
 @media (prefers-reduced-motion:reduce){.rh-ln{animation:none}.rh-in>*{animation:none}}
+
+/* ---------- light theme: ivory and gold ---------- */
+html body .hl-sky-slot .hl-sky.rh-sky.rh-light{background:radial-gradient(95% 34% at 50% 6%,rgba(217,170,90,.28),transparent 70%),linear-gradient(180deg,#f3e4c4 0%,#f8efdc 45%,#fbf5e8 100%)!important;background-size:100% 100%!important;background-color:#fbf5e8!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important}
+.hl-sky.rh-sky.rh-light::before{background:radial-gradient(circle,rgba(217,170,90,.22),transparent 62%)}
+.rh-light .rh-str{background:linear-gradient(180deg,rgba(166,124,55,.3),#a67c37)}
+.rh-light .rh-lsvg{filter:drop-shadow(0 4px 10px rgba(166,124,55,.35))}
+.rh-light .hl-sky-top,.rh-light .hl-place,.rh-light .hl-place-city{color:#2b2214}
+.rh-light .rh-mid,.rh-light .rh-bot,.rh-light .rh-bot p,.rh-light .rh-days>span{color:#2b2214}
+.rh-light .rh-k{color:#a67c37}.rh-light .rh-k::before{background:linear-gradient(90deg,transparent,#a67c37)}.rh-light .rh-k::after{background:linear-gradient(90deg,transparent,#a67c37)}
+.rh-light .rh-g{background:linear-gradient(170deg,#d9b46a 5%,#a67c37 50%,#6e4f1e);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 6px 14px rgba(166,124,55,.25))}
+.rh-light .rh-days>span small,.rh-light .rh-sub,.rh-light .rh-al{color:#8a7a5f}
+.rh-light .rh-sub.top,.rh-light .rh-al.t{color:#5a4a30}
+.rh-light .rh-sub bdi{color:#7a5a22}
+.rh-light .rh-chip{background:rgba(255,255,255,.65);border-color:rgba(166,124,55,.3);color:#5a4a30;box-shadow:0 6px 14px -10px rgba(120,86,34,.5)}
+.rh-light .rh-chip b,.rh-light .rh-chip bdi{color:#7a5a22}
+.rh-light .rh-arc .tr{stroke:rgba(120,86,34,.22)}
+.rh-light .rh-arc .pr{stroke:#b98a3e}
+.rh-light .rh-arc .gl{fill:#f0b84f;opacity:.3}.rh-light .rh-arc .dt{fill:#e2a43a}
+.rh-light .rh-arc.moon .pr{stroke:#8f7a52}.rh-light .rh-arc.moon .gl{fill:#8f7a52;opacity:.15}.rh-light .rh-arc.moon .dt{fill:#6e5a36}
+.rh-light .rh-ay>span,.rh-light .rh-ay small{color:#a67c37}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .brand-emblem{background-image:url(images/mushafi-mark-gold.png)!important;filter:drop-shadow(0 6px 16px rgba(166,124,55,.35))}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .home-user-welcome strong{color:#2b2214!important}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .home-user-welcome small{color:#a67c37!important}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .home-sync-state{color:#8a7a5f!important}

@@ -136,7 +136,8 @@
     const tpl = document.createElement('template'); tpl.innerHTML = html.trim();
     const sky = tpl.content.querySelector('.hl-sky'); if (!sky) return html;
     const setup = sky.classList.contains('hl-sky-setup') || !sky.querySelector('.hl-sky-times');
-    sky.className = 'hl-sky night rh-sky';
+    // light theme: an ivory and gold front; dark theme: the night front
+    sky.className = document.body.classList.contains('dark') ? 'hl-sky night rh-sky' : 'hl-sky day rh-sky rh-light';
     sky.removeAttribute('data-dusk');
     sky.querySelectorAll(':scope > .hl-veil, :scope > .hl-stars, :scope > .hl-wx').forEach(n => n.remove());
     sky.insertAdjacentHTML('afterbegin', lanterns());
