@@ -7,7 +7,7 @@ html body .hl-sky-slot .hl-sky.night.rh-sky{background-size:100% 100%!important;
 .hl-sky.rh-sky::before{background:radial-gradient(circle,rgba(217,180,106,.14),transparent 62%)}
 .rh-sky .ps-moon{display:none}
 /* the sky's long fade into the page would sit under the verse and the button: here it is kept to the very end */
-html body .hl-sky-slot .hl-sky.night.rh-sky{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important}
+html body .hl-sky-slot .hl-sky.rh-sky{padding-bottom:144px!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important}
 
 /* lanterns hanging from the top of the screen */
 .rh-lns{position:absolute;top:0;left:0;right:0;height:calc(150px + var(--app-safe-top,0px));z-index:1;pointer-events:none}
@@ -65,7 +65,7 @@ body.rh-on.home-screen #sh-season,body.rh-pv-after.home-screen #sh-season[data-i
 .rh-al.t{position:static;font-size:14px;color:#cfc4ad}
 
 /* under the prayer times */
-.rh-bot{position:relative;z-index:2;text-align:center;padding:6px 6px 78px;color:#f2e9d6}
+.rh-bot{position:relative;z-index:2;text-align:center;padding:6px 6px 0;color:#f2e9d6}
 .rh-bot p{color:#f2e9d6}
 .rh-ay{margin:10px 6px 0;font-family:var(--quran-font,'KFGQPC Uthmanic Script HAFS'),'Amiri Quran',serif;font-size:22px;line-height:1.9}
 .rh-ay>span{color:#c9a35a}

@@ -348,12 +348,21 @@
         const b = e.target.closest('[data-act]'); if (!b) return;
         const k = b.dataset.k, act = b.dataset.act; hap();
         if (act === 'close') return closePanel();
-        if (act === 'end') { closePanel(); E().preview.end(); try { sessionStorage.removeItem('rh.wx.pv') } catch (e) {} if (view === 'home') home(); return }
+        if (act === 'end') {
+          // leaving a Ramadan look for the real date plays the way out, as on the real date
+          const out = view === 'home' && look() === 'rh' && !reduce.matches;
+          closePanel(); hush = out;
+          try { E().preview.end() } finally { hush = false }
+          try { sessionStorage.removeItem('rh.wx.pv') } catch (e) {}
+          if (out && !isRamadanLook(season())) { try { scrollTo({ top: 0, behavior: 'smooth' }) } catch (e) {} play('home').finally(() => { if (view === 'home') pvPill() }) }
+          else if (view === 'home') home();
+          return
+        }
         if (act === 'phase') E().preview.set(k === 'live' ? { phase: k, day: E().preview.state()?.day || 1 } : { phase: k });
         else if (act === 'day') E().preview.set({ phase: 'live', day: +k });
         else if (act === 'tod') E().preview.set({ tod: k });
         else if (act === 'wx') { try { k ? sessionStorage.setItem('rh.wx.pv', k) : sessionStorage.removeItem('rh.wx.pv') } catch (e) {} lastKey = ''; if (view === 'home') redraw() }
-        paintPanel();
+        if (w.isConnected) paintPanel();   // a change between looks closes it, so the change shows
       });
       document.body.append(w);
       if (!reduce.matches) w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
@@ -367,7 +376,9 @@
   document.addEventListener('touchstart', e => { if (view !== 'home' || !e.target.closest?.('#sh-season,.rh-sky')) return; clearTimeout(press); press = setTimeout(() => { press = 0; hap(); previewPanel() }, 1500) }, { passive: true });
   for (const ev of ['touchend', 'touchcancel', 'touchmove']) document.addEventListener(ev, () => { clearTimeout(press); press = 0 }, { passive: true });
   window.RH = { previewPanel };
-  try { E()?.on?.(() => { lastKey = ''; if (view === 'home') { redraw(); pvPill() } }) } catch (e) {}
+  // a phase picked in the preview that changes the look plays the change, as on the real date
+  let hush = false;   // set while ending the preview plays its own way out
+  try { E()?.on?.(() => { if (hush) return; lastKey = ''; if (view !== 'home') return; const go = settle(); redraw(); pvPill(); if (go) { closePanel(); try { scrollTo({ top: 0, behavior: 'smooth' }) } catch (e) {} go() } }) } catch (e) {}
   // Home was first drawn before this file loaded: take it from here
   if (typeof view !== 'undefined' && view === 'home') { const go = settle(); redraw(); pvPill(); go?.() }
 })();
