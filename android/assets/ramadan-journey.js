@@ -163,9 +163,41 @@
     app.innerHTML = `<div class="rj-page rj-${name.replace('ramadan-', '') || 'map'}${st.preview ? ' is-preview' : ''}">${html}</div>`;
     try { uiLocalize?.(app) } catch (e) {}
     after?.(app.firstElementChild);
+    fitHero();
     mini.sync();
     try { revealSection() } catch (e) {}
+    scrim();
   }
+  /* The scene hero runs edge to edge and under the status bar. Measured, like Home's sky, because the
+     page is centred, capped and zoomed on tablets, so 50vw and the app's padding alone miss the edges. */
+  function fitHero() {
+    const v = app.querySelector('.rj-page > .rj-v1'); if (!v || !v.parentElement.offsetWidth) return;
+    const pg = v.parentElement;
+    pg.style.setProperty('--rj-pt', '0px'); pg.style.setProperty('--rj-ml', '0px'); pg.style.setProperty('--rj-mr', '0px');
+    const r = v.getBoundingClientRect(), k = r.width && v.offsetWidth ? r.width / v.offsetWidth : 1, z = k > .5 && k < 3 ? k : 1;
+    const vw = document.documentElement.clientWidth;
+    pg.style.setProperty('--rj-pt', Math.max(0, (r.top + scrollY) / z).toFixed(2) + 'px');
+    pg.style.setProperty('--rj-ml', (-r.left / z).toFixed(2) + 'px');
+    pg.style.setProperty('--rj-mr', (-(vw - r.right) / z).toFixed(2) + 'px');
+  }
+  // a soft band behind the status bar once the page scrolls, so titles never run into the clock
+  let scrimEl = null, scrimQ = 0;
+  function scrim() {
+    if (scrimQ) return;
+    scrimQ = requestAnimationFrame(() => {
+      scrimQ = 0;
+      const pg = app.querySelector('.rj-page'), on = !!pg && String(view).startsWith('ramadan');
+      if (!on) { if (scrimEl) scrimEl.style.opacity = '0'; return }
+      if (!scrimEl || !scrimEl.isConnected) { scrimEl = document.createElement('div'); scrimEl.className = 'rj-scrim'; scrimEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(scrimEl) }
+      const hero = pg.querySelector(':scope > .rj-v1'), from = hero ? hero.getBoundingClientRect().height * .45 : 0;
+      scrimEl.style.opacity = Math.max(0, Math.min(1, (scrollY - from) / 60)).toFixed(3);
+    });
+  }
+  addEventListener('scroll', scrim, { passive: true });
+  let fitT = 0;
+  const refit = () => { clearTimeout(fitT); fitT = setTimeout(() => { if (String(view).startsWith('ramadan')) { fitHero(); scrim() } }, 120) };
+  addEventListener('resize', refit); addEventListener('orientationchange', refit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', refit);
   const head = (title, sub, back = 'home()', extra = '') => `<div class="screen-heading rj-head"><button class="round-action" data-back onclick="${back}" aria-label="رجوع">${I.back}</button><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`;
   const previewBar = () => st.preview ? `<div class="rj-preview-bar" role="status"><b>وضع المعاينة</b><span>محتوى تجريبي للاختبار فقط</span><button onclick="RJ.previewPanel()">${I.eye}<span>اليوم</span></button></div>` : '';
 

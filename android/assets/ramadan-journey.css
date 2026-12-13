@@ -409,7 +409,7 @@ body.dark .rj-hl{--sg:#e2c179;--sm:#a89a80;--sk:#f4ead6;--nd:#15120d}
 html[dir=rtl] .rj-hl-go svg{transform:scaleX(-1)}
 
 /* ===== Journey landing «القافلة»: full-bleed scene that fades into the page, no cards ===== */
-.rj-v1{position:relative;height:min(800px,96vh);margin:calc(-1 * var(--rj-pt,0px)) calc(50% - 50vw) 0;overflow:hidden;color:#fff8ea;isolation:isolate}
+.rj-v1{position:relative;height:min(800px,96vh);margin:calc(-1 * var(--rj-pt,0px)) var(--rj-mr,calc(50% - 50vw)) 0 var(--rj-ml,calc(50% - 50vw));overflow:hidden;color:#fff8ea;isolation:isolate}
 .rj-v1-sc{position:absolute;inset:0;width:100%;height:100%;z-index:-1;-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.6) 78%,transparent 98%);mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.6) 78%,transparent 98%)}
 .rj-v1-sc .rj-px{will-change:transform}
 .rj-v1-sc .rj-sw{transform-box:view-box;transform-origin:120px 0;animation:rjSw 5s ease-in-out infinite}
@@ -577,3 +577,10 @@ body.dark .rj-lockb{color:#e2c179;background:#2b2620}
 .rj-v1-body .rj-add{margin:0 18px 10px;border-radius:999px}
 .rj-v1-body .rj-add button{border-radius:50%}
 .rj-v1-body .rj-preview-bar{margin:0 16px 14px}
+
+/* status-bar band: fixed on <body> (outside the tablet zoom), frosted and faded in once the page scrolls */
+.rj-scrim{position:fixed;top:0;left:0;right:0;height:calc(var(--app-safe-top,0px) + 18px);z-index:60;pointer-events:none;opacity:0;transition:opacity .2s;
+ background:linear-gradient(180deg,rgba(247,238,220,.9) 0,rgba(247,238,220,.78) var(--app-safe-top,0px),rgba(247,238,220,0));
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent)}
+body.dark .rj-scrim{background:linear-gradient(180deg,rgba(16,16,19,.9) 0,rgba(16,16,19,.78) var(--app-safe-top,0px),rgba(16,16,19,0))}
+body.reading .rj-scrim,body.story-reading .rj-scrim{display:none}
