@@ -32,6 +32,19 @@ function hlLeft(ms, long) {
   if (h) return 'بعد ' + ar(h) + ' س';
   return long ? 'بعد ' + ar(m) + ' دقيقة' : 'بعد ' + ar(m) + ' د'
 }
+// The pill counts down to the second like a clock: «الفجر بعد 05:54:33».
+function hlCount(ms) {
+  const t = Math.max(0, Math.ceil(ms / 1000)), p = n => String(n).padStart(2, '0');
+  return p(Math.floor(t / 3600)) + ':' + p(Math.floor(t % 3600 / 60)) + ':' + p(t % 60)
+}
+function hlTick() {
+  if (view !== 'home' || document.hidden) return;
+  hlDuskApply(app);
+  const now = Date.now(); let due = false;
+  app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
+  app.querySelectorAll('.hl-pbar i[data-to]').forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; if (t > f) el.style.width = Math.min(100, Math.max(0, (now - f) / (t - f) * 100)).toFixed(1) + '%' });
+  if (due) { const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } }
+}
 function hlRemain(ms) {
   const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60), r = m % 60;
   return h ? 'بقي ' + ar(h) + ' س و' + ar(r) + ' د' : 'بقي ' + ar(m) + ' د'
@@ -43,7 +56,20 @@ function hlSky(today, now) {
   if (now < today.sunrise) return 'dawn';
   if (now < today.asr) return 'day';
   if (now < today.maghrib - 25 * 60000) return 'afternoon';
-  return 'dusk'
+  return now < hlDusk(today).end ? 'dusk' : 'night'
+}
+/* Sunset: from 25 min before the Maghrib adhan the sun goes down; after the adhan evening falls, and by 10 min after
+   the Maghrib iqama it is night. Levels move every second (hlTick), so it happens on screen, not in one jump. */
+function hlDusk(today) {
+  let iq = 10; try { const v = Number(readPrayerData()?.settings?.prayers?.maghrib?.iqama); if (Number.isFinite(v) && v >= 0 && v <= 90) iq = v } catch (e) {}
+  return { start: today.maghrib - 25 * 60000, adhan: today.maghrib, end: today.maghrib + (iq + 10) * 60000 }
+}
+function hlDuskApply(root = app) {
+  const sky = root.querySelector?.('.hl-sky.dusk[data-dusk]'); if (!sky) return;
+  const [start, adhan, end] = sky.dataset.dusk.split(',').map(Number), now = Date.now();
+  const k = x => Math.min(1, Math.max(0, x)), ease = x => x * x * (3 - 2 * x);
+  sky.style.setProperty('--sun', ease(k((now - start) / (adhan + 4 * 60000 - start))).toFixed(4));
+  sky.style.setProperty('--night', ease(k((now - adhan) / (end - adhan))).toFixed(4));
 }
 
 /* ---------- sky header ---------- */
@@ -53,12 +79,11 @@ function hlSkyMarkup(data) {
   const now = Date.now(), today = hlToday(data, now), phase = typeof prayerPhase === 'function' ? prayerPhase(data, now) : null;
   if (data.error || !today || !phase) return `<section class="hl-sky day"><div class="hl-sky-body"><span class="hl-sky-kicker">مواقيت الصلاة</span><h2>تعذر حساب المواقيت</h2><p>${esc(data.error || 'راجع الموقع والمنطقة الزمنية')}</p><button class="hl-pill" onclick="prayerHome()">${uiIcon('settings')}<span>مراجعة الإعدادات</span></button></div></section>`;
   const events = hlEvents(data), current = events.filter(e => e.time <= now).at(-1);
-  const pill = phase.kind === 'iqama'
-    ? `<span><span>إقامة</span> <span>${prayerNames[phase.key]}</span></span> <span>${hlLeft(phase.target - now, true)}</span>`
-    : `<span>${prayerNames[phase.key]}</span> <span>${hlLeft(phase.target - now, true)}</span>`;
   const weather = hlWeatherChip(), sky = hlSky(today, now), wx = hlWeatherKind(), dark = /night|dawn|dusk/.test(sky);
   const night = hlNightVerse(data, today, now), dua = hlDua(today, now);
-  return `<section class="hl-sky ${sky}${wx ? ' wx wx-' + wx + (HL_WX_LOOK[wx] ? ' wx-' + HL_WX_LOOK[wx] : '') : ''}" aria-label="حالة يومك">
+  const dusk = sky === 'dusk' ? hlDusk(today) : null;
+  return `<section class="hl-sky ${sky}${wx ? ' wx wx-' + wx + (HL_WX_LOOK[wx] ? ' wx-' + HL_WX_LOOK[wx] : '') : ''}"${dusk ? ` data-dusk="${dusk.start},${dusk.adhan},${dusk.end}"` : ''} aria-label="حالة يومك">
+    <span class="hl-veil" aria-hidden="true"></span>
     <span class="hl-stars" aria-hidden="true"></span>
     ${hlWeatherLayer(wx, sky)}
     <div class="hl-sky-top">
@@ -68,10 +93,8 @@ function hlSkyMarkup(data) {
       ${night
         ? `<p class="hl-verse hl-words" data-hl-slot="head" data-hl-key="fajr-verse" lang="ar" dir="rtl" translate="no">${hlWords('﴿وَقُرْآنَ الْفَجْرِ | إِنَّ قُرْآنَ الْفَجْرِ كَانَ مَشْهُودًا﴾')}<small>الإسراء · ٧٨</small></p>`
         : `<div class="hl-now hl-words" data-hl-slot="head" data-hl-key="now-${current ? current.key : 'isha'}"><span class="hl-sky-kicker">أنت الآن في وقت</span><h2>${current ? prayerNames[current.key] : prayerNames.isha}</h2></div>`}
-      <button class="hl-pill" onclick="prayerHome()">${uiIcon('clock')}${pill}</button>
       ${dua ? `<p class="hl-dua hl-words" data-hl-slot="dua" data-hl-key="dua-${dua.key}" lang="ar" dir="rtl" translate="no">${hlWords(dua.text)}<small>${dua.source}</small></p>` : ''}
     </div>
-    ${hlArc(today, now)}
     <div class="hl-sky-times">${hlTimesMarkup(data)}</div>
   </section>`
 }
@@ -174,7 +197,7 @@ function hlDua(today, now) {
   if (key === 'isha' && Number.isFinite(today.fajr) && now < today.fajr - 30 * 60000) day -= 1;
   const pool = HL_DUAS[key];
   let index = ((day % pool.length) + pool.length) % pool.length;
-  // Never show the same dua as the daily «دعاء من القرآن» card below.
+  // Never show the same dua as the daily «أدعية من السنة النبوية» card below.
   let below = null; try { if (typeof dailyPoolItem === 'function' && dailyReminderContent) below = dailyPoolItem(new Date(now)) } catch (e) {}
   for (let i = 0; below && i < pool.length && hlSameDua(pool[index].text, below.text); i++) index = (index + 1) % pool.length;
   return { key: key + '-' + index, ...pool[index] }
@@ -233,25 +256,32 @@ function hlWeatherKind() {
 function hlWeatherLayer(kind, phase) {
   kind = kind || 'clear'; phase = phase || 'day';
   const sunny = /clear|fair|partly/.test(kind), wet = /rain|thunder/.test(kind);
-  const cloud = (y, w, o, b, t, d, c) => `<div class="ps-cloud" style="top:calc(var(--hl-lift,0px) + ${y}px);--w:${w}px;--o:${o};--b:${b}px;--t:${t}s;--d:-${d}s;${c ? '--c:' + c : ''}"><i></i></div>`;
+  // Drifting things run on the wall clock, so a redraw (refresh, coming back to Home) carries on where they were instead of jumping back.
+  let wx = {}; try { wx = homeWeatherCache(homeWeatherLocation().key) || {} } catch (e) {} const wind = Number.isFinite(wx.wind) ? wx.wind : null;
+  const pace = wind === null ? 1 : Math.min(1.5, Math.max(.55, 1.5 - wind * .1)); // stronger wind, faster clouds
+  const at = (t, d) => ((Date.now() / 1000 + d) % t).toFixed(2);
+  const cloud = (y, w, o, b, t, d, c) => { t = Math.round(t * pace); return `<div class="ps-cloud" style="top:calc(var(--hl-lift,0px) + ${y}px);--w:${w}px;--o:${o};--b:${b}px;--t:${t}s;--d:-${at(t, d)}s;${c ? '--c:' + c : ''}"><i></i></div>` };
+  const cover = Number.isFinite(wx.cloud) ? wx.cloud : null;
   let h = '';
   if (sunny && (phase === 'day' || phase === 'afternoon')) h += '<div class="ps-rays"></div><div class="ps-sun"></div>';
   if (phase === 'dusk') h += '<div class="ps-low"></div>' + (sunny ? '<div class="ps-lowsun"></div>' : '');
   if (phase === 'dawn') h += '<div class="ps-dawn"></div>';
-  if (sunny && (phase === 'night' || phase === 'dawn')) {
-    if (phase === 'night') h += '<div class="ps-moon"></div>';
+  if (sunny && (phase === 'night' || phase === 'dawn' || phase === 'dusk')) {
+    let sky = phase === 'dawn' ? '' : '<div class="ps-moon"></div>';
     let r = 5; const R = () => (r = (r * 9301 + 49297) % 233280) / 233280;
-    for (let i = 0; i < 60; i++) h += `<i class="ps-star" style="left:${R() * 100}%;top:${R() * 70}%;--t:${2 + R() * 4}s;--d:-${R() * 5}s;opacity:${(phase === 'dawn' ? .3 : .5) + R() * .5}"></i>`;
+    for (let i = 0; i < 60; i++) sky += `<i class="ps-star" style="left:${R() * 100}%;top:${R() * 70}%;--t:${2 + R() * 4}s;--d:-${R() * 5}s;opacity:${(phase === 'dawn' ? .3 : .5) + R() * .5}"></i>`;
+    h += phase === 'dusk' ? `<div class="ps-nightfall">${sky}</div>` : sky;
   }
   const dark = /night|dawn|dusk/.test(phase);
   const thunder = /thunder/.test(kind), showers = kind === 'showers';
   const rainy = /rain|thunder|showers|sleet/.test(kind) && kind !== 'drythunder', snowy = /snow|sleet/.test(kind);
   const heavy = /heavy|thunder/.test(kind) && kind !== 'drythunder';
-  const tone = heavy ? (dark ? 'rgba(96,100,118,.97)' : 'rgba(132,138,154,.97)') : (rainy || snowy || kind === 'cloudy' || kind === 'drythunder') ? (dark ? 'rgba(140,146,162,.95)' : 'rgba(186,192,204,.95)') : phase === 'dusk' ? 'rgba(248,208,192,.95)' : phase === 'dawn' ? 'rgba(236,222,222,.95)' : dark ? 'rgba(214,214,228,.95)' : 'rgba(255,255,255,.96)';
+  const tone = heavy ? (dark ? 'rgba(96,100,118,.97)' : 'rgba(132,138,154,.97)') : (rainy || snowy || kind === 'cloudy' || kind === 'drythunder') ? (dark ? 'rgba(140,146,162,.95)' : 'rgba(186,192,204,.95)') : phase === 'dusk' ? 'color-mix(in srgb,rgba(214,214,228,.95) calc(var(--night,0) * 100%),rgba(248,208,192,.95))' : phase === 'dawn' ? 'rgba(236,222,222,.95)' : dark ? 'rgba(214,214,228,.95)' : 'rgba(255,255,255,.96)';
   const op = dark ? 0.36 : 0.85;
   if (showers && !dark) h += '<div class="ps-rays"></div><div class="ps-sun"></div>';
   if (showers && dark) h += '<div class="ps-moon"></div>';
-  if (kind === 'partly' || kind === 'fair' || showers) h += cloud(150, 230, op, 5, 60, 30, tone) + cloud(60, 160, op * .7, 4, 85, 10, tone) + cloud(300, 190, op * .55, 6, 105, 70, tone);
+  // a fair sky has one or two clouds, a partly cloudy one three or four, as the real cloud cover says
+  if (kind === 'partly' || kind === 'fair' || showers) h += cloud(150, 230, op, 5, 60, 30, tone) + (kind !== 'fair' || cover === null || cover >= 25 ? cloud(60, 160, op * .7, 4, 85, 10, tone) : '') + (kind !== 'fair' ? cloud(300, 190, op * .55, 6, 105, 70, tone) : '') + (kind === 'partly' && cover !== null && cover >= 60 ? cloud(220, 260, op * .75, 6, 95, 50, tone) : '');
   if (kind === 'cloudy' || ((rainy || snowy || kind === 'drythunder') && !showers)) h += cloud(40, 300, op, 7, 90, 40, tone) + cloud(170, 240, op * .9, 6, 75, 20, tone) + cloud(300, 220, op * .7, 6, 110, 60, tone) + cloud(-10, 360, op * .6, 9, 130, 100, tone);
   let r = 11; const R = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   if (rainy && kind !== 'sleet' || kind === 'sleet') {
@@ -264,12 +294,12 @@ function hlWeatherLayer(kind, phase) {
     for (let i = 0; i < n; i++) { const near = R() < .3; d += `<i class="ps-flake" style="left:${R() * 104 - 2}%;--s:${near ? 7 + R() * 4 : 3 + R() * 3}px;--a:${near ? .95 : .55 + R() * .3};--t:${near ? 6 + R() * 2 : 9 + R() * 5}s;--d:-${R() * 12}s"></i>` }
     h += `<div class="ps-rain">${d}</div>`;
   }
-  if (kind === 'fog') h += '<div class="ps-haze"></div>' + [[40, 200, .9, 26, 0], [180, 220, .95, 34, 14], [320, 200, .85, 30, 20], [-30, 180, .8, 40, 8], [430, 160, .7, 36, 4]].map(([y, hh, a, t, d]) => `<div class="ps-fog" style="--y:${y}px;--h:${hh}px;--a:${dark ? a * .5 : a};--t:${t}s;--d:-${d}s"></div>`).join('');
+  if (kind === 'fog') h += '<div class="ps-haze"></div>' + [[40, 200, .9, 26, 0], [180, 220, .95, 34, 14], [320, 200, .85, 30, 20], [-30, 180, .8, 40, 8], [430, 160, .7, 36, 4]].map(([y, hh, a, t, d]) => `<div class="ps-fog" style="--y:${y}px;--h:${hh}px;--a:${dark ? a * .5 : a};--t:${t}s;--d:-${at(t, d)}s"></div>`).join('');
   if (/dust/.test(kind)) {
     const storm = kind === 'duststorm';
     h += `<div class="ps-dusttint" style="--a:${storm ? (dark ? .5 : .62) : (dark ? .25 : .34)}"></div>`;
     if (!storm) h += `<div class="ps-dimsun${dark ? ' moon' : ''}"></div>`;
-    h += [[30, 200, .7, 18, 0], [170, 230, .8, 24, 9], [310, 210, .7, 21, 4], [440, 180, .55, 27, 13]].map(([y, hh, a, t, d]) => `<div class="ps-dband" style="--y:${y}px;--h:${hh}px;--a:${a * (storm ? 1 : .55)};--t:${storm ? t * .5 : t}s;--d:-${d}s"></div>`).join('');
+    h += [[30, 200, .7, 18, 0], [170, 230, .8, 24, 9], [310, 210, .7, 21, 4], [440, 180, .55, 27, 13]].map(([y, hh, a, t, d]) => `<div class="ps-dband" style="--y:${y}px;--h:${hh}px;--a:${a * (storm ? 1 : .55)};--t:${storm ? t * .5 : t}s;--d:-${at(storm ? t * .5 : t, d)}s"></div>`).join('');
     let g = ''; const n = storm ? 120 : 45;
     for (let i = 0; i < n; i++) g += `<i class="ps-grain" style="--y:${R() * 520 - 20}px;--l:${20 + R() * 50}px;--a:${.35 + R() * .45};--dy:${R() * 40 - 10}px;--t:${(storm ? .6 : 1.4) + R() * (storm ? .6 : 1.4)}s;--d:-${R() * 3}s"></i>`;
     h += `<div class="ps-rain">${g}</div>`;
@@ -298,9 +328,7 @@ function hlArc(today, now) {
     <circle class="hl-arc-sun ${night ? 'moon' : ''}" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7.5"/>
   </svg>`
 }
-function hlSilhouette() {
-  return `<svg class="hl-skyline" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 L0 50 L28 50 L28 44 L50 44 L50 50 L90 50 L90 41 L98 41 L101 35 L101 18 L103 13 L105 18 L105 35 L108 41 L120 41 L120 33 L122.5 30.6 L125 28.9 L127.5 27.8 L130 27.5 L132.5 27.8 L135 28.9 L137.5 30.6 L140 33 L140 41 L146 41 L146 37 L146.5 33.3 L147.5 29.9 L148.8 26.8 L150.6 23.9 L152.7 21.3 L155.2 19 L158.2 17 L161.6 15.2 L165.3 13.8 L169.5 12.6 L174 11.6 L179 11 L179 4 L180 3 L181 4 L181 11 L186 11.6 L190.5 12.6 L194.7 13.8 L198.4 15.2 L201.8 17 L204.8 19 L207.3 21.3 L209.4 23.9 L211.2 26.8 L212.5 29.9 L213.5 33.3 L214 37 L214 41 L220 41 L220 33 L222.5 30.6 L225 28.9 L227.5 27.8 L230 27.5 L232.5 27.8 L235 28.9 L237.5 30.6 L240 33 L240 41 L252 41 L255 35 L255 18 L257 13 L259 18 L259 35 L262 41 L270 41 L270 50 L310 50 L310 44 L332 44 L332 50 L360 50 L360 64Z"/></svg>`
-}
+
 
 /* ---------- today's times ---------- */
 /* ---------- mute today's adhan voice (the notification still arrives) ---------- */
@@ -330,35 +358,44 @@ function hlTimesMarkup(data) {
   const now = Date.now(), today = hlToday(data, now); if (!today) return '';
   const zone = hlZone(data), phase = prayerPhase(data, now), events = hlEvents(data);
   const nextKey = phase && hlDateKey(phase.prayer?.time || phase.target, zone) === today.date ? phase.key : null;
-  const d = new Date(now), nums = { numberingSystem: uiLocale() === 'ar' ? 'arab' : 'latn', timeZone: zone };
+  const tomorrow = !nextKey && !!phase, activeKey = nextKey || (phase ? phase.key : null);
+  const d = new Date(now), ar = uiLocale() === 'ar';
   let greg = '', hijri = '';
-  try { greg = new Intl.DateTimeFormat(uiLocale(), { ...nums, weekday: 'long', day: 'numeric', month: 'long' }).format(d) } catch (e) {}
-  try { hijri = new Intl.DateTimeFormat(uiLocale() + '-u-ca-islamic-umalqura', { ...nums, day: 'numeric', month: 'long', year: 'numeric' }).format(d) } catch (e) {}
-  const rows = prayerKeys.map(k => {
-    const t = today[k], on = !!s.prayers?.[k]?.adhan, active = k === nextKey;
-    let extra = '';
-    if (active) {
-      const prev = events.filter(e => e.time < phase.target).at(-1)?.time || (phase.target - 3600000);
-      const pct = Math.min(100, Math.max(2, (now - prev) / (phase.target - prev) * 100));
-      extra = `<div class="hl-progress"><span class="hl-bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${phase.kind === 'iqama' ? '<span>الإقامة</span> ' : ''}<span>${hlRemain(phase.target - now)}</span></small></div>`
-    }
-    return `<div class="hl-row${active ? ' active' : ''}${t < now && !active ? ' past' : ''}">
-      <span class="hl-dot" aria-hidden="true"></span>
-      <span class="hl-row-main"><strong>${prayerNames[k]}</strong>${active ? `<em class="hl-next">${phase.kind === 'iqama' ? 'الإقامة' : 'التالية'}</em>` : ''}<span class="hl-time">${prayerClock(t, zone)}</span>${hlSoundButton(k, t, on, now)}</span>
-      ${extra}
+  // Gregorian date in Western digits; the Hijri date keeps Arabic digits
+  try { greg = new Intl.DateTimeFormat(uiLocale(), { numberingSystem: 'latn', timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(d) } catch (e) {}
+  try { hijri = new Intl.DateTimeFormat(uiLocale() + '-u-ca-islamic-umalqura', { numberingSystem: ar ? 'arab' : 'latn', timeZone: zone, day: 'numeric', month: 'long', year: 'numeric' }).format(d) } catch (e) {}
+  const idx = prayerKeys.indexOf(activeKey);
+  let pct = 0, from = 0;
+  if (phase) {
+    from = events.filter(e => e.time <= now && e.time < phase.target).at(-1)?.time || (phase.target - 3600000);
+    pct = Math.min(100, Math.max(0, (now - from) / (phase.target - from) * 100));
+  }
+  // the gold line between the icons fills up to the coming prayer
+  const fill = tomorrow ? 100 : idx > 0 ? Math.min(100, Math.max(0, (idx - 1 + (phase?.kind === 'iqama' ? 1 : pct / 100)) / (prayerKeys.length - 1) * 100)) : 0;
+  const cols = prayerKeys.map(k => {
+    const active = k === activeKey, t = active && phase ? (phase.prayer?.time || phase.target) : today[k];
+    const past = !active && (tomorrow || today[k] < now), on = !!s.prayers?.[k]?.adhan;
+    return `<div class="hl-pc${active ? ' active' : ''}${past ? ' past' : ''}">
+      <span class="hl-pc-ic" aria-hidden="true">${hxSvg('p_' + k)}</span>
+      <strong>${prayerNames[k]}${active && tomorrow ? ' <span>غدًا</span>' : ''}</strong>
+      <span class="hl-time">${prayerClock(t, zone)}</span>${hlSoundButton(k, t, on, now)}
     </div>`
   }).join('');
-  return `<section class="hl-times">
+  const iq = phase?.kind === 'iqama';
+  const bar = phase ? `<div class="hl-pnext">
+      <div class="hl-pnext-l"><strong>${iq ? '<span>إقامة</span> ' : ''}<span>${prayerNames[phase.key]}</span>${tomorrow ? ' <span>غدًا</span>' : ''}</strong><small>${iq ? 'حتى الإقامة' : 'حتى الأذان'}</small></div>
+      <span class="hl-pbar"><i data-from="${from}" data-to="${phase.target}" style="width:${pct.toFixed(1)}%"></i></span>
+      <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span>
+    </div>` : '';
+  return `<section class="hl-times hl-ptx">
     <div class="hl-times-head"><div><strong>${esc(greg)}</strong><small>${esc(hijri)}${s.city ? ' · ' + esc(hlCityName(s)) : ''}</small></div><button class="hl-link" onclick="prayerHome()"><span>كل المواقيت</span>${uiIcon('arrow')}</button></div>
-    <div class="hl-rows">${rows}</div>
-    ${!nextKey && phase ? `<div class="hl-tomorrow"><span><span>${phase.kind === 'iqama' ? '<span>إقامة</span> <span>' + prayerNames[phase.key] + '</span>' : prayerNames[phase.key]}</span> <span>غدًا</span></span><span class="hl-time">${prayerClock(phase.target, zone)}</span><small>${hlRemain(phase.target - now)}</small></div>` : ''}
+    <div class="hl-pcols" style="--fill:${fill.toFixed(1)}%">${cols}</div>
+    ${bar}
   </section>`
 }
 
 /* ---------- tiles ---------- */
-function hlTile(icon, label, action, badge) {
-  return `<button class="hl-tile" onclick="${action}">${uiIcon(icon)}<span>${label}</span>${badge ? `<em class="hl-badge">${badge}</em>` : ''}</button>`
-}
+
 function hlHead(title, link, action) {
   return `<div class="hl-head"><h2>${title}</h2>${link ? `<button class="hl-link" onclick="${action}"><span>${link}</span>${uiIcon('arrow')}</button>` : ''}</div>`
 }
@@ -368,18 +405,91 @@ function hlRow(icon, title, sub, action) {
 /* ---------- sections under the prayer times: capsule, reading card, bento, daily trio, tools ---------- */
 function hlCap(icon, label, action) { return `<button class="hx-ci" onclick="${action}"><i>${uiIcon(icon)}</i><span>${label}</span></button>` }
 function hxIco(icon, size = '') { return `<span class="hx-ti ${size}">${uiIcon(icon)}</span>` }
-function hxTool(icon, label, action) { return `<button class="hx-tool" onclick="${action}">${hxIco(icon, 's')}<span>${label}</span></button>` }
+// Drawn feature icons on glass tiles, in Mushafi's gold (light and dark come from CSS: .hx-s1/.hx-s2/.hx-ln).
+// Each drawing has its own gradient id, so the same icon can appear on more than one page.
+let hxArtSeq = 0;
+function hxArt(cls, body, extra = '') {
+  const id = 'hxg' + (++hxArtSeq);
+  return `<span class="hx-art hx-gl ${cls}" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" class="hx-s1"/><stop offset="1" class="hx-s2"/></linearGradient></defs>${body.replace(/\$G/g, `url(#${id})`)}</svg>${extra}</span>`
+}
+function hxArc(f) {
+  const c = 2 * Math.PI * 17;
+  return `<circle class="hx-trk" cx="22" cy="22" r="17" fill="none" stroke-width="3"/><circle class="hx-arc" cx="22" cy="22" r="17" fill="none" stroke="$G" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - f)).toFixed(1)}" style="--c:${c.toFixed(1)}" transform="rotate(-90 22 22)"/>`
+}
+function hxFajrArt() {
+  return hxArt('hx-fajr', `<g class="hx-rays hx-ln" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M22 7v4M11.4 11.4l2.8 2.8M32.6 11.4l-2.8 2.8M6.5 22.5h4M33.5 22.5h4"/></g>
+    <path d="M12.5 27.5a9.5 9.5 0 0 1 19 0z" fill="$G"/><path d="M16.5 24.5a6 6 0 0 1 4-3.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="hx-ln" d="M6 27.5h32" stroke-width="1.9" stroke-linecap="round"/>
+    <path class="hx-ln" d="M10 33c4-2 8-2 12 0s8 2 12 0" fill="none" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+    <path class="hx-star" d="M35 5.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="$G"/>`)
+}
+function hxKhatmaArt() {
+  let p = 0; try { const k = khatmaLoad(); if (k) p = Math.min(1, khatmaStats(k).total / 604) } catch (e) {}
+  return hxArt('hx-khatma', hxArc(Math.max(.06, p)) + `<path d="M22 16.5c-2.6-1.7-5.4-2-8-1.4v12.6c2.6-.6 5.4-.3 8 1.4 2.6-1.7 5.4-2 8-1.4V15.1c-2.6-.6-5.4-.3-8 1.4z" fill="$G"/><path d="M22 16.5v12.6" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/>`)
+}
+function hxMushafArt(cls = '') {
+  return hxArt('hx-mushaf ' + cls, `<path d="M22 12.5c-3.6-2.4-8-3-12-2v17.2c4-1 8.4-.4 12 2 3.6-2.4 8-3 12-2V10.5c-4-1-8.4-.4-12 2z" fill="$G"/>
+    <path d="M22 12.5v17.2" stroke="#fff" stroke-opacity=".7" stroke-width="1.3"/>
+    <path d="M13.2 16c2.5-.4 4.9 0 6.7 1M13.2 19.6c2.5-.4 4.9 0 6.7 1M13.2 23.2c2.5-.4 4.9 0 6.7 1M30.8 16c-2.5-.4-4.9 0-6.7 1M30.8 19.6c-2.5-.4-4.9 0-6.7 1M30.8 23.2c-2.5-.4-4.9 0-6.7 1" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1.1" stroke-linecap="round"/>
+    <path class="hx-ln" d="M13 37.5l18-6.5M31 37.5l-18-6.5" stroke-width="2.1" stroke-linecap="round"/>
+    <path class="hx-star" d="M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z" fill="$G"/>`)
+}
+function hxCupArt(cls = '') {
+  return hxArt('hx-trophy ' + cls, `<path d="M14.5 9h15v7.5a7.5 7.5 0 0 1-15 0z" fill="$G"/>
+    <path class="hx-ln" d="M14.5 11.5h-4a1.4 1.4 0 0 0-1.4 1.6c.5 3.6 2.8 5.8 6 6.2M29.5 11.5h4a1.4 1.4 0 0 1 1.4 1.6c-.5 3.6-2.8 5.8-6 6.2" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M20 23.6h4l.8 4.4h-5.6z" fill="$G"/><rect x="15" y="28" width="14" height="4.6" rx="1.6" fill="$G"/>
+    <path d="M17.6 12v4.2c0 1.6.6 3 1.6 4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M22 11.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="#fff" fill-opacity=".9"/>`)
+}
+function hxTrophyArt() { return `<span class="hx-ti xl hx-gl hx-xl-art">${hxCupArt()}</span>` }
+function hxPlaneArt() {
+  return hxArt('hx-plane', `<path d="M33.6 8.6c1.4-1.4 3.4-1.6 4-1 .6.6.4 2.6-1 4l-5.4 5.4 3 13.4-2.6 2.6-6-10.8-5.4 5.4.6 4.6-2 2-2.6-5-5-2.6 2-2 4.6.6 5.4-5.4L12.4 13.8 15 11.2l13.4 3z" fill="$G"/>
+    <path d="M30.5 11.4l-9 9" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/><path class="hx-ln" d="M6 36c5-1.4 9-1.4 13 0" fill="none" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>`)
+}
+function hxCrescentArt() {
+  return hxArt('hx-moon', `<path d="M27 7.5a14 14 0 1 0 9.5 22.8A11.5 11.5 0 0 1 27 7.5z" fill="$G"/><path d="M14.6 16.6a10 10 0 0 1 5-5.4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="hx-star" d="M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z" fill="$G"/><path class="hx-star" d="M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z" fill="$G"/>`)
+}
+function hxWardArt(f) {
+  return hxArt('hx-ward', hxArc(Math.max(.04, f)) + `<rect x="15.5" y="13" width="13" height="18" rx="2.4" fill="$G"/><path d="M18.4 18.2h5.2M18.4 21.6h7.2M18.4 25h4.6" stroke="#fff" stroke-opacity=".85" stroke-width="1.5" stroke-linecap="round"/><path class="hx-rb" d="M24.6 13v5.6l1.7-1.2 1.7 1.2V13z"/>`)
+}
+function hxSebhaArt(n) {
+  let beads = '';
+  for (let i = 0; i < 15; i++) { const a = (118 + i * 304 / 14) * Math.PI / 180; beads += `<circle cx="${(22 + 13.5 * Math.cos(a)).toFixed(2)}" cy="${(20 + 13.5 * Math.sin(a)).toFixed(2)}" r="2.3" fill="$G"/>` }
+  return hxArt('hx-sebha', beads + `<circle cx="22" cy="34.2" r="2.6" fill="$G"/><path d="M20.3 36.6h3.4l1.4 5h-6.2z" fill="$G"/>`, `<b class="hx-count${n >= 1000 ? ' sm' : ''}" data-n="${n}">0</b>`)
+}
+function hxKaabaArt() {
+  return hxArt('hx-kaaba', `<path d="M22 8.5l13 5-13 5-13-5z" class="hx-k1"/><path d="M9 13.5l13 5V36L9 31z" class="hx-k2"/><path d="M22 18.5l13-5V31l-13 5z" class="hx-k3"/>
+    <path d="M9 17.6l13 5v2.8l-13-5zM22 22.6l13-5v2.8l-13 5z" fill="$G"/><path d="M27.2 27.6l4-1.5v5.2l-4 1.5z" fill="$G"/>
+    <path d="M22 8.5l13 5-13 5-13-5z" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width=".8"/>`)
+}
+function hxBooksArt() {
+  return hxArt('hx-books', `<rect x="9.5" y="29" width="25" height="5.5" rx="1.6" fill="$G"/><rect x="11.5" y="22.6" width="21.5" height="5.5" rx="1.6" class="hx-k4"/><rect x="10.5" y="16.2" width="22.5" height="5.5" rx="1.6" fill="$G" transform="rotate(-5 22 19)"/>
+    <path d="M12.5 31.8h19M14.5 25.4h15" stroke="#fff" stroke-opacity=".7" stroke-width="1.1" stroke-linecap="round"/><path class="hx-rb" d="M27 9.5h3.4v7.8l-1.7-1.3-1.7 1.3z"/>`)
+}
+function hxBookmarkArt() {
+  return hxArt('hx-bmk', `<path d="M14.5 8.5h15a1.6 1.6 0 0 1 1.6 1.6v25.6L22 29.8l-9.1 5.9V10.1a1.6 1.6 0 0 1 1.6-1.6z" fill="$G"/>
+    <path d="M22 13.6l1.3 2.7 3 .4-2.2 2.1.5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.2-2.1 3-.4z" fill="#fff" fill-opacity=".9"/>`)
+}
+function hxMosqueArt() {
+  return hxArt('hx-mosque', `<path d="M12.5 34V24.5a9.5 9.5 0 0 1 19 0V34z" fill="$G"/><path class="hx-ln" d="M7.5 34V18.5M36.5 34V18.5M5.5 34h33" stroke-width="2" stroke-linecap="round"/><path class="hx-ln" d="M6 18.5h3M35 18.5h3" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M19.5 34v-5a2.5 2.5 0 0 1 5 0v5z" fill="#fff" fill-opacity=".8"/><path d="M22 15v-3.4" class="hx-ln" stroke-width="1.5"/><path d="M22.9 6.6a2.4 2.4 0 1 0 .9 4.2 2 2 0 1 1-.9-4.2z" fill="$G"/>`)
+}
+function hxTasksArt() {
+  return hxArt('hx-tasks', `<rect x="11" y="8.5" width="22" height="27" rx="3.6" fill="$G"/><path d="M15.5 16l2 2 3.4-3.6M15.5 23l2 2 3.4-3.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.5 16.8h5M23.5 23.8h5M15.5 30.5h13" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round"/>`)
+}
+const HX_TOOL_ART = {book: () => hxBooksArt(), bookmark: () => hxBookmarkArt(), settings: () => hxMosqueArt()};
+function hxTool(icon, label, action) { return `<button class="hx-tool" onclick="${action}">${HX_TOOL_ART[icon] ? HX_TOOL_ART[icon]() : hxIco(icon, 's')}<span>${label}</span></button>` }
 function hxChallengeCard() {
-  return `<button class="hx-big" id="hx-challenge" onclick="challengeHome()"><em class="hx-new">جديد</em><span class="hx-glow"></span><span class="hx-spk a">✦</span><span class="hx-spk b">✦</span><span class="hx-spk c">✧</span><span class="hx-spk d">✦</span>${hxIco('trophy', 'xl')}<b>تحدّي مصحفي</b><small id="hx-ch-sub">تحدّي اليوم جاهز · 10 أسئلة</small><span class="hx-who" id="hx-ch-who"></span></button>`
+  return `<button class="hx-big" id="hx-challenge" onclick="challengeHome()"><em class="hx-new">جديد</em><span class="hx-glow"></span><span class="hx-spk a">✦</span><span class="hx-spk b">✦</span><span class="hx-spk c">✧</span><span class="hx-spk d">✦</span>${hxTrophyArt()}<b>تحدّي مصحفي</b><small id="hx-ch-sub">تحدّي اليوم جاهز · 10 أسئلة</small><span class="hx-who" id="hx-ch-who"></span></button>`
 }
 function hxWard() {
   let st = {today: 0, goal: 5}; try { st = wardStats() } catch (e) {}
-  const p = Math.min(100, Math.round(100 * st.today / Math.max(1, st.goal)));
-  return `<button class="hx-t" onclick="wardHome()"><span class="hx-ring" data-p="${p}" style="--p:0">${uiIcon('note')}</span><b>وردي اليومي</b><small>${st.today >= st.goal ? 'أكملت هدفك ✓' : (st.today || 0) + ' من ' + st.goal + ' صفحات'}</small></button>`
+  return `<button class="hx-t" onclick="wardHome()">${hxWardArt(Math.min(1, (st.today || 0) / Math.max(1, st.goal)))}<b>وردي اليومي</b><small>${st.today >= st.goal ? 'أكملت هدفك ✓' : (st.today || 0) + ' من ' + st.goal + ' صفحات'}</small></button>`
 }
 function hxSebha() {
   let n = 0; try { n = +readJSON('sebha', {count: 0}).count || 0 } catch (e) {}
-  return `<button class="hx-t" onclick="sebhaHome()"><span class="hx-count" data-n="${n}">0</span><b>المسبحة</b><small>تسبيحاتك</small></button>`
+  return `<button class="hx-t" onclick="sebhaHome()">${hxSebhaArt(n)}<b>المسبحة</b><small>تسبيحاتك</small></button>`
 }
 // Today's real numbers for the challenge card (players today, top three pictures, or «done»), cached for a few minutes.
 async function hxChallengeLive() {
@@ -426,17 +536,17 @@ function homeLayout() {
     <div class="hl-quick hx-cap">${hlCap('book', 'المصحف', 'hlOpenMushaf()')}${hlCap('clock', 'المواقيت', 'prayerHome()')}${hlCap('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
     ${typeof tkCapsuleMarkup === 'function' ? tkCapsuleMarkup() : ''}
     <div class="hl-reading-slot"></div>
+    <div class="hl-charity-slot"></div>
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
     <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
-      <button class="hx-sm" onclick="fajrHome('home')">${hxIco('fajr', 's')}<span><b>صحبة الفجر</b><small>مع أصحابك</small></span></button>
-      <button class="hx-sm" onclick="khatmaHome()">${hxIco('chart', 's')}<span><b>ختمتي</b><small>خطتك وتقدمك</small></span></button></div>
-    <div class="hx-tri">${hxWard()}${hxSebha()}<button class="hx-t" onclick="hajjHome('home')">${hxIco('kaaba')}<b>الحج والعمرة</b><small>خطوة بخطوة</small></button></div>
+      <button class="hx-sm" onclick="fajrHome('home')">${hxFajrArt()}<span><b>صحبة الفجر</b><small>مع أصحابك</small></span></button>
+      <button class="hx-sm" onclick="khatmaHome()">${hxKhatmaArt()}<span><b>ختمتي</b><small>خطتك وتقدمك</small></span></button></div>
+    <div class="hx-tri">${hxWard()}${hxSebha()}<button class="hx-t" onclick="hajjHome('home')">${hxKaabaArt()}<b>الحج والعمرة</b><small>خطوة بخطوة</small></button></div>
     ${hlHead('علم وأدوات')}
-    <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${typeof openMuslimLibrary === 'function' ? hxTool('copy', 'صحيح مسلم', 'openMuslimLibrary(true)') : ''}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${hxTool('heart', 'الأذكار', 'duaHome()')}${hxTool('grid', 'ويدجت الشاشة', 'hlWidgets()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
+    <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
     <div class="hl-recitation-slot"></div>
     <div class="hl-dua-slot"></div>
-    <div class="hl-charity-slot"></div>
     <div class="hl-footer-slot"></div>`;
   const put = (slot, el, head) => { const s = frag.querySelector(slot); if (!s) return; if (!el) { s.remove(); return } if (head) s.insertAdjacentHTML('beforebegin', head); s.replaceWith(el) };
   const restBox = frag.querySelector('.hl-rest'); rest.forEach(el => restBox.append(el)); if (!rest.length) restBox.remove();
@@ -447,13 +557,14 @@ function homeLayout() {
     const resume = !!localStorage.lastPage, title = reading.querySelector('h2')?.textContent || '', meta = reading.querySelector('p')?.textContent.replace(/\s+/g, ' ').trim() || '';
     const go = reading.querySelector('.hero-continue')?.getAttribute('onclick') || 'hlOpenMushaf()';
     let last = null; try { last = lastReading() } catch (e) {}
-    readingRow = last ? hlNode(`<button class="hx-read" id="hl-reading" onclick="${go}"><span class="hx-orn">۞</span>${hxIco('book')}<span class="hx-rt"><small>${resume ? 'تابع القراءة' : 'ابدأ القراءة'} · الجزء ${last.juz}</small><span class="hx-sura">سورة ${esc(last.name)}</span><small>صفحة ${last.page} من 604</small><span class="hx-pb"><i style="--w:${Math.max(2, Math.round(last.page / 604 * 100))}%"></i></span></span><span class="hx-go">${uiIcon('arrow')}</span></button>`)
+    readingRow = last ? hlNode(`<button class="hx-read" id="hl-reading" onclick="${go}"><span class="hx-orn">۞</span>${hxMushafArt('hx-read-art')}<span class="hx-rt"><small>${resume ? 'تابع القراءة' : 'ابدأ القراءة'} · الجزء ${last.juz}</small><span class="hx-sura">سورة ${esc(last.name)}</span><small>صفحة ${last.page} من 604</small><span class="hx-pb"><i style="--w:${Math.max(2, Math.round(last.page / 604 * 100))}%"></i></span></span><span class="hx-go">${uiIcon('arrow')}</span></button>`)
       : hlNode(`<div class="hl-list" id="hl-reading">${hlRow('book', resume ? 'تابع القراءة' : 'ابدأ القراءة', esc(title + (meta ? ' · ' + meta : '')), go)}</div>`)
   }
   put('.hl-reading-slot', readingRow);
-  put('.hl-recitation-slot', recitation ? hlNode(`<button class="hx-play" onclick="recitationHub()">${hxIco('headphones')}<span class="hx-pt"><b>المشغل</b><small>القراء والسور والتنزيلات والحفظ</small></span><span class="hx-eq"><i></i><i></i><i></i><i></i></span>${uiIcon('arrow')}</button>`) : null, hlHead('استماع'));
-  put('.hl-dua-slot', dua, hlHead('دعاء من القرآن'));
-  put('.hl-charity-slot', null);
+  put('.hl-charity-slot', ehsanAvailable() ? hlNode(hlEhsanCard()) : null);
+  // The player has its own tab, so Home no longer repeats it.
+  put('.hl-recitation-slot', null);
+  put('.hl-dua-slot', dua, hlHead('أدعية من السنة النبوية'));
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
   // the recitation card stays (hidden) so its player can still open from it
@@ -463,8 +574,58 @@ function homeLayout() {
   uiLocalize?.(app);
   hlLift();
   hlAnimate(app);
-  hxReveal(app); hxChallengeLive(); hlLiftWatch(); if (typeof tkHomeHook === 'function') tkHomeHook();
+  hxReveal(app); hxChallengeLive(); hlLiftWatch(); ehsanCheckReturn(); if (typeof tkHomeHook === 'function') tkHomeHook();
   hlStart()
+}
+// «تبرّع عبر إحسان»: Ehsan's official FastDonation link for Mushafi users. Payment happens on ehsan.sa only;
+// Android opens it in the isolated in-app browser, iPhone in Safari (App Store 3.2.2).
+function hlEhsanCard() {
+  return `<button class="hx-ehsan" id="hl-ehsan" onclick="ehsanDonate()"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع <svg class="hx-ehsan-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></span></button>`
+}
+// Ehsan accepts donations only inside Saudi Arabia, so the card is shown only there: by the location the
+// user confirmed for prayer times, or (before any location) by the device time zone.
+const EHSAN_SAUDI = [[34.95,29.36],[36.07,29.19],[36.75,29.87],[37.5,30],[37.67,30.33],[37,31.5],[39.2,32.15],[40.4,31.95],[42.08,31.1],[44.72,29.2],[46.55,29.1],[47.7,28.53],[48.45,28.55],[48.9,27.9],[49.9,27.1],[50.35,26.6],[50.3,25.9],[50.6,25.2],[50.9,24.65],[51.35,24.5],[51.6,24.25],[52.58,22.94],[55.2,22.7],[55.67,22],[55,20],[52,19],[49.12,18.62],[48.18,18.17],[47,16.95],[46.37,17.23],[45.4,17.33],[44,17.4],[43.3,17.55],[43.2,16.6],[42.78,16.37],[41.6,16.5],[40.5,18.5],[38.8,21.5],[37.5,24],[36.6,25.2],[35.9,26.5],[35,27.8],[34.75,28.5],[34.85,29]];
+function ehsanInSaudi(lat, lng) {
+  let inside = false;
+  for (let i = 0, j = EHSAN_SAUDI.length - 1; i < EHSAN_SAUDI.length; j = i++) {
+    const [xi, yi] = EHSAN_SAUDI[i], [xj, yj] = EHSAN_SAUDI[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function ehsanAvailable() { let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) {} if (zone !== 'Asia/Riyadh') return false; try { const st = readPrayerData()?.settings || {}, lat = Number(st.latitude), lng = Number(st.longitude); if (st.confirmed && Number.isFinite(lat) && Number.isFinite(lng)) return ehsanInSaudi(lat, lng); } catch (e) {} return true }
+function ehsanDonate() {
+  const r = window.AndroidReader;
+  if (typeof r?.openEhsanDonation !== 'function') { showSmallNotice('التبرع عبر إحسان متاح في تطبيق مصحفي'); return }
+  // Older app builds without a return report (they opened the Safari app): greet the user when the app comes back.
+  if (typeof r.ehsanConsumeReturnKind !== 'function') try { sessionStorage.ehsanAwayAt = String(Date.now()) } catch (e) {}
+  r.openEhsanDonation();
+}
+// Return from Ehsan:
+// - «done»: payment finished (Android saw Ehsan's success page, or Ehsan sent mushafi-app://ehsan/done).
+// - «back»: the user reached the payment step, or came back from Safari, and the result is unknown.
+function ehsanCheckReturn() {
+  let kind = '';
+  try { const r = window.AndroidReader; if (typeof r?.ehsanConsumeReturnKind === 'function') kind = r.ehsanConsumeReturnKind() || ''; else if (r?.ehsanConsumeReturn?.() === true) kind = 'done' } catch (e) {}
+  let away = 0; try { away = +sessionStorage.ehsanAwayAt || 0; if (kind || away) sessionStorage.removeItem('ehsanAwayAt') } catch (e) {}
+  if (kind) { ehsanReturned(kind); return }
+  const gone = Date.now() - away;
+  if (away && gone > 15000 && gone < 7200000) ehsanReturned('back');
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(ehsanCheckReturn, 700) });
+function ehsanReturned(kind = 'done') {
+  const open = document.querySelector('.ehsan-thanks');
+  if (open) { if (kind !== 'done' || open.dataset.kind === 'done') return; open.remove() }
+  const done = kind === 'done', box = document.createElement('div');
+  box.className = 'ehsan-thanks'; box.dataset.kind = done ? 'done' : 'back'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = done
+    ? `<div class="ehsan-thanks-sheet"><span class="ehsan-thanks-ok">${uiIcon('check')}</span><b>تقبّل الله منك</b><p>عدتَ إلى مصحفي بعد التبرع عبر إحسان.<br>إيصال التبرع يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">تبرّع مرة أخرى</button></div>`
+    : `<div class="ehsan-thanks-sheet"><img class="ehsan-thanks-logo" src="images/mushafi-official-icon.png" alt=""><b>أهلًا بعودتك إلى مصحفي</b><p>إذا أتممت تبرعك، فإيصاله يصلك من إحسان مباشرة.</p><button class="ehsan-thanks-main">متابعة إلى مصحفي</button><button class="ehsan-thanks-again">العودة إلى إحسان</button></div>`;
+  const close = () => box.remove();
+  box.addEventListener('click', e => { if (e.target === box) close() });
+  box.querySelector('.ehsan-thanks-main').onclick = close;
+  box.querySelector('.ehsan-thanks-again').onclick = () => { close(); ehsanDonate() };
+  document.body.append(box); uiLocalize?.(box); box.querySelector('.ehsan-thanks-main').focus();
 }
 // «تحديد الموقع» on Home asks for the location straight away, then shows prayer times.
 function hlLocate() { try { requestAutomaticLocationPermission() } catch (e) {} prayerHome() }
@@ -476,14 +637,24 @@ function hlRefresh() {
   const signature = Math.floor(Date.now() / 30000) + '|' + JSON.stringify(data?.settings?.city || '') + '|' + (data?.days?.[0]?.fajr || 0);
   if (!sky || sky.dataset.sig === signature) return;
   sky.dataset.sig = signature;
-  // Keep the running sky when the weather has not changed, so clouds keep drifting instead of jumping back.
-  const keep = sky.querySelector('.hl-wx');
-  sky.innerHTML = hlSkyMarkup(data);
-  const fresh = sky.querySelector('.hl-wx');
-  if (keep && fresh && keep.innerHTML === fresh.innerHTML) fresh.replaceWith(keep);
+  hlPatchSky(sky, hlSkyMarkup(data));
   if (times) times.innerHTML = hlTimesMarkup(data);
   uiLocalize?.(sky); if (times) uiLocalize?.(times);
   hlLift(); hlAnimate(sky)
+}
+/* Update the sky in place: only the parts whose content changed are redrawn. The weather layer and the stars are never
+   taken out and put back while the weather is the same (that restarts their animations: clouds jumped back), and the
+   countdown's own text is left to hlTick. */
+function hlPatchSky(slot, html) {
+  const box = document.createElement('div'); box.innerHTML = html;
+  const old = slot.querySelector(':scope > .hl-sky'), next = box.firstElementChild;
+  // compare without what changes on its own: drift offsets, the ticking countdown, the words' play state and the Ayah Finder button added later
+  const norm = el => { const c = el.cloneNode(true); c.querySelectorAll('.af-entry-wrap').forEach(n => n.remove()); c.querySelectorAll('.hl-count').forEach(n => { n.textContent = '' });
+    [c, ...c.querySelectorAll('.hl-words')].forEach(n => n.classList?.remove('hl-play', 'hl-wait')); return c.outerHTML.replace(/--d:[^;"]*/g, '') };
+  const same = (a, b) => norm(a) === norm(b);
+  if (!old || !next || old.children.length !== next.children.length || [...old.children].some((c, i) => c.tagName !== next.children[i].tagName || (c.getAttribute('class') || '').split(' ')[0] !== (next.children[i].getAttribute('class') || '').split(' ')[0])) { slot.replaceChildren(...box.childNodes); return }
+  for (const a of [...next.attributes]) if (a.name !== 'style' && old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  [...next.children].forEach((n, i) => { const o = old.children[i]; if (!same(o, n)) o.replaceWith(n.cloneNode(true)) });
 }
 // The sky runs up behind the header and the status bar, so the top of Home is one scene.
 function hlLift() {
@@ -498,7 +669,7 @@ function hlLift() {
   const phase = slot.querySelector('.hl-sky')?.classList;
   const wet = ['wx-lightrain', 'wx-rain', 'wx-heavyrain', 'wx-thunder', 'wx-snow'].some(k => phase?.contains(k));
   document.body.dataset.hlSky = wet ? 'night' : ['night', 'dawn', 'dusk', 'afternoon'].find(k => phase?.contains(k)) || 'day';
-  document.body.classList.add('hl-sky-on')
+  document.body.classList.add('hl-sky-on'); hlDuskApply(slot)
 }
 
 /* Full-bleed sky measured in real screen pixels: viewport units inside the zoomed tablet
@@ -525,7 +696,13 @@ addEventListener('scroll', hlBleedCheck, { passive: true });
 addEventListener('orientationchange', () => setTimeout(hlBleed, 250));
 addEventListener('pageshow', () => setTimeout(hlBleed, 50));
 if (window.visualViewport) visualViewport.addEventListener('resize', hlBleedCheck);
-function hlStart() { clearInterval(hlTimer); hlTimer = setInterval(hlRefresh, 15000) }
+let hlTickTimer = null;
+function hlStart() {
+  clearInterval(hlTimer); hlTimer = setInterval(hlRefresh, 15000);
+  // the countdown ticks on the second boundary
+  clearTimeout(hlTickTimer); clearInterval(hlTickTimer);
+  hlTickTimer = setTimeout(() => { hlTick(); hlTickTimer = setInterval(hlTick, 1000) }, 1000 - Date.now() % 1000);
+}
 
 const hlPreviousEnter = enterSection;
 enterSection = function (...args) { document.body.classList.remove('hl-sky-on'); return hlPreviousEnter.apply(this, args) };
@@ -539,7 +716,6 @@ if (typeof renderHomeWeather === 'function') {
 const hlPreviousPrayerChange = window.onPrayerNativeChanged;
 window.onPrayerNativeChanged = function (...args) { const r = typeof hlPreviousPrayerChange === 'function' ? hlPreviousPrayerChange.apply(this, args) : undefined; const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } return r };
 document.addEventListener('visibilitychange', () => { const sky = app.querySelector('.hl-sky-slot'); if (sky && !document.hidden) { sky.dataset.sig = ''; hlRefresh() } });
-if (view === 'home') homeLayout();
 
 /* After a long time in the background the app reopens on Home (native shells call this). */
 window.onMushafiResumeHome = function () {
@@ -573,3 +749,130 @@ if (typeof window.onMushafiWindowInsets === 'function') {
   const hlPreviousInsets = window.onMushafiWindowInsets;
   window.onMushafiWindowInsets = function (...args) { const r = hlPreviousInsets.apply(this, args); try { if (view === 'home') hlLift() } catch (e) {} return r };
 }
+// One shared gold gradient for line icons on glass (Home shortcuts, Adhkar, Duas, Player): drawn in gold like the feature icons.
+(function hxGoldDefs() {
+  const add = () => { if (document.getElementById('hxGoldU')) return; document.body.insertAdjacentHTML('afterbegin', '<svg class="hx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="hxGoldU" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="15" y2="23"><stop offset="0" class="hx-u1"/><stop offset="1" class="hx-u2"/></linearGradient></defs></svg>') };
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+})();
+// Drawn gold icons for the rest of the app (Home shortcuts, Adhkar and Duas categories, Player tools, radios).
+// hxSvg(key) gives the drawing alone, to sit inside an existing glass tile; '' when there is no drawing.
+const HX_DRAW = {
+  clock: `<rect x="19.5" y="4" width="5" height="3.4" rx="1.2" fill="$G"/><circle cx="22" cy="23" r="15" fill="$G"/><circle cx="22" cy="23" r="11.6" fill="#fff" fill-opacity=".86"/>
+    <path class="hx-ln" d="M22 13.4v1.6M22 31v1.6M12.4 23H14M30 23h1.6" stroke-width="1.5" stroke-linecap="round"/><path class="hx-ln" d="M22 16.5V23l4.6 2.8" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="23" r="1.7" class="hx-rb"/>`,
+  compass: `<circle cx="22" cy="22" r="16" fill="$G"/><circle cx="22" cy="22" r="12.4" fill="#fff" fill-opacity=".86"/><path class="hx-ln" d="M22 11.4v1.8M22 30.8v1.8M11.4 22h1.8M30.8 22h1.8" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M22 12.5l3.6 9.5h-7.2z" class="hx-rb"/><path d="M18.4 22h7.2L22 31.5z" fill="$G"/><circle cx="22" cy="22" r="1.9" fill="#fff"/><rect x="19.6" y="2.6" width="4.8" height="4.8" rx=".8" class="hx-k2"/><path d="M19.6 4.3h4.8" stroke="$G" stroke-width="1"/>`,
+  sun: `<path d="M22 4.5v4.5M22 35v4.5M4.5 22H9M35 22h4.5M9.6 9.6l3.2 3.2M31.2 31.2l3.2 3.2M34.4 9.6l-3.2 3.2M12.8 31.2l-3.2 3.2" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><circle cx="22" cy="22" r="9" fill="$G"/><path d="M16.8 20a5.6 5.6 0 0 1 3.6-3.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  moon: `<path d="M27 7.5a14 14 0 1 0 9.5 22.8A11.5 11.5 0 0 1 27 7.5z" fill="$G"/><path d="M14.6 16.6a10 10 0 0 1 5-5.4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="hx-star" d="M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z" fill="$G"/><path class="hx-star" d="M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z" fill="$G"/>`,
+  mosque: `<path d="M12.5 34V24.5a9.5 9.5 0 0 1 19 0V34z" fill="$G"/><path class="hx-ln" d="M7.5 34V18.5M36.5 34V18.5M5.5 34h33" stroke-width="2" stroke-linecap="round"/><path class="hx-ln" d="M6 18.5h3M35 18.5h3" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M19.5 34v-5a2.5 2.5 0 0 1 5 0v5z" fill="#fff" fill-opacity=".8"/><path d="M22 15v-3.4" class="hx-ln" stroke-width="1.5"/><path d="M22.9 6.6a2.4 2.4 0 1 0 .9 4.2 2 2 0 1 1-.9-4.2z" fill="$G"/>`,
+  bed: `<rect x="5" y="13" width="4.6" height="24" rx="2" fill="$G"/><rect x="5" y="24" width="34" height="8" rx="2.6" fill="$G"/><rect x="11.5" y="18.5" width="9" height="5.5" rx="2.6" fill="#fff" fill-opacity=".85"/>
+    <path d="M22 18.5h12.5a4.5 4.5 0 0 1 4.5 4.5v1H22z" class="hx-k4"/><path class="hx-ln" d="M36.5 32v5" stroke-width="2.4" stroke-linecap="round"/><path class="hx-star" d="M32.6 5.6a3.6 3.6 0 1 0 3.4 4.9 2.9 2.9 0 1 1-3.4-4.9z" fill="$G"/>`,
+  house: `<path d="M7 20L22 8l15 12v16.5a1.5 1.5 0 0 1-1.5 1.5h-27A1.5 1.5 0 0 1 7 36.5z" fill="$G"/><path d="M18.5 38v-8a3.5 3.5 0 0 1 7 0v8z" fill="#fff" fill-opacity=".75"/><path class="hx-ln" d="M4.5 21L22 7l17.5 14" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="22" width="5" height="5" rx="1" fill="#fff" fill-opacity=".7"/>`,
+  drop: `<path d="M21 6c5.5 7.4 11 13.4 11 19.8a11 11 0 0 1-22 0C10 19.4 15.5 13.4 21 6z" fill="$G"/><path d="M15 26a6 6 0 0 0 4 5.6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.7" stroke-linecap="round"/><path d="M35 8c1.7 2.1 3.2 3.9 3.2 5.7a3.2 3.2 0 0 1-6.4 0c0-1.8 1.5-3.6 3.2-5.7z" fill="$G" opacity=".75"/>`,
+  cup: `<path class="hx-ln" d="M15 5.5c-1.5 2 1.5 3.5 0 5.5M20.5 4.5c-1.5 2 1.5 3.5 0 5.5M26 5.5c-1.5 2 1.5 3.5 0 5.5" fill="none" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><path d="M8.5 15h22v10a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9z" fill="$G"/>
+    <path class="hx-ln" d="M30.5 17.5H33a4 4 0 0 1 0 8h-2.5" fill="none" stroke-width="2.3"/><path class="hx-ln" d="M5.5 38h28" stroke-width="2.3" stroke-linecap="round"/><path d="M12.5 19v5a6 6 0 0 0 3 5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  shirt: `<path d="M16 6l-9 5-3 9 6 2.5V38.5h24V22.5l6-2.5-3-9-9-5c-.8 2.6-3.2 4-6 4s-5.2-1.4-6-4z" fill="$G"/><path d="M22 10v13" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/><circle cx="22" cy="15" r="1.1" fill="#fff"/><circle cx="22" cy="19.5" r="1.1" fill="#fff"/><path d="M11 13l-2 6" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/>`,
+  adhan: `<path class="hx-ln" d="M33.5 18a6 6 0 0 1 0 8M37 15a11 11 0 0 1 0 14M10.5 18a6 6 0 0 0 0 8M7 15a11 11 0 0 0 0 14" fill="none" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M17 39V18.5h10V39z" fill="$G"/><rect x="14.5" y="15.5" width="15" height="3.4" rx="1.2" class="hx-k4"/>
+    <path d="M18.5 15.5v-3a3.5 3.5 0 0 1 7 0v3z" fill="$G"/><path class="hx-ln" d="M22 9V5.5" stroke-width="1.5"/><path d="M20 39v-5a2 2 0 0 1 4 0v5z" fill="#fff" fill-opacity=".8"/><path d="M20 23h4M20 27h4" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/>`,
+  rain: `<path d="M13 27a7 7 0 0 1-.6-14 9.5 9.5 0 0 1 18.3 2.2A6 6 0 0 1 31 27z" fill="$G"/><path d="M14 17.5a4 4 0 0 1 3.4-2.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>
+    <path class="hx-ln" d="M15 31.5l-1.8 4.5M22 31.5l-1.8 4.5M29 31.5l-1.8 4.5" stroke-width="2.2" stroke-linecap="round"/>`,
+  chat: `<path d="M35 16h.5a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5H35v4.5L29.5 32H22" class="hx-k4"/><path d="M8.5 8h21a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1-3.5 3.5H17l-6.5 5.5V27h-2A3.5 3.5 0 0 1 5 23.5v-12A3.5 3.5 0 0 1 8.5 8z" fill="$G"/>
+    <circle cx="13" cy="17.5" r="1.9" fill="#fff"/><circle cx="19" cy="17.5" r="1.9" fill="#fff"/><circle cx="25" cy="17.5" r="1.9" fill="#fff"/>`,
+  scroll: `<rect x="11.5" y="8" width="21" height="28" fill="$G"/><rect x="8.5" y="5" width="27" height="6" rx="3" class="hx-k4"/><rect x="8.5" y="33" width="27" height="6" rx="3" class="hx-k4"/><path d="M15.5 16h13M15.5 20.5h13M15.5 25h13M15.5 29.5h8" stroke="#fff" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>`,
+  star: `<path d="M22 4.5l5.1 10.5 11.4 1.6-8.3 8 2 11.4L22 30.6l-10.2 5.4 2-11.4-8.3-8 11.4-1.6z" fill="$G"/><path d="M18.4 14.8l2.5-5.2" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/><path class="hx-star" d="M36.5 30l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z" fill="$G"/>`,
+  heart: `<path d="M22 37s-15-8.6-15-19.2A8.3 8.3 0 0 1 22 13a8.3 8.3 0 0 1 15 4.8C37 28.4 22 37 22 37z" fill="$G"/><path d="M11.4 18.3a4.6 4.6 0 0 1 4.1-4.1" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/><path class="hx-star" d="M36 5.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="$G"/>`,
+  fav: `<path d="M22 37s-15-8.6-15-19.2A8.3 8.3 0 0 1 22 13a8.3 8.3 0 0 1 15 4.8C37 28.4 22 37 22 37z" fill="$G"/><path d="M22 18.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#fff" fill-opacity=".92"/>`,
+  cloudSun: `<g class="hx-ln" stroke-width="1.7" stroke-linecap="round"><path d="M29 4.5v2.6M38.5 14H36M35.7 7.3l-1.8 1.8M22.3 7.3l1.8 1.8"/></g><circle cx="29" cy="14" r="6.3" fill="$G"/>
+    <path d="M12 35a7 7 0 0 1-.5-14 9 9 0 0 1 17.2 2A6 6 0 0 1 29 35z" fill="#fffaf0" fill-opacity=".95" class="hx-cl"/><path d="M12 35a7 7 0 0 1-.5-14 9 9 0 0 1 17.2 2A6 6 0 0 1 29 35z" fill="none" class="hx-ln" stroke-width="1.7"/>`,
+  sprout: `<path class="hx-ln" d="M22 38V19" stroke-width="2.4" stroke-linecap="round"/><path d="M22 23c-1-6.5-6-10-13-10 0 7 5 11 13 10z" fill="$G"/><path d="M22 19c.6-6 5-10 12-10.5.4 7-4.5 11-12 10.5z" fill="$G"/>
+    <path d="M12.5 16.5c3 1.6 5.4 3.6 7.6 5.6M31 11.5c-2.6 1.6-4.8 3.6-6.8 5.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/><path class="hx-ln" d="M10 38.5h24" stroke-width="2.3" stroke-linecap="round"/>`,
+  people: `<circle cx="14.5" cy="12" r="5" fill="$G"/><circle cx="29.5" cy="12" r="5" fill="$G"/><path d="M5.5 34a9 9 0 0 1 18 0z" fill="$G"/><path d="M20.5 34a9 9 0 0 1 18 0z" fill="$G"/>
+    <circle cx="22" cy="25" r="3.6" class="hx-k4"/><path d="M15.5 39a6.5 6.5 0 0 1 13 0z" class="hx-k4"/>`,
+  pulse: `<path d="M22 37s-15-8.6-15-19.2A8.3 8.3 0 0 1 22 13a8.3 8.3 0 0 1 15 4.8C37 28.4 22 37 22 37z" fill="$G"/><path d="M8.5 22h7.5l2.5-4.5 4 9 2.5-4.5h10.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  download: `<path class="hx-ln" d="M7 27v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 5.5h8v12h6L22 29 12 17.5h6z" fill="$G"/><path d="M20.5 8v8" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>`,
+  repeat: `<path class="hx-ln" d="M9 20a9 9 0 0 1 9-9h12M35 24a9 9 0 0 1-9 9H14" fill="none" stroke-width="2.8" stroke-linecap="round"/><path d="M28 5l7 6-7 6z" fill="$G"/><path d="M16 27l-7 6 7 6z" fill="$G"/>
+    <path d="M22 16.5l1.6 3.6 3.9.4-2.9 2.6.8 3.9-3.4-2-3.4 2 .8-3.9-2.9-2.6 3.9-.4z" fill="$G"/>`,
+  radio: `<path class="hx-ln" d="M12 14.5L31 6" stroke-width="2" stroke-linecap="round"/><rect x="5" y="14" width="34" height="23" rx="5" fill="$G"/><circle cx="28.5" cy="25.5" r="6.2" fill="#fff" fill-opacity=".86"/><circle cx="28.5" cy="25.5" r="2.5" class="hx-rb"/>
+    <path d="M10.5 21h9M10.5 25.5h9M10.5 30h6" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>`
+};
+const HX_ALIAS = {home: 'house', speaker: 'adhan', pillars: 'kaaba', playlist: 'book', mushafOpen: 'book', moonStar: 'moon', sunrise: 'fajr'};
+// Adhkar and Duas categories by id
+const HX_CAT = {prayer: 'mosque', sleep: 'bed', home: 'house', daily: 'house', purity: 'drop', food: 'cup', clothes: 'shirt', adhan: 'adhan', weather: 'rain', manners: 'chat', tasbih: 'beads', travel: 'plane',
+  quran: 'book', sunnah: 'scroll', prophets: 'star', tawba: 'heart', hamm: 'cloudSun', rizq: 'sprout', family: 'people', shifa: 'pulse', witr: 'moon', hajj: 'kaaba', favorites: 'fav', morning: 'sun', evening: 'moon'};
+function hxDrawn(key) {
+  key = HX_ALIAS[key] || key;
+  try {
+    if (key === 'book') return hxMushafArt();
+    if (key === 'kaaba') return hxKaabaArt();
+    if (key === 'trophy') return hxCupArt();
+    if (key === 'bookmark') return hxBookmarkArt();
+    if (key === 'plane') return hxPlaneArt();
+    if (key === 'fajr') return hxFajrArt();
+    if (key === 'beads') return hxSebhaArt(0).replace(/<b class="hx-count[^>]*>0<\/b>/, '');
+  } catch (e) { return '' }
+  return HX_DRAW[key] ? hxArt('hx-d-' + key, HX_DRAW[key]) : '';
+}
+function hxSvg(key) { const m = hxDrawn(key).match(/<svg[\s\S]*<\/svg>/); return m ? m[0].replace('<svg ', '<svg class="hx-dsvg" ') : '' }
+function hxCatSvg(id, fallback) { return hxSvg(HX_CAT[id] || fallback) }
+// the Home shortcuts draw their icons too
+{ const hlCapPlain = hlCap; hlCap = function (icon, label, action) { const s = hxSvg(icon); return s ? `<button class="hx-ci hx-ci-d" onclick="${action}"><i>${s}</i><span>${label}</span></button>` : hlCapPlain(icon, label, action) } }
+// Bottom bar: drawn gold icons in place of the line icons (the open tab in full gold, the others softer).
+const HX_NAV = {
+  home: `<path d="M7 20.5L22 8.5l15 12V36a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" fill="$G"/><path d="M18.4 38v-8.4a3.6 3.6 0 0 1 7.2 0V38z" fill="#fff" fill-opacity=".85"/><path class="hx-ln" d="M4 22L22 7.5 40 22" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  book: `<path d="M22 11c-4.4-3-9.6-3.6-15-2.4v24c5.4-1.2 10.6-.6 15 2.4 4.4-3 9.6-3.6 15-2.4v-24c-5.4-1.2-10.6-.6-15 2.4z" fill="$G"/><path d="M22 11v24" stroke="#fff" stroke-opacity=".8" stroke-width="1.8"/><path d="M11 15.5c2.6-.4 5.2 0 7.6 1.1M11 20.5c2.6-.4 5.2 0 7.6 1.1M33 15.5c-2.6-.4-5.2 0-7.6 1.1M33 20.5c-2.6-.4-5.2 0-7.6 1.1" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>`,
+  heart: `<path d="M22 38s-16-9.2-16-20.5A8.8 8.8 0 0 1 22 12.4a8.8 8.8 0 0 1 16 5.1C38 28.8 22 38 22 38z" fill="$G"/><path d="M11.2 17.8a5 5 0 0 1 4.4-4.4" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>`,
+  headphones: `<path class="hx-ln" d="M8 27v-5a14 14 0 0 1 28 0v5" fill="none" stroke-width="3" stroke-linecap="round"/><rect x="5.5" y="23.5" width="9" height="14" rx="3.6" fill="$G"/><rect x="29.5" y="23.5" width="9" height="14" rx="3.6" fill="$G"/><path d="M9 27v6M33 27v6" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
+  grid: `<rect x="6" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="6" y="24" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="24" width="14" height="14" rx="4.2" fill="$G" opacity=".55"/><path d="M31 27.6l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff"/>`
+};
+function hxNavIcons() {
+  const nav = document.querySelector('body>nav.glass-nav') || document.querySelector('body>nav'); if (!nav) return;
+  nav.querySelectorAll(':scope>button>.ui-icon[data-icon]:not(.hx-nav-ic)').forEach(ic => {
+    const body = HX_NAV[ic.dataset.icon]; if (!body) return;
+    const m = hxArt('', body).match(/<svg[\s\S]*<\/svg>/); if (!m) return;
+    ic.outerHTML = m[0].replace('<svg ', `<svg class="ui-icon hx-nav-ic" data-icon="${ic.dataset.icon}" aria-hidden="true" `);
+  });
+}
+(function () {
+  const go = () => { hxNavIcons(); const nav = document.querySelector('body>nav'); if (nav && !nav.dataset.hxNav) { nav.dataset.hxNav = '1'; new MutationObserver(() => hxNavIcons()).observe(nav, {childList: true, subtree: true}); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go)); else setTimeout(go);
+  addEventListener('load', go);
+})();
+// More: settings and about rows
+Object.assign(HX_DRAW, {
+  globe: `<circle cx="22" cy="22" r="16" fill="$G"/><path d="M6.5 22h31M22 6c-5 4.6-7.4 10-7.4 16s2.4 11.4 7.4 16M22 6c5 4.6 7.4 10 7.4 16S27 33.4 22 38M9 14.5h26M9 29.5h26" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/>`,
+  eye: `<path d="M3.5 22C8 14 14.5 10 22 10s14 4 18.5 12C36 30 29.5 34 22 34S8 30 3.5 22z" fill="$G"/><circle cx="22" cy="22" r="7.4" fill="#fff" fill-opacity=".9"/><circle cx="22" cy="22" r="3.8" class="hx-rb"/><circle cx="23.6" cy="20.4" r="1.2" fill="#fff"/>`,
+  lock: `<path class="hx-ln" d="M14 19v-4.5a8 8 0 0 1 16 0V19" fill="none" stroke-width="3" stroke-linecap="round"/><rect x="8.5" y="18" width="27" height="20" rx="5" fill="$G"/><circle cx="22" cy="26.5" r="2.8" fill="#fff"/><path d="M22 28v4.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
+  grid: `<rect x="6" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="6" width="14" height="14" rx="4.2" fill="$G"/><rect x="6" y="24" width="14" height="14" rx="4.2" fill="$G"/><rect x="24" y="24" width="14" height="14" rx="4.2" fill="$G" opacity=".55"/><path d="M31 27.6l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff"/>`,
+  info: `<circle cx="22" cy="22" r="16" fill="$G"/><circle cx="22" cy="14.5" r="2.3" fill="#fff"/><path d="M22 20.5v11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M11.5 15a12 12 0 0 1 5-5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>`,
+  letter: `<rect x="5" y="10" width="34" height="24" rx="4" fill="$G"/><path d="M6.5 12.5L22 24l15.5-11.5" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2" stroke-linejoin="round"/><path class="hx-star" d="M36 4l.8 1.8 1.8.8-1.8.8L36 9.2l-.8-1.8-1.8-.8 1.8-.8z" fill="$G"/>`,
+  feedback: `<path d="M8.5 7h21a3.5 3.5 0 0 1 3.5 3.5v14a3.5 3.5 0 0 1-3.5 3.5H17l-6.5 6v-6h-2A3.5 3.5 0 0 1 5 24.5v-14A3.5 3.5 0 0 1 8.5 7z" fill="$G"/><path d="M11 14h16M11 19h11" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/><path d="M28.5 25.5l7.6-7.6a2 2 0 0 1 2.9 2.9L31.4 28.4 27.5 29.5z" class="hx-k4"/>`
+});
+// Inner pages: privacy, weather source, developer, reading settings, ward, challenge
+Object.assign(HX_DRAW, {
+  pin: `<path d="M22 39s-12-11.6-12-21a12 12 0 0 1 24 0c0 9.4-12 21-12 21z" fill="$G"/><circle cx="22" cy="18" r="4.8" fill="#fff" fill-opacity=".9"/><path d="M14.4 14a8.4 8.4 0 0 1 4-4.4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>`,
+  mic: `<rect x="15" y="4.5" width="14" height="22" rx="7" fill="$G"/><path d="M19 10.5v9" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/><path class="hx-ln" d="M10 20.5a12 12 0 0 0 24 0M22 32.5V38M16 38.5h12" fill="none" stroke-width="2.6" stroke-linecap="round"/>`,
+  steps: `<path d="M10.5 6c3.6-.3 6 3 6 8 0 3.8-1.3 6.4-1.6 8.6-.3 2-5.8 2.2-6.6 0C7.6 20 6 17.4 6 13.6 6 9 7.4 6.2 10.5 6z" fill="$G"/><rect x="8.3" y="25.2" width="7.6" height="6" rx="3" fill="$G"/><path d="M33.5 12.5c-3.6-.3-6 3-6 8 0 3.8 1.3 6.4 1.6 8.6.3 2 5.8 2.2 6.6 0 .7-2.1 2.3-4.7 2.3-8.5 0-4.6-1.4-7.4-4.5-8.1z" fill="$G"/><rect x="28.1" y="31.7" width="7.6" height="6" rx="3" fill="$G"/>`,
+  bell: `<path d="M22 6.5a3 3 0 0 1 3 3v.6a11 11 0 0 1 8 10.6v6.8l3.4 4.2a1.4 1.4 0 0 1-1.1 2.3H8.7a1.4 1.4 0 0 1-1.1-2.3L11 27.5v-6.8a11 11 0 0 1 8-10.6v-.6a3 3 0 0 1 3-3z" fill="$G"/><path d="M17.5 38a4.6 4.6 0 0 0 9 0z" class="hx-rb"/><path d="M15 20.5a7.6 7.6 0 0 1 3.6-5.8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  shield: `<path d="M22 4.5L8 10v11c0 9.6 6 16.6 14 19.5 8-2.9 14-9.9 14-19.5V10z" fill="$G"/><path d="M22 9.4l-9.4 3.8v7.6c0 6.8 4 12 9.4 14.4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/><path d="M15.8 22.4l4.4 4.4 8.2-8.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  cloud: `<path d="M13 34a8 8 0 0 1-1.2-15.9A10.5 10.5 0 0 1 32 15.6 9.3 9.3 0 0 1 31.5 34z" fill="$G"/><path d="M14.5 23.5a4.6 4.6 0 0 1 3.6-3.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
+  phone: `<rect x="11.5" y="4" width="21" height="36" rx="5" fill="$G"/><rect x="14.5" y="8.5" width="15" height="24" rx="2" fill="#fff" fill-opacity=".86"/><rect x="18.5" y="35" width="7" height="2" rx="1" fill="#fff"/><path class="hx-ln" d="M17.5 14h9M17.5 18.5h9M17.5 23h6" stroke-width="1.6" stroke-linecap="round"/>`,
+  bulb: `<path d="M22 4.5a12.5 12.5 0 0 0-7.4 22.6c1.3 1 2 2.4 2 4v.9h10.8v-.9c0-1.6.7-3 2-4A12.5 12.5 0 0 0 22 4.5z" fill="$G"/><rect x="16.6" y="33.5" width="10.8" height="3" rx="1.5" class="hx-rb"/><rect x="18.2" y="37.6" width="7.6" height="2.6" rx="1.3" class="hx-rb"/><path d="M14.4 15.4a8 8 0 0 1 4.4-5.2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>`,
+  bug: `<path class="hx-ln" d="M15 12l-4-4M29 12l4-4M10 22H5.5M38.5 22H34M10.5 31l-4.5 3.5M33.5 31l4.5 3.5" fill="none" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="22" cy="25" rx="11" ry="13" fill="$G"/><path d="M15 13.5a7 7 0 0 1 14 0z" class="hx-rb"/><path d="M22 15v22" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>`,
+  gear: `<path d="M19.4 4.5h5.2l.9 4.4 3.3 1.4 3.8-2.5 3.7 3.7-2.5 3.8 1.4 3.3 4.4.9v5.2l-4.4.9-1.4 3.3 2.5 3.8-3.7 3.7-3.8-2.5-3.3 1.4-.9 4.4h-5.2l-.9-4.4-3.3-1.4-3.8 2.5-3.7-3.7 2.5-3.8-1.4-3.3-4.4-.9v-5.2l4.4-.9 1.4-3.3-2.5-3.8 3.7-3.7 3.8 2.5 3.3-1.4z" fill="$G"/><circle cx="22" cy="22" r="6" fill="#fff" fill-opacity=".9"/>`,
+  vib: `<rect x="13.5" y="5" width="17" height="34" rx="4.5" fill="$G"/><rect x="16.5" y="9" width="11" height="22" rx="1.6" fill="#fff" fill-opacity=".86"/><path class="hx-ln" d="M8.5 15v14M4.5 18.5v7M35.5 15v14M39.5 18.5v7" stroke-width="2.4" stroke-linecap="round"/>`,
+  follow: `<rect x="6" y="8" width="20" height="28" rx="3.6" fill="$G"/><path d="M10.5 15h11M10.5 20h11M10.5 25h7" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/><path class="hx-ln" d="M24 22h14M32 16l6 6-6 6" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  chart: `<rect x="7" y="22" width="7" height="14" rx="2.2" fill="$G" opacity=".7"/><rect x="18.5" y="13" width="7" height="23" rx="2.2" fill="$G"/><rect x="30" y="7" width="7" height="29" rx="2.2" fill="$G"/><path class="hx-ln" d="M5 39.5h34" stroke-width="2.4" stroke-linecap="round"/>`,
+  sliders: `<path class="hx-ln" d="M6 12.5h32M6 22h32M6 31.5h32" stroke-width="2.6" stroke-linecap="round"/><circle cx="28" cy="12.5" r="5" fill="$G"/><circle cx="15" cy="22" r="5" fill="$G"/><circle cx="25" cy="31.5" r="5" fill="$G"/><circle cx="28" cy="12.5" r="1.8" fill="#fff"/><circle cx="15" cy="22" r="1.8" fill="#fff"/><circle cx="25" cy="31.5" r="1.8" fill="#fff"/>`
+});
+Object.assign(HX_ALIAS, {sync: 'repeat', mail: 'letter', settings: 'sliders'});
+// Prayer icons for the times strip on Home
+Object.assign(HX_DRAW, {
+  p_fajr: `<path d="M6 30h32" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><path d="M12 30a10 10 0 0 1 20 0z" fill="$G"/><path d="M22 9v5M10 14l3 3M34 14l-3 3" stroke="$G" stroke-width="2.4" stroke-linecap="round"/><path d="M14 35h16" stroke="$G" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>`,
+  p_dhuhr: `<circle cx="22" cy="22" r="8.5" fill="$G"/><path d="M22 5v5M22 34v5M5 22h5M34 22h5M10 10l3.4 3.4M30.6 30.6 34 34M34 10l-3.4 3.4M13.4 30.6 10 34" stroke="$G" stroke-width="2.4" stroke-linecap="round"/>`,
+  p_asr: `<circle cx="17" cy="20" r="8" fill="$G"/><path d="M17 6v4M5 20H3M8 11l-2-2M26 11l2-2" stroke="$G" stroke-width="2.2" stroke-linecap="round"/><path d="M20 36h12a7 7 0 0 0 0-14 9 9 0 0 0-15 5 5 5 0 0 0 3 9z" fill="#fff" fill-opacity=".9" stroke="$G" stroke-width="1.6"/>`,
+  p_maghrib: `<path d="M4 28h36" stroke="$G" stroke-width="2.6" stroke-linecap="round"/><path d="M11 28a11 11 0 0 1 22 0z" fill="$G"/><path d="M8 34h28M13 39h18" stroke="$G" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`,
+  p_isha: `<path d="M26 7a14 14 0 1 0 10 23A11.5 11.5 0 0 1 26 7z" fill="$G"/><path d="M33 11l1 2.2 2.3.3-1.7 1.6.4 2.4-2-1.2-2 1.2.4-2.4-1.7-1.6 2.3-.3z" fill="$G"/>`
+});
+// first Home render runs last, once every drawing table above is defined
+if (view === 'home') homeLayout();

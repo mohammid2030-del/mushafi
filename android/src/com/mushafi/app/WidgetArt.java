@@ -39,7 +39,7 @@ import java.util.TimeZone;
 final class WidgetArt {
     private WidgetArt() {}
 
-    static final String[] KINDS = {"times", "counter", "adhkar", "dua", "page", "dayname", "moon", "occasions", "calendar"};
+    static final String[] KINDS = {"times", "counter", "adhkar", "dua", "page", "dayname", "moon", "occasions", "calendar", "now"};
 
     static boolean handles(String kind) {
         for (String k : KINDS) if (k.equals(kind)) return true;
@@ -49,12 +49,16 @@ final class WidgetArt {
     // ---------------------------------------------------------------- themes
 
     static final class Theme {
-        final int top, bottom, ink, muted, accent, chip;
-        final boolean clear;
+        final int top, bottom, ink, muted, accent, chip, glow;
+        final boolean clear, onLight;
 
         Theme(int top, int bottom, int ink, int muted, int accent, int chip, boolean clear) {
+            this(top, bottom, ink, muted, accent, chip, clear, false, 0x66000000);
+        }
+
+        Theme(int top, int bottom, int ink, int muted, int accent, int chip, boolean clear, boolean onLight, int glow) {
             this.top = top; this.bottom = bottom; this.ink = ink; this.muted = muted;
-            this.accent = accent; this.chip = chip; this.clear = clear;
+            this.accent = accent; this.chip = chip; this.clear = clear; this.onLight = onLight; this.glow = glow;
         }
     }
 
@@ -63,11 +67,37 @@ final class WidgetArt {
     static final Theme SAND = new Theme(0xFFFBF5E8, 0xFFEBDDBF, 0xFF3B2A12, 0x993B2A12, 0xFF9C6A1C, 0x1F9C6A1C, false);
     static final Theme PLUM = new Theme(0xFF4A2140, 0xFF1F0C1B, 0xFFFFFFFF, 0xA3FFFFFF, 0xFFF1CDA2, 0x1AFFFFFF, false);
     static final Theme INK = new Theme(0xFF23211D, 0xFF0E0D0B, 0xFFF5EEDD, 0x99F5EEDD, 0xFFD9B56A, 0x14FFFFFF, false);
-    static final Theme CLEAR = new Theme(0, 0, 0xFFFFFFFF, 0xC8FFFFFF, 0xFFF0D9A4, 0x26FFFFFF, true);
+    /** Cardless widgets: no plate at all, text floats on the wallpaper with a soft shadow or glow. */
+    static final Theme FLOAT_ON_DARK = new Theme(0, 0, 0xFFF6ECD8, 0xA8F6ECD8, 0xFFE9C77B, 0x3DF6ECD8, true, false, 0x99000000);
+    static final Theme FLOAT_ON_LIGHT = new Theme(0, 0, 0xFF2B2214, 0xB33C2C14, 0xFF7A5212, 0x4D785622, true, true, 0xE6FFF8EA);
 
-    /** "dark" keeps each widget's own palette (as on iOS), "light" is parchment, "clear" is transparent. */
+    static boolean floating(String setting) {
+        return "float".equals(setting) || "float-ink".equals(setting) || "clear".equals(setting);
+    }
+
+    /** Android 12+ tells whether dark text reads better on the current home wallpaper. */
+    static boolean lightWallpaper(Context c) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                android.app.WallpaperColors colors = android.app.WallpaperManager.getInstance(c)
+                        .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM);
+                if (colors != null) return (colors.getColorHints() & android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0;
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    static Theme theme(Context c, String kind, String setting) {
+        if ("float".equals(setting)) return lightWallpaper(c) ? FLOAT_ON_LIGHT : FLOAT_ON_DARK;
+        return theme(kind, setting);
+    }
+
+    /** "float" follows the wallpaper, "float-ink" is dark text, "clear" light text; "dark"/"light" keep the old cards. */
     static Theme theme(String kind, String setting) {
-        if ("clear".equals(setting)) return CLEAR;
+        if ("clear".equals(setting)) return FLOAT_ON_DARK;
+        if ("float-ink".equals(setting)) return FLOAT_ON_LIGHT;
+        if ("float".equals(setting)) return FLOAT_ON_DARK;
         if ("light".equals(setting)) return SAND;
         switch (kind) {
             case "times": case "calendar": case "moon": return MIDNIGHT;
@@ -101,6 +131,8 @@ final class WidgetArt {
         final boolean rtl;
         final Theme theme;
         final String lang;
+        /** When set, the next text() call is painted with the gold gradient. */
+        boolean gold;
 
         Painter(Canvas canvas, float w, float h, boolean rtl, Theme theme, String lang) {
             this.canvas = canvas; this.w = w; this.h = h; this.rtl = rtl; this.theme = theme; this.lang = lang;
@@ -110,11 +142,13 @@ final class WidgetArt {
 
         /** Draws text in the box [x, x+bw] starting at y; shrinks to fit maxH. Returns the drawn height. */
         float text(String s, float x, float y, float bw, float size, int color, Typeface tf, int align, int maxLines, float maxH) {
+            boolean goldText = gold;
+            gold = false;
             if (s == null || s.isEmpty() || bw <= 4) return 0;
             TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
             paint.setColor(color);
             paint.setTypeface(tf);
-            if (theme.clear) paint.setShadowLayer(3, 0, 1, 0x66000000);
+            if (theme.clear) paint.setShadowLayer(theme.onLight ? 5 : 6, 0, theme.onLight ? 0.5f : 1.5f, theme.glow);
             Layout.Alignment a = align == CENTER ? Layout.Alignment.ALIGN_CENTER
                     : align == END ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
             StaticLayout layout;
@@ -132,6 +166,12 @@ final class WidgetArt {
                 boolean tooWide = maxLines == 1 && layout.getLineWidth(0) > bw + 0.5f;
                 if ((layout.getHeight() <= maxH && !tooWide) || current <= 7) break;
                 current -= 0.5f;
+            }
+            if (goldText) {
+                if (theme.clear) {
+                    int[] stops = theme.onLight ? new int[]{0xFF5E4210, 0xFF8E6623, 0xFFB08540} : new int[]{0xFFFFF1C9, 0xFFE7C27A, 0xFFB8873A};
+                    paint.setShader(new LinearGradient(0, 0, 0, Math.max(1, layout.getHeight()), stops, new float[]{0.1f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                } else paint.setColor(theme.accent);
             }
             canvas.save();
             canvas.translate(x, y);
@@ -151,6 +191,7 @@ final class WidgetArt {
         }
 
         void pill(float x, float y, float bw, float bh, float r, int color) {
+            if (theme.clear && color == theme.chip && bh > 8) return; // no plates in cardless mode
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setColor(color);
             canvas.drawRoundRect(new RectF(x, y, x + bw, y + bh), r, r, p);
@@ -167,11 +208,53 @@ final class WidgetArt {
         /** Highlight like iOS: solid accent on colored themes, translucent pill on clear. */
         int highlight(float x, float y, float bw, float bh, float r) {
             if (theme.clear) {
-                pill(x, y, bw, bh, r, 0x33FFFFFF);
-                return theme.ink;
+                // cardless: a short glowing gold bar instead of a plate
+                Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+                bar.setColor(theme.accent);
+                bar.setShadowLayer(5, 0, 0, (theme.accent & 0x00FFFFFF) | 0xAA000000);
+                if (bw > bh * 3) {
+                    float bx = rtl ? x + bw - 3 : x;
+                    canvas.drawRoundRect(new RectF(bx, y + bh * 0.22f, bx + 3, y + bh * 0.78f), 2, 2, bar);
+                } else {
+                    float half = Math.min(bw * 0.22f, 16);
+                    canvas.drawRoundRect(new RectF(x + bw / 2 - half, y + bh - 3, x + bw / 2 + half, y + bh), 2, 2, bar);
+                }
+                return theme.accent;
             }
             pill(x, y, bw, bh, r, theme.accent);
             return theme.top;
+        }
+
+        /** Gold chip (calendar "today", buttons) that works on any wallpaper. Returns the text color. */
+        int goldChip(float x, float y, float bw, float bh, float r) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setShader(new LinearGradient(x, y, x + bw, y + bh, 0xFFF3DCA6, 0xFFC99D52, Shader.TileMode.CLAMP));
+            p.setShadowLayer(4, 0, 1.5f, 0x40000000);
+            canvas.drawRoundRect(new RectF(x, y, x + bw, y + bh), r, r, p);
+            return 0xFF2A1D08;
+        }
+
+        /** Hairline that fades out at both ends. */
+        void hair(float x, float y, float bw) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            int c = theme.clear ? theme.chip : (theme.muted & 0x00FFFFFF) | 0x40000000;
+            p.setShader(new LinearGradient(x, y, x + bw, y, new int[]{c & 0x00FFFFFF, c, c & 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            canvas.drawRect(x, y, x + bw, y + 1, p);
+        }
+
+        void vhair(float x, float y, float bh) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            int c = theme.clear ? theme.chip : (theme.muted & 0x00FFFFFF) | 0x40000000;
+            p.setShader(new LinearGradient(x, y, x, y + bh, new int[]{c & 0x00FFFFFF, c, c & 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            canvas.drawRect(x, y, x + 1, y + bh, p);
+        }
+
+        /** Small accent caption at the start edge ("kicker"), as in the cardless designs. */
+        float kick(String title, String trailing, float pad, float y) {
+            float bw = trailing == null ? w - pad * 2 : (w - pad * 2) * 0.62f;
+            line(title, rtl ? w - pad - bw : pad, y, bw, 11.5f, theme.accent, uiBold, START);
+            if (trailing != null) line(trailing, pad, y, w - pad * 2, 11, theme.muted, uiBold, END);
+            return y + 20;
         }
 
         void background() {
@@ -223,7 +306,30 @@ final class WidgetArt {
 
     // ---------------------------------------------------------------- shared text helpers
 
+    /** English for the strings of the cardless widgets, kept here so the web UI dictionaries stay untouched. */
+    static final java.util.Map<String, String> EN = new java.util.HashMap<>();
+    static {
+        String[] pairs = {
+                "الصلاة القادمة", "Next prayer", "الأذان {0}", "Adhan {0}", "يؤذّن {0} بعد", "{0} in", "ذكر", "Remembrance",
+                "آية اليوم", "Verse of the day", "الجزء {0}", "Juz {0}", "حان الآن", "It's time", "أذان {0}", "{0} adhan",
+                "مضى على الأذان", "since the adhan", "أذكار بعد الصلاة ←", "After-prayer adhkar →",
+                "الثلث الأخير من الليل", "Last third of the night", "وقت قيام الليل", "Time for night prayer",
+                "الفجر {0}", "Fajr {0}", "حتى الفجر", "until Fajr", "افتح المصحف ←", "Open the Mushaf →",
+                "رمضان · اليوم {0}", "Ramadan · day {0}", "الإفطار", "Iftar", "المغرب {0}", "Maghrib {0}", "للإفطار", "to iftar",
+                "ختمة رمضان ←", "Ramadan khatma →", "رمضان", "Ramadan", "السحور", "Suhoor", "أذكار النوم ←", "Sleep adhkar →",
+                "يوم الجمعة", "Friday", "سورة الكهف", "Surat Al-Kahf", "ساعة الاستجابة قبل المغرب", "The hour of answer before Maghrib",
+                "للمغرب", "to Maghrib", "اقرأ الكهف ←", "Read Al-Kahf →", "بعد الفجر", "After Fajr", "أذكار الصباح", "Morning adhkar",
+                "حتى {0}", "until {0}", "ابدأ الأذكار ←", "Start adhkar →", "بعد العصر", "After Asr", "أذكار المساء", "Evening adhkar",
+                "قبل النوم", "Before sleep", "أذكار النوم", "Sleep adhkar", "متبقي", "remaining", "مواقيت اليوم ←", "Today's times →"};
+        for (int i = 0; i + 1 < pairs.length; i += 2) EN.put(pairs[i], pairs[i + 1]);
+    }
+
     static String t(Context c, String lang, String arabic, Object... args) {
+        if (lang.equals("en") && EN.containsKey(arabic)) {
+            String result = EN.get(arabic);
+            for (int i = 0; i < args.length; i++) result = result.replace("{" + i + "}", String.valueOf(args[i]));
+            return result;
+        }
         return UiLocale.textIn(c, lang, arabic, args);
     }
 
@@ -332,6 +438,12 @@ final class WidgetArt {
         TimeZone zone = TimeZone.getDefault();
         final List<Prayer> today = new ArrayList<>();
         Prayer next, previous, following;
+        long lastMaghrib;
+
+        long at(String key) {
+            for (Prayer p : today) if (p.key.equals(key)) return p.at;
+            return 0;
+        }
 
         Prayer sinceAdhan(long now) {
             return previous != null && now - previous.at < AFTER_WINDOW ? previous : null;
@@ -360,6 +472,7 @@ final class WidgetArt {
                 if (p.at > now && result.next == null) result.next = p;
                 else if (p.at > now && result.next != null && result.following == null) result.following = p;
                 if (p.at <= now) result.previous = p;
+                if (p.at <= now && p.key.equals("maghrib")) result.lastMaghrib = Math.max(result.lastMaghrib, p.at);
             }
             List<Prayer> today = rows.isEmpty() ? new ArrayList<Prayer>() : rows.get(rows.size() - 1);
             for (List<Prayer> list : rows) {
@@ -383,6 +496,9 @@ final class WidgetArt {
         boolean openPrayer = false;
         String description = "";
         float timerSize = 16;
+        /** >= 0: the live timer sits this many dp from the top (cardless layouts); otherwise at the bottom. */
+        float timerTop = -1;
+        boolean daily, dhikr;
     }
 
     static RemoteViews render(Context c, int id, String kind, int width, int height, long now) throws Exception {
@@ -390,7 +506,7 @@ final class WidgetArt {
         SharedPreferences prefs = c.getSharedPreferences("widgets", 0);
         String lang = MushafiWidget.language(c, id);
         boolean rtl = lang.equals("ar") || lang.equals("ur");
-        Theme theme = theme(kind, prefs.getString(id + ".theme", "dark"));
+        Theme theme = theme(c, kind, MushafiWidget.themeSetting(c, id));
         float w = Math.max(110, width), h = Math.max(70, height);
         float scale = Math.min(2f, Math.max(1.5f, c.getResources().getDisplayMetrics().density));
         Bitmap bitmap = Bitmap.createBitmap(Math.round(w * scale), Math.round(h * scale), Bitmap.Config.ARGB_8888);
@@ -408,10 +524,19 @@ final class WidgetArt {
             case "dayname": drawDayName(c, p, now, out); break;
             case "moon": drawMoon(c, p, now, out); break;
             case "occasions": drawOccasions(c, p, now, out); break;
+            case "now": drawNow(c, p, now, out); break;
+            case "prayer": drawPrayer(c, p, now, out); break;
+            case "date": drawDate(c, p, now, out); break;
+            case "daily": drawDaily(c, id, p, now, out); break;
             default: drawCalendar(c, p, now, out); break;
         }
 
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.mushafi_widget_canvas);
+        boolean top = out.timerTop >= 0;
+        RemoteViews v = new RemoteViews(c.getPackageName(), top ? R.layout.mushafi_widget_float : R.layout.mushafi_widget_canvas);
+        if (top) {
+            float density = c.getResources().getDisplayMetrics().density;
+            v.setViewPadding(R.id.widget_countdown, 0, Math.round(out.timerTop * density), 0, 0);
+        }
         v.setImageViewBitmap(R.id.widget_art, bitmap);
         v.setContentDescription(R.id.widget_art, out.description);
         boolean exact = MushafiWidget.exact(c);
@@ -426,13 +551,14 @@ final class WidgetArt {
         } else {
             v.setViewVisibility(R.id.widget_countdown, View.GONE);
         }
-        v.setTextColor(R.id.widget_countdown, theme.ink);
+        v.setTextColor(R.id.widget_countdown, top ? theme.accent : theme.ink);
         v.setTextViewTextSize(R.id.widget_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, out.timerSize);
 
         Intent open = new Intent(c, MainActivity.class).setAction("com.mushafi.app.OPEN_WIDGET." + id)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (out.openPrayer) open.putExtra("openPrayer", true);
         if (out.route != null) open.putExtra("widgetRoute", out.route);
+        if (out.daily) open.putExtra("openWidgetDaily", true).putExtra("widgetDhikr", out.dhikr);
         v.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(c, 10000 + id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
@@ -490,6 +616,7 @@ final class WidgetArt {
                 int color = isNext ? p.highlight(x + 2, top, cw - 4, cellH, 12) : p.theme.ink;
                 p.line(prayer.name, x + 2, top + cellH * 0.22f, cw - 4, 11, color, isNext ? uiBold : ui, Painter.CENTER);
                 p.line(shortTime(c, prayer.at, p.lang, s.zone), x + 2, top + cellH * 0.55f, cw - 4, 13, color, numberBold, Painter.CENTER);
+                if (p.theme.clear && i > 0) p.vhair(p.rtl ? x + cw : x, top + cellH * 0.18f, cellH * 0.64f);
                 desc.append(prayer.name).append(' ').append(time(c, prayer.at, p.lang, s.zone)).append(". ");
             }
             out.countdownTo = s.next.at;
@@ -619,6 +746,7 @@ final class WidgetArt {
         int juz = Math.max(1, state.optInt("juz", 1));
         String surah = state.optString("surah", "الفاتحة");
         float pad = 14;
+        if (p.theme.clear) { drawPageRing(c, p, out, started, page, juz, surah); return; }
         float y = p.header(t(c, p.lang, started ? "تابع من حيث وصلت" : "ابدأ رحلتك مع القرآن"), null, pad);
         String name = t(c, p.lang, "سورة {0}", surah);
         p.line(name, pad, y + 4, p.w - pad * 2, small(p) ? 24 : 30, p.theme.accent, quran, Painter.START);
@@ -796,6 +924,15 @@ final class WidgetArt {
             detail = hijriText(next.date, p.lang, "dMMMMy");
         }
         out.description = title + " " + big + " " + unit;
+        if (small(p) && p.theme.clear && p.h >= 150) {
+            lanterns(p, p.w / 2, 4, Math.min(1f, p.w / 160f));
+            float y = 50;
+            p.line(title, 8, y, p.w - 16, 13, p.theme.accent, uiBold, Painter.CENTER);
+            p.gold = true;
+            p.line(big, 8, y + 18, p.w - 16, 40, p.theme.accent, numberBold, Painter.CENTER);
+            p.line(unit.isEmpty() ? detail : unit + " · " + detail, 8, y + 72, p.w - 16, 11, p.theme.muted, uiBold, Painter.CENTER);
+            return;
+        }
         if (small(p)) {
             float y = p.header(t(c, p.lang, "المناسبة القادمة"), null, pad);
             p.line(title, pad, y + 2, p.w - pad * 2, 24, p.theme.accent, quran, Painter.START);
@@ -850,10 +987,374 @@ final class WidgetArt {
             int slot = lead + d, row = slot / 7, col = slot % 7;
             float x = p.column(col, 7, x0, gridW), y = top + row * cellH;
             boolean isToday = d + 1 == today;
-            int color = isToday ? p.highlight(x + 1.5f, y + 1, cw - 3, cellH - 2, 8) : p.theme.ink;
+            int color = !isToday ? p.theme.ink : p.theme.clear ? p.goldChip(x + 3, y + 1, cw - 6, cellH - 2, (cellH - 2) / 2)
+                    : p.highlight(x + 1.5f, y + 1, cw - 3, cellH - 2, 8);
             g.setTimeInMillis(first + d * 86_400_000L);
             p.line(num(p.lang, d + 1), x, y + cellH * 0.12f, cw, Math.min(14, cellH * 0.42f), color, isToday ? numberBold : number, Painter.CENTER);
             p.line(num(p.lang, g.get(Calendar.DAY_OF_MONTH)), x, y + cellH * 0.56f, cw, Math.min(8.5f, cellH * 0.26f), (color & 0x00FFFFFF) | 0x99000000, number, Painter.CENTER);
         }
     }
+    // ---------------------------------------------------------------- cardless designs
+
+    static boolean liveTimer(Context c) {
+        return Build.VERSION.SDK_INT >= 24 && MushafiWidget.exact(c);
+    }
+
+    /** Point on the day arc: t = 0 at Fajr (start edge) to 1 at Isha (end edge). */
+    static float[] arcPoint(Painter p, float cx, float base, float r, float rv, float t) {
+        double a = Math.PI * (0.04 + 0.92 * t);
+        float x = cx + (p.rtl ? 1 : -1) * r * (float) Math.cos(a);
+        return new float[]{x, base - rv * (float) Math.sin(a)};
+    }
+
+    /** Next prayer as the sun's path across the day, with a live countdown in the middle. */
+    static void drawPrayer(Context c, Painter p, long now, Output out) {
+        Prayers s = prayers(c, p.lang, now);
+        out.openPrayer = true;
+        if (!s.configured) { notConfigured(c, p, out); return; }
+        float pad = 12;
+        boolean live = liveTimer(c);
+        String at = time(c, s.next.at, p.lang, s.zone);
+        out.description = t(c, p.lang, "متبقي على {0}", s.next.name) + " " + at;
+        if (p.h < 150 || p.w < 200) {
+            float y = p.kick(t(c, p.lang, "الصلاة القادمة"), null, pad, pad - 2);
+            p.line(s.next.name, pad, y, p.w - pad * 2, 21, p.theme.ink, uiBold, Painter.CENTER);
+            float ty = y + 30;
+            if (live) { out.countdownTo = s.next.at; out.timerTop = ty; out.timerSize = 24; }
+            else { p.gold = true; p.line(at, pad, ty, p.w - pad * 2, 26, p.theme.accent, numberBold, Painter.CENTER); }
+            if (live && p.h >= 112) p.line(t(c, p.lang, "الأذان {0}", at), pad, ty + 34, p.w - pad * 2, 11, p.theme.muted, uiBold, Painter.CENTER);
+            return;
+        }
+        float y = p.kick(t(c, p.lang, "الصلاة القادمة"), s.city.isEmpty() ? null : s.city, pad, pad - 2);
+        List<Prayer> five = new ArrayList<>();
+        for (Prayer q : s.today) if (q.prayer) five.add(q);
+        if (five.size() < 2) { drawTimes(c, p, now, out); return; }
+        float labelsH = 36, base = p.h - pad - labelsH - 6, cx = p.w / 2, r = p.w / 2 - 20;
+        float rv = Math.max(30, Math.min(r * 0.8f, base - y - 12));
+        long first = five.get(0).at, last = five.get(five.size() - 1).at;
+        float sun = (float) Math.max(0, Math.min(1, (now - first) / (double) Math.max(1, last - first)));
+        boolean night = now < first || now > last;
+
+        p.hair(pad, base, p.w - pad * 2);
+        Path done = new Path(), rest = new Path();
+        int steps = 80;
+        for (int i = 0; i <= steps; i++) {
+            float t = i / (float) steps;
+            float[] pt = arcPoint(p, cx, base, r, rv, t);
+            if (t <= sun) { if (i == 0) done.moveTo(pt[0], pt[1]); else done.lineTo(pt[0], pt[1]); }
+            if (t >= sun) { if (rest.isEmpty()) rest.moveTo(pt[0], pt[1]); else rest.lineTo(pt[0], pt[1]); }
+        }
+        Paint dash = new Paint(Paint.ANTI_ALIAS_FLAG);
+        dash.setStyle(Paint.Style.STROKE);
+        dash.setStrokeWidth(2);
+        dash.setStrokeCap(Paint.Cap.ROUND);
+        dash.setColor(p.theme.chip);
+        dash.setPathEffect(new android.graphics.DashPathEffect(new float[]{2, 6}, 0));
+        p.canvas.drawPath(rest, dash);
+        Paint gold = new Paint(Paint.ANTI_ALIAS_FLAG);
+        gold.setStyle(Paint.Style.STROKE);
+        gold.setStrokeWidth(3);
+        gold.setStrokeCap(Paint.Cap.ROUND);
+        gold.setShader(new LinearGradient(0, 0, p.w, 0, p.rtl ? 0xFFC99D52 : 0xFFF3DCA6, p.rtl ? 0xFFF3DCA6 : 0xFFC99D52, Shader.TileMode.CLAMP));
+        gold.setShadowLayer(5, 0, 0, 0x99E9C77B);
+        if (sun > 0) p.canvas.drawPath(done, gold);
+        int dotColor = p.theme.onLight ? 0xFFA0732A : 0xFFE7C27A;
+        for (Prayer q : five) {
+            float t = (float) ((q.at - first) / (double) Math.max(1, last - first));
+            float[] pt = arcPoint(p, cx, base, r, rv, t);
+            Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dot.setColor(dotColor);
+            boolean passed = q.at <= now;
+            if (!passed) { dot.setStyle(Paint.Style.STROKE); dot.setStrokeWidth(1.6f); }
+            p.canvas.drawCircle(pt[0], pt[1], q == s.next ? 5.5f : 4, dot);
+        }
+        if (!night) {
+            float[] pt = arcPoint(p, cx, base, r, rv, sun);
+            Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            glow.setShader(new android.graphics.RadialGradient(pt[0], pt[1], 24, new int[]{0xFFFFF6D8, 0xCCF3D38A, 0x00F3D38A}, new float[]{0, 0.3f, 1}, Shader.TileMode.CLAMP));
+            p.canvas.drawCircle(pt[0], pt[1], 24, glow);
+            Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
+            core.setColor(0xFFFFF6D8);
+            p.canvas.drawCircle(pt[0], pt[1], 6.5f, core);
+        }
+
+        float ty = base - rv * 0.66f;
+        p.line(t(c, p.lang, "يؤذّن {0} بعد", s.next.name), pad, ty, p.w - pad * 2, 13.5f, p.theme.ink, uiBold, Painter.CENTER);
+        if (live) { out.countdownTo = s.next.at; out.timerTop = ty + 19; out.timerSize = rv >= 70 ? 30 : 24; }
+        else { p.gold = true; p.line(at, pad, ty + 19, p.w - pad * 2, rv >= 70 ? 30 : 24, p.theme.accent, numberBold, Painter.CENTER); }
+        if (rv >= 76) p.line(t(c, p.lang, "الأذان {0}", at), pad, ty + 60, p.w - pad * 2, 11, p.theme.muted, uiBold, Painter.CENTER);
+
+        int n = five.size();
+        float lx = pad - 4, lw = p.w - pad * 2 + 8, cw = lw / n;
+        for (int i = 0; i < n; i++) {
+            Prayer q = five.get(i);
+            boolean isNext = q == s.next, passed = q.at <= now && !isNext;
+            int color = isNext ? p.theme.accent : passed ? p.theme.muted : p.theme.ink;
+            float x = p.column(i, n, lx, lw);
+            p.line(q.name, x, base + 7, cw, 11, color, uiBold, Painter.CENTER);
+            p.line(shortTime(c, q.at, p.lang, s.zone), x, base + 23, cw, 12.5f, color, numberBold, Painter.CENTER);
+        }
+    }
+
+    /** Big Hijri day number with the month under it and the Gregorian date as a footnote. */
+    static void drawDate(Context c, Painter p, long now, Output out) {
+        float pad = 12;
+        android.icu.util.Calendar h = hijri(now);
+        String weekday = gregorian(now, p.lang, "EEEE");
+        String greg = gregorian(now, p.lang, "dMMMMy");
+        out.description = weekday + ". " + hijriText(now, p.lang, "dMMMMy") + ". " + greg;
+        if (h == null) {
+            p.line(weekday, pad, p.h / 2 - 34, p.w - pad * 2, 13, p.theme.accent, uiBold, Painter.CENTER);
+            p.text(MushafiWidget.date(now, Locale.forLanguageTag(p.lang), TimeZone.getDefault(), true), pad, p.h / 2 - 14, p.w - pad * 2, 18, p.theme.ink, uiBold, Painter.CENTER, 2, 48);
+            return;
+        }
+        String day = num(p.lang, h.get(android.icu.util.Calendar.DAY_OF_MONTH));
+        String month = hijriText(now, p.lang, "MMMM");
+        String year = hijriText(now, p.lang, "y");
+        float avail = p.h - pad * 2;
+        float big = Math.max(26, Math.min(66, avail - 78));
+        float total = 20 + big * 1.08f + 22 + (avail >= 150 ? 26 : 0);
+        float y = pad + Math.max(0, (avail - total) / 2);
+        p.line(weekday, pad, y, p.w - pad * 2, 12, p.theme.accent, uiBold, Painter.CENTER);
+        y += 18;
+        p.gold = true;
+        p.line(day, pad, y, p.w - pad * 2, big, p.theme.accent, numberBold, Painter.CENTER);
+        y += big * 1.08f;
+        p.line(month, pad, y, p.w - pad * 2, 15, p.theme.ink, uiBold, Painter.CENTER);
+        y += 24;
+        if (avail >= 150) {
+            p.hair(p.w * 0.2f, y, p.w * 0.6f);
+            p.line(greg + " · " + year, pad, y + 7, p.w - pad * 2, 11, p.theme.muted, uiBold, Painter.CENTER);
+        }
+    }
+
+    static float measure(String s, float size, Typeface tf) {
+        Paint m = new Paint(Paint.ANTI_ALIAS_FLAG);
+        m.setTypeface(tf);
+        m.setTextSize(size);
+        return m.measureText(s);
+    }
+
+    /** Verse (or remembrance) of the day with an ornament and hairlines around its reference. */
+    static void drawDaily(Context c, int id, Painter p, long now, Output out) throws Exception {
+        boolean dhikr = c.getSharedPreferences("widgets", 0).getString(id + ".content", "verse").equals("dhikr");
+        boolean en = p.lang.equals("en");
+        String title, body, ref;
+        boolean arabic = true;
+        if (dhikr) {
+            List<JSONObject> items = devotions(c, "prayer", "sunnah", "morning");
+            JSONObject item = items.get(slotIndex(items.size(), 3, now));
+            title = t(c, p.lang, "ذكر");
+            body = item.getString("text");
+            ref = item.optString("reference");
+        } else {
+            JSONObject data = verses(c);
+            JSONArray order = data.getJSONArray("order");
+            String key = order.getString(dailyIndex(order.length(), now));
+            String ar = data.getJSONObject("ar").getString(key);
+            body = en ? data.getJSONObject("en").optString(key, ar) : ar;
+            arabic = !en || body.equals(ar);
+            String surah = en ? data.getJSONObject("surahEn").optString(key) : data.getJSONObject("surah").optString(key);
+            int ayah = 0;
+            try { ayah = Integer.parseInt(key.substring(key.indexOf(':') + 1)); } catch (Exception ignored) {}
+            ref = surah + " · " + num(p.lang, ayah);
+            title = t(c, p.lang, "آية اليوم");
+        }
+        out.daily = true;
+        out.dhikr = dhikr;
+        out.description = title + ". " + body + ". " + ref;
+        float pad = 12;
+        float y = pad - 2;
+        p.line(title, pad, y, p.w - pad * 2, 11.5f, p.theme.accent, uiBold, Painter.CENTER);
+        y += 18;
+        if (p.h >= 150) { p.line("❁", pad, y, p.w - pad * 2, 14, p.theme.accent, ui, Painter.CENTER); y += 18; }
+        float bottom = p.h - pad - 18;
+        p.text(body, pad, y, p.w - pad * 2, arabic ? (p.h >= 200 ? 24 : 20) : 16, p.theme.ink, arabic ? quran : ui, Painter.CENTER, 8, bottom - y - 6);
+        if (ref.isEmpty()) return;
+        float rw = Math.min(p.w - pad * 2, measure(ref, 11, uiBold) + 16);
+        float side = (p.w - pad * 2 - rw) / 2;
+        if (side > 12) { p.hair(pad, bottom + 8, side - 4); p.hair(p.w - pad - side + 4, bottom + 8, side - 4); }
+        p.line(ref, pad + side, bottom, rw, 11, p.theme.accent, uiBold, Painter.CENTER);
+    }
+
+    /** Khatma ring: how far into the Mushaf the last reading reached. */
+    static void drawPageRing(Context c, Painter p, Output out, boolean started, int page, int juz, String surah) {
+        float pad = 12;
+        int percent = Math.round(page * 100f / 604);
+        String name = t(c, p.lang, "سورة {0}", surah);
+        String detail = t(c, p.lang, "صفحة {0} · الجزء {1}", num(p.lang, page), num(p.lang, juz));
+        out.description = name + ". " + detail;
+        boolean wide = p.w >= 250 && p.h < 200;
+        float size = wide ? Math.min(p.h - pad * 2, 110) : Math.min(Math.min(p.w - pad * 2, p.h - 80), 120);
+        size = Math.max(56, size);
+        float cx = wide ? (p.rtl ? p.w - pad - size / 2 : pad + size / 2) : p.w / 2;
+        float cy = wide ? p.h / 2 : pad + 20 + size / 2;
+        float sw = Math.max(3.5f, size * 0.045f), r = size / 2 - sw;
+        Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+        track.setStyle(Paint.Style.STROKE);
+        track.setStrokeWidth(sw);
+        track.setColor(p.theme.chip);
+        p.canvas.drawCircle(cx, cy, r, track);
+        Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        arc.setStyle(Paint.Style.STROKE);
+        arc.setStrokeWidth(sw);
+        arc.setStrokeCap(Paint.Cap.ROUND);
+        arc.setShader(new LinearGradient(cx - r, cy - r, cx + r, cy + r, 0xFFF3DCA6, 0xFFC99D52, Shader.TileMode.CLAMP));
+        arc.setShadowLayer(4, 0, 0, 0x80E9C77B);
+        RectF oval = new RectF(cx - r, cy - r, cx + r, cy + r);
+        p.canvas.drawArc(oval, -90, (p.rtl ? -1 : 1) * Math.max(2, 360f * page / 604), false, arc);
+        p.gold = true;
+        p.line(num(p.lang, percent) + (p.lang.equals("ar") ? "٪" : "%"), cx - r, cy - size * 0.2f, r * 2, size * 0.22f, p.theme.accent, numberBold, Painter.CENTER);
+        p.line(t(c, p.lang, "الجزء {0}", num(p.lang, juz)), cx - r, cy + size * 0.06f, r * 2, 10.5f, p.theme.muted, uiBold, Painter.CENTER);
+        String kicker = t(c, p.lang, started ? "تابع من حيث وصلت" : "ابدأ رحلتك مع القرآن");
+        if (wide) {
+            float tx = p.rtl ? pad : pad * 2 + size, tw = p.w - size - pad * 3;
+            float y = p.h / 2 - 34;
+            p.line(kicker, tx, y, tw, 11.5f, p.theme.accent, uiBold, Painter.START);
+            p.line(name, tx, y + 18, tw, 20, p.theme.ink, quran, Painter.START);
+            p.line(detail, tx, y + 50, tw, 11.5f, p.theme.muted, uiBold, Painter.START);
+        } else {
+            p.line(kicker, pad, pad - 2, p.w - pad * 2, 11.5f, p.theme.accent, uiBold, Painter.CENTER);
+            float y = cy + size / 2 + 6;
+            if (y + 16 < p.h) p.line(name + " · " + num(p.lang, page), pad, y, p.w - pad * 2, 12, p.theme.ink, uiBold, Painter.CENTER);
+        }
+    }
+
+    /** Four hanging lanterns, centred at cx. */
+    static void lanterns(Painter p, float cx, float top, float scale) {
+        float gap = 32 * scale;
+        for (int i = 0; i < 4; i++) {
+            float lx = cx + (i - 1.5f) * gap, len = (10 + (i % 2) * 8) * scale, y = top + len;
+            Paint cord = new Paint(Paint.ANTI_ALIAS_FLAG);
+            cord.setColor(0xFFC99D52);
+            cord.setStrokeWidth(1);
+            p.canvas.drawLine(lx, top, lx, y, cord);
+            Paint lit = new Paint(Paint.ANTI_ALIAS_FLAG);
+            lit.setShader(new android.graphics.RadialGradient(lx, y + 13 * scale, 14 * scale, 0xB3FFF6D0, 0x00FFCF6A, Shader.TileMode.CLAMP));
+            p.canvas.drawCircle(lx, y + 13 * scale, 14 * scale, lit);
+            Path body = new Path();
+            float s = scale;
+            body.moveTo(lx - 6 * s, y);
+            body.lineTo(lx + 6 * s, y);
+            body.lineTo(lx + 9 * s, y + 5 * s);
+            body.cubicTo(lx + 10 * s, y + 14 * s, lx + 8 * s, y + 18 * s, lx + 6 * s, y + 21 * s);
+            body.lineTo(lx - 6 * s, y + 21 * s);
+            body.cubicTo(lx - 8 * s, y + 18 * s, lx - 10 * s, y + 14 * s, lx - 9 * s, y + 5 * s);
+            body.close();
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fill.setShader(new LinearGradient(lx, y, lx, y + 21 * s, 0xFFF6E2AD, 0xFFB8873A, Shader.TileMode.CLAMP));
+            fill.setShadowLayer(4, 0, 2, 0x59000000);
+            p.canvas.drawPath(body, fill);
+            Paint flame = new Paint(Paint.ANTI_ALIAS_FLAG);
+            flame.setColor(0xFFFFF6D8);
+            p.canvas.drawCircle(lx, y + 12 * s, 3 * s, flame);
+        }
+    }
+
+    /** One widget whose content follows the time of day: night prayer, adhkar, the adhan, Friday, Ramadan. */
+    static void drawNow(Context c, Painter p, long now, Output out) {
+        Prayers s = prayers(c, p.lang, now);
+        if (!s.configured) { notConfigured(c, p, out); return; }
+        Calendar cal = Calendar.getInstance(s.zone);
+        cal.setTimeInMillis(now);
+        android.icu.util.Calendar hj = hijri(now);
+        boolean ramadan = hj != null && hj.get(android.icu.util.Calendar.MONTH) == 8;
+        boolean friday = cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY;
+        Prayer since = s.sinceAdhan(now);
+        String nk = s.next.key, pk = s.previous == null ? "" : s.previous.key;
+        boolean daytime = nk.equals("dhuhr") || nk.equals("asr") || nk.equals("maghrib");
+        boolean lastThird = nk.equals("fajr") && s.lastMaghrib > 0 && now >= s.next.at - (s.next.at - s.lastMaghrib) / 3;
+        long maghrib = s.at("maghrib");
+        if (maghrib <= now) maghrib = s.next.at;
+        String kick, title, sub, label, action;
+        long target = s.next.at;
+        if (since != null) {
+            kick = t(c, p.lang, "حان الآن");
+            title = t(c, p.lang, "أذان {0}", since.name);
+            sub = t(c, p.lang, "مضى على الأذان");
+            label = "";
+            action = t(c, p.lang, "أذكار بعد الصلاة ←");
+            out.route = "adhkar-prayer";
+            out.countUpFrom = since.at;
+            target = 0;
+        } else if (lastThird) {
+            kick = t(c, p.lang, "الثلث الأخير من الليل");
+            title = t(c, p.lang, "وقت قيام الليل");
+            sub = t(c, p.lang, "الفجر {0}", time(c, s.next.at, p.lang, s.zone));
+            label = t(c, p.lang, "حتى الفجر");
+            action = t(c, p.lang, "افتح المصحف ←");
+            out.route = "reader";
+        } else if (ramadan && daytime) {
+            kick = t(c, p.lang, "رمضان · اليوم {0}", num(p.lang, hj.get(android.icu.util.Calendar.DAY_OF_MONTH)));
+            title = t(c, p.lang, "الإفطار");
+            sub = t(c, p.lang, "المغرب {0}", time(c, maghrib, p.lang, s.zone));
+            label = t(c, p.lang, "للإفطار");
+            action = t(c, p.lang, "ختمة رمضان ←");
+            out.route = "reader";
+            target = maghrib;
+        } else if (ramadan && nk.equals("fajr")) {
+            kick = t(c, p.lang, "رمضان");
+            title = t(c, p.lang, "السحور");
+            sub = t(c, p.lang, "الفجر {0}", time(c, s.next.at, p.lang, s.zone));
+            label = t(c, p.lang, "حتى الفجر");
+            action = t(c, p.lang, "أذكار النوم ←");
+            out.route = "adhkar-sleep";
+        } else if (friday && daytime) {
+            kick = t(c, p.lang, "يوم الجمعة");
+            title = t(c, p.lang, "سورة الكهف");
+            sub = t(c, p.lang, "ساعة الاستجابة قبل المغرب");
+            label = t(c, p.lang, "للمغرب");
+            action = t(c, p.lang, "اقرأ الكهف ←");
+            out.route = "page-293";
+            target = maghrib;
+        } else if (pk.equals("fajr") || nk.equals("dhuhr")) {
+            kick = t(c, p.lang, "بعد الفجر");
+            title = t(c, p.lang, "أذكار الصباح");
+            sub = t(c, p.lang, "{0} {1}", s.next.name, time(c, s.next.at, p.lang, s.zone));
+            label = t(c, p.lang, "حتى {0}", s.next.name);
+            action = t(c, p.lang, "ابدأ الأذكار ←");
+            out.route = "adhkar-morning";
+        } else if (pk.equals("asr") || nk.equals("maghrib")) {
+            kick = t(c, p.lang, "بعد العصر");
+            title = t(c, p.lang, "أذكار المساء");
+            sub = t(c, p.lang, "{0} {1}", s.next.name, time(c, s.next.at, p.lang, s.zone));
+            label = t(c, p.lang, "حتى {0}", s.next.name);
+            action = t(c, p.lang, "ابدأ الأذكار ←");
+            out.route = "adhkar-evening";
+        } else if (nk.equals("fajr")) {
+            kick = t(c, p.lang, "قبل النوم");
+            title = t(c, p.lang, "أذكار النوم");
+            sub = t(c, p.lang, "الفجر {0}", time(c, s.next.at, p.lang, s.zone));
+            label = t(c, p.lang, "حتى الفجر");
+            action = t(c, p.lang, "ابدأ الأذكار ←");
+            out.route = "adhkar-sleep";
+        } else {
+            kick = t(c, p.lang, "الصلاة القادمة");
+            title = s.next.name;
+            sub = time(c, s.next.at, p.lang, s.zone);
+            label = t(c, p.lang, "متبقي");
+            action = t(c, p.lang, "مواقيت اليوم ←");
+            out.openPrayer = true;
+        }
+        out.description = kick + ". " + title + ". " + sub;
+        float pad = 12, y = pad - 2, bw = p.w - pad * 2;
+        p.line(kick, pad, y, bw, 11.5f, p.theme.accent, uiBold, Painter.CENTER);
+        y += 19;
+        p.line(title, pad, y, bw, p.h >= 150 ? 22 : 18, p.theme.ink, uiBold, Painter.CENTER);
+        y += p.h >= 150 ? 32 : 26;
+        if (p.h >= 140) { p.line(sub, pad, y, bw, 11.5f, p.theme.muted, uiBold, Painter.CENTER); y += 20; }
+        float size = p.h >= 150 ? 28 : 22;
+        if (since != null || liveTimer(c)) {
+            if (since == null) out.countdownTo = target;
+            out.timerTop = y;
+            out.timerSize = size;
+        } else {
+            p.gold = true;
+            p.line(time(c, target, p.lang, s.zone), pad, y, bw, size, p.theme.accent, numberBold, Painter.CENTER);
+        }
+        y += size * 1.35f;
+        if (!label.isEmpty() && p.h >= 130) { p.line(label, pad, y, bw, 10.5f, p.theme.muted, uiBold, Painter.CENTER); y += 17; }
+        if (p.h >= 175 && y + 18 < p.h) p.line(action, pad, y + 2, bw, 12, p.theme.accent, uiBold, Painter.CENTER);
+    }
+
 }

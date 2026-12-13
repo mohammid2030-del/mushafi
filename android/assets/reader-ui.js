@@ -55,7 +55,7 @@
   /* ================= reading settings ================= */
   const turnStyles = [['curl', 'تقليب ورقي'], ['slide', 'انزلاق سريع'], ['none', 'بدون حركة']];
   const papers = [['white', 'أبيض', '#ffffff', '#222'], ['cream', 'كريمي', '#f6edd8', '#2a2116'], ['antique', 'عتيق', '#e9e0cc', '#3a3020'], ['night', 'ليلي', '#0f0d0b', '#e8d9b6']];
-  const row = (id, icon, title, note, on) => `<label class="ru-row"><span class="ru-ri">${ic(icon, 18)}</span><span class="ru-rt"><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" class="ru-tg" data-pref="${id}" ${on ? 'checked' : ''}></label>`;
+  const row = (id, icon, title, note, on) => `<label class="ru-row"><span class="ru-ri">${(typeof hxSvg === 'function' && safe(() => hxSvg(icon))) || ic(icon, 18)}</span><span class="ru-rt"><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" class="ru-tg" data-pref="${id}" ${on ? 'checked' : ''}></label>`;
   showReadingSettings = function () {
     safe(() => hideVerseToolbar());
     const content = featureSheet('إعدادات القراءة', 'reading-settings');
@@ -123,7 +123,8 @@
   function rcRender() {
     let el = $('.rc2');
     if (!rcOn || view !== 'reader') { el?.remove(); document.body.classList.remove('rc2-on'); return }
-    if (!el) { el = document.createElement('div'); el.className = 'rc2'; document.body.append(el) }
+    /* a fresh bar ignores taps for a moment: the tap on the page that shows it must not land on the button that appears under the finger */
+    if (!el) { el = document.createElement('div'); el.className = 'rc2 rc2-arm'; document.body.append(el); setTimeout(() => el.classList.remove('rc2-arm'), 380) }
     el.innerHTML = rcMarkup(); document.body.classList.add('rc2-on'); safe(() => uiLocalize(el));
     el.querySelectorAll('[data-rc]').forEach(b => b.onclick = e => { e.stopPropagation(); rcAct(b.dataset.rc) });
     const range = el.querySelector('.rc2-range'), bubble = el.querySelector('.rc2-bubble');

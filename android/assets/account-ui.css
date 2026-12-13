@@ -1,0 +1,73 @@
+/* «حسابي والمزامنة» in the Mushafi look (glass, drawn gold icons, light and dark). Loaded after cloud-sync.css. */
+#cloud-account-body.acx{--ax-glass:linear-gradient(155deg,rgba(255,255,255,.64),rgba(255,251,242,.26));--ax-bd:rgba(255,255,255,.8);--ax-sh:0 18px 38px -24px rgba(120,86,34,.55),inset 0 1px 0 rgba(255,255,255,.9);--ax-tile:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));--ax-tbd:rgba(255,255,255,.85);--ax-tsh:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;--ax-ink:#2b2116;--ax-mute:#7d6a4f;--ax-gold:#a87b34;--ax-g1:#f7e2ac;--ax-g2:#c99a4c;padding-bottom:10px}
+body.dark #cloud-account-body.acx{--ax-glass:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018));--ax-bd:rgba(255,255,255,.1);--ax-sh:0 20px 40px -24px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);--ax-tile:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));--ax-tbd:rgba(255,255,255,.13);--ax-tsh:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14);--ax-ink:#f3ead7;--ax-mute:#b9a888;--ax-gold:#e2c179;--ax-g1:#fbe9bb;--ax-g2:#d0a050}
+.acx .acx-hero,.acx .acx-card{position:relative;overflow:hidden;background:var(--ax-glass)!important;border:1px solid var(--ax-bd)!important;box-shadow:var(--ax-sh)!important;backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);border-radius:28px!important;color:var(--ax-ink);animation:axIn .5s cubic-bezier(.2,.8,.2,1) both}
+.acx .acx-card{animation-delay:.08s}.acx .acx-danger{animation-delay:.14s}
+.acx .acx-hero{padding:28px 20px 22px!important;margin-top:14px}
+.acx .acx-hero::before{content:'';position:absolute;inset:-40% -20% auto;height:220px;background:radial-gradient(closest-side,rgba(226,190,120,.35),transparent);pointer-events:none}
+body.dark .acx .acx-hero::before{background:radial-gradient(closest-side,rgba(226,190,120,.16),transparent)}
+.acx .acx-hero>*{position:relative}
+.acx .acx-hero h2{font-size:23px;font-weight:800;color:var(--ax-ink);margin:6px 0 4px;line-height:1.5}
+.acx .acx-hero>p{color:var(--ax-mute)}
+/* signed in: initial in a gold ring */
+.acx .acx-av{width:92px!important;height:92px!important;margin:0 auto 14px!important;position:relative;border:0!important;background:none!important;border-radius:50%;display:grid;place-items:center}
+.acx .acx-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--ax-g1),var(--ax-g2),var(--ax-g1),var(--ax-g2),var(--ax-g1));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.acx .acx-av>b{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:800;color:#5b3d12;background:linear-gradient(150deg,var(--ax-g1),var(--ax-g2));box-shadow:0 12px 24px -12px rgba(140,98,30,.7),inset 0 2px 0 rgba(255,255,255,.55)}
+.acx .acx-av>b .hx-dsvg{width:46px;height:46px}
+.acx .acx-ok{position:absolute;bottom:2px;inset-inline-end:2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#3f8f5e;color:#fff;border:3px solid var(--ax-ok-bd,#fbf4e4);box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
+body.dark .acx .acx-ok{--ax-ok-bd:#1d1a15}
+.acx .acx-ok .ui-icon{width:13px;height:13px;stroke-width:3}
+.acx[data-state="syncing"] .acx-ring,.acx[data-state="connecting"] .acx-ring{animation:axSpin 1.6s linear infinite}
+.acx[data-state="syncing"] .acx-ok,.acx[data-state="connecting"] .acx-ok{background:var(--ax-g2)}
+.acx .cloud-state{display:inline-flex!important;margin:14px auto 6px!important;padding:6px 14px;border-radius:999px;background:var(--ax-tile);border:1px solid var(--ax-tbd);box-shadow:var(--ax-tsh);color:var(--ax-ink)!important;font-size:12.5px!important;font-weight:600}
+.acx .cloud-state-dot{width:8px!important;height:8px!important;background:var(--ax-g2)!important;box-shadow:0 0 0 0 rgba(201,154,76,.6);animation:axPulse 2s ease-out infinite}
+.acx .cloud-state-dot.online{background:#4caf74!important;box-shadow:0 0 0 0 rgba(76,175,116,.55)}
+.acx .acx-time{display:block;color:var(--ax-mute);font-size:11.5px;margin-bottom:6px}
+.acx .acx-hero .cloud-full-button{min-height:52px!important;border-radius:16px!important;font-size:14px!important;font-weight:700;color:#3b2810!important;background:linear-gradient(135deg,#f6e2ae,#d9b064)!important;border:0!important;box-shadow:0 14px 26px -14px rgba(150,104,30,.8),inset 0 1px 0 rgba(255,255,255,.6)!important;transition:transform .15s}
+.acx .acx-hero .cloud-full-button:active{transform:scale(.97)}
+.acx .acx-hero .cloud-full-button .ui-icon{width:19px;height:19px}
+.acx[data-state="syncing"] .acx-spin{animation:axSpin 1s linear infinite}
+/* what syncs */
+.acx .acx-card{padding:20px 16px 16px!important;margin:16px auto!important}
+.acx .acx-card h3{font-size:17px;font-weight:800;color:var(--ax-ink);margin:0 4px 14px}
+.acx .acx-grid,.acx .acx-perks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.acx .acx-perks{grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 14px}
+.acx .acx-tile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;border-radius:18px;background:var(--ax-tile);border:1px solid var(--ax-tbd);box-shadow:var(--ax-tsh);animation:axPop .45s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(.12s + var(--i)*.05s)}
+.acx .acx-perks .acx-tile{padding:10px 2px 8px;border-radius:16px}
+.acx .acx-ti{display:grid;place-items:center;height:36px}
+.acx .acx-ti .hx-dsvg,.acx .acx-ti .hx-art svg{width:34px;height:34px}
+.acx .acx-perks .acx-ti .hx-dsvg{width:30px;height:30px}
+.acx .acx-tile b{font-size:12px;font-weight:700;color:var(--ax-ink);text-align:center;line-height:1.4}
+.acx .acx-perks .acx-tile b{font-size:11px}
+.acx .acx-note{display:flex;gap:12px;align-items:flex-start;margin:14px 2px 0!important;font-size:12.5px;line-height:1.9;color:var(--ax-mute)}
+.acx .acx-ni{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--ax-tile);border:1px solid var(--ax-tbd);box-shadow:var(--ax-tsh)}
+.acx .acx-ni .hx-dsvg{width:26px;height:26px}
+/* sign out and delete */
+.acx .cloud-sign-out{display:flex!important;align-items:center;gap:8px;margin:6px auto!important;padding:10px 22px!important;border-radius:999px!important;color:var(--ax-gold)!important;font-weight:700;font-size:13px!important;background:var(--ax-tile)!important;border:1px solid var(--ax-tbd)!important;box-shadow:var(--ax-tsh)}
+.acx .cloud-sign-out .ui-icon{width:17px;height:17px}
+.acx .acx-danger p{color:var(--ax-mute);font-size:12.5px;line-height:1.9}
+.acx .acx-danger [data-account-delete]{min-height:48px!important;border-radius:15px!important;background:rgba(190,70,50,.08)!important;color:#b0452f!important;border:1px solid rgba(190,70,50,.28)!important;font-weight:700;box-shadow:none!important}
+body.dark .acx .acx-danger [data-account-delete]{background:rgba(230,110,90,.1)!important;color:#f0a08c!important;border-color:rgba(230,110,90,.3)!important}
+.acx .acx-danger [data-account-delete]:disabled{opacity:.6}
+/* signed out: logo with two devices exchanging gold dots */
+.acx .acx-logo{width:84px!important;height:84px!important;margin:4px auto 6px!important;filter:drop-shadow(0 14px 22px rgba(120,86,34,.35));animation:axFloat 4s ease-in-out infinite}
+.acx .acx-dev{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px auto 10px;height:52px}
+.acx .acx-phone,.acx .acx-tab{position:relative;display:block;border-radius:8px;background:var(--ax-tile);border:1.5px solid var(--ax-g2);box-shadow:var(--ax-tsh)}
+.acx .acx-phone{width:24px;height:40px}.acx .acx-tab{width:44px;height:34px}
+.acx .acx-phone i,.acx .acx-tab i{position:absolute;inset:5px;border-radius:3px;background:linear-gradient(160deg,var(--ax-g1),var(--ax-g2));opacity:.55}
+.acx .acx-flow{width:96px;height:36px;overflow:visible}
+.acx .acx-flow path{fill:none;stroke:var(--ax-g2);stroke-width:1.6;stroke-dasharray:3 5;opacity:.55}
+.acx .acx-flow circle{fill:var(--ax-g2)}
+.acx .acx-lead{font-size:13.5px;line-height:2;color:var(--ax-mute)!important}
+.acx .acx-fine{font-size:11.5px!important;line-height:1.9;color:var(--ax-mute)!important;opacity:.9}
+.acx .cloud-apple-button,.acx .cloud-google-button{min-height:54px!important;border-radius:16px!important;font-weight:700;transition:transform .15s}
+.acx .cloud-apple-button:active,.acx .cloud-google-button:active{transform:scale(.97)}
+.acx .cloud-google-button{background:var(--ax-tile)!important;border:1px solid var(--ax-tbd)!important;box-shadow:var(--ax-tsh)!important;color:var(--ax-ink)!important}
+body:not(.dark) .acx .cloud-google-button{background:#fff!important;border-color:rgba(180,143,72,.25)!important}
+@keyframes axIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes axPop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes axSpin{to{transform:rotate(360deg)}}
+@keyframes axPulse{0%{box-shadow:0 0 0 0 rgba(201,154,76,.55)}80%,100%{box-shadow:0 0 0 8px rgba(201,154,76,0)}}
+@keyframes axFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media(max-width:350px){.acx .acx-perks{grid-template-columns:repeat(2,1fr)}.acx .acx-hero{padding:24px 14px 18px!important}}
+@media(prefers-reduced-motion:reduce){.acx *,.acx .acx-hero,.acx .acx-card{animation:none!important}.acx .acx-flow circle{display:none}}

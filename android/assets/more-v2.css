@@ -81,3 +81,51 @@ body:not(.dark) .mo-soc button{background:rgba(255,255,255,.6);border-color:rgba
 .mo-tile:last-child:nth-child(odd) .mo-tic{margin:0}
 .mo-tile:last-child:nth-child(odd) b{display:block}
 .mo-tt{display:flex;flex-direction:column;gap:3px;min-width:0}
+/* «أدواتك»: glass cards with the same drawn gold icons as Home */
+.mo-tile.mo-glass{background:linear-gradient(155deg,rgba(255,255,255,.64),rgba(255,251,242,.26));border:1px solid rgba(255,255,255,.8);box-shadow:0 16px 34px -24px rgba(120,86,34,.55),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(180,140,70,.10);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+body.dark .mo-tile.mo-glass{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018));border-color:rgba(255,255,255,.10);box-shadow:0 18px 36px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.10)}
+.mo-tile>.hx-art{width:54px;height:54px;border-radius:18px;margin-bottom:8px}.mo-tile>.hx-art svg{width:42px;height:42px}
+.mo-tile:last-child:nth-child(odd)>.hx-art{margin:0}
+.mo-tile .hx-sebha .hx-count{top:14.5px}
+/* settings and about: glass card, drawn gold icons on glass tiles */
+.mo-group{background:linear-gradient(155deg,rgba(255,255,255,.64),rgba(255,251,242,.26));border:1px solid rgba(255,255,255,.8);box-shadow:0 16px 34px -24px rgba(120,86,34,.55),inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+body.dark .mo-group{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.018));border-color:rgba(255,255,255,.10);box-shadow:0 18px 36px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.10)}
+.mo-row{border-bottom-color:rgba(180,140,70,.13)}body.dark .mo-row{border-bottom-color:rgba(255,255,255,.06)}
+.mo-ic{width:44px;height:44px;border-radius:15px;background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;box-sizing:border-box}
+body.dark .mo-ic{background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.mo-ic .hx-dsvg{width:32px;height:32px}
+/* أدواتك: three tiles per row, centred */
+.mo-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.mo-tiles .mo-tile,.mo-tiles .mo-tile:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:13px 7px 12px;border-radius:20px}
+.mo-tiles .mo-tile>.hx-art,.mo-tiles .mo-tile:last-child:nth-child(odd)>.hx-art{width:48px;height:48px;border-radius:16px;margin:0 0 7px}
+.mo-tiles .mo-tile>.hx-art svg{width:37px;height:37px}
+.mo-tiles .mo-tile .mo-tic{margin:0 0 7px}
+.mo-tiles .mo-tt{align-items:center;width:100%}
+.mo-tiles .mo-tile b{font-size:13.5px;line-height:1.35}
+.mo-tiles .mo-tile small{font-size:10.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mo-tiles .mo-tile.hot::after{top:10px;left:10px}
+@media (max-width:350px){.mo-tiles{gap:7px}.mo-tiles .mo-tile b{font-size:12.5px}.mo-tiles .mo-tile small{font-size:10px}}
+/* rows of three; an unfinished last row sits in the middle; one-line subtitles */
+.mo-tiles{display:flex;flex-wrap:wrap;justify-content:center}
+.mo-tiles .mo-tile,.mo-tiles .mo-tile:last-child:nth-child(odd){flex:0 0 calc((100% - 18px) / 3);min-width:0;justify-content:flex-start}
+.mo-tiles .mo-tile small{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block;max-width:100%}
+@media (max-width:350px){.mo-tiles .mo-tile,.mo-tiles .mo-tile:last-child:nth-child(odd){flex-basis:calc((100% - 14px) / 3)}.mo-tiles .mo-tile small{display:none}}
+/* three per row reads cleaner with the title alone (progress shows in the drawn rings and the dot) */
+.mo-tiles .mo-tile small{display:none}
+.mo-tiles .mo-tile{justify-content:center;padding:14px 6px 13px}
+/* text size: three steps, each shown at its own size */
+.mo-ts{margin-top:10px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 8px;border-radius:22px;border:1px solid var(--ln);background:var(--card)}
+.mo-ts-t{flex:none;padding-inline-start:8px;font-size:14px;font-weight:800;color:var(--ink2)}
+.mo-ts-seg{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mo-tsb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:0!important;padding:6px 4px 7px;border-radius:16px;border:1.5px solid transparent;background:rgba(201,163,92,.08);color:var(--ink2);transition:border-color .25s,background-color .25s,transform .15s}
+.mo-tsb:active{transform:scale(.96)}
+.mo-tsb.on{border-color:#c9a35c;background:rgba(201,163,92,.16);box-shadow:0 0 0 3px rgba(201,163,92,.14)}
+.mo-tsa{display:block;line-height:1.15;font-weight:800;color:var(--g3,#a67c37)}
+body.dark .mo-tsa{color:#e2c179}
+.mo-tsb.s .mo-tsa{font-size:15px}.mo-tsb.m .mo-tsa{font-size:20px}.mo-tsb.l .mo-tsa{font-size:25px}
+.mo-tsb b{font-size:12px;font-weight:800;line-height:1.3;white-space:nowrap}
+/* changing the look: one soft cross-fade of the whole screen (see themeFade in more-v2.js) */
+html.theme-fading::view-transition-old(root),html.theme-fading::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+html.theme-fading::view-transition-group(root){animation-duration:.5s}
+/* without View Transitions: the colours ease across instead of jumping */
+html.theme-easing body,html.theme-easing body *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease!important}

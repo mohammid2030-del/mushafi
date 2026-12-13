@@ -1,0 +1,19 @@
+/* The sheets' close button: a round glass button with a fine gold ✕ that turns in as the sheet opens,
+   and gives under the finger (it turns a quarter and sinks a little) before the sheet closes. */
+.sheet-title>button.sheet-x{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px!important;min-height:44px!important;padding:0;border-radius:50%;
+  border:1px solid rgba(201,163,92,.38)!important;background:linear-gradient(160deg,rgba(255,255,255,.78),rgba(246,236,214,.55));color:#9a7432;
+  box-shadow:0 6px 16px -8px rgba(120,86,34,.45),inset 0 1px 0 rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  font-size:0;line-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;
+  transition:transform .28s cubic-bezier(.3,1.5,.5,1),background-color .2s,box-shadow .2s,border-color .2s;animation:sheetXIn .55s .12s both cubic-bezier(.3,1.4,.5,1)}
+.sheet-title>button.sheet-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
+.sheet-title>button.sheet-x svg path{stroke-dasharray:15;stroke-dashoffset:0;animation:sheetXDraw .45s both ease-out}
+.sheet-title>button.sheet-x svg path+path{animation-delay:.32s}
+.sheet-title>button.sheet-x svg path:first-child{animation-delay:.22s}
+.sheet-title>button.sheet-x:active{transform:scale(.86);box-shadow:0 2px 8px -6px rgba(120,86,34,.5),inset 0 1px 0 rgba(255,255,255,.9);border-color:rgba(201,163,92,.7)!important}
+.sheet-title>button.sheet-x:active svg{transform:rotate(90deg)}
+.sheet-title>button.sheet-x:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(201,163,92,.35),0 6px 16px -8px rgba(120,86,34,.45)}
+body.dark .sheet-title>button.sheet-x{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border-color:rgba(226,193,121,.3)!important;color:#e2c179;box-shadow:0 8px 18px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+body.dark .sheet-title>button.sheet-x:active{border-color:rgba(226,193,121,.6)!important;background:linear-gradient(160deg,rgba(226,193,121,.2),rgba(226,193,121,.06))}
+@keyframes sheetXIn{from{transform:scale(.4) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheetXDraw{from{stroke-dashoffset:15}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.sheet-title>button.sheet-x,.sheet-title>button.sheet-x svg path{animation:none}}

@@ -18,6 +18,27 @@
     return `<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="${r}" class="bg"/><circle cx="21" cy="21" r="${r}" class="fg${done ? ' done' : ''}" style="stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${c.toFixed(1)}" data-to="${(c * (1 - Math.min(1, f))).toFixed(1)}"/></svg>`;
   }
 
+  /* The look changes in place: one cross-fade of the whole screen (View Transitions) from the old look to
+     the new, so nothing blinks and no icon is drawn again. Where the browser has no View Transitions, the
+     colours ease across instead. */
+  let themeTimer = 0;
+  function themeFade(v) {
+    if (!['light', 'dark', 'system'].includes(v)) return;
+    const swap = () => { try { localStorage.themeMode = v; } catch (e) {} safe(() => applyAppTheme()); };
+    const still = safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (still) return swap();
+    if (typeof document.startViewTransition === 'function') {
+      document.documentElement.classList.add('theme-fading');
+      const t = safe(() => document.startViewTransition(swap));
+      if (!t) { document.documentElement.classList.remove('theme-fading'); return swap(); }
+      t.finished.catch(() => {}).then(() => document.documentElement.classList.remove('theme-fading'));
+      return;
+    }
+    const h = document.documentElement; h.classList.add('theme-easing');
+    swap();
+    setTimeout(() => h.classList.remove('theme-easing'), 600);
+  }
+
   const prev = window.moreHome;
   window.moreHome = moreHome = function () {
     enterSection('more', 'n-more');
@@ -31,16 +52,24 @@
     const social = typeof SOCIAL === 'object';
     const { w, k, sb } = day();
     const kp = k ? Math.floor(k.total / 604 * 100) : 0;
-    const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
-    const tile = (ic, t, sub, action, i, hot) => `<button class="mo-tile${hot ? ' hot' : ''}" type="button" style="--i:${i}" onclick="${action}"><span class="mo-tic">${I(ic)}</span><span class="mo-tt"><b>${t}</b><small>${sub}</small></span></button>`;
+    const RA = {'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
+    const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${safe(() => hxSvg(RA[t] || ic)) || I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
+    const A = fn => safe(fn) || '';
+    const ART = {book: () => A(() => hxKhatmaArt()), chart: () => A(() => hxWardArt(w.goal ? Math.min(1, w.today / w.goal) : 0)), beads: () => A(() => hxSebhaArt(sb)), trophy: () => A(() => hxCupArt()), sunrise: () => A(() => hxFajrArt()), plane: () => A(() => hxPlaneArt()), moonStar: () => A(() => hxCrescentArt()), mic: () => A(() => hxDrawn('mic'))};
+    const tile = (ic, t, sub, action, i, hot) => { const art = ART[ic] ? ART[ic]() : ''; return `<button class="mo-tile${hot ? ' hot' : ''}${art ? ' mo-glass' : ''}" type="button" style="--i:${i}" onclick="${action}">${art || `<span class="mo-tic">${I(ic)}</span>`}<span class="mo-tt"><b>${t}</b><small>${sub}</small></span></button>`; };
     const tiles = [
       tile('book', 'ختمتي', k ? (k.done ? 'أتممت ختمتك 🤍' : kp + '% · باقي ' + k.remaining + ' صفحة') : 'ابدأ خطة تناسبك', 'khatmaHome()', 0, k && k.todayCount < k.target),
       tile('chart', 'وردي اليومي', w.today + ' من ' + w.goal + ' صفحات اليوم', 'wardHome()', 1, w.today < w.goal),
       tile('beads', 'المسبحة', sb ? sb + ' تسبيحة اليوم' : 'سبّح بلمسة', 'sebhaHome()', 2),
       challenge ? tile('trophy', 'تحدّي مصحفي', 'نافس وتعلّم', 'challengeHome()', 3) : '',
-      fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : ''
+      fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : '',
+      typeof travelHome === 'function' ? tile('plane', 'رفيقك في السفر', 'صلاتك وقبلتك في الطائرة', 'travelHome()', 5) : '',
+      typeof occasionsHome === 'function' ? tile('moonStar', 'المناسبات الإسلامية', 'عامك الهجري في سماء واحدة', 'occasionsHome()', 6) : '',
+      safe(() => window.ayahFinderAvailable()) ? tile('mic', 'اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', 7) : ''
     ].join('');
     const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
+    const ts = safe(() => uiTextSize.get());
+    const sizes = ts ? `<div class="mo-ts" role="radiogroup" aria-label="حجم الخط"><span class="mo-ts-t">حجم الخط</span><div class="mo-ts-seg">${[['s', 'صغير'], ['m', 'متوسط'], ['l', 'كبير']].map(([v, t]) => `<button type="button" role="radio" class="mo-tsb ${v}${ts === v ? ' on' : ''}" aria-checked="${ts === v}" data-ts="${v}"><span class="mo-tsa" aria-hidden="true">أ</span><b>${t}</b></button>`).join('')}</div></div>` : '';
     app.innerHTML = `<div class="mo">
       <div class="mo-head"><h1>المزيد</h1><p>أدواتك وإعداداتك، في مكان واحد</p></div>
       <section class="mo-card">
@@ -55,6 +84,7 @@
       <div class="mo-tiles">${tiles}</div>
       <h2 class="mo-h">${I('moon')}المظهر</h2>
       <div class="mo-themes" role="group" aria-label="مظهر التطبيق">${themes}</div>
+      ${sizes}
       <h2 class="mo-h">${I('settings')}الإعدادات</h2>
       <div class="mo-group">
         ${row('mosque', 'الصلاة والأذان', 'openPrayerSettings()', city ? `<span class="mo-val">${safe(() => mpEsc(city)) || city}</span>` : '')}
@@ -73,10 +103,17 @@
     </div>`;
     app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
       const v = b.dataset.theme; if (b.classList.contains('on')) return;
-      app.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('on', x === b));
+      app.querySelectorAll('[data-theme]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
       safe(() => window.AndroidReader?.haptic?.(0));
-      // let the check settle, then switch the whole app
-      setTimeout(() => safe(() => setAppTheme(v)), 220);
+      // let the check settle, then the whole app fades into the new look; the page is not drawn again
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(() => themeFade(v), 160);
+    });
+    app.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => {
+      if (b.classList.contains('on')) return;
+      app.querySelectorAll('[data-ts]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+      safe(() => window.AndroidReader?.haptic?.(0));
+      safe(() => uiTextSize.set(b.dataset.ts, b));   // the whole app, at once; the chosen button stays under the finger
     });
     safe(() => uiLocalize(app)); safe(revealSection);
     requestAnimationFrame(() => requestAnimationFrame(() => app.querySelectorAll('.mo-r .fg[data-to]').forEach(c => c.style.strokeDashoffset = c.dataset.to)));

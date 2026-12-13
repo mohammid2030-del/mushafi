@@ -1,4 +1,4 @@
-.mushaf-hub{display:flex;flex-direction:column;gap:14px;padding-bottom:calc(118px + var(--app-safe-bottom,0px))}
+.mushaf-hub{display:flex;flex-direction:column;gap:14px}
 .mh-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mh-card,.mh-follow{appearance:none;font:inherit;color:var(--ink);text-align:center;border:1px solid var(--line);background:var(--glass-card,var(--paper));border-radius:26px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
 .mh-card:active,.mh-follow:active{transform:scale(.98)}

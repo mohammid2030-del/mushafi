@@ -19,13 +19,7 @@ function renderListeningTafsir(){
 }
 const listeningTafsirVerseUpdate=updateListeningVerse;
 updateListeningVerse=function(){const before=document.querySelector('[data-listening-verse]')?.dataset.displayedKey;listeningTafsirVerseUpdate();const target=document.querySelector('[data-listening-verse]');if(target&&(before!==target.dataset.displayedKey||!target.querySelector('.listening-tafsir')))renderListeningTafsir()};
-function fillListeningTafsir(session,key){
- if(activeSheet!=='listening-tafsir'||session.displayedKey===key)return;
- const info=listeningTafsirInfo(key),content=document.querySelector('.listening-tafsir-sheet #sheet-content');if(!info||!content)return;
- content.querySelector('.listening-tafsir-reference').textContent=info.reference;
- content.querySelector('.listening-tafsir-full').textContent=info.text;
- content.querySelector('.listening-tafsir-full').removeAttribute('aria-busy');session.displayedKey=key;
-}
+var fillListeningTafsir;
 function finishListeningTafsir(){
  const session=listeningTafsirSession;if(!session)return;
  if(view!=='surah-listen'||surahState.reader!==session.reader||surahState.chapter!==session.chapter){listeningTafsirSession=null;if(activeSheet==='listening-tafsir')closeFeatureSheet();return;}

@@ -11,6 +11,7 @@
     {sel: '.hl-quick', icon: 'grid', t: 'وصول سريع', d: 'المصحف والمواقيت والقبلة بلمسة، واختصار يتغيّر مع وقتك.', pad: 8},
     {sel: '.tk-cap', icon: 'trophy', t: 'مهام اليوم', d: 'أذكارك وتسبيحك ووردك في مكان واحد، وتنحسب لك أول بأول.', pad: 8, tag: 'جديد'},
     {sel: '#hl-reading', icon: 'mushafOpen', t: 'من حيث وصلت', d: 'تابع قراءتك من آخر صفحة. ضغطة مطوّلة على الآية تفتح التفسير والاستماع.', pad: 8},
+    {sel: '.hx-ehsan', icon: 'heart', t: 'امتدادًا للخير.. إحسان في مصحفي', d: 'بين وردك وأذكارك، بابٌ للعطاء عبر إحسان. اضغط «تبرّع» وتبرّعك يتم من داخل التطبيق.', pad: 8, tag: 'جديد'},
     {sel: '#hl-features', icon: 'beads', t: 'المميزات', chips: ['الحج والعمرة', 'صحبة الفجر', 'وردي اليومي', 'المسبحة', 'تحدّي مصحفي'], pad: 8},
     {sel: '.glass-nav', icon: 'arrow', t: 'تنقّل بين الأقسام', nav: [['n-dua', 'الأذكار', 'أذكار اليوم والأدعية بمصادرها'], ['n-player', 'المشغل', 'القرّاء والبث المباشر والإذاعات'], ['n-more', 'المزيد', 'التنبيهات وحسابك وإعداداتك']], pad: 6, fixed: true},
     {outro: true},
@@ -92,6 +93,8 @@
   async function go(i) {
     if (!root || i < 0 || i >= steps.length) return;
     idx = i; const s = steps[i], n = count(); clearInterval(navTimer);
+    // let the card finish fading out with its own text before it shows the next step's text
+    if (card.classList.contains('in')) { card.classList.remove('in'); await sleep(170); if (idx !== i || !root) return; }
     root.querySelectorAll('.t2-navglow').forEach(e => e.remove());
     root.classList.toggle('center', !!(s.intro || s.outro));
     root.querySelector('.t2-finger').classList.remove('on');
@@ -161,6 +164,8 @@
   window.startFirstTour = function () {
     if (view !== 'home' || localStorage.mushafiFirstTourPending !== '1' || window.activeSheet) return;
     if (root || document.querySelector('.first-tour, .t2')) return;
+    // the welcome screen is still fading out after «ابدأ مع مصحفي»: start once it is gone, so the two never overlap
+    if (document.getElementById('wv2')) { setTimeout(() => window.startFirstTour(), 120); return; }
     steps = STEPS.slice(); build(); // the parts present are checked when the tour starts
     requestAnimationFrame(() => go(0));
   };

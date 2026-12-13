@@ -80,6 +80,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mushafi-app" android:host="wake" />
             </intent-filter>
+            <!-- Return from Ehsan after a donation: mushafi-app://ehsan/done -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mushafi-app" android:host="ehsan" android:path="/done" />
+            </intent-filter>
             <!-- Short invite link https://go.mushafiapp.com/<code> (verified App Link; the old workers.dev host still opens) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -90,16 +97,16 @@
             </intent-filter>
         </activity>
 
-        <!-- In-app charity page, started only by MainActivity with a validated route id -->
-        <!-- الكتب: PDF reader for books from IslamHouse, started only by MainActivity -->
+        <!-- «تبرّع عبر إحسان»: Ehsan's official donation page, started only by MainActivity -->
         <activity
-            android:name="com.mushafi.app.BookReaderActivity"
+            android:name="com.mushafi.app.EhsanBrowserActivity"
             android:exported="false"
             android:theme="@style/MushafiBaseTheme"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden" />
 
+        <!-- الكتب: PDF reader for books from IslamHouse, started only by MainActivity -->
         <activity
-            android:name="com.mushafi.app.CharityBrowserActivity"
+            android:name="com.mushafi.app.BookReaderActivity"
             android:exported="false"
             android:theme="@style/MushafiBaseTheme"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden" />
@@ -167,6 +174,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Season notices (the opening of a season, each new day of the journey) -->
+        <receiver
+            android:name="com.mushafi.app.SeasonNotifyReceiver"
+            android:exported="false" />
 
         <receiver
             android:name="com.mushafi.app.DailyReminderReceiver"
@@ -400,6 +412,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_calendar" />
+        </receiver>
+
+        <receiver
+            android:name="com.mushafi.app.MushafiWidget$Now"
+            android:label="@string/widget_now"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_now" />
         </receiver>
 
         <!-- Hands the verified update APK in cache/updates/ to the system installer -->

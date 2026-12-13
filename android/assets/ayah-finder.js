@@ -300,18 +300,6 @@
   };
   window.ayahFinderOpen = function () { if (native()) listen() };
 
-  // ---- entry on the home sky (only where the phone can listen) ----
-  function addEntry() {
-    if (!native()) return;
-    const body = document.querySelector('.hl-sky-body');
-    if (!body || body.querySelector('.af-entry2')) return;
-    const wrap = document.createElement('div'); wrap.className = 'af-entry-wrap';
-    wrap.setAttribute('translate', 'no');
-    const eq = Array.from({ length: 5 }, (_, i) => `<i style="height:${(26 * (.5 + ((i * 37) % 50) / 100)).toFixed(0)}px;animation-delay:${(i * .12).toFixed(2)}s"></i>`).join('');
-    wrap.innerHTML = `<button class="af-entry2" aria-label="اكتشف الآية"><span class="af-e-orb"><i class="af-e-rg"></i><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-e-eq">${eq}</span></span><span class="af-e-t">اكتشف الآية</span><i class="af-e-sp" style="left:-12px;top:6px"></i><i class="af-e-sp" style="left:74px;top:-4px;animation-delay:.8s;width:7px;height:7px"></i><i class="af-e-sp" style="left:80px;top:58px;animation-delay:1.6s;width:6px;height:6px"></i></button>`;
-    wrap.firstChild.onclick = () => window.ayahFinderOpen();
-    body.appendChild(wrap);
-  }
-  let entryQueued = false;
-  new MutationObserver(() => { if (entryQueued) return; entryQueued = true; requestAnimationFrame(() => { entryQueued = false; addEntry() }) }).observe(document.documentElement, { childList: true, subtree: true });
+  // the entry lives in More › أدواتك (more-v2.js), only where the phone can listen
+  window.ayahFinderAvailable = () => native();
 })();

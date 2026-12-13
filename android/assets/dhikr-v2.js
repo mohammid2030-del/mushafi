@@ -113,7 +113,8 @@
     if (!group && view === 'dua-category' && document.getElementById('dk')) {
       if (leaving) return; leaving = true;
       const from = dk.group;
-      exit().then(() => { leaving = false; if (window.az2Return) window.az2Return(from); else prevHome.call(this); });
+      // the user may have gone elsewhere (Home tab, system back) while the deck settled away: stay there
+      exit().then(() => { leaving = false; if (view !== 'dua-category' || !document.getElementById('dk')) return; if (window.az2Return) window.az2Return(from); else prevHome.call(this); });
       return;
     }
     return prevHome.apply(this, arguments);

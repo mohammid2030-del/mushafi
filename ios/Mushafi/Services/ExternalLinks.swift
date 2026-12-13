@@ -1,4 +1,5 @@
 import UIKit
+import SafariServices
 
 /// Fixed allow-lists copied from MainActivity.java. Everything opens in Safari.
 enum ExternalLinks {
@@ -55,23 +56,52 @@ enum ExternalLinks {
         if let url = parts.url { open(url) }
     }
 
-    /// App Store rule 3.2.2: donations are completed in Safari, never inside the app.
-    @discardableResult
-    static func openCharity(_ id: String?) -> Bool {
-        guard let id, id.range(of: "^[a-z][a-z0-9-]{0,70}$", options: .regularExpression) != nil,
-              let file = Bundle.main.url(forResource: "charity-directory", withExtension: "json", subdirectory: "assets"),
-              let data = try? Data(contentsOf: file),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let routes = root["routes"] as? [String: Any],
-              let route = routes[id] as? [String: Any],
-              let text = route["url"] as? String,
-              let url = URL(string: text),
-              url.scheme?.lowercased() == "https", url.user == nil, url.port == nil || url.port == 443,
-              let host = url.host, host == "ehsan.sa" || host == "waqfy.sa",
-              url.path != "/", !url.path.isEmpty else { return false }
-        open(url)
-        return true
+    /// «تبرّع عبر إحسان»: Ehsan's official FastDonation link for Mushafi users.
+    /// It opens in Safari's own in-app sheet (SFSafariViewController), so the user never leaves Mushafi.
+    /// Payment, Apple Pay and cookies stay inside Safari's process; Mushafi cannot read the page.
+    static let ehsanDonation = "https://ehsan.sa/FastDonation/023544911AA3B6BE973774424665F484C3CFDFFF283D6D744E12A20EA020BFE8350C0E567D258DBD42EAE85D79436847"
+    /// One-shot result for the page: "done" (Ehsan's return link), "back" (sheet closed after a while), or "".
+    static var ehsanReturnKind = ""
+    private static weak var ehsanSheet: SFSafariViewController?
+    private static var ehsanOpenedAt = Date.distantPast
+    private static let ehsanDelegate = EhsanSheetDelegate()
+
+    static func openEhsanDonation(from presenter: UIViewController?, onReturn: @escaping () -> Void) {
+        guard let url = URL(string: ehsanDonation) else { return }
+        DispatchQueue.main.async {
+            guard let presenter, ehsanSheet == nil else { return }
+            let configuration = SFSafariViewController.Configuration()
+            configuration.barCollapsingEnabled = true
+            let sheet = SFSafariViewController(url: url, configuration: configuration)
+            sheet.dismissButtonStyle = .close
+            sheet.preferredControlTintColor = UIColor(red: 0.72, green: 0.57, blue: 0.30, alpha: 1)
+            sheet.modalPresentationStyle = .fullScreen
+            ehsanDelegate.onClose = {
+                // Closed by the user: greet them back only if they stayed long enough to donate.
+                if ehsanReturnKind.isEmpty, Date().timeIntervalSince(ehsanOpenedAt) >= 15 { ehsanReturnKind = "back" }
+                onReturn()
+            }
+            sheet.delegate = ehsanDelegate
+            ehsanSheet = sheet
+            ehsanOpenedAt = Date()
+            presenter.present(sheet, animated: true)
+        }
     }
+
+    /// Ehsan sent the user back with mushafi-app://ehsan/done: close the sheet and report «done».
+    static func ehsanDone(then: @escaping () -> Void) {
+        ehsanReturnKind = "done"
+        DispatchQueue.main.async {
+            if let sheet = ehsanSheet { sheet.dismiss(animated: true, completion: then) } else { then() }
+        }
+    }
+
+    static func consumeEhsanReturnKind() -> String {
+        defer { ehsanReturnKind = "" }
+        return ehsanReturnKind
+    }
+
+    static func consumeEhsanReturn() -> Bool { consumeEhsanReturnKind() == "done" }
 
     static func openAppSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { open(url) }
@@ -84,4 +114,9 @@ enum ExternalLinks {
     private static func open(_ url: URL) {
         DispatchQueue.main.async { UIApplication.shared.open(url) }
     }
+}
+
+private final class EhsanSheetDelegate: NSObject, SFSafariViewControllerDelegate {
+    var onClose: (() -> Void)?
+    func safariViewControllerDidFinish(_ controller: SFSafariViewController) { onClose?() }
 }

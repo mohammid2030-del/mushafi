@@ -16,7 +16,7 @@ body:not(.dark) .feature-sheet.tf2{--tbg:#f7f1e3;--tcard:#fffaf0;--tink:#2a2116;
 .tf2-arr svg{width:18px;height:18px}
 html[dir=ltr] .tf2-arr svg{transform:scaleX(-1)}
 .tf2-arr:disabled{opacity:.3}
-.tf2-chips{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 10px;scroll-padding-inline:40%}
+.tf2-chips{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px 2px 10px;scroll-padding-inline:40%}
 .tf2-chips::-webkit-scrollbar{display:none}
 .tf2-chip{position:relative;flex:none;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0 10px!important;border-radius:14px!important;border:1px solid var(--tln)!important;background:var(--tcard)!important;color:var(--tmut)!important;font:700 15px var(--ui-font,AppArabic),sans-serif!important;display:grid!important;place-items:center!important;transition:transform .3s,background .3s,color .3s,box-shadow .3s}
 .tf2-chip.on{background:linear-gradient(145deg,var(--tg1),var(--tg2))!important;color:#1a1309!important;border-color:transparent!important;transform:translateY(-2px);box-shadow:0 10px 22px -10px rgba(216,180,106,.8)}

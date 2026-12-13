@@ -45,14 +45,8 @@ function rateThanks(o, stars) {
   card.classList.add('thanks'); try { uiLocalize(card) } catch (e) {}
 }
 /* صف التقييم آخر «عن التطبيق» (على iOS فقط حتى يتوفر مصحفي على Google Play) */
-const rateMoreHome = moreHome;
-moreHome = function (...args) {
-  rateMoreHome.apply(this, args);
-  if (!rateIOS() && !window.__ratePreview) return;
-  const about = [...document.querySelectorAll('.section-label h2')].find(h => h.textContent.trim() === uiTranslate('عن التطبيق') || h.textContent.trim() === 'عن التطبيق');
-  const menu = about?.parentElement.nextElementSibling;
-  if (menu?.classList.contains('menu-list') && !menu.querySelector('.rate-row')) { menu.insertAdjacentHTML('beforeend', listAction('star', 'قيّم مصحفي', 'تقييمك يساعد غيرك في الوصول إلى مصحفي', 'rateOpenStore()').replace('class="menu-row"', 'class="menu-row rate-row"')); try { uiLocalize(menu) } catch (e) {} }
-};
+
+
 /* عند فتح التطبيق على الرئيسية */
 let rateChecked = false;
 function rateOnHome() { if (rateChecked || view !== 'home' || document.body.classList.contains('onboarding-mode')) return; rateChecked = true; setTimeout(() => { if (view === 'home' && !document.querySelector('.feature-sheet,.first-tour,.hj-dialog')) rateShowPrompt() }, 2200) }

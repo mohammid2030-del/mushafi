@@ -1,9 +1,8 @@
-/* Seamless full-surface, offline Islamic geometry; stationary and absent from Quran pages. */
+/* Calm Mushafi surface: sand-gold light, warm black night; a soft gold glow above, a quiet shade below. Stationary and absent from Quran pages. */
 body{isolation:isolate}
-body:not(.reading){min-height:100vh;min-height:100dvh;background-repeat:no-repeat;background-color:var(--bg);background-image:radial-gradient(ellipse at 0% 0%,rgba(181,147,83,.07),transparent 55%),radial-gradient(ellipse at 100% 95%,rgba(75,120,91,.05),transparent 55%)}
-body.dark:not(.reading){background-image:radial-gradient(ellipse at 0% 0%,rgba(181,147,83,.045),transparent 55%),radial-gradient(ellipse at 100% 95%,rgba(45,99,74,.1),transparent 60%)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('islamic-geometry.svg');background-size:240px 240px;background-position:-100px -60px;opacity:.14}
-body.dark::before{opacity:.11}
+body:not(.reading){min-height:100vh;min-height:100dvh;background-color:#f5eee0;background-image:none}
+body.dark:not(.reading){background-color:#0d0b08;background-image:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 85% -5%,rgba(232,196,120,.45),transparent 70%),radial-gradient(80% 50% at 0% 105%,rgba(30,24,14,.16),transparent 70%),linear-gradient(180deg,#f1e4c8 0%,#f6f0e3 42%,#eee3cf 100%)}
+body.dark::before{background:radial-gradient(90% 45% at 85% -5%,rgba(214,176,106,.22),transparent 70%),radial-gradient(80% 50% at 0% 105%,rgba(214,176,106,.07),transparent 70%),linear-gradient(180deg,#1a150e 0%,#0f0d0a 50%,#080706 100%)}
 body.reading::before{display:none}
 body:not(.reading)>header.app-header{background:transparent}
-@media(min-width:850px){body::before{background-size:280px 280px;background-position:-110px -80px}}

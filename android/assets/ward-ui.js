@@ -19,6 +19,7 @@
   const pagesWord = n => n === 1 ? 'صفحة' : n === 2 ? 'صفحتان' : n <= 10 ? n + ' صفحات' : n + ' صفحة';
   const surahOf = p => safe(() => chapters[+mushafPages[p].keys[0].split(':')[0] - 1].name_arabic) || '';
   const icon = n => safe(() => uiIcon(n)) || '';
+  const wxDraw = n => (typeof hxSvg === 'function' && safe(() => hxSvg(n))) || icon(n);
 
   /* ------------------------------------------------------------------ data */
   const X = {
@@ -35,10 +36,12 @@
     for (const d of keys) { const t = new Date(d + 'T12:00:00'); run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
     return {cur, best: Math.max(best, cur)};
   }
+  // «وردي» has its own place, apart from «تابع القراءة» and «ختمتي»: the page the last session stopped on
   function nextPage() {
-    const last = X.get().last;
+    const x = X.get(), at = x.at, last = x.last;
+    if (Number.isInteger(at) && at >= 1 && at <= 604) return at;
     if (Number.isInteger(last) && last >= 1 && last <= 604) return last === 604 ? 1 : last + 1;
-    return safe(() => lastReading().page) || 1;
+    return 1;
   }
   function info() {
     const w = wardData(), s = wardStats(), st = streaks(w), remaining = Math.max(0, 604 - s.total);
@@ -88,7 +91,7 @@
     const weekDone = Array.from({length: back + 1}, (_, i) => dayCount(d.w, keyOf(daysAgo(i))) >= d.goal).filter(Boolean).length;
     const read = new Set(d.w.pages);
     const juz = JUZ.map((start, i) => { const end = (JUZ[i + 1] || 605) - 1; let n = 0; for (let p = start; p <= end; p++) if (read.has(p)) n++; const f = n / (end - start + 1); return '<i class="' + (f >= 1 ? 'f' : f > 0 ? 'h' : '') + '" style="--f:' + Math.round(f * 100) + '%" title="الجزء ' + (i + 1) + '"></i>'; }).join('');
-    app.innerHTML = '<div class="wx">' + head('وردي اليومي', 'هدفك اليوم ' + pagesWord(d.goal), 'home', '<button class="wx-ib" data-log aria-label="سجل الورد">' + icon('chart') + '</button><button class="wx-ib" data-goal aria-label="الهدف">' + icon('settings') + '</button>') +
+    app.innerHTML = '<div class="wx">' + head('وردي اليومي', 'هدفك اليوم ' + pagesWord(d.goal), 'home', '<button class="wx-ib" data-log aria-label="سجل الورد">' + wxDraw('chart') + '</button><button class="wx-ib" data-goal aria-label="الهدف">' + wxDraw('settings') + '</button>') +
       '<section class="wx-hero">' + (d.streak === 1 ? '<span class="wx-chip">🔥 أول يوم في سلسلتك</span>' : d.streak ? '<span class="wx-chip">🔥 ' + d.streak + (d.streak === 2 ? ' يومان متتاليان' : d.streak <= 10 ? ' أيام متتالية' : ' يومًا متتاليًا') + '</span>' : '<span class="wx-chip">✨ ابدأ سلسلتك اليوم</span>') +
       '<div class="wx-ring">' + ring(d.today, d.goal, 200) + '<div class="in"><b><span data-count="' + d.today + '">0</span><em> / ' + d.goal + '</em></b><small>' + (done ? 'أتممت ورد اليوم ✓' : 'صفحات اليوم') + '</small></div></div>' +
       '<p class="wx-left">' + (done ? 'ما شاء الله، وصلت هدفك اليوم 🤍' : 'باقي <b>' + pagesWord(left) + '</b> · قرابة ' + Math.max(1, left * 2) + ' دقائق') + '</p>' +
@@ -198,8 +201,12 @@
     el.classList.toggle('lift', !!document.querySelector('.reader-controls:not(.hidden) .reader-bottom, .reader-bottom:not(.hidden)') && safe(() => controlsVisible));
   }
   // visible for three seconds of reading, then out of the way; a touch on the page brings it back
+  const barUp = () => !!safe(() => controlsVisible) && typeof window.rc2Refresh === 'function';
   function showPill(ms = 3000) {
     if (!S.on || view !== 'reader') return;
+    // while the reader bar is up it carries its own «وردي · قرأتها» button: the pill would sit on the bar's
+    // buttons and repeat it, so it waits until the bar is hidden
+    if (barUp()) { clearTimeout(S.timer); S.el?.classList.remove('on'); return; }
     paintPill(); const el = S.el;
     requestAnimationFrame(() => el.classList.add('on'));
     clearTimeout(S.timer); S.timer = setTimeout(() => el.classList.remove('on'), ms);
@@ -275,6 +282,7 @@
         const forward = wasReader && shown.length && Math.min(...now) === last + 1;
         if (forward && inWard && S.on && read >= DWELL * shown.length) autoCount(shown.filter(p => !countedToday(p)));
         if (now.join() !== shown.join()) pageStart();
+        if (S.on && Number.isInteger(pageNumber)) X.set({at: pageNumber});
         if (S.on && S.el?.classList.contains('on')) paintPill();
       } else { S.shown = []; if (S.on) endSession() }
     };
@@ -321,14 +329,14 @@
       '<div class="wx-act"><button data-close>متابعة</button><button class="p" data-again>ابدأ ختمة جديدة</button></div>';
     document.body.appendChild(a);
     a.querySelector('[data-close]').onclick = closeCelebration;
-    a.querySelector('[data-again]').onclick = () => { closeCelebration(); X.set({last: 0}); if (view === 'reader') showPage(1); else startSession() };
+    a.querySelector('[data-again]').onclick = () => { closeCelebration(); X.set({last: 0, at: 1}); if (view === 'reader') showPage(1); else startSession() };
     await frame(); a.classList.add('on'); sound('total', .7);
   }
   const origToggle = window.toggleControls;
   window.toggleControls = function (force) {
     const r = origToggle.apply(this, arguments);
     if (S.on && view === 'reader' && force === undefined) showPill();
-    else if (S.on && S.el) S.el.classList.toggle('lift', !!safe(() => controlsVisible));
+    else if (S.on && S.el) { if (barUp()) { clearTimeout(S.timer); S.el.classList.remove('on'); } else S.el.classList.toggle('lift', !!safe(() => controlsVisible)); }
     return r;
   };
   const prevBack = window.handleNativeBack;

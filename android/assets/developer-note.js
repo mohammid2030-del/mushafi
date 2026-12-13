@@ -1,15 +1,8 @@
 'use strict';
 /* عن المطوّر: رسالة من مطوّر مصحفي + التواصل، كقسم مستقل في صفحة المزيد */
 iconPaths.letter = '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/>';
-const devNoteMore = moreHome;
-moreHome = function (...args) {
-  devNoteMore.apply(this, args);
-  const version = document.querySelector('.app-version'); if (!version) return;
-  version.parentElement.querySelectorAll('.menu-row[onclick="openFeedback()"]').forEach(r => r.remove());
-  if (document.querySelector('.dev-note-menu')) return;
-  version.insertAdjacentHTML('beforebegin', `<div class="section-label"><h2>عن المطوّر</h2></div><div class="content-card menu-list dev-note-menu">${listAction('letter', 'رسالة من مطوّر مصحفي', 'لماذا صنعتُ «مصحفي»؟', 'devNoteOpen()')}${listAction('note', 'تواصل مع المطوّر', 'راسلنا على بريد الدعم', 'openFeedback()')}</div>`);
-  try { uiLocalize(version.parentElement) } catch (e) {}
-};
+
+
 function devNoteOpen() {
   enterSection('dev-note', 'n-more');
   app.innerHTML = sectionHeading('رسالة من المطوّر', 'مطوّر مصحفي', 'moreHome()') + `<div class="dev-note">

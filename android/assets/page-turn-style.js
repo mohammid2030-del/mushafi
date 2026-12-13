@@ -49,29 +49,8 @@ turnPage = async function (delta) {
 };
 
 // Reading comfort sheet: choose the style.
-const ptReadingSettings = showReadingSettings;
-showReadingSettings = function (...args) {
-  const result = ptReadingSettings.apply(this, args);
-  const sheet = document.querySelector('.feature-sheet'), row = sheet?.querySelector('#pref-motion')?.closest('.preference-row');
-  if (!row) return result;
-  const reduced = systemReducedMotion.matches;
-  const box = document.createElement('div'); box.className = 'pt-choice';
-  const paint = () => {
-    const cur = ptCurrent();
-    box.innerHTML = `<span class="pt-choice-head"><strong>تقليب الصفحات</strong><small>${reduced ? 'تقليل الحركة مفعّل من إعدادات جهازك؛ التقليب فوري' : (PT_STYLES.find(s => s[0] === cur) || PT_STYLES[0])[2]}</small></span>
-      <div class="pt-options" role="radiogroup" aria-label="تقليب الصفحات">${PT_STYLES.map(([id, label]) => `<button type="button" role="radio" aria-checked="${cur === id}" class="${cur === id ? 'on' : ''}" data-pt="${id}" ${reduced && id !== 'none' ? 'disabled' : ''}>${ptIcon(id)}<span>${label}</span></button>`).join('')}</div>`;
-    try { uiLocalize(box) } catch (e) {}
-    box.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {
-      const id = b.dataset.pt;
-      if (id === 'none') { localStorage.pageTurnStyle = 'none' }
-      else { localStorage.pageTurnStyle = id; if (!readingPrefs.motion) { readingPrefs.motion = true; localStorage.readingMotion = '1'; applyReadingPrefs() } }
-      try { if (readingPrefs.haptics) tactile() } catch (e) {}
-      paint();
-    });
-  };
-  paint(); row.replaceWith(box);
-  return result;
-};
+
+
 function ptIcon(id) {
   const p = { curl: '<path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5"/><path d="M5 20c4-1 7-4 9-8"/>', slide: '<rect x="3" y="5" width="9" height="14" rx="2"/><path d="M15 9l3 3-3 3"/><path d="M18 12h-4"/>', none: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M13 8l-3 4h4l-3 4"/>' }[id];
   return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;

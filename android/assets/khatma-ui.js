@@ -165,3 +165,29 @@
     }
   };
 })();
+
+/* Back from «ختمتي» and its setup always returns to the page the khatma was opened from
+   (Home, More, the Mushaf hub…), never into the khatma again: finishing the setup opens
+   ختمتي from inside the setup, which used to make the setup (and so ختمتي) its own way back. */
+(function () {
+  let origin = null;
+  const inKhatma = () => view === 'khatma' || view === 'khatma-setup' || (view === 'reader' && typeof khatmaReading !== 'undefined' && khatmaReading);
+  const keep = () => {
+    if (!origin || typeof systemBackParents === 'undefined') return;
+    if (view === 'khatma') systemBackParents.set('khatma', origin);
+    // a first plan's setup goes back where the user came from; a new plan started from ختمتي goes back to ختمتي
+    let has = false; try { has = !!khatmaLoad() } catch (e) {}
+    if (view === 'khatma-setup' && !has && (typeof khatmaSetupStep === 'undefined' || khatmaSetupStep === 0)) systemBackParents.set('khatma-setup', origin);
+  };
+  const wrap = name => {
+    const prev = window[name]; if (typeof prev !== 'function') return;
+    const w = function (...args) {
+      if (!inKhatma() && typeof systemBackRestoring !== 'undefined' && !systemBackRestoring) { try { origin = systemBackRoute() || null } catch (e) { origin = null } }
+      const r = prev.apply(this, args); keep(); return r;
+    };
+    if (prev.navWrapped) w.navWrapped = true;
+    window[name] = w;
+    try { if (name === 'khatmaHome') khatmaHome = w; else khatmaSetup = w } catch (e) {}
+  };
+  wrap('khatmaHome'); wrap('khatmaSetup');
+})();

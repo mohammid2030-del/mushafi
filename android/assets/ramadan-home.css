@@ -1,0 +1,167 @@
+/* Home in Ramadan (ramadan-home.js): the top of Home in the look of «رمضان يقترب», from three days before the 1st
+   to the last day; Home returns to its usual sky on Eid. */
+
+/* the scene */
+.hl-sky.night.rh-sky{position:relative;overflow:hidden;background:radial-gradient(95% 34% at 50% 6%,rgba(201,157,82,.2),transparent 70%),linear-gradient(180deg,#0b0a08 0%,#100e0b 55%,#15120d 100%)}
+html body .hl-sky-slot .hl-sky.night.rh-sky{background-size:100% 100%!important;background-color:#15120d!important}
+.hl-sky.rh-sky::before{background:radial-gradient(circle,rgba(217,180,106,.14),transparent 62%)}
+.rh-sky .ps-moon{display:none}
+/* the sky's long fade into the page would sit under the verse and the button: here it is kept to the very end */
+html body .hl-sky-slot .hl-sky.rh-sky{padding-bottom:144px!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important}
+
+/* lanterns hanging from the top of the screen */
+.rh-lns{position:absolute;top:0;left:0;right:0;height:calc(150px + var(--app-safe-top,0px));z-index:1;pointer-events:none}
+.rh-ln{position:absolute;top:0;width:40px;margin-left:-20px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:rhSwing 4.4s ease-in-out infinite;animation-delay:calc(var(--sw) * -1)}
+.rh-str{display:block;width:1.4px;background:linear-gradient(180deg,rgba(201,157,82,.35),#c99d52)}
+.rh-lsvg{display:block;margin-top:-1px;filter:drop-shadow(0 0 10px rgba(243,207,126,.45))}
+@keyframes rhSwing{0%,100%{rotate:-2.5deg}50%{rotate:2.5deg}}
+
+/* the header: the Mushafi crescent in the middle, the greeting under it, no qibla */
+body.rh-on.home-screen:not(.reading):not(.onboarding)>header.home-logo-header{grid-template-columns:minmax(0,1fr)!important;justify-items:center;gap:4px}
+body.rh-on.home-screen>header.home-logo-header .home-left-actions{display:none!important}
+body.rh-on.home-screen>header.home-logo-header .brand-button{order:-1;width:auto;position:relative;z-index:3}
+body.rh-on.home-screen>header.home-logo-header .brand-button small{display:none}
+body.rh-on.home-screen>header.home-logo-header .brand-emblem{width:58px!important;height:56px!important;background:url(images/mushafi-mark.png) center/contain no-repeat!important;filter:drop-shadow(0 0 18px rgba(243,220,166,.45))}
+body.rh-on.home-screen>header.home-logo-header .brand-emblem>*{display:none!important}
+body.rh-on.home-screen>header.home-logo-header .home-user-welcome{justify-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;z-index:3}
+body.rh-on.home-screen>header.home-logo-header .home-user-welcome strong{color:#f2e9d6!important}
+body.rh-on.home-screen>header.home-logo-header .home-user-welcome small{color:#d9b46a!important}
+body.rh-on.home-screen>header.home-logo-header .home-sync-state{color:rgba(242,233,214,.6)!important;justify-content:center}
+
+/* while the front shows, the countdown section and the journey banner below are not shown */
+body.rh-on.home-screen #sh-season,body.rh-pv-after.home-screen #sh-season[data-id=ramadan]{display:none!important}
+
+/* the middle */
+.rh-body{padding-top:10px!important;gap:0!important;width:100%}
+.rh-mid{display:flex;flex-direction:column;align-items:center;width:100%;color:#f2e9d6}
+.rh-k{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#d9b46a;margin-top:2px}
+.rh-k::before,.rh-k::after{content:"";width:26px;height:1.4px;background:linear-gradient(90deg,transparent,#d9b46a)}.rh-k::after{transform:scaleX(-1)}
+.rh-g{background:linear-gradient(170deg,#f6e2ad 10%,#c99d52 55%,#9a7232);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 18px rgba(168,128,60,.35));font-weight:800}
+.rh-days{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:-2px}
+.rh-days b{font-size:92px;line-height:1.05;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.rh-days.one b{font-size:64px;letter-spacing:0;line-height:1.3}
+.rh-days>span{font-size:20px;font-weight:800;text-align:start;line-height:1.25;color:#f2e9d6}
+.rh-days>span small{display:block;font-size:11.5px;color:#a89a80;font-weight:700}
+.rh-sub{margin:4px 0 0;font-size:13px;font-weight:700;color:#a89a80}.rh-sub.top{margin:8px 0 2px;font-size:14.5px;color:#cfc4ad;font-weight:800}
+.rh-sub bdi{color:#e9d6a8;font-variant-numeric:tabular-nums}
+.rh-big{font-size:56px;line-height:1.12;font-variant-numeric:tabular-nums;letter-spacing:1px;direction:ltr}
+.rh-big.xl{font-size:80px}
+.rh-big bdi{all:unset}
+.rh-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(217,180,106,.28);font-size:11.5px;font-weight:800;color:#d9c9a6;line-height:1.6}
+.rh-chip b,.rh-chip bdi{color:#f6e2ad;font-variant-numeric:tabular-nums}
+.rh-chip.wide{margin-top:12px;border-radius:999px;padding:7px 16px;font-size:12.5px;max-width:100%;text-align:center}
+.rh-chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* the arc of the fast / of the night */
+.rh-arc{position:relative;width:min(330px,100%);aspect-ratio:330/124;margin:6px auto 0}
+.rh-arc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rh-arc .tr{fill:none;stroke:rgba(255,255,255,.12);stroke-width:3;stroke-dasharray:2 6;stroke-linecap:round}
+.rh-arc .pr{fill:none;stroke:#e2bd72;stroke-width:3.2;stroke-linecap:round}
+.rh-arc .gl{fill:#ffd27a;opacity:.25}.rh-arc .dt{fill:#fff1c9}
+.rh-arc.moon .pr{stroke:#cdb98f}.rh-arc.moon .gl{fill:#e9dcc0;opacity:.18}.rh-arc.moon .dt{fill:#f3ecdc}
+.rh-al{position:absolute;bottom:-14px;font-size:10.5px;font-weight:800;color:#a89a80;white-space:nowrap}
+.rh-al.s{right:0}.rh-al.e{left:0}
+.rh-ain{position:absolute;inset:30% 0 0;display:flex;flex-direction:column;align-items:center}
+.rh-al.t{position:static;font-size:14px;color:#cfc4ad}
+
+/* under the prayer times */
+.rh-bot{position:relative;z-index:2;text-align:center;padding:6px 6px 0;color:#f2e9d6}
+.rh-bot p{color:#f2e9d6}
+.rh-ay{margin:10px 6px 0;font-family:var(--quran-font,'KFGQPC Uthmanic Script HAFS'),'Amiri Quran',serif;font-size:22px;line-height:1.9}
+.rh-ay>span{color:#c9a35a}
+.rh-ay.h{font-family:var(--ui-font,AppArabic),sans-serif;font-size:17px;font-weight:700;line-height:1.8}
+.rh-ay small{display:block;font-family:var(--ui-font,AppArabic),sans-serif;font-size:11.5px;font-weight:800;color:#c9a35a}
+
+/* first appearance of a state */
+.rh-in>*{animation:rhUp .8s cubic-bezier(.2,.7,.2,1) both}
+.rh-in>*:nth-child(2){animation-delay:.08s}.rh-in>*:nth-child(3){animation-delay:.16s}.rh-in>*:nth-child(4){animation-delay:.24s}
+@keyframes rhUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* preview panel */
+.rh-pv{all:unset;position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(var(--app-safe-bottom,0px) + 104px);display:flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;background:rgba(246,220,155,.95);color:#2a1d08;font:700 12px var(--ui-font,AppArabic),sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
+.rh-pv b{font-weight:800}
+
+@media (prefers-reduced-motion:reduce){.rh-ln{animation:none}.rh-in>*{animation:none}}
+
+/* ---------- light theme: ivory and gold ---------- */
+html body .hl-sky-slot .hl-sky.rh-sky.rh-light{background:radial-gradient(95% 34% at 50% 6%,rgba(217,170,90,.28),transparent 70%),linear-gradient(180deg,#f3e4c4 0%,#f8efdc 45%,#fbf5e8 100%)!important;background-size:100% 100%!important;background-color:#fbf5e8!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),transparent 100%)!important}
+.hl-sky.rh-sky.rh-light::before{background:radial-gradient(circle,rgba(217,170,90,.22),transparent 62%)}
+.rh-light .rh-str{background:linear-gradient(180deg,rgba(166,124,55,.3),#a67c37)}
+.rh-light .rh-lsvg{filter:drop-shadow(0 4px 10px rgba(166,124,55,.35))}
+.rh-light .hl-sky-top,.rh-light .hl-place,.rh-light .hl-place-city{color:#2b2214}
+.rh-light .rh-mid,.rh-light .rh-bot,.rh-light .rh-bot p,.rh-light .rh-days>span{color:#2b2214}
+.rh-light .rh-k{color:#a67c37}.rh-light .rh-k::before{background:linear-gradient(90deg,transparent,#a67c37)}.rh-light .rh-k::after{background:linear-gradient(90deg,transparent,#a67c37)}
+.rh-light .rh-g{background:linear-gradient(170deg,#d9b46a 5%,#a67c37 50%,#6e4f1e);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 6px 14px rgba(166,124,55,.25))}
+.rh-light .rh-days>span small,.rh-light .rh-sub,.rh-light .rh-al{color:#8a7a5f}
+.rh-light .rh-sub.top,.rh-light .rh-al.t{color:#5a4a30}
+.rh-light .rh-sub bdi{color:#7a5a22}
+.rh-light .rh-chip{background:rgba(255,255,255,.65);border-color:rgba(166,124,55,.3);color:#5a4a30;box-shadow:0 6px 14px -10px rgba(120,86,34,.5)}
+.rh-light .rh-chip b,.rh-light .rh-chip bdi{color:#7a5a22}
+.rh-light .rh-arc .tr{stroke:rgba(120,86,34,.22)}
+.rh-light .rh-arc .pr{stroke:#b98a3e}
+.rh-light .rh-arc .gl{fill:#f0b84f;opacity:.3}.rh-light .rh-arc .dt{fill:#e2a43a}
+.rh-light .rh-arc.moon .pr{stroke:#8f7a52}.rh-light .rh-arc.moon .gl{fill:#8f7a52;opacity:.15}.rh-light .rh-arc.moon .dt{fill:#6e5a36}
+.rh-light .rh-ay>span,.rh-light .rh-ay small{color:#a67c37}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .brand-emblem{background-image:url(images/mushafi-mark-gold.png)!important;filter:drop-shadow(0 6px 16px rgba(166,124,55,.35))}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .home-user-welcome strong{color:#2b2214!important}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .home-user-welcome small{color:#a67c37!important}
+body.rh-on:not(.dark).home-screen>header.home-logo-header .home-sync-state{color:#8a7a5f!important}
+
+/* ---------- «نور الفوانيس»: the weather in the lanterns' light ---------- */
+.rhw{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.rhw i{position:absolute;display:block}
+.rhw-halo{width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,128,.42),rgba(255,190,90,.12) 45%,transparent 70%);opacity:var(--o);animation:rhwPulse 3.6s ease-in-out infinite;animation-delay:var(--d)}
+.rh-light .rhw-halo{background:radial-gradient(circle,rgba(255,196,96,.38),rgba(240,170,70,.1) 45%,transparent 70%)}
+.rhw-star{width:var(--s);height:var(--s);background:linear-gradient(#fff3c8,#e8bf6a);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:rhwTw var(--t) ease-in-out infinite;animation-delay:var(--d)}
+.rhw-dot{width:2px;height:2px;border-radius:50%;background:#f6e6b8;animation:rhwTw var(--t) ease-in-out infinite;animation-delay:var(--d)}
+.rh-light .rhw-star{background:linear-gradient(#e9c06a,#a67c37)}.rh-light .rhw-dot{background:#c79a4e}
+.rhw-mote{width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff3c8,rgba(240,196,110,.4) 60%,transparent);animation:rhwMote var(--t) ease-in-out infinite;animation-delay:var(--d)}
+.rh-light .rhw-mote{background:radial-gradient(circle,#e9b75c,rgba(200,150,70,.35) 60%,transparent)}
+.rhw-cloud{left:0;width:var(--w);height:calc(var(--w) * .32);border-radius:50%;background:rgba(120,98,70,.9);filter:blur(var(--b));opacity:var(--o);animation:rhwDrift var(--t) linear infinite;animation-delay:var(--d)}
+.rhw-cloud.dk{background:rgba(80,72,64,.95)}
+.rh-light .rhw-cloud{background:rgba(255,248,232,.95)}.rh-light .rhw-cloud.dk{background:rgba(196,184,164,.95)}
+.rhw-drop{top:0;width:1.3px;height:13px;border-radius:2px;background:linear-gradient(transparent,rgba(200,210,230,.55));rotate:4deg;animation:rhwFall var(--t) linear infinite;animation-delay:var(--d)}
+.rhw-drop.nr{width:2px;height:24px}
+.rh-light .rhw-drop{background:linear-gradient(transparent,rgba(110,90,60,.5))}
+.rhw-drop.gd,.rh-light .rhw-drop.gd{width:1.6px;height:18px;background:linear-gradient(transparent,rgba(255,214,130,.95))}
+.rhw-rain{position:absolute;inset:0}
+.rhw-near{-webkit-mask:linear-gradient(#000 0,#000 calc(170px + var(--app-safe-top,0px)),transparent calc(240px + var(--app-safe-top,0px)));mask:linear-gradient(#000 0,#000 calc(170px + var(--app-safe-top,0px)),transparent calc(240px + var(--app-safe-top,0px)))}
+.rhw-drip{width:3px;height:6px;margin-left:-1.5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:linear-gradient(#fff3c8,#e0ac55);animation:rhwDrip 2.4s ease-in infinite;animation-delay:var(--d)}
+.rhw-flash{inset:0;background:rgba(255,248,225,.9);opacity:0;animation:rhwFlash 7s linear infinite}
+.rhw-haze{inset:0;background:linear-gradient(180deg,rgba(200,140,60,var(--a)) 0%,rgba(170,110,45,calc(var(--a) * .7)) 55%,transparent 100%)}
+.rhw-band{left:0;width:300px;height:var(--h);background:linear-gradient(90deg,transparent,rgba(214,160,80,var(--a)),transparent);filter:blur(14px);animation:rhwDust var(--t) linear infinite;animation-delay:var(--d)}
+.rhw-grain{left:0;width:var(--l);height:1px;background:rgba(240,200,130,.6);animation:rhwDust var(--t) linear infinite;animation-delay:var(--d)}
+.rh-light .rhw-grain{background:rgba(170,120,50,.5)}
+.rh-sky.rhw-windy .rh-ln{animation-name:rhwSwingW;animation-duration:1.8s}
+.rh-sky.rhw-rainy .rh-ln{animation-name:rhwSwingR;animation-duration:3s}
+@keyframes rhwPulse{0%,100%{opacity:calc(var(--o) * .55);transform:scale(.9)}50%{opacity:var(--o);transform:scale(1.08)}}
+@keyframes rhwTw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@keyframes rhwMote{0%,100%{translate:0 0;opacity:.2}50%{translate:10px -18px;opacity:.9}}
+@keyframes rhwDrift{from{translate:-420px 0}to{translate:470px 0}}
+@keyframes rhwFall{from{translate:0 -60px}to{translate:-40px 560px}}
+@keyframes rhwDrip{0%{translate:0 0;opacity:0}10%{opacity:1}100%{translate:0 300px;opacity:0}}
+@keyframes rhwDust{from{translate:-160px 0}to{translate:560px 0}}
+@keyframes rhwFlash{0%,90%,100%{opacity:0}91%{opacity:.75}93%{opacity:.1}95%{opacity:.5}}
+@keyframes rhwSwingW{0%,100%{rotate:-7deg}50%{rotate:5deg}}
+@keyframes rhwSwingR{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+@media (prefers-reduced-motion:reduce){.rhw i{animation:none!important}.rhw-rain,.rhw-drip,.rhw-flash,.rhw-grain,.rhw-band{display:none}}
+/* preview sheet (developers and store reviewers) */
+.rhp{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,8,5,.35);padding:0 10px calc(var(--app-safe-bottom,0px) + 10px);font-family:var(--ui-font,AppArabic),sans-serif}
+.rhp-in{width:100%;max-width:560px;max-height:82vh;overflow:auto;box-sizing:border-box;border-radius:26px;padding:16px 18px 18px;color:#2a1d0c;background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(255,248,232,.94));border:1px solid #fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+body.dark .rhp-in{color:#efe6d6;background:linear-gradient(150deg,rgba(44,40,34,.98),rgba(24,22,19,.97));border-color:rgba(255,255,255,.12)}
+.rhp-h{display:flex;justify-content:space-between;align-items:center}.rhp-h b{font-size:17px;font-weight:800}
+.rhp-x{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(183,134,60,.14)}
+.rhp-t{margin:14px 0 8px;font-size:13px;font-weight:800;color:#a27b3e}body.dark .rhp-t{color:#d9b46a}
+.rhp-seg{display:flex;flex-wrap:wrap;gap:6px}
+.rhp-seg button,.rhp-days button,.rhp-row button{all:unset;cursor:pointer;padding:8px 13px;border-radius:12px;font-size:13px;font-weight:700;background:rgba(183,134,60,.1);border:1px solid rgba(183,134,60,.22)}
+.rhp-seg button.on,.rhp-days button.on,.rhp-row .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}
+.rhp-days{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.rhp-days button{padding:7px 0;text-align:center}
+.rhp-row{display:flex;gap:8px;margin-top:18px}.rhp-row button{flex:1;text-align:center;padding:12px}
+.rhp-code{position:fixed;inset:0;z-index:200;background:rgba(10,8,5,.45);display:flex;align-items:center;justify-content:center;padding:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rhp-code form{width:100%;max-width:340px;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:6px;color:#2a1d0c;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,248,232,.85));border:1px solid #fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+body.dark .rhp-code form{color:#efe6d6;background:linear-gradient(150deg,rgba(44,40,34,.96),rgba(24,22,19,.94));border-color:rgba(255,255,255,.12)}
+.rhp-code b{font-size:17px}.rhp-code small{opacity:.7;font-size:12.5px}
+.rhp-code input{margin:10px 0 6px;font:600 17px system-ui;letter-spacing:1px;text-align:center;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.4);background:rgba(255,255,255,.6);color:inherit}
+body.dark .rhp-code input{background:rgba(255,255,255,.06)}
+.rhp-code div{display:flex;gap:8px}.rhp-code button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.3);background:none;color:inherit;font:inherit;font-weight:700}
+.rhp-code .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}

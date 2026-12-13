@@ -6,7 +6,6 @@
 .mp-profile .mp-who{flex:1;min-width:0}
 .mp-profile strong{display:block;font-size:18px;color:var(--ink)}
 .mp-profile small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-top:3px}
-.mp-profile .mp-btn{flex:none;padding:8px 15px;border-radius:99px;font-size:13px;font-weight:700;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
 .mp-h{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:var(--ink);margin:0 6px 10px}
 .mp-h .ui-icon{width:18px;height:18px;color:var(--gold)}
 .mp-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;padding:16px 8px;margin:0 0 26px;border-radius:24px;background:var(--glass-card,var(--paper));border:1px solid var(--line);box-shadow:var(--shadow)}
