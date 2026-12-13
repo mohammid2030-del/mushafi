@@ -46,12 +46,29 @@
      under the finger does not jump away while the page reflows around it. */
   function set(k, anchor) {
     if (!F[k] || k === get()) return;
-    const y0 = anchor && anchor.isConnected ? anchor.getBoundingClientRect().top : null;
-    try { localStorage.uiTextSize = k; } catch (e) {}
-    apply(k);
-    if (y0 != null) { const dy = anchor.getBoundingClientRect().top - y0; if (Math.abs(dy) > 0.5) window.scrollBy(0, dy); }
-    // whatever measured the page at the old size measures it again
-    requestAnimationFrame(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
+    const change = () => {
+      const y0 = anchor && anchor.isConnected ? anchor.getBoundingClientRect().top : null;
+      try { localStorage.uiTextSize = k; } catch (e) {}
+      apply(k);
+      // Home's sky is sized in screen pixels for the old size: measure it again before the new picture is taken
+      try { if (typeof view !== 'undefined' && view === 'home') { if (typeof hlBleed === 'function') hlBleed(); if (typeof hlLift === 'function') hlLift(); } } catch (e) {}
+      if (y0 != null) { const dy = anchor.getBoundingClientRect().top - y0; if (Math.abs(dy) > 0.5) window.scrollBy(0, dy); }
+    };
+    const done = () => requestAnimationFrame(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} });   // whatever measured the page measures it again
+    let still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (still || typeof document.startViewTransition !== 'function') { change(); done(); return; }
+    /* The screen zooms from the old size to the new one around the button pressed (View Transitions:
+       the old picture grows or shrinks into the new while they cross), so text and icons follow the
+       choice smoothly instead of jumping. */
+    const h = document.documentElement, r0 = F[get()], r1 = F[k];
+    const box = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
+    h.style.setProperty('--ts-r', String(r0 / r1));
+    h.style.setProperty('--ts-ri', String(r1 / r0));
+    h.style.setProperty('--ts-o', box ? `50% ${Math.round(box.top + box.height / 2)}px` : '50% 40%');
+    h.classList.add('ts-morph');
+    const clear = () => h.classList.remove('ts-morph');
+    let t; try { t = document.startViewTransition(change); } catch (e) { clear(); change(); done(); return; }
+    t.finished.catch(() => {}).then(() => { clear(); done(); });
   }
   window.uiTextSize = { get, set, sizes: F };
 })();

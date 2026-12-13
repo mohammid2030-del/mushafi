@@ -129,3 +129,9 @@ html.theme-fading::view-transition-old(root),html.theme-fading::view-transition-
 html.theme-fading::view-transition-group(root){animation-duration:.5s}
 /* without View Transitions: the colours ease across instead of jumping */
 html.theme-easing body,html.theme-easing body *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease!important}
+/* changing the text size: the screen zooms from the old size into the new around the button pressed (text-size.js) */
+html.ts-morph::view-transition-old(root),html.ts-morph::view-transition-new(root){transform-origin:var(--ts-o,50% 40%);animation-duration:.45s;animation-timing-function:cubic-bezier(.3,.8,.25,1);mix-blend-mode:normal}
+html.ts-morph::view-transition-old(root){animation-name:tsOut}
+html.ts-morph::view-transition-new(root){animation-name:tsIn}
+@keyframes tsOut{from{transform:none;opacity:1}to{transform:scale(var(--ts-ri,1));opacity:0}}
+@keyframes tsIn{from{transform:scale(var(--ts-r,1));opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
