@@ -136,12 +136,6 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- Season podcast episodes («ثلاثون ليلة من نور») -->
-        <service
-            android:name="com.mushafi.app.PodcastPlaybackService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
         <!-- Adhan audio started from the prayer alarm -->
         <service
             android:name="com.mushafi.app.AdhanPlaybackService"

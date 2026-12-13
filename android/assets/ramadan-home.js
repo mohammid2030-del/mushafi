@@ -136,29 +136,29 @@
       return { key: 'prep' + days + (eve ? 'e' : ''), html: `<span class="rh-k">${eve ? T('أول ليالي رمضان') : days === 1 ? T('رمضان يبدأ') : T('رمضان بعد')}</span>${big}
         <p class="rh-sub">${eve ? T('صلاة التراويح الليلة بإذن الله') : `${T('حتى الأول من رمضان')} ${count(start)}`}</p>
         ${cur && next ? hint(`${names(cur.key)} ${T('الآن')} · ${names(next.key)} ${T('بعد')} ${count(next.time)}`, ' wide') : ''}`,
-        bot: verse('شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ', 'البقرة · ١٨٥') + cta(T('ابدأ الاستعداد'), 'RJ.prep()') };
+        bot: verse('شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ', 'البقرة · ١٨٥') };
     }
     const n = st.day;
-    if (!d) return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span><div class="rh-days"><b class="rh-g">${n}</b><span>${T('رمضان')}<small>${A(st.hy)} هـ</small></span></div>`, bot: station(n) };
+    if (!d) return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span><div class="rh-days"><b class="rh-g">${n}</b><span>${T('رمضان')}<small>${A(st.hy)} هـ</small></span></div>` };
     const fajr = d.fajr, maghrib = d.maghrib;
     if (now >= fajr && now < maghrib) {
       const left = maghrib - now;
       if (left <= 15 * MIN) return { key: 'iftar' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span>
           <p class="rh-sub top">${T('اقترب الإفطار · أكثِر من الدعاء')}</p><div class="rh-big xl rh-g">${count(maghrib)}</div>
           ${hint(`«${T('ذهب الظمأ، وابتلّت العروق، وثبت الأجر إن شاء الله')}»`, ' wide')}`,
-        bot: hadith('للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه', 'متفق عليه') + station(n, T('أدعية رمضان'), "RJ.x('duas')", 'hands') };
+        bot: hadith('للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه', 'متفق عليه') };
       const f = (now - fajr) / (maghrib - fajr);
       return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span>
           ${arc(f, `${T('الإمساك')} ${clock(fajr, zone)}`, `${T('الإفطار')} ${clock(maghrib, zone)}`, `<span class="rh-al t">${T('الإفطار بعد')}</span><div class="rh-big rh-g">${count(maghrib)}</div>`)}
           <div class="rh-chips">${hint(`${T('صُمت')} <b>${A(Math.floor(f * 100))}٪</b> ${T('من يومك')}`)}${next && next.time < maghrib ? hint(`${names(next.key)} ${T('بعد')} ${count(next.time)}`) : ''}</div>`,
-        bot: hadith('من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه', 'متفق عليه') + station(n, T('أدعية رمضان'), "RJ.x('duas')", 'hands') };
+        bot: hadith('من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه', 'متفق عليه') };
     }
     // the night: after Maghrib it is the night of the next day; before Fajr, the night of today
     const after = now >= maghrib, night = after ? n + 1 : n;
     const from = after ? maghrib : (prevDay(data, d)?.maghrib || maghrib - DAY), to = after ? (nextDay(data, d)?.fajr || fajr + DAY) : fajr;
     if (after && n >= st.days) return { key: 'eve', html: `<span class="rh-k">${T('ليلة العيد')}</span><p class="rh-sub top">${T('تقبّل الله منا ومنكم صالح الأعمال')}</p>
           <div class="rh-big rh-g">${count(to)}</div><p class="rh-sub">${T('حتى الفجر')}</p>`,
-      bot: verse('وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ', 'البقرة · ١٨٥') + cta(T('حصاد رمضان'), "RJ.x('harvest')") };
+      bot: verse('وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ', 'البقرة · ١٨٥') };
     const third = from + (to - from) * 2 / 3, odd = night >= 21 && night % 2 === 1;
     // between Maghrib and Isha the count is to Isha; from Isha on it is to imsak
     const isha = after ? d.isha : 0, toIsha = after && isha > now;
@@ -168,17 +168,10 @@
         <div class="rh-chips">${hint(`${T('الإمساك')} <b>${clock(to, zone)}</b>`)}${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}</div>` : `${kick}
         ${arc((now - from) / (to - from), `${T('الإفطار')} ${clock(from, zone)}`, `${T('الإمساك')} ${clock(to, zone)}`, `<span class="rh-al t">${T('الإمساك بعد')}</span><div class="rh-big rh-g">${count(to)}</div>`, true)}
         <div class="rh-chips">${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}${hint(T('تسحّروا فإن في السحور بركة'))}</div>`,
-      bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') + station(n, odd ? T('ليالي العشر') : T('أدعية الليل'), odd ? "RJ.x('nights')" : "RJ.x('duas')", 'moon') };
+      bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') };
   }
   const verse = (t, ref) => `<p class="rh-ay" lang="ar" dir="rtl" translate="no"><span>﴿</span>${t}<span>﴾</span><small>${ref}</small></p>`;
   const hadith = (t, ref) => `<p class="rh-ay h" lang="ar" dir="rtl" translate="no">«${t}»<small>${T(ref)}</small></p>`;
-  const cta = (t, on) => `<button class="rh-cta" onclick="${on}"><span class="sp">✦</span><span>${t}</span></button>`;
-  // the main button always leads to today's station; what suits the hour sits beside it as a small link
-  const SIC = {
-    hands: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21v-6l-3-4V5a1.5 1.5 0 0 1 3 0v5M16 21v-6l3-4V5a1.5 1.5 0 0 0-3 0v5M8 10l2 3v3M16 10l-2 3v3"/></svg>',
-    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
-  };
-  const station = (n, t, on, icon) => `<div class="rh-ctas">${cta(`${T('محطة اليوم')} ${A(n)}`, `RJ.day(${n})`)}${t ? `<button class="rh-link" onclick="${on}">${SIC[icon] || ''}<span>${t}</span></button>` : ''}</div>`;
 
   /* the sky's markup, turned into the Ramadan front */
   let lastMid = null;
@@ -305,26 +298,75 @@
     document.body.classList.toggle('rh-pv-after', !!st?.preview && ['eid', 'after', 'closed'].includes(st.phase));
     if (!st?.preview || view !== 'home') return;
     const L = { soon: 'قبل الفتح', prep: 'الاستعداد', live: 'اليوم ' + A(st.day), eid: 'العيد', after: 'ما بعد العيد', closed: 'مغلق' };
-    app.insertAdjacentHTML('beforeend', `<button id="rh-pv" class="rh-pv" onclick="RJ.previewPanel()"><b>${T('معاينة رمضان')}</b><span>${T(L[st.phase] || '')}</span></button>`);
+    app.insertAdjacentHTML('beforeend', `<button id="rh-pv" class="rh-pv" onclick="RH.previewPanel()"><b>${T('معاينة رمضان')}</b><span>${T(L[st.phase] || '')}</span></button>`);
   }
 
-  /* the preview panel gains a row of times of day while the season is shown in prep or live */
-  function addTimesOfDay() {
-    if (typeof RJ === 'undefined' || !RJ.previewPanel || RJ._rhTod) return;
-    const prevPanel = RJ.previewPanel;
-    RJ.previewPanel = async function () {
-      await prevPanel.apply(this, arguments);
-      const p = E()?.preview?.state?.(); if (!p?.on || view !== 'ramadan-x') return;
-      const seg = app.querySelector('.rj-days-grid'); if (!seg || app.querySelector('.rh-tods')) return;
-      let wx = ''; try { wx = sessionStorage.getItem('rh.wx.pv') || '' } catch (e) {}
-      seg.insertAdjacentHTML('afterend', `<p class="rh-tods-t">${T('وقت اليوم في واجهة الرئيسية')}</p><div class="rj-seg wrap rh-tods">${TODS.map(([k, t]) => `<button class="${(p.tod || 'now') === k ? 'on' : ''}" onclick="RJ.pvTod('${k}')">${T(t)}</button>`).join('')}</div>
-        <p class="rh-tods-t">${T('الطقس في واجهة الرئيسية')}</p><div class="rj-seg wrap rh-tods">${WX_PV.map(([k, t]) => `<button class="${wx === k ? 'on' : ''}" onclick="RJ.pvWx('${k}')">${T(t)}</button>`).join('')}</div>`);
-    };
-    RJ.pvTod = k => { E().preview.set({ tod: k }); try { AndroidReader?.haptic?.(0) } catch (e) {} RJ.previewPanel() };
-    RJ.pvWx = k => { try { k ? sessionStorage.setItem('rh.wx.pv', k) : sessionStorage.removeItem('rh.wx.pv') } catch (e) {} try { AndroidReader?.haptic?.(0) } catch (e) {} RJ.previewPanel() };
-    RJ._rhTod = true;
+  /* ---------- preview (developers and store reviewers): a sheet over Home ----------
+     Opened by a long press on the season's countdown or on the Ramadan front (a code is asked the first time),
+     and from the «معاينة رمضان» pill while previewing. Every choice shows on Home straight away. */
+  const PH = [['soon', 'قبل الفتح'], ['prep', 'الاستعداد'], ['live', 'أيام الشهر'], ['eid', 'العيد'], ['after', 'ما بعد العيد']];
+  const hap = () => { try { AndroidReader?.haptic?.(0) } catch (e) {} };
+  function codeSheet() {
+    return new Promise(res => {
+      document.querySelector('.rhp-code')?.remove();
+      const w = document.createElement('div'); w.className = 'rhp-code'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T('رمز المعاينة'));
+      w.innerHTML = `<form><b>${T('رمز المعاينة')}</b><small>${T('للمطورين ومراجعي المتجر')}</small><input autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-label="${T('رمز المعاينة')}"><div><button type="button" class="no">${T('إلغاء')}</button><button class="go">${T('دخول')}</button></div></form>`;
+      document.body.append(w);
+      const done = v => { w.remove(); res(v) };
+      w.addEventListener('click', e => { if (e.target === w) done(null) });
+      w.querySelector('.no').onclick = () => done(null);
+      w.querySelector('form').onsubmit = e => { e.preventDefault(); done(w.querySelector('input').value) };
+      setTimeout(() => w.querySelector('input').focus(), 60);
+    });
   }
-  addTimesOfDay();
+  async function previewPanel() {
+    const eng = E(); if (!eng?.preview) return;
+    if (!season()?.preview) {
+      const code = eng.preview.dev ? 'dev' : await codeSheet();
+      if (code == null) return;
+      if (!(await eng.preview.unlock(code))) { try { showSmallNotice(T('رمز غير صحيح')) } catch (e) {} return }
+    }
+    paintPanel();
+  }
+  function paintPanel() {
+    const st = season(), p = E()?.preview?.state?.() || {};
+    if (!st?.preview) { closePanel(); return }
+    let wx = ''; try { wx = sessionStorage.getItem('rh.wx.pv') || '' } catch (e) {}
+    const seg = (items, on, act) => `<div class="rhp-seg">${items.map(([k, t]) => `<button type="button" class="${on === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${T(t)}</button>`).join('')}</div>`;
+    const live = st.phase === 'live', ramadan = st.phase === 'prep' || live;
+    const html = `<div class="rhp-in"><div class="rhp-h"><b>${T('معاينة رمضان')}</b><button type="button" class="rhp-x" data-act="close" aria-label="${T('إغلاق')}">✕</button></div>
+      <p class="rhp-t">${T('المرحلة')}</p>${seg(PH, p.phase || st.phase, 'phase')}
+      ${live || p.phase === 'live' ? `<p class="rhp-t">${T('اليوم')}</p><div class="rhp-days">${Array.from({ length: 30 }, (_, i) => `<button type="button" class="${st.day === i + 1 ? 'on' : ''}" data-act="day" data-k="${i + 1}">${A(i + 1)}</button>`).join('')}</div>` : ''}
+      ${ramadan ? `<p class="rhp-t">${T('وقت اليوم في واجهة الرئيسية')}</p>${seg(TODS, p.tod || 'now', 'tod')}
+      <p class="rhp-t">${T('الطقس في واجهة الرئيسية')}</p>${seg(WX_PV, wx, 'wx')}` : ''}
+      <div class="rhp-row"><button type="button" class="go" data-act="close">${T('تم')}</button><button type="button" data-act="end">${T('إنهاء المعاينة')}</button></div></div>`;
+    let w = document.querySelector('.rhp');
+    if (!w) {
+      w = document.createElement('div'); w.className = 'rhp'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T('معاينة رمضان'));
+      w.addEventListener('click', e => {
+        if (e.target === w) return closePanel();
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const k = b.dataset.k, act = b.dataset.act; hap();
+        if (act === 'close') return closePanel();
+        if (act === 'end') { closePanel(); E().preview.end(); try { sessionStorage.removeItem('rh.wx.pv') } catch (e) {} if (view === 'home') home(); return }
+        if (act === 'phase') E().preview.set(k === 'live' ? { phase: k, day: E().preview.state()?.day || 1 } : { phase: k });
+        else if (act === 'day') E().preview.set({ phase: 'live', day: +k });
+        else if (act === 'tod') E().preview.set({ tod: k });
+        else if (act === 'wx') { try { k ? sessionStorage.setItem('rh.wx.pv', k) : sessionStorage.removeItem('rh.wx.pv') } catch (e) {} lastKey = ''; if (view === 'home') redraw() }
+        paintPanel();
+      });
+      document.body.append(w);
+      if (!reduce.matches) w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    }
+    w.innerHTML = html;
+    try { uiLocalize?.(w) } catch (e) {}
+  }
+  function closePanel() { document.querySelector('.rhp')?.remove() }
+  // a long press opens it (as the journey card used to)
+  let press = 0;
+  document.addEventListener('touchstart', e => { if (view !== 'home' || !e.target.closest?.('#sh-season,.rh-sky')) return; clearTimeout(press); press = setTimeout(() => { press = 0; hap(); previewPanel() }, 1500) }, { passive: true });
+  for (const ev of ['touchend', 'touchcancel', 'touchmove']) document.addEventListener(ev, () => { clearTimeout(press); press = 0 }, { passive: true });
+  window.RH = { previewPanel };
   try { E()?.on?.(() => { lastKey = ''; if (view === 'home') { redraw(); pvPill() } }) } catch (e) {}
   // Home was first drawn before this file loaded: take it from here
   if (typeof view !== 'undefined' && view === 'home') { const go = settle(); redraw(); pvPill(); go?.() }

@@ -29,7 +29,7 @@ body.rh-on.home-screen>header.home-logo-header .home-user-welcome small{color:#d
 body.rh-on.home-screen>header.home-logo-header .home-sync-state{color:rgba(242,233,214,.6)!important;justify-content:center}
 
 /* while the front shows, the countdown section and the journey banner below are not shown */
-body.rh-on.home-screen #sh-season,body.rh-on.home-screen #rj-home,body.rh-pv-after.home-screen #sh-season[data-id=ramadan]{display:none!important}
+body.rh-on.home-screen #sh-season,body.rh-pv-after.home-screen #sh-season[data-id=ramadan]{display:none!important}
 
 /* the middle */
 .rh-body{padding-top:10px!important;gap:0!important;width:100%}
@@ -71,8 +71,6 @@ body.rh-on.home-screen #sh-season,body.rh-on.home-screen #rj-home,body.rh-pv-aft
 .rh-ay>span{color:#c9a35a}
 .rh-ay.h{font-family:var(--ui-font,AppArabic),sans-serif;font-size:17px;font-weight:700;line-height:1.8}
 .rh-ay small{display:block;font-family:var(--ui-font,AppArabic),sans-serif;font-size:11.5px;font-weight:800;color:#c9a35a}
-.rh-cta{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:11px 26px;border-radius:999px;background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;font:800 14.5px var(--ui-font,AppArabic),sans-serif;box-shadow:0 10px 24px -8px rgba(212,160,82,.8);-webkit-tap-highlight-color:transparent}
-.rh-cta:active{transform:scale(.97)}
 
 /* first appearance of a state */
 .rh-in>*{animation:rhUp .8s cubic-bezier(.2,.7,.2,1) both}
@@ -82,7 +80,6 @@ body.rh-on.home-screen #sh-season,body.rh-on.home-screen #rj-home,body.rh-pv-aft
 /* preview panel */
 .rh-pv{all:unset;position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(var(--app-safe-bottom,0px) + 104px);display:flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;background:rgba(246,220,155,.95);color:#2a1d08;font:700 12px var(--ui-font,AppArabic),sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
 .rh-pv b{font-weight:800}
-.rh-tods-t{margin:18px 0 8px;font-size:13px;font-weight:800;color:var(--gold)}
 
 @media (prefers-reduced-motion:reduce){.rh-ln{animation:none}.rh-in>*{animation:none}}
 
@@ -148,12 +145,23 @@ body.rh-on:not(.dark).home-screen>header.home-logo-header .home-sync-state{color
 @keyframes rhwSwingW{0%,100%{rotate:-7deg}50%{rotate:5deg}}
 @keyframes rhwSwingR{0%,100%{rotate:-4deg}50%{rotate:4deg}}
 @media (prefers-reduced-motion:reduce){.rhw i{animation:none!important}.rhw-rain,.rhw-drip,.rhw-flash,.rhw-grain,.rhw-band{display:none}}
-
-/* today's station + a small link that follows the hour */
-.rh-ctas{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.rh-ctas .rh-cta{margin-top:0}
-.rh-link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;font:800 13px var(--ui-font,AppArabic),sans-serif;color:#fff3d6;background:rgba(255,255,255,.12);border:1px solid rgba(255,235,190,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
-.rh-link svg{width:15px;height:15px;flex:none}
-.rh-link:active{transform:scale(.97)}
-.rh-link:focus-visible{outline:2px solid #f6dc9b;outline-offset:3px}
-.rh-light .rh-link{color:#6b4a18;background:rgba(255,255,255,.55);border-color:rgba(183,134,60,.35)}
+/* preview sheet (developers and store reviewers) */
+.rhp{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,8,5,.35);padding:0 10px calc(var(--app-safe-bottom,0px) + 10px);font-family:var(--ui-font,AppArabic),sans-serif}
+.rhp-in{width:100%;max-width:560px;max-height:82vh;overflow:auto;box-sizing:border-box;border-radius:26px;padding:16px 18px 18px;color:#2a1d0c;background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(255,248,232,.94));border:1px solid #fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+body.dark .rhp-in{color:#efe6d6;background:linear-gradient(150deg,rgba(44,40,34,.98),rgba(24,22,19,.97));border-color:rgba(255,255,255,.12)}
+.rhp-h{display:flex;justify-content:space-between;align-items:center}.rhp-h b{font-size:17px;font-weight:800}
+.rhp-x{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(183,134,60,.14)}
+.rhp-t{margin:14px 0 8px;font-size:13px;font-weight:800;color:#a27b3e}body.dark .rhp-t{color:#d9b46a}
+.rhp-seg{display:flex;flex-wrap:wrap;gap:6px}
+.rhp-seg button,.rhp-days button,.rhp-row button{all:unset;cursor:pointer;padding:8px 13px;border-radius:12px;font-size:13px;font-weight:700;background:rgba(183,134,60,.1);border:1px solid rgba(183,134,60,.22)}
+.rhp-seg button.on,.rhp-days button.on,.rhp-row .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}
+.rhp-days{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.rhp-days button{padding:7px 0;text-align:center}
+.rhp-row{display:flex;gap:8px;margin-top:18px}.rhp-row button{flex:1;text-align:center;padding:12px}
+.rhp-code{position:fixed;inset:0;z-index:200;background:rgba(10,8,5,.45);display:flex;align-items:center;justify-content:center;padding:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rhp-code form{width:100%;max-width:340px;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:6px;color:#2a1d0c;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,248,232,.85));border:1px solid #fff;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+body.dark .rhp-code form{color:#efe6d6;background:linear-gradient(150deg,rgba(44,40,34,.96),rgba(24,22,19,.94));border-color:rgba(255,255,255,.12)}
+.rhp-code b{font-size:17px}.rhp-code small{opacity:.7;font-size:12.5px}
+.rhp-code input{margin:10px 0 6px;font:600 17px system-ui;letter-spacing:1px;text-align:center;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.4);background:rgba(255,255,255,.6);color:inherit}
+body.dark .rhp-code input{background:rgba(255,255,255,.06)}
+.rhp-code div{display:flex;gap:8px}.rhp-code button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.3);background:none;color:inherit;font:inherit;font-weight:700}
+.rhp-code .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}
