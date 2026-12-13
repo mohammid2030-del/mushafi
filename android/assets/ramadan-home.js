@@ -61,6 +61,44 @@
   }
   const lanterns = () => `<div class="rh-lns" aria-hidden="true"><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rhG" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f6e2ad"/><stop offset="1" stop-color="#b98a3e"/></linearGradient><radialGradient id="rhLit" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff3c8"/><stop offset=".6" stop-color="#f3cf7e"/><stop offset="1" stop-color="#c8913f"/></radialGradient></defs></svg>${SPOTS.map(([x, len], i) => `<span class="rh-ln" style="left:${x}%;--sw:${(i * 0.7).toFixed(1)}s"><span class="rh-str" style="height:calc(${len}px + var(--app-safe-top,0px))"></span>${lantern()}</span>`).join('')}</div>`;
 
+  /* «نور الفوانيس»: the weather of Home, told through the lanterns. Clear: gold stars and halos breathing round the
+     lanterns. Clouds: a warm mist drifting behind them. Rain: drops that catch the lantern light in gold, drips from the
+     lanterns, and a stronger sway. Dust: a sand haze with wind streaks and lanterns swinging in the wind. Drifting
+     things keep the wall clock (their delays are left out when Home compares a redraw), so a refresh never restarts them. */
+  const WX_PV = [['', 'الحالي'], ['clear', 'صافي'], ['cloudy', 'غائم'], ['rain', 'مطر'], ['thunder', 'رعد'], ['dust', 'غبار']];
+  function wxKind() {
+    let k = '';
+    try { if (season()?.preview) k = sessionStorage.getItem('rh.wx.pv') || '' } catch (e) {}
+    if (!k) try { k = typeof hlWeatherKind === 'function' ? hlWeatherKind() || '' : '' } catch (e) {}
+    if (/dust/.test(k)) return k === 'duststorm' ? 'storm' : 'dust';
+    if (/thunder/.test(k) && k !== 'drythunder') return 'thunder';
+    if (/rain|showers|sleet|snow/.test(k)) return /heavy/.test(k) ? 'heavy' : /light|showers/.test(k) ? 'light' : 'rain';
+    if (/cloudy|fog|drythunder/.test(k)) return 'cloudy';
+    if (/partly|fair/.test(k)) return 'partly';
+    return 'clear';
+  }
+  function weather(night) {
+    const k = wxKind(); let r = 7; const R = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    const at = (t, d) => '--d:-' + ((Date.now() / 1000 + d) % t).toFixed(2) + 's';
+    const top = px => `calc(${px}px + var(--app-safe-top,0px))`;
+    let h = '';
+    const halos = o => SPOTS.map(([x, l], i) => `<i class="rhw-halo" style="left:${x}%;top:${top(l + 30)};--o:${o};${at(3.6, i * .9)}"></i>`).join('');
+    const stars = (n, m) => { let x = ''; for (let i = 0; i < n; i++) x += `<i class="rhw-star" style="left:${(R() * 100).toFixed(1)}%;top:${top(Math.round(R() * 330))};--s:${(5 + R() * 7).toFixed(1)}px;--t:${(2.5 + R() * 3).toFixed(1)}s;${at(5, i)}"></i>`; for (let i = 0; i < m; i++) x += `<i class="rhw-dot" style="left:${(R() * 100).toFixed(1)}%;top:${top(Math.round(R() * 420))};--t:${(2 + R() * 3).toFixed(1)}s;${at(5, i * 1.7)}"></i>`; return x };
+    const motes = n => { let x = ''; for (let i = 0; i < n; i++) x += `<i class="rhw-mote" style="left:${(R() * 100).toFixed(1)}%;top:${top(Math.round(40 + R() * 300))};--t:${(9 + R() * 6).toFixed(1)}s;${at(15, i * 2.3)}"></i>`; return x };
+    const clouds = (list, dark) => list.map(([y, w, o, b, t, d]) => `<i class="rhw-cloud${dark ? ' dk' : ''}" style="top:${top(y)};--w:${w}px;--o:${o};--b:${b}px;--t:${t}s;${at(t, d)}"></i>`).join('');
+    const rain = n => { let x = ''; for (let i = 0; i < n; i++) { const near = R() < .3; x += `<i class="rhw-drop${near ? ' nr' : ''}" style="left:${(R() * 115).toFixed(1)}%;--t:${near ? .6 : .9}s;${at(near ? .6 : .9, R() * 2)}"></i>` } return `<div class="rhw-rain">${x}</div>` };
+    const gold = () => { let x = ''; SPOTS.forEach(([sx]) => { for (let i = 0; i < 8; i++) x += `<i class="rhw-drop gd" style="left:${(sx - 4 + R() * 9).toFixed(1)}%;--t:${(.7 + R() * .2).toFixed(2)}s;${at(.8, R() * 2)}"></i>` }); return `<div class="rhw-rain rhw-near">${x}</div>` };
+    const drips = () => SPOTS.map(([x, l], i) => `<i class="rhw-drip" style="left:${x}%;top:${top(l + 62)};${at(2.4, i * .6)}"></i>`).join('');
+    const dust = storm => { let x = `<i class="rhw-haze" style="--a:${storm ? .34 : .22}"></i>`; [[60, 120, .35, 9, 0], [200, 140, .3, 12, 4], [330, 110, .28, 10, 7]].forEach(([y, hh, a, t, d]) => x += `<i class="rhw-band" style="top:${top(y)};--h:${hh}px;--a:${a};--t:${t}s;${at(t, d)}"></i>`); for (let i = 0; i < (storm ? 40 : 24); i++) x += `<i class="rhw-grain" style="top:${top(Math.round(R() * 460))};--l:${Math.round(8 + R() * 26)}px;--t:${(1.4 + R() * 1.2).toFixed(1)}s;${at(3, R() * 3)}"></i>`; return x };
+    let cls = '';
+    if (k === 'clear') h = halos(1) + (night ? stars(14, 40) : motes(10));
+    else if (k === 'partly') h = halos(.9) + clouds([[40, 260, .45, 14, 90, 10], [210, 220, .4, 12, 110, 60]]) + (night ? stars(6, 16) : motes(5));
+    else if (k === 'cloudy') h = halos(.7) + clouds([[30, 320, .55, 14, 70, 10], [150, 260, .5, 12, 90, 40], [260, 300, .45, 16, 110, 70], [-20, 380, .5, 18, 130, 20]]);
+    else if (k === 'dust' || k === 'storm') { h = dust(k === 'storm') + halos(.6); cls = 'rhw-windy' }
+    else { const n = k === 'light' ? 50 : k === 'heavy' || k === 'thunder' ? 130 : 90; h = clouds([[0, 380, .6, 18, 120, 10], [110, 320, .5, 16, 100, 50]], true) + halos(.9) + rain(n) + gold() + drips() + (k === 'thunder' ? '<i class="rhw-flash"></i>' : ''); cls = 'rhw-rainy' }
+    return { cls, html: `<div class="rhw rhw-${k}" aria-hidden="true">${h}</div>` };
+  }
+
   const count = to => `<bdi class="hl-count" dir="ltr" data-to="${Math.round(to)}">${typeof hlCount === 'function' ? hlCount(to - Date.now()) : ''}</bdi>`;
   const clock = (t, zone) => (typeof prayerClock === 'function' ? prayerClock(t, zone) : '');
   const names = k => (typeof prayerNames === 'object' && prayerNames[k]) || k;
@@ -148,6 +186,8 @@
     sky.removeAttribute('data-dusk');
     sky.querySelectorAll(':scope > .hl-veil, :scope > .hl-stars, :scope > .hl-wx').forEach(n => n.remove());
     sky.insertAdjacentHTML('afterbegin', lanterns());
+    // the weather, on the real clock and the real time of day (night: from Maghrib to Fajr)
+    try { const td = todayOf(data, Date.now() + shift), t = Date.now() + shift, w = weather(!td || t >= td.maghrib || t < td.fajr); sky.insertAdjacentHTML('afterbegin', w.html); if (w.cls) sky.classList.add(w.cls) } catch (e) {}
     // the weather beside the city is read on the real clock (preview moves the clock, and the cache would read as stale)
     const place = sky.querySelector('.hl-place');
     if (place && !place.querySelector('.hl-place-weather') && typeof hlWeatherChip === 'function') { const w = hlWeatherChip(); if (w) place.insertAdjacentHTML('beforeend', '<i aria-hidden="true"></i>' + w) }
@@ -270,9 +310,12 @@
       await prevPanel.apply(this, arguments);
       const p = E()?.preview?.state?.(); if (!p?.on || view !== 'ramadan-x') return;
       const seg = app.querySelector('.rj-days-grid'); if (!seg || app.querySelector('.rh-tods')) return;
-      seg.insertAdjacentHTML('afterend', `<p class="rh-tods-t">${T('وقت اليوم في واجهة الرئيسية')}</p><div class="rj-seg wrap rh-tods">${TODS.map(([k, t]) => `<button class="${(p.tod || 'now') === k ? 'on' : ''}" onclick="RJ.pvTod('${k}')">${T(t)}</button>`).join('')}</div>`);
+      let wx = ''; try { wx = sessionStorage.getItem('rh.wx.pv') || '' } catch (e) {}
+      seg.insertAdjacentHTML('afterend', `<p class="rh-tods-t">${T('وقت اليوم في واجهة الرئيسية')}</p><div class="rj-seg wrap rh-tods">${TODS.map(([k, t]) => `<button class="${(p.tod || 'now') === k ? 'on' : ''}" onclick="RJ.pvTod('${k}')">${T(t)}</button>`).join('')}</div>
+        <p class="rh-tods-t">${T('الطقس في واجهة الرئيسية')}</p><div class="rj-seg wrap rh-tods">${WX_PV.map(([k, t]) => `<button class="${wx === k ? 'on' : ''}" onclick="RJ.pvWx('${k}')">${T(t)}</button>`).join('')}</div>`);
     };
     RJ.pvTod = k => { E().preview.set({ tod: k }); try { AndroidReader?.haptic?.(0) } catch (e) {} RJ.previewPanel() };
+    RJ.pvWx = k => { try { k ? sessionStorage.setItem('rh.wx.pv', k) : sessionStorage.removeItem('rh.wx.pv') } catch (e) {} try { AndroidReader?.haptic?.(0) } catch (e) {} RJ.previewPanel() };
     RJ._rhTod = true;
   }
   addTimesOfDay();

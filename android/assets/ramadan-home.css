@@ -109,3 +109,42 @@ body.rh-on:not(.dark).home-screen>header.home-logo-header .brand-emblem{backgrou
 body.rh-on:not(.dark).home-screen>header.home-logo-header .home-user-welcome strong{color:#2b2214!important}
 body.rh-on:not(.dark).home-screen>header.home-logo-header .home-user-welcome small{color:#a67c37!important}
 body.rh-on:not(.dark).home-screen>header.home-logo-header .home-sync-state{color:#8a7a5f!important}
+
+/* ---------- «نور الفوانيس»: the weather in the lanterns' light ---------- */
+.rhw{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.rhw i{position:absolute;display:block}
+.rhw-halo{width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,128,.42),rgba(255,190,90,.12) 45%,transparent 70%);opacity:var(--o);animation:rhwPulse 3.6s ease-in-out infinite;animation-delay:var(--d)}
+.rh-light .rhw-halo{background:radial-gradient(circle,rgba(255,196,96,.38),rgba(240,170,70,.1) 45%,transparent 70%)}
+.rhw-star{width:var(--s);height:var(--s);background:linear-gradient(#fff3c8,#e8bf6a);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:rhwTw var(--t) ease-in-out infinite;animation-delay:var(--d)}
+.rhw-dot{width:2px;height:2px;border-radius:50%;background:#f6e6b8;animation:rhwTw var(--t) ease-in-out infinite;animation-delay:var(--d)}
+.rh-light .rhw-star{background:linear-gradient(#e9c06a,#a67c37)}.rh-light .rhw-dot{background:#c79a4e}
+.rhw-mote{width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff3c8,rgba(240,196,110,.4) 60%,transparent);animation:rhwMote var(--t) ease-in-out infinite;animation-delay:var(--d)}
+.rh-light .rhw-mote{background:radial-gradient(circle,#e9b75c,rgba(200,150,70,.35) 60%,transparent)}
+.rhw-cloud{left:0;width:var(--w);height:calc(var(--w) * .32);border-radius:50%;background:rgba(120,98,70,.9);filter:blur(var(--b));opacity:var(--o);animation:rhwDrift var(--t) linear infinite;animation-delay:var(--d)}
+.rhw-cloud.dk{background:rgba(80,72,64,.95)}
+.rh-light .rhw-cloud{background:rgba(255,248,232,.95)}.rh-light .rhw-cloud.dk{background:rgba(196,184,164,.95)}
+.rhw-drop{top:0;width:1.3px;height:13px;border-radius:2px;background:linear-gradient(transparent,rgba(200,210,230,.55));rotate:4deg;animation:rhwFall var(--t) linear infinite;animation-delay:var(--d)}
+.rhw-drop.nr{width:2px;height:24px}
+.rh-light .rhw-drop{background:linear-gradient(transparent,rgba(110,90,60,.5))}
+.rhw-drop.gd,.rh-light .rhw-drop.gd{width:1.6px;height:18px;background:linear-gradient(transparent,rgba(255,214,130,.95))}
+.rhw-rain{position:absolute;inset:0}
+.rhw-near{-webkit-mask:linear-gradient(#000 0,#000 calc(170px + var(--app-safe-top,0px)),transparent calc(240px + var(--app-safe-top,0px)));mask:linear-gradient(#000 0,#000 calc(170px + var(--app-safe-top,0px)),transparent calc(240px + var(--app-safe-top,0px)))}
+.rhw-drip{width:3px;height:6px;margin-left:-1.5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:linear-gradient(#fff3c8,#e0ac55);animation:rhwDrip 2.4s ease-in infinite;animation-delay:var(--d)}
+.rhw-flash{inset:0;background:rgba(255,248,225,.9);opacity:0;animation:rhwFlash 7s linear infinite}
+.rhw-haze{inset:0;background:linear-gradient(180deg,rgba(200,140,60,var(--a)) 0%,rgba(170,110,45,calc(var(--a) * .7)) 55%,transparent 100%)}
+.rhw-band{left:0;width:300px;height:var(--h);background:linear-gradient(90deg,transparent,rgba(214,160,80,var(--a)),transparent);filter:blur(14px);animation:rhwDust var(--t) linear infinite;animation-delay:var(--d)}
+.rhw-grain{left:0;width:var(--l);height:1px;background:rgba(240,200,130,.6);animation:rhwDust var(--t) linear infinite;animation-delay:var(--d)}
+.rh-light .rhw-grain{background:rgba(170,120,50,.5)}
+.rh-sky.rhw-windy .rh-ln{animation-name:rhwSwingW;animation-duration:1.8s}
+.rh-sky.rhw-rainy .rh-ln{animation-name:rhwSwingR;animation-duration:3s}
+@keyframes rhwPulse{0%,100%{opacity:calc(var(--o) * .55);transform:scale(.9)}50%{opacity:var(--o);transform:scale(1.08)}}
+@keyframes rhwTw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@keyframes rhwMote{0%,100%{translate:0 0;opacity:.2}50%{translate:10px -18px;opacity:.9}}
+@keyframes rhwDrift{from{translate:-420px 0}to{translate:470px 0}}
+@keyframes rhwFall{from{translate:0 -60px}to{translate:-40px 560px}}
+@keyframes rhwDrip{0%{translate:0 0;opacity:0}10%{opacity:1}100%{translate:0 300px;opacity:0}}
+@keyframes rhwDust{from{translate:-160px 0}to{translate:560px 0}}
+@keyframes rhwFlash{0%,90%,100%{opacity:0}91%{opacity:.75}93%{opacity:.1}95%{opacity:.5}}
+@keyframes rhwSwingW{0%,100%{rotate:-7deg}50%{rotate:5deg}}
+@keyframes rhwSwingR{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+@media (prefers-reduced-motion:reduce){.rhw i{animation:none!important}.rhw-rain,.rhw-drip,.rhw-flash,.rhw-grain,.rhw-band{display:none}}
