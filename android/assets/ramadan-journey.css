@@ -613,9 +613,7 @@ body.dark .rj-intro .rj-ic{background:linear-gradient(150deg,#3a352c,#1f1c17);bo
 .rji-grid b,.rji-comp b{font-size:12px;font-weight:800}
 .rji-grid .rj-ic{width:50px;height:50px}.rji-grid .rj-ic svg{width:22px;height:22px}
 .rji-comp{gap:8px 6px}.rji-comp span>:first-child{transform:scale(.82);margin:-4px 0}
-.rji-foot{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
-/* Arabic: the button on the right, where the eye starts; English keeps it at the end */
-.rj-intro.ltr .rji-foot{flex-direction:row}
+.rji-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
 .rji-dots{display:flex;gap:6px}.rji-dots i{width:7px;height:7px;border-radius:4px;background:rgba(162,123,62,.3);transition:width .3s,background .3s}.rji-dots i.on{width:22px;background:#c8913f}
 /* the button reads with the language: text first, the arrow at the far end pointing forward
    (left in Arabic, right in English) */
