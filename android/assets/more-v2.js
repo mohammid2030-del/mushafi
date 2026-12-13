@@ -18,6 +18,27 @@
     return `<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="${r}" class="bg"/><circle cx="21" cy="21" r="${r}" class="fg${done ? ' done' : ''}" style="stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${c.toFixed(1)}" data-to="${(c * (1 - Math.min(1, f))).toFixed(1)}"/></svg>`;
   }
 
+  /* The look changes in place: one cross-fade of the whole screen (View Transitions) from the old look to
+     the new, so nothing blinks and no icon is drawn again. Where the browser has no View Transitions, the
+     colours ease across instead. */
+  let themeTimer = 0;
+  function themeFade(v) {
+    if (!['light', 'dark', 'system'].includes(v)) return;
+    const swap = () => { try { localStorage.themeMode = v; } catch (e) {} safe(() => applyAppTheme()); };
+    const still = safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (still) return swap();
+    if (typeof document.startViewTransition === 'function') {
+      document.documentElement.classList.add('theme-fading');
+      const t = safe(() => document.startViewTransition(swap));
+      if (!t) { document.documentElement.classList.remove('theme-fading'); return swap(); }
+      t.finished.catch(() => {}).then(() => document.documentElement.classList.remove('theme-fading'));
+      return;
+    }
+    const h = document.documentElement; h.classList.add('theme-easing');
+    swap();
+    setTimeout(() => h.classList.remove('theme-easing'), 600);
+  }
+
   const prev = window.moreHome;
   window.moreHome = moreHome = function () {
     enterSection('more', 'n-more');
@@ -82,10 +103,11 @@
     </div>`;
     app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
       const v = b.dataset.theme; if (b.classList.contains('on')) return;
-      app.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('on', x === b));
+      app.querySelectorAll('[data-theme]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
       safe(() => window.AndroidReader?.haptic?.(0));
-      // let the check settle, then switch the whole app
-      setTimeout(() => safe(() => setAppTheme(v)), 220);
+      // let the check settle, then the whole app fades into the new look; the page is not drawn again
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(() => themeFade(v), 160);
     });
     app.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => {
       if (b.classList.contains('on')) return;
