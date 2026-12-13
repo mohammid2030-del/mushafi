@@ -139,19 +139,19 @@
         bot: verse('شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ', 'البقرة · ١٨٥') + cta(T('ابدأ الاستعداد'), 'RJ.prep()') };
     }
     const n = st.day;
-    if (!d) return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span><div class="rh-days"><b class="rh-g">${n}</b><span>${T('رمضان')}<small>${A(st.hy)} هـ</small></span></div>`, bot: cta(T('محطة اليوم'), 'RJ.open()') };
+    if (!d) return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span><div class="rh-days"><b class="rh-g">${n}</b><span>${T('رمضان')}<small>${A(st.hy)} هـ</small></span></div>`, bot: station(n) };
     const fajr = d.fajr, maghrib = d.maghrib;
     if (now >= fajr && now < maghrib) {
       const left = maghrib - now;
       if (left <= 15 * MIN) return { key: 'iftar' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span>
           <p class="rh-sub top">${T('اقترب الإفطار · أكثِر من الدعاء')}</p><div class="rh-big xl rh-g">${count(maghrib)}</div>
           ${hint(`«${T('ذهب الظمأ، وابتلّت العروق، وثبت الأجر إن شاء الله')}»`, ' wide')}`,
-        bot: hadith('للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه', 'متفق عليه') + cta(T('أدعية رمضان'), "RJ.x('duas')") };
+        bot: hadith('للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه', 'متفق عليه') + station(n, T('أدعية رمضان'), "RJ.x('duas')", 'hands') };
       const f = (now - fajr) / (maghrib - fajr);
       return { key: 'day' + n, html: `<span class="rh-k">${T('اليوم')} ${A(n)} ${T('من رمضان')}</span>
           ${arc(f, `${T('الإمساك')} ${clock(fajr, zone)}`, `${T('الإفطار')} ${clock(maghrib, zone)}`, `<span class="rh-al t">${T('الإفطار بعد')}</span><div class="rh-big rh-g">${count(maghrib)}</div>`)}
           <div class="rh-chips">${hint(`${T('صُمت')} <b>${A(Math.floor(f * 100))}٪</b> ${T('من يومك')}`)}${next && next.time < maghrib ? hint(`${names(next.key)} ${T('بعد')} ${count(next.time)}`) : ''}</div>`,
-        bot: hadith('من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه', 'متفق عليه') + cta(T('محطة اليوم'), `RJ.day(${n})`) };
+        bot: hadith('من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه', 'متفق عليه') + station(n, T('أدعية رمضان'), "RJ.x('duas')", 'hands') };
     }
     // the night: after Maghrib it is the night of the next day; before Fajr, the night of today
     const after = now >= maghrib, night = after ? n + 1 : n;
@@ -168,11 +168,17 @@
         <div class="rh-chips">${hint(`${T('الإمساك')} <b>${clock(to, zone)}</b>`)}${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}</div>` : `${kick}
         ${arc((now - from) / (to - from), `${T('الإفطار')} ${clock(from, zone)}`, `${T('الإمساك')} ${clock(to, zone)}`, `<span class="rh-al t">${T('الإمساك بعد')}</span><div class="rh-big rh-g">${count(to)}</div>`, true)}
         <div class="rh-chips">${hint(`${T('الثلث الأخير')} <b>${clock(third, zone)}</b>`)}${hint(T('تسحّروا فإن في السحور بركة'))}</div>`,
-      bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') + cta(odd ? T('ليالي العشر') : T('أدعية رمضان'), odd ? "RJ.x('nights')" : "RJ.x('duas')") };
+      bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') + station(n, odd ? T('ليالي العشر') : T('أدعية الليل'), odd ? "RJ.x('nights')" : "RJ.x('duas')", 'moon') };
   }
   const verse = (t, ref) => `<p class="rh-ay" lang="ar" dir="rtl" translate="no"><span>﴿</span>${t}<span>﴾</span><small>${ref}</small></p>`;
   const hadith = (t, ref) => `<p class="rh-ay h" lang="ar" dir="rtl" translate="no">«${t}»<small>${T(ref)}</small></p>`;
   const cta = (t, on) => `<button class="rh-cta" onclick="${on}"><span class="sp">✦</span><span>${t}</span></button>`;
+  // the main button always leads to today's station; what suits the hour sits beside it as a small link
+  const SIC = {
+    hands: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21v-6l-3-4V5a1.5 1.5 0 0 1 3 0v5M16 21v-6l3-4V5a1.5 1.5 0 0 0-3 0v5M8 10l2 3v3M16 10l-2 3v3"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+  };
+  const station = (n, t, on, icon) => `<div class="rh-ctas">${cta(`${T('محطة اليوم')} ${A(n)}`, `RJ.day(${n})`)}${t ? `<button class="rh-link" onclick="${on}">${SIC[icon] || ''}<span>${t}</span></button>` : ''}</div>`;
 
   /* the sky's markup, turned into the Ramadan front */
   let lastMid = null;

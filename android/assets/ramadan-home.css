@@ -148,3 +148,12 @@ body.rh-on:not(.dark).home-screen>header.home-logo-header .home-sync-state{color
 @keyframes rhwSwingW{0%,100%{rotate:-7deg}50%{rotate:5deg}}
 @keyframes rhwSwingR{0%,100%{rotate:-4deg}50%{rotate:4deg}}
 @media (prefers-reduced-motion:reduce){.rhw i{animation:none!important}.rhw-rain,.rhw-drip,.rhw-flash,.rhw-grain,.rhw-band{display:none}}
+
+/* today's station + a small link that follows the hour */
+.rh-ctas{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.rh-ctas .rh-cta{margin-top:0}
+.rh-link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;font:800 13px var(--ui-font,AppArabic),sans-serif;color:#fff3d6;background:rgba(255,255,255,.12);border:1px solid rgba(255,235,190,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
+.rh-link svg{width:15px;height:15px;flex:none}
+.rh-link:active{transform:scale(.97)}
+.rh-link:focus-visible{outline:2px solid #f6dc9b;outline-offset:3px}
+.rh-light .rh-link{color:#6b4a18;background:rgba(255,255,255,.55);border-color:rgba(183,134,60,.35)}

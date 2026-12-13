@@ -155,15 +155,23 @@
   const ic = (k, cls = '') => `<span class="rj-ic ${cls}">${I[k] || I.star}</span>`;
 
   /* ---------- page plumbing (system back follows navEntries like every page of the app) ---------- */
+  let entryKey = null;
   function page(name, reopen, html, after) {
+    const outside = !String(view).startsWith('ramadan'), key = name + '|' + String(reopen);
+    if (outside && !intro.pending && introDue(reopen)) { intro.pending = true; mapPage(); return }
+    if (outside) entryKey = key; else if (entryKey !== key) entryKey = null;
     if (view !== name) enterSection(name, 'n-home');
     try { const entry = () => reopen(); entry.navView = name; if (typeof navEntries !== 'undefined') navEntries[name] = entry } catch (e) {}
     defs();
     document.body.classList.toggle('rj-lite', lite());
     app.innerHTML = `<div class="rj-page rj-${name.replace('ramadan-', '') || 'map'}${st.preview ? ' is-preview' : ''}">${html}</div>`;
     try { uiLocalize?.(app) } catch (e) {}
+    // a page opened straight from Home goes back to Home
+    if (entryKey === key) app.firstElementChild.querySelectorAll('[data-back]').forEach(b => b.setAttribute('onclick', 'home()'));
     after?.(app.firstElementChild);
     fitHero();
+    if (intro.pending && name === 'ramadan') { intro.pending = false; intro.show() }
+    else if (intro.el && name !== 'ramadan') intro.close(true);
     mini.sync();
     try { revealSection() } catch (e) {}
     scrim();
@@ -179,6 +187,114 @@
     pg.style.setProperty('--rj-pt', Math.max(0, (r.top + scrollY) / z).toFixed(2) + 'px');
     pg.style.setProperty('--rj-ml', (-r.left / z).toFixed(2) + 'px');
     pg.style.setProperty('--rj-mr', (-(vw - r.right) / z).toFixed(2) + 'px');
+  }
+  /* ---------- first visit: three short screens, then the map with «ابدأ من هنا» on today's station ---------- */
+  const INTRO_KEY = 'rj.intro.v1';
+  function introDue(reopen) {
+    try { if (localStorage.getItem(INTRO_KEY)) return false } catch (e) { return false }
+    if (reopen === previewPanel || reopen === settingsPage) return false;
+    refresh(); return !!st && E.isOpen(st);
+  }
+  const intro = {
+    pending: false, el: null, i: 0,
+    rtl() { return (document.documentElement.dir || document.body.dir || 'rtl') !== 'ltr' },
+    screens() {
+      const stepIc = [['book', 'آية'], ['quote', 'حديث'], ['leaf', 'قصة'], ['mic', 'حلقة الليلة'], ['hands', 'دعاء'], ['heart', 'عمل صالح'], ['ask', 'سؤال'], ['book', 'وِرد'], ['pen', 'تأمّل']];
+      const comp = EXTRAS.slice(0, 9).map(([k, t]) => `<span>${art(k)}<b>${T(t)}</b></span>`).join('');
+      return [
+        { k: T('مرحبًا بك في'), h: T('رحلتك مع رمضان'), p: `${T('ثلاثون محطة، محطة لكل يوم،')}<br>${T('تمشيها خطوة خطوة حتى العيد')}`,
+          b: `<ul class="rji-rows"><li>${ic('book')}<span><b>${T('محطة كل يوم')}</b><small>${T('تُفتح بعد الفجر: آية، حديث، قصة، وحلقة الليلة')}</small></span></li>
+            <li>${ic('hands')}<span><b>${T('رفقاء طوال الشهر')}</b><small>${T('ختمتك، أدعيتك، السحور والإفطار، ليالي العشر')}</small></span></li>
+            <li>${ic('moon')}<span><b>${T('لك وحدك')}</b><small>${T('تقدّمك محفوظ على جهازك، دون حساب أو مقارنة')}</small></span></li></ul>` },
+        { k: T('كل يوم'), h: T('محطة اليوم'), p: `${T('تسع خطوات قصيرة تُنير يومك،')}<br>${T('أكمل ما تيسّر منها، لا شيء إلزامي')}`,
+          b: `<div class="rji-grid">${stepIc.map(([i, t]) => `<span>${ic(i)}<b>${T(t)}</b></span>`).join('')}</div>` },
+        { k: T('معك طوال الشهر'), h: T('رفقاء رحلتك'), p: `${T('تجدهم أسفل خريطة الرحلة،')}<br>${T('ويُفتح بعضها في وقته')}`,
+          b: `<div class="rji-comp">${comp}</div>` }];
+    },
+    show() {
+      this.close(true);
+      const S = this.screens(), sky = tod() === 'night' ? 'night' : 'sunset';
+      const el = this.el = document.createElement('div');
+      el.className = 'rj-intro' + (this.rtl() ? '' : ' ltr'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T('رحلتك مع رمضان'));
+      el.innerHTML = `<div class="rji-sky">${caravan(sky, true)}<div class="rji-top"><span class="rji-n"></span><button class="rji-skip" type="button">${T('تخطَّ')}</button></div>
+        <div class="rji-t"><span class="rji-k"></span><h2></h2><p></p></div></div>
+        <div class="rji-body"><div class="rji-pane"></div><div class="rji-foot"><div class="rji-dots">${S.map(() => '<i></i>').join('')}</div>
+        <button class="rji-go" type="button"><span class="rji-go-t"></span><span class="o">${I.back}</span></button></div><p class="rji-note">${T('تظهر هذه المقدّمة مرة واحدة فقط')}</p></div>`;
+      document.body.appendChild(el);
+      el.querySelector('.rji-skip').onclick = () => this.done();
+      el.querySelector('.rji-go').onclick = () => this.next();
+      // swipe: in Arabic the next screen comes from the left, so a drag to the right moves forward
+      let x0 = null;
+      el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX }, { passive: true });
+      el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 50) return; const fwd = this.rtl() ? dx > 0 : dx < 0; fwd ? this.next() : this.prev() }, { passive: true });
+      try { uiLocalize?.(el) } catch (e) {}
+      this.i = 0; this.paint(0, S);
+      if (motion()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    },
+    paint(dir, S = this.screens()) {
+      const el = this.el; if (!el) return; const s = S[this.i], last = this.i === S.length - 1;
+      const pane = el.querySelector('.rji-pane'), text = el.querySelector('.rji-t');
+      const fill = () => {
+        el.querySelector('.rji-n').textContent = `${A(this.i + 1)} ${T('من')} ${A(S.length)}`;
+        el.querySelector('.rji-k').textContent = s.k; el.querySelector('h2').textContent = s.h; text.querySelector('p').innerHTML = s.p;
+        pane.innerHTML = s.b; pane.scrollTop = 0;
+        el.querySelectorAll('.rji-dots i').forEach((d, k) => d.classList.toggle('on', k === this.i));
+        el.querySelector('.rji-go-t').textContent = last ? T('ابدأ الرحلة') : T('التالي');
+        el.querySelector('.rji-skip').hidden = last; el.querySelector('.rji-note').hidden = !last;
+        el.classList.toggle('last', last);
+      };
+      if (!dir || !motion()) { fill(); return }
+      // Arabic reads right to left: going forward, the screen leaves to the right and the next one comes in
+      // from the left; going back is the mirror. English is the other way round.
+      const side = (this.rtl() ? 1 : -1) * dir, run = ++this.run;
+      for (const a of this.anims || []) a.cancel();
+      const out = [pane, text].map(n => n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${side * 48}px)` }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }));
+      this.anims = out;
+      out[0].finished.then(() => {
+        if (run !== this.run || !this.el) return;
+        fill();
+        this.anims = [pane, text].map(n => n.animate([{ opacity: 0, transform: `translateX(${-side * 48}px)` }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+        out.forEach(a => a.cancel());
+      }, () => {});
+    },
+    run: 0, anims: null,
+    next() { hap(0); if (this.i >= 2) return this.done(); this.i++; this.paint(1) },
+    prev() { if (this.i <= 0) return; this.i--; this.paint(-1) },
+    done() {
+      try { localStorage.setItem(INTRO_KEY, String(Date.now())) } catch (e) {}
+      this.close(); setTimeout(tip, motion() ? 260 : 0);
+    },
+    close(now) {
+      const el = this.el; this.el = null; if (!el) return;
+      if (now || !motion()) { el.remove(); return }
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in' }).finished.then(() => el.remove(), () => el.remove());
+    }
+  };
+  // any other page opened meanwhile (a notification, a link) takes the intro away; it shows again next time
+  try { const enterIntro = enterSection; enterSection = function (name) { if (intro.el && name !== 'ramadan') intro.close(true); return enterIntro.apply(this, arguments) } } catch (e) {}
+  // system back inside the intro: previous screen, and from the first one it closes as if skipped
+  const introBack = window.handleNativeBack;
+  window.handleNativeBack = function () {
+    if (intro.el) { if (intro.i > 0) intro.prev(); else intro.done(); return true }
+    return introBack ? introBack.apply(this, arguments) : false;
+  };
+  function tip() {
+    if (view !== 'ramadan') return;
+    const node = app.querySelector('.rj-st.now') || [...app.querySelectorAll('.rj-st:not(.lock)')].pop(); if (!node) return;
+    const road = app.querySelector('.rj-road');
+    const lbl = st.phase === 'live' ? `${T('محطة اليوم')} ${A(st.day)} ${T('تنتظرك')}` : st.phase === 'prep' ? T('استعداداتك تنتظرك') : '';
+    const box = app.querySelector('.rj-v1-body'); if (!box || !road) return;
+    const t = document.createElement('div'); t.className = 'rj-tip'; t.setAttribute('role', 'status');
+    t.innerHTML = `${T('ابدأ من هنا')}${lbl ? `<small>${lbl}</small>` : ''}`;
+    const place = () => { const z = box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1, b = box.getBoundingClientRect(), r = node.querySelector('.o').getBoundingClientRect();
+      t.style.left = ((r.left + r.width / 2 - b.left) / z).toFixed(1) + 'px'; t.style.top = ((r.top - b.top) / z - 10).toFixed(1) + 'px' };
+    box.appendChild(t); place();
+    road.scrollIntoView({ block: 'center', behavior: motion() ? 'smooth' : 'auto' });
+    if (motion()) t.animate([{ opacity: 0, transform: 'translate(-50%,-90%)' }, { opacity: 1, transform: 'translate(-50%,-100%)' }], { duration: 420, delay: 250, fill: 'backwards', easing: 'cubic-bezier(.2,1.3,.3,1)' });
+    const off = () => { t.remove(); removeEventListener('pointerdown', off, true); road.removeEventListener('scroll', off) };
+    road.addEventListener('scroll', off, { passive: true });
+    setTimeout(() => addEventListener('pointerdown', off, true), 400);
+    setTimeout(off, 9000);
   }
   // a soft band behind the status bar once the page scrolls, so titles never run into the clock
   let scrimEl = null, scrimQ = 0;
@@ -829,7 +945,8 @@
     page('ramadan-x', previewPanel, `${head('وضع المعاينة', 'اختر المرحلة واليوم', 'RJ.map()')}
       <div class="rj-seg wrap">${PH.map(([k, t]) => `<button class="${(p.phase || st.phase) === k ? 'on' : ''}" onclick="RJ.pv({phase:'${k}'})">${t}</button>`).join('')}</div>
       <div class="rj-days-grid">${Array.from({ length: 30 }, (_, i) => `<button class="${p.day === i + 1 && (p.phase || 'live') === 'live' ? 'on' : ''}" onclick="RJ.pv({phase:'live',day:${i + 1}})">${A(i + 1)}</button>`).join('')}</div>
-      <div class="rj-row"><button class="go" onclick="RJ.map()"><span>اعرض الخريطة</span></button><button onclick="RJ.pvHome()"><span>بطاقة الرئيسية</span></button><button onclick="RJ.pvEnd()">${I.close}<span>إنهاء المعاينة</span></button></div>`);
+      <div class="rj-row"><button class="go" onclick="RJ.map()"><span>اعرض الخريطة</span></button><button onclick="RJ.pvHome()"><span>بطاقة الرئيسية</span></button><button onclick="RJ.pvEnd()">${I.close}<span>إنهاء المعاينة</span></button></div>
+      <div class="rj-row"><button onclick="RJ.introReset()"><span>أعد مقدّمة أول دخول</span></button></div>`);
   }
 
   /* ---------- home: the caravan path, drawn on the page under the season countdown ---------- */
@@ -919,6 +1036,7 @@
   if (typeof view !== 'undefined' && view === 'home') setTimeout(renderHome, 0);
 
   window.RJ = {
+    introReset() { try { localStorage.removeItem(INTRO_KEY) } catch (e) {} notice('ستظهر المقدّمة عند الدخول القادم للرحلة من الرئيسية') },
     open: openJourney, map: mapPage, day: dayPage, prep: prepPage, podcast: podcastPage, ep: epPage, story: (id, n, i) => storyPage(id, n || 0, i), settings: settingsPage, previewPanel,
     node(k) { refresh(); const nd = { k }; if (!nodeOpen(nd)) { hap(1); notice(k === 'prep' || k === 'goals' ? T('تُفتح قبل رمضان بثلاثة أيام') : T('تُفتح مع العيد بإذن الله')); return } if (k === 'prep') prepPage(); else if (k === 'goals') goalsPage(); else if (k === 'eid') eidPage(); else if (k === 'harvest') harvestPage(); else if (k === 'shawwal') shawwalPage(); else legacyPage() },
     x: xPage, tick: tickStep, answer, note, ward, wardDay, pod: podAction, seek, cue, dl, stopPod() { pod.ctl('stop'); if (pod.native() && !pod.state.silent) AndroidReader.podcastControl('stop', 0); pod.state.id = ''; pod.state.status = 'stopped'; mini.sync() },
