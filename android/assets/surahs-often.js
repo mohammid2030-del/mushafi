@@ -89,7 +89,7 @@
         ${calli(s)}<div class="so-why">${s.why}</div>${quote(s)}
         <div class="so-acts"><button type="button" class="so-btn p" data-so-read="${s.id}">${I.book}<span>اقرأها الآن</span></button><button type="button" class="so-btn s" data-so-listen="${s.id}">${I.play}<span>استمع</span></button></div>
       </section>
-      <div class="so-rail">${S.map((x, i) => `<button type="button" class="so-c${x.id === s.id ? ' on' : ''}" data-so-open="${x.id}" style="animation-delay:${150 + i * 70}ms">${x.id === s.id ? '<span class="so-dot"></span>' : ''}${art(x.id)}<b>${x.name}</b><span class="so-tag">${x.tag}</span><span class="so-mt">${meta(x).slice(0, 2).join(' · ')}</span></button>`).join('')}</div>
+      <div class="so-rail">${S.map((x, i) => `<button type="button" class="so-c${x.id === s.id ? ' on' : ''}" data-so-open="${x.id}" style="animation-delay:${150 + i * 70}ms">${x.id === s.id ? '<span class="so-dot"></span>' : ''}${art(x.id)}<b>${x.name}</b><span class="so-tag">${x.tag}</span><span class="so-mt">${meta(x).slice(0, 2).map(t => `<span style="white-space:nowrap">${t}</span>`).join(' · ')}</span></button>`).join('')}</div>
       <div class="so-note"><i></i><span>فضائل هذه السور ثابتة بأحاديث صحيحة أو حسنة، مع ذكر المصدر ودرجته.</span></div>
     </div>`;
   }

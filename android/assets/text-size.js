@@ -1,74 +1,91 @@
 'use strict';
-/* Text size («المزيد» ← «المظهر»): small, medium or large. It scales the whole interface, text and
-   icons together, with the same zoom tablets use (--ui-zoom, large-screens.css), so every screen lays
-   itself out again at the new size instead of clipping or overlapping. The Mushaf reader keeps its own
-   size. Loaded early in <head> so the saved size is there before the first paint. */
+/* Text size («المزيد» ← «المظهر»): small, medium or large.
+   The interface (cards, icons, spacing) always keeps one calm scale, BASE, applied with the zoom tablets
+   use (--ui-text × --ui-zoom, large-screens.css). Only the text follows the chosen size: every font
+   size and line height in the stylesheets is written once as calc(original × var(--uf)), and --uf is
+   the chosen size over BASE. «صغير» is BASE itself; «متوسط» (the default) gives text its original
+   size; «كبير» a little more. The Mushaf reader keeps its own sizes. Loaded early in <head>. */
 (function () {
+  const BASE = 0.9;
   const F = { s: 0.9, m: 1, l: 1.12 };
   const get = () => { try { const v = localStorage.uiTextSize; return F[v] ? v : 'm'; } catch (e) { return 'm'; } };
-  /* A bigger size gives each screen fewer CSS pixels, like a narrower phone: the stylesheets' own
-     breakpoints for narrow and short screens (max-width:350px, max-height:500px …) must follow that
-     width, not the glass's, or a screen keeps its roomy layout in too little room and its words
-     overlap. So each width or height in a media query is multiplied by the size, from its original
-     text. Medium leaves every query exactly as written. The Mushaf reader and the tablet scale
-     (large-screens.css) are not zoomed by the size and keep theirs. */
+  const root = document.documentElement;
+  root.style.setProperty('--ui-text', String(BASE));
+  // a registered number, so a change of size can ease from one to the other (html.uf-anim)
+  try { CSS.registerProperty({ name: '--uf', syntax: '<number>', inherits: true, initialValue: '1' }); } catch (e) {}
+
+  /* The Mushaf reader, its page turns and the tablet scale keep their sheets as written. */
   const KEEP = /(^|\/)(reader|reader-ui|reader-v2|reader-position|mushaf-[\w-]+|book-turn|page-turn-style|large-screens|window-insets)\.css(\?|$)/;
+  const own = sh => !(sh.href && KEEP.test(sh.href));
+
+  /* Text: font sizes and line heights in px or rem follow --uf. Done once per rule. */
+  const done = new WeakSet();
+  const SIZE = /(px|rem)/;
+  function textRule(st) {
+    for (const p of ['font-size', 'line-height']) {
+      const v = st.getPropertyValue(p);
+      if (!v || !SIZE.test(v) || v.includes('--uf')) continue;
+      st.setProperty(p, `calc(${v} * var(--uf, 1))`, st.getPropertyPriority(p));
+    }
+  }
+  /* Breakpoints: bigger text needs the narrow-screen layouts sooner, as on a narrower phone. Each width
+     or height in a media query is multiplied by the size, from its original text; «متوسط» leaves
+     every query as written. */
   const orig = new WeakMap();
-  let scaled = 1;
-  function scaleRules(rules, f) {
+  function walk(rules, f) {
     for (const r of rules) {
+      if (r.style && !done.has(r)) { done.add(r); try { textRule(r.style); } catch (e) {} }
       if (r.media && r.cssRules) {
         if (!orig.has(r)) orig.set(r, r.media.mediaText);
         const o = orig.get(r);
         const t = f === 1 ? o : o.replace(/\((min|max)-(width|height)\s*:\s*([\d.]+)px\)/g, (m, a, b, v) => `(${a}-${b}: ${+(v * f).toFixed(1)}px)`);
         if (t !== r.media.mediaText) r.media.mediaText = t;
       }
-      if (r.cssRules) scaleRules(r.cssRules, f);
+      if (r.cssRules) walk(r.cssRules, f);
     }
   }
-  function scaleQueries(f) {
-    if (f === scaled && f === 1) return;
+  function sweep(f) {
     for (const sh of document.styleSheets) {
-      if (sh.href && KEEP.test(sh.href)) continue;
+      if (!own(sh)) continue;
       let rules; try { rules = sh.cssRules; } catch (e) { continue; }
-      if (rules) scaleRules(rules, f);
+      if (rules) walk(rules, f);
     }
-    scaled = f;
   }
-  const apply = k => { document.documentElement.style.setProperty('--ui-text', String(F[k])); scaleQueries(F[k]); };
+  const uf = k => +(F[k] / BASE).toFixed(4);
+  function apply(k) { root.style.setProperty('--uf', String(uf(k))); sweep(F[k]); }
   apply(get());
-  // stylesheets further down the page load after this file: scale theirs as they arrive
-  if (F[get()] !== 1) {
-    document.addEventListener('DOMContentLoaded', () => scaleQueries(F[get()]));
-    addEventListener('load', () => scaleQueries(F[get()]));
-  }
-  /* Change the size in one frame. `anchor` (an element) stays where it is on screen, so the control
-     under the finger does not jump away while the page reflows around it. */
+  // stylesheets further down the page, and those added later, are taken in as they arrive
+  document.addEventListener('DOMContentLoaded', () => sweep(F[get()]));
+  addEventListener('load', () => sweep(F[get()]));
+  try {
+    new MutationObserver(list => {
+      let any = false;
+      for (const m of list) for (const n of m.addedNodes) {
+        if (n.nodeName === 'STYLE') any = true;
+        else if (n.nodeName === 'LINK' && n.rel === 'stylesheet') n.addEventListener('load', () => sweep(F[get()]), { once: true });
+      }
+      if (any) sweep(F[get()]);
+    }).observe(root, { childList: true, subtree: true });
+  } catch (e) {}
+
+  /* Change the size: the text grows or shrinks smoothly in place (--uf is a registered number that
+     transitions), while `anchor` (the button pressed) is held where it is on screen. */
   function set(k, anchor) {
     if (!F[k] || k === get()) return;
-    const change = () => {
-      const y0 = anchor && anchor.isConnected ? anchor.getBoundingClientRect().top : null;
-      try { localStorage.uiTextSize = k; } catch (e) {}
-      apply(k);
-      // Home's sky is sized in screen pixels for the old size: measure it again before the new picture is taken
-      try { if (typeof view !== 'undefined' && view === 'home') { if (typeof hlBleed === 'function') hlBleed(); if (typeof hlLift === 'function') hlLift(); } } catch (e) {}
-      if (y0 != null) { const dy = anchor.getBoundingClientRect().top - y0; if (Math.abs(dy) > 0.5) window.scrollBy(0, dy); }
-    };
-    const done = () => requestAnimationFrame(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} });   // whatever measured the page measures it again
     let still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    if (still || typeof document.startViewTransition !== 'function') { change(); done(); return; }
-    /* The screen zooms from the old size to the new one around the button pressed (View Transitions:
-       the old picture grows or shrinks into the new while they cross), so text and icons follow the
-       choice smoothly instead of jumping. */
-    const h = document.documentElement, r0 = F[get()], r1 = F[k];
-    const box = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
-    h.style.setProperty('--ts-r', String(r0 / r1));
-    h.style.setProperty('--ts-ri', String(r1 / r0));
-    h.style.setProperty('--ts-o', box ? `50% ${Math.round(box.top + box.height / 2)}px` : '50% 40%');
-    h.classList.add('ts-morph');
-    const clear = () => h.classList.remove('ts-morph');
-    let t; try { t = document.startViewTransition(change); } catch (e) { clear(); change(); done(); return; }
-    t.finished.catch(() => {}).then(() => { clear(); done(); });
+    const y0 = anchor && anchor.isConnected ? anchor.getBoundingClientRect().top : null;
+    const hold = () => { if (y0 == null || !anchor.isConnected) return; const dy = anchor.getBoundingClientRect().top - y0; if (Math.abs(dy) > 0.5) window.scrollBy(0, dy); };
+    try { localStorage.uiTextSize = k; } catch (e) {}
+    if (!still) root.classList.add('uf-anim');
+    apply(k);
+    const end = performance.now() + (still ? 0 : 420);
+    const step = () => { hold(); if (performance.now() < end) requestAnimationFrame(step); else finish(); };
+    const finish = () => {
+      root.classList.remove('uf-anim'); hold();
+      try { if (typeof view !== 'undefined' && view === 'home') { if (typeof hlBleed === 'function') hlBleed(); if (typeof hlLift === 'function') hlLift(); } } catch (e) {}
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}   // whatever measured the page measures it again
+    };
+    if (still) { hold(); finish(); } else requestAnimationFrame(step);
   }
-  window.uiTextSize = { get, set, sizes: F };
+  window.uiTextSize = { get, set, sizes: F, base: BASE };
 })();

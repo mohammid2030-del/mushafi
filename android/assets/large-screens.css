@@ -9,7 +9,10 @@
 /* the chosen text size (text-size.js) multiplies the screen's own scale */
 :root{--ui-scale:calc(var(--ui-zoom,1) * var(--ui-text,1))}
 body:not(.reading):not(.story-reading) :is(.app-header,main#app,.glass-nav){zoom:var(--ui-scale,1)}
-/* sheets keep their place on screen; only what is inside them takes the text size */
+/* text size (text-size.js): text eases to its new size; the Mushaf reader keeps its own */
+html.uf-anim{transition:--uf .4s cubic-bezier(.3,.8,.25,1)}
+body:is(.reading,.story-reading){--uf:1}
+/* sheets keep their place on screen; what is inside them takes the interface scale */
 body:not(.reading):not(.story-reading) .feature-sheet>:is(.sheet-title,#sheet-content){zoom:var(--ui-text,1)}
 
 /* Comfortable reading width for text-heavy screens */
