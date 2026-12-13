@@ -148,6 +148,9 @@
     sky.removeAttribute('data-dusk');
     sky.querySelectorAll(':scope > .hl-veil, :scope > .hl-stars, :scope > .hl-wx').forEach(n => n.remove());
     sky.insertAdjacentHTML('afterbegin', lanterns());
+    // the weather beside the city is read on the real clock (preview moves the clock, and the cache would read as stale)
+    const place = sky.querySelector('.hl-place');
+    if (place && !place.querySelector('.hl-place-weather') && typeof hlWeatherChip === 'function') { const w = hlWeatherChip(); if (w) place.insertAdjacentHTML('beforeend', '<i aria-hidden="true"></i>' + w) }
     // while the front is only held for its way out (the phase has already left prep/live), keep its last middle
     const held = st.phase !== 'prep' && st.phase !== 'live';
     // drawn on the moved clock (preview), so each counter's first text already matches what the ticker will show
