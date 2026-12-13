@@ -6,7 +6,11 @@
 /* Interface scale per screen class (never applied while reading) */
 @media (min-width:820px) and (orientation:portrait){:root{--ui-zoom:1.1}}                           /* iPad held tall */
 @media (min-width:1200px) and (orientation:landscape){:root{--ui-zoom:1.15}}                        /* iPad held wide */
-body:not(.reading):not(.story-reading) :is(.app-header,main#app,.glass-nav){zoom:var(--ui-zoom,1)}
+/* the chosen text size (text-size.js) multiplies the screen's own scale */
+:root{--ui-scale:calc(var(--ui-zoom,1) * var(--ui-text,1))}
+body:not(.reading):not(.story-reading) :is(.app-header,main#app,.glass-nav){zoom:var(--ui-scale,1)}
+/* sheets keep their place on screen; only what is inside them takes the text size */
+body:not(.reading):not(.story-reading) .feature-sheet>:is(.sheet-title,#sheet-content){zoom:var(--ui-text,1)}
 
 /* Comfortable reading width for text-heavy screens */
 @media (min-width:760px){

@@ -47,6 +47,8 @@
       safe(() => window.ayahFinderAvailable()) ? tile('mic', 'اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', 7) : ''
     ].join('');
     const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
+    const ts = safe(() => uiTextSize.get());
+    const sizes = ts ? `<div class="mo-ts" role="radiogroup" aria-label="حجم الخط"><span class="mo-ts-t">حجم الخط</span><div class="mo-ts-seg">${[['s', 'صغير'], ['m', 'متوسط'], ['l', 'كبير']].map(([v, t]) => `<button type="button" role="radio" class="mo-tsb ${v}${ts === v ? ' on' : ''}" aria-checked="${ts === v}" data-ts="${v}"><span class="mo-tsa" aria-hidden="true">أ</span><b>${t}</b></button>`).join('')}</div></div>` : '';
     app.innerHTML = `<div class="mo">
       <div class="mo-head"><h1>المزيد</h1><p>أدواتك وإعداداتك، في مكان واحد</p></div>
       <section class="mo-card">
@@ -61,6 +63,7 @@
       <div class="mo-tiles">${tiles}</div>
       <h2 class="mo-h">${I('moon')}المظهر</h2>
       <div class="mo-themes" role="group" aria-label="مظهر التطبيق">${themes}</div>
+      ${sizes}
       <h2 class="mo-h">${I('settings')}الإعدادات</h2>
       <div class="mo-group">
         ${row('mosque', 'الصلاة والأذان', 'openPrayerSettings()', city ? `<span class="mo-val">${safe(() => mpEsc(city)) || city}</span>` : '')}
@@ -83,6 +86,12 @@
       safe(() => window.AndroidReader?.haptic?.(0));
       // let the check settle, then switch the whole app
       setTimeout(() => safe(() => setAppTheme(v)), 220);
+    });
+    app.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => {
+      if (b.classList.contains('on')) return;
+      app.querySelectorAll('[data-ts]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+      safe(() => window.AndroidReader?.haptic?.(0));
+      safe(() => uiTextSize.set(b.dataset.ts, b));   // the whole app, at once; the chosen button stays under the finger
     });
     safe(() => uiLocalize(app)); safe(revealSection);
     requestAnimationFrame(() => requestAnimationFrame(() => app.querySelectorAll('.mo-r .fg[data-to]').forEach(c => c.style.strokeDashoffset = c.dataset.to)));
