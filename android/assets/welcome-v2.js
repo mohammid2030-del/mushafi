@@ -234,7 +234,10 @@
     else if (onboardingLocationError) { lm.textContent = uiTranslate(onboardingLocationError); lm.classList.add('warn'); }
     else lm.textContent = uiTranslate('يبقى موقعك على جهازك فقط');
     const want = onboardingState.alertsWanted === true; al.setAttribute('aria-checked', want); am.className = 'wv-alertmsg';
-    if (want && !s.confirmed) { am.textContent = uiTranslate('يعمل الأذان بعد تحديد موقعك'); am.classList.add('warn'); } else am.textContent = uiTranslate('بصوت المؤذن الذي تختاره');
+    const exactNeed = want && exactMissing(); am.onclick = exactNeed ? () => window.AndroidReader.openPrayerSystemSettings('exact') : null;
+    if (want && !s.confirmed) { am.textContent = uiTranslate('يعمل الأذان بعد تحديد موقعك'); am.classList.add('warn'); }
+    else if (exactNeed) { am.textContent = uiTranslate('اضغط هنا واسمح بالتنبيه الدقيق ليصل الأذان في وقته'); am.classList.add('warn', 'tap'); }
+    else am.textContent = uiTranslate('بصوت المؤذن الذي تختاره');
     $('.wv-adhan').classList.toggle('open', want);
     $$('.wv-vc').forEach(c => { const on = c.dataset.voice === (s.voice || 'afasy'); c.classList.toggle('on', on); c.querySelector('.pick').setAttribute('aria-checked', on); c.classList.toggle('playing', playingVoice === c.dataset.voice); });
     const before = prayerKeys.some(k => s.prayers?.[k]?.reminder), at = prayerKeys.some(k => s.prayers?.[k]?.atIqama);
@@ -275,7 +278,15 @@
   }
   function toggleAlerts() {
     const on = onboardingState.alertsWanted !== true; onboardingState.alertsWanted = on; onboardingPersist(); syncSetup();
-    try { if (on && !readPrayerData().status?.notifications) window.AndroidReader?.requestPrayerNotifications?.(); } catch (e) { }
+    try { if (on && !readPrayerData(true).status?.notifications) window.AndroidReader?.requestPrayerNotifications?.(); else if (on) askExact(); } catch (e) { }
+  }
+  // Prayer alerts need exact alarms to ring on time (Android 12+). Once notifications are allowed, open the system's allow screen once.
+  function exactMissing() { try { const x = readPrayerData().status || {}; return !!(x.notifications && x.exact === false && window.AndroidReader?.openPrayerSystemSettings); } catch (e) { return false; } }
+  function askExact() {
+    if (onboardingState?.alertsWanted !== true || onboardingState.exactAsked || welcomePreview) return;
+    try { readPrayerData(true); } catch (e) { return; }
+    if (!exactMissing()) return;
+    onboardingState.exactAsked = true; onboardingPersist(); window.AndroidReader.openPrayerSystemSettings('exact');
   }
   function finish() {
     if (onboardingSaving) return; const err = $('.wv-setup .wv-err'); err.textContent = '';
@@ -342,6 +353,8 @@
   enterSection = function (name, ...rest) { if (name !== 'onboarding' && document.getElementById('wv2') && !document.getElementById('wv2').classList.contains('go')) { stopAll(); document.getElementById('wv2').remove(); document.body.classList.remove('wv2-on', 'wv-light'), document.documentElement.classList.remove('wv-light'); st = null; } return prevEnter.call(this, name, ...rest); };
   const prevLoc = window.onPrayerLocation;
   window.onPrayerLocation = function (r) { const out = prevLoc?.apply(this, arguments); if (active() && st?.stage === 'setup') syncSetup(); return out; };
+  const prevPrayerChange = window.onPrayerNativeChanged;
+  window.onPrayerNativeChanged = function (...a) { const out = prevPrayerChange?.apply(this, a); if (active() && st?.stage === 'setup') { syncSetup(); askExact(); } return out; };
   const prevNative = window.handleNativeBack;
   window.handleNativeBack = function () {
     if (active() && document.getElementById('wv2') && st && !document.getElementById('wv2').classList.contains('go')) {
