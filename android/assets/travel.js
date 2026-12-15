@@ -7,12 +7,14 @@
 (() => {
   const R = Math.PI / 180, KAABA = [39.8262, 21.4225], TRIP_KEY = 'mushafiTravelTrip', DIP = 3.1;
   const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  // Dates follow the app language; Arabic keeps its Gregorian calendar with Arabic digits.
+  const tvLocale = ar => { const l = typeof uiLocale === 'function' ? uiLocale() : 'ar'; return l && l !== 'ar' ? l + '-u-ca-gregory' : ar };
   const p2 = n => String(n).padStart(2, '0');
   const clock = ms => { const t = Math.max(0, Math.round(ms / 1000)); return p2(Math.floor(t / 3600)) + ':' + p2(Math.floor(t % 3600 / 60)) + ':' + p2(t % 60) };
   const hm = ms => { const t = Math.max(0, Math.round(ms / 60000)); return Math.floor(t / 60) + ':' + p2(t % 60) };
   const tvEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   function fmt(ms, tz) { try { return new Date(ms).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }) } catch (e) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) } }
-  function fmtDay(ms, tz) { try { return new Intl.DateTimeFormat('ar', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(ms) } catch (e) { return '' } }
+  function fmtDay(ms, tz) { try { return new Intl.DateTimeFormat(tvLocale('ar'), { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(ms) } catch (e) { return '' } }
 
   /* ---------- الكرة والشمس ---------- */
   const V = (lo, la) => { lo *= R; la *= R; return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)] };
@@ -321,7 +323,7 @@ void main(){
   /* ---------- ورقة الرحلة: المسار والوقت ---------- */
   // A date input shows the device's own format (and reorders in right-to-left text), so the field shows the date in Arabic
   // and keeps the native input on top, invisible, to open the system date picker on tap.
-  function dateLabel(v) { const [y, m, d] = String(v).split('-').map(Number); if (!y) return 'اختر التاريخ'; return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d)) }
+  function dateLabel(v) { const [y, m, d] = String(v).split('-').map(Number); if (!y) return 'اختر التاريخ'; return new Intl.DateTimeFormat(tvLocale('ar-SA-u-ca-gregory-nu-arab'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d)) }
   function dateField(id, value, cls) { return `<div class="${cls}" id="${id}Box">${I('calendar')}<span class="tv-dtv" id="${id}V">${dateLabel(value)}</span><input type="date" id="${id}" value="${value}" min="${today(-3)}" max="${today(366)}" aria-label="التاريخ"></div>` }
   function bindDate(id, done) {
     const inp = $(id), box = $(id + 'Box'), label = $(id + 'V'); if (!inp) return;

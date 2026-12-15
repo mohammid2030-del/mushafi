@@ -8,6 +8,10 @@
 (function () {
   const $ = id => document.getElementById(id);
   const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  // Dates and Hijri month names follow the app language; Arabic stays as it was.
+  const ocLang = () => typeof uiLocale === 'function' ? uiLocale() : 'ar';
+  const ocLocale = () => ocLang() !== 'ar' ? ocLang() + '-u-ca-gregory' : 'ar-SA-u-ca-gregory-nu-arab';
+  const monthName = m => ocLang() !== 'ar' && typeof uiTranslate === 'function' ? uiTranslate(MONTHS[m - 1]) : MONTHS[m - 1];
   const I = n => { try { return uiIcon(n) } catch (e) { return '' } };
   const MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
   const MIN = -40, MAX = 400, SP = 15; // days shown before/after today, ruler px per day
@@ -52,7 +56,9 @@
     S.days = days; S.occ = days.filter(x => x.o && x.o.star && x.k > 0);
   }
   const at = k => S.days[Math.max(0, Math.min(S.days.length - 1, Math.round(k) - MIN))];
-  const wd = (date, o) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', Object.assign({ weekday: 'long' }, o || {})).format(date);
+  const wd = (date, o) => new Intl.DateTimeFormat(ocLocale(), Object.assign({ weekday: 'long' }, o || {})).format(date);
+  // The shared text stays Arabic, whatever the app language.
+  const wdAr = (date, o) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', Object.assign({ weekday: 'long' }, o || {})).format(date);
   // Lines worked out from the calendar only
   function smart(x) {
     const o = x.o; if (!o) return null;
@@ -153,7 +159,7 @@
     ruler();
   }
   function onDay(x) {
-    const h = x.h; $('ocD').textContent = `${AR(h.d)} ${MONTHS[h.m - 1]}`;
+    const h = x.h; $('ocD').textContent = `${AR(h.d)} ${monthName(h.m)}`;
     $('ocS').textContent = `${AR(h.y)} هـ · ${wd(x.date, { day: 'numeric', month: 'long', year: 'numeric' })}`;
     $('ocAway').textContent = x.k === 0 ? 'اليوم' : x.k === 1 ? 'غدًا' : x.k === -1 ? 'أمس' : x.k > 0 ? `بعد ${AR(x.k)} يومًا` : `قبل ${AR(-x.k)} يومًا`;
     $('ocToday').classList.toggle('on', Math.abs(x.k) > 2);
@@ -173,7 +179,7 @@
     }, 160);
   }
   async function share(x, v) {
-    const o = x.o, name = o.n.replace('أهلًا ', ''), text = [name, `${AR(x.h.d)} ${MONTHS[x.h.m - 1]} ${AR(x.h.y)} هـ · ${wd(x.date, { day: 'numeric', month: 'long', year: 'numeric' })}`, '', v ? v[0] : '', v ? v[1] : '', '', 'من تطبيق مصحفي'].filter((l, i, a) => l || (a[i - 1] && i < a.length - 1)).join('\n');
+    const o = x.o, name = o.n.replace('أهلًا ', ''), text = [name, `${AR(x.h.d)} ${MONTHS[x.h.m - 1]} ${AR(x.h.y)} هـ · ${wdAr(x.date, { day: 'numeric', month: 'long', year: 'numeric' })}`, '', v ? v[0] : '', v ? v[1] : '', '', 'من تطبيق مصحفي'].filter((l, i, a) => l || (a[i - 1] && i < a.length - 1)).join('\n');
     try { if (window.AndroidReader?.shareText) AndroidReader.shareText(text); else if (navigator.share) await navigator.share({ title: name, text }); else { await copyPlain(text); showSmallNotice('تم نسخ النص') } }
     catch (e) { if (e && e.name !== 'AbortError') try { showSmallNotice('تعذّرت المشاركة') } catch (_) { } }
   }
@@ -185,7 +191,7 @@
       r.globalAlpha = Math.max(0, Math.min(1, Math.min(X, w - X) / (w * .18)));
       r.fillStyle = first ? 'rgba(246,227,180,.9)' : k === 0 ? '#6fbf92' : `rgba(246,236,214,${.25 + near * .4})`;
       const th = first ? 30 : x.h.d % 5 === 0 ? 18 : 11; r.fillRect(X - dpr * .6, h * .5 - th * dpr / 2 + 6 * dpr, 1.2 * dpr, th * dpr);
-      if (first) { r.font = `800 ${12 * dpr}px AppArabic`; r.textAlign = 'center'; r.fillStyle = 'rgba(246,227,180,.95)'; r.fillText(MONTHS[x.h.m - 1], X, h - 8 * dpr) }
+      if (first) { r.font = `800 ${12 * dpr}px AppArabic`; r.textAlign = 'center'; r.fillStyle = 'rgba(246,227,180,.95)'; r.fillText(monthName(x.h.m), X, h - 8 * dpr) }
       if (k === 0) { r.fillStyle = '#6fbf92'; r.beginPath(); r.arc(X, h * .5 + 26 * dpr, 3 * dpr, 0, 7); r.fill() }
       if (x.o && x.o.star) {
         const big = x.o.star === 2, y = h * .5 - 24 * dpr, s = (big ? 6 : 4.5) * dpr * (1 + near * .3);
