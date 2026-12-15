@@ -1,0 +1,6 @@
+# Text that stays Arabic in every language (one string per line, exactly as the audit prints it).
+# Dhikr wording
+سبحان الله وبحمده ×100
+# Letter samples in the font and language pickers
+أ
+ع
