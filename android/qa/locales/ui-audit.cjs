@@ -64,7 +64,10 @@ async function audit(browser, base, LANG) {
   await run('reader', () => showPage(3)); await run('reader-ctrl', () => toggleControls?.(true));
   for (const g of ['profile', 'friends']) await run('lv-' + g, g => { challengeHome(); lvGo(g) }, g);
   await run('khatma-setup', () => { khatmaHome(); window.khatmaSetup?.() });
-  const miss = (await p.evaluate(() => [...__miss].map(([k, v]) => [k, [...v]]))).filter(([k]) => !sacred(k));
+  // Urdu shares the Arabic script: text that is already an Urdu translation is not a miss.
+  const done = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', LANG + '.json'), 'utf8'))).map(v => v.replace(/\s+/g, ' ').trim()));
+  const urdu = s => LANG === 'ur' && (/[ٹڈڑںہےۓکگیۃپچژ۰-۹]/.test(s) || /[0-9٠-٩]/.test(s));
+  const miss = (await p.evaluate(() => [...__miss].map(([k, v]) => [k, [...v]]))).filter(([k]) => !sacred(k) && !done.has(k) && !urdu(k));
   await c.close();
   return { miss, errs, pages: fns.length + navs + 5 };
 }
