@@ -140,3 +140,5 @@
 .mj-prize:focus-within{border-color:var(--ch-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ch-accent) 18%,transparent)}
 html.ch-typing .glass-nav{display:none!important}
 .mj-x2i{font-weight:800;color:var(--ch-accent);font-size:15px}
+
+.mj-card.mj-soon{opacity:.62;filter:saturate(.55);cursor:default}.mj-card.mj-soon::after{display:none}.mj-card.mj-soon .mj-new{background:rgba(230,200,134,.2);color:inherit;border:1px solid rgba(230,200,134,.5)}

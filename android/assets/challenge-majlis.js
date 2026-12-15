@@ -6,7 +6,10 @@ const MJ_COLORS = ['#e6c886', '#5fd3a6', '#7aa7ff', '#ff8fa3'], MJ_SHAPES = ['�
 const MJ_TEAM_HINTS = [['اسم الفريق الأول', 'First team name'], ['اسم الفريق الثاني', 'Second team name'], ['اسم الفريق الثالث', 'Third team name'], ['اسم الفريق الرابع', 'Fourth team name']];
 let mj = null; // {ws, state, offset, rtt, timer, picked:{id:option}, ready:{id:true}, sig, error, backAt}
 let mjDraft = null;
-LV_PAGES.majlis = () => mjSetup();
+/* Majlis mode is not open yet: the card says «قريبًا» and nothing leads into it until MJ_SOON is false. */
+const MJ_SOON = true;
+function mjSoon() { try { liveBuzz('tap'); } catch {} showSmallNotice(ch('وضع المجلس قريبًا بإذن الله، نجهّزه لكم بأفضل صورة', 'Majlis mode is coming soon, we are polishing it for you')); }
+LV_PAGES.majlis = () => { if (MJ_SOON) { mjSoon(); lvNavCur = 'home'; return challengeHome(); } mjSetup(); };
 // while typing in the challenge, hide the bottom bar so it never sits on top of the fields above the keyboard
 document.addEventListener('focusin', e => { if (e.target.matches?.('.challenge input[type=text],.challenge input:not([type]),.lv-sheet input')) document.documentElement.classList.add('ch-typing'); });
 document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.('input')) document.documentElement.classList.remove('ch-typing'); }, 60));
@@ -17,6 +20,7 @@ const mjTeamName = (s, t) => s.teams[t] ? lv(s.teams[t].name) : '';
 
 /* ---------- Home card ---------- */
 function mjHomeCard(style) {
+  if (MJ_SOON) return '<button type="button" class="mj-card mj-soon lv-in"' + style + ' aria-disabled="true" onclick="mjSoon()"><span class="mj-new">' + ch('قريبًا', 'Soon') + '</span><span class="mj-ic">👨‍👩‍👧‍👦</span><span class="lv-mode-text"><b>' + ch('وضع المجلس', 'Majlis mode') + '</b><small>' + ch('للجمعات العائلية والأصدقاء · قريبًا بإذن الله', 'For family & friends gatherings · coming soon') + '</small></span></button>';
   return '<button type="button" class="mj-card lv-in"' + style + ' onclick="lvTap(this,()=>lvGo(\'majlis\'))"><span class="mj-new">' + ch('جديد', 'New') + '</span><span class="mj-ic">👨‍👩‍👧‍👦</span><span class="lv-mode-text"><b>' + ch('وضع المجلس', 'Majlis mode') + '</b><small>' + ch('للجمعات العائلية والأصدقاء · فرق وحماس', 'For family & friends gatherings · teams') + '</small></span><span class="mj-tv">📺</span></button>';
 }
 
