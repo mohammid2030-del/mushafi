@@ -312,3 +312,4 @@ html.welcome-pending.wv-light,html.welcome-pending.wv-light body,body.wv2-on.wv-
 #wv2 .wv-eh .hx-ehsan-go{animation:wvEhPulse 2.4s ease-in-out infinite}
 #wv2 .wv-eh .hx-ehsan-go.tap{animation:wvEhTap .5s cubic-bezier(.3,1.6,.5,1)}
 @media (max-width:360px){#wv2 .wv-eh .hx-ehsan{gap:9px;padding:11px 10px}#wv2 .wv-eh .hx-ehsan-logo{width:48px;height:46px}#wv2 .wv-eh .hx-ehsan-t b{font-size:14px}#wv2 .wv-eh .hx-ehsan-t small{font-size:11px}#wv2 .wv-eh .hx-ehsan-go{padding:8px 12px;font-size:12.5px}#wv2 .wv-eh-ay b{font-size:16px}}
+#wv2 .wv-opt small.tap{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
