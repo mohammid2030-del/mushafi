@@ -403,7 +403,7 @@ function lvBadges(p, s, h) {
 }
 
 /* ---------- Daily challenge: once a day; afterwards show the result and the time to the next one ---------- */
-const lvDailyPlay = window.challengeDaily, lvResultsOld = window.challengeResults;
+const lvDailyPlay = window.challengeDaily;
 window.challengeDaily = async function () {
   try { await challengeLoad(); } catch (e) { return challengeError(e); }
   if (challengeProgress().daily[ChallengeCore.day()]) return liveDailyDone();
@@ -413,7 +413,8 @@ window.challengeDaily = async function () {
 window.challengeResults = function () {
   const r = challengeRound;
   if (r?.kind === 'daily' && r.completed) { lvSaveDaily(r); return liveDailyDone(); }
-  return lvResultsOld();
+  // every round a player can start from this page is a daily one; anything else returns to the challenge home instead of the retired results page
+  return challengeHome();
 };
 function lvSaveDaily(r) {
   const old = lvDailyToday(); if (old && old.round?.id === r.id) return;
