@@ -22,6 +22,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "automaticLocationSnapshot", "booksSaved", "fajrSave", "fajrStatus", "fajrConsumeLaunch", "setPrayerMute", "wakeStatus", "wakeConsumeLink", "hajjStepStatus", "radioSnapshot", "ehsanConsumeReturn", "ehsanConsumeReturnKind",
         ]
         if CloudSync.isAvailable { list += ["cloudSnapshot", "cloudMatchesAck"] }
+        if LiveActivityCenter.available { list += ["liveActivityStatus", "liveSetPrayer", "liveSetIftar", "liveTasbeehConsume"] }
         return list
     }
 
@@ -42,6 +43,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "surahPlay", "surahPlaySession", "surahSetMode", "surahPause", "surahResume", "surahStop", "surahSkip", "surahSeek",
             "radioPlay", "radioStop",
         ]
+        if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
         if CloudSync.isAvailable {
             list += ["cloudSignIn", "cloudSignInApple", "cloudSignOut", "cloudPush", "cloudRetry", "cloudResolve",
                      "cloudDeleteAccount", "cloudDeletionAcknowledged", "challengeRequest"]
@@ -137,6 +139,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "radioSnapshot": value = RadioPlayer.shared.snapshot
         case "cloudSnapshot": value = CloudSync.shared.snapshotJSON()
         case "cloudMatchesAck": value = CloudSync.shared.matchesAck(a.string(0))
+        case "liveActivityStatus": value = LiveActivityCenter.shared.statusJSON()
+        case "liveSetPrayer": value = LiveActivityCenter.shared.setPrayer(a.bool(0))
+        case "liveSetIftar": value = LiveActivityCenter.shared.setIftar(a.bool(0))
+        case "liveTasbeehConsume": value = LiveActivityCenter.shared.tasbeehConsume()
         default: return nil
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["v": value]) else { return nil }
@@ -153,6 +159,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         switch method {
         // Shell
         case "startupReady": shell?.pageReady()
+        case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
+        case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
         case "setLaunchWelcomed": LaunchCurtain.setWelcomed(a.bool(0))
         case "setAppTheme": shell?.applyTheme(dark: a.bool(0))
         case "setUiLanguage": if let code = a.string(0) { UiLanguage.save(code); prayer.schedule() }
@@ -350,7 +358,7 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 final class AppRouter {
     static let shared = AppRouter()
     /// Routes the shell runs itself in the page (widgets), as opposed to routes the page consumes.
-    static let pageRoutes = ["reader", "adhkar-morning", "adhkar-evening", "adhkar-sleep", "adhkar-quran"]
+    static let pageRoutes = ["reader", "adhkar-morning", "adhkar-evening", "adhkar-sleep", "adhkar-quran", "sebha"]
     private var pending = Set<String>()
     var onRoute: ((String) -> Void)?
     /// Calls `window.<name>()` in the page once it is ready (cold starts consume pending state instead).

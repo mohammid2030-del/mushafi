@@ -248,6 +248,8 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
             let group = String(route.dropFirst("adhkar-".count))
             guard ["morning", "evening", "sleep", "quran", "prayer", "sunnah"].contains(group) else { return }
             script = "typeof duaHome==='function'&&duaHome('\(group)')"
+        } else if route == "sebha" {
+            script = "typeof sebhaHome==='function'&&sebhaHome()"
         } else {
             return
         }

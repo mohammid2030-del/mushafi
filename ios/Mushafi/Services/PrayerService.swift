@@ -371,6 +371,16 @@ enum PrayerMute {
         PrayerService.shared.schedule()
         return json
     }
+    /// Mutes (or un-mutes) one adhan from the Live Activity button, keeping the page's other entries.
+    static func toggle(_ prayer: String, at: Int64) {
+        var list = (UserDefaults.standard.string(forKey: key)?.data(using: .utf8))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
+        let before = list.count
+        list.removeAll { ($0["key"] as? String) == prayer && abs((($0["at"] as? NSNumber)?.int64Value ?? 0) - at) < 90_000 }
+        if list.count == before { list.append(["key": prayer, "at": at]) }
+        let json = (try? JSONSerialization.data(withJSONObject: list)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        _ = save(json)
+    }
     static func muted(_ prayer: String, at: Int64) -> Bool {
         guard let data = UserDefaults.standard.string(forKey: key)?.data(using: .utf8),
               let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return false }

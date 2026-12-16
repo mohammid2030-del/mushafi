@@ -20,6 +20,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         UNUserNotificationCenter.current().delegate = self
         PrayerService.shared.refreshAuthorization { PrayerService.shared.schedule(); ReminderService.shared.schedule() }
 
+        LiveActivityCenter.shared.start()   // Dynamic Island: prayer, iftar and tasbeeh activities
+
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTask, using: nil) { task in
             guard let task = task as? BGAppRefreshTask else { return }
             Self.handleRefresh(task)
@@ -57,6 +59,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
                 PrayerService.shared.schedule()
                 ReminderService.shared.schedule()
                 FajrCompanion.shared.schedule()
+                LiveActivityCenter.shared.refresh()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { task.setTaskCompleted(success: true) }
             }
         }

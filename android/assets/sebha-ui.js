@@ -280,6 +280,39 @@
 
   /* ------------------------------------------------------------------- page */
   let st = null, geo = null, busy = null, sheet = null;
+
+  /* ------------------------------------------- Dynamic Island (iPhone only) */
+  const LA = () => window.AndroidReader?.liveTasbeehStart ? window.AndroidReader : null;
+  let liveOn = false;
+  function liveSession() {
+    if (st.mode === 'wird') { const w = wirdOf(st.wird.id); return {title: w.name, wird: w.id, steps: w.steps.map(([p, n]) => ({phrase: p, goal: n})), step: st.wird.step, count: st.wird.n}; }
+    return {title: 'المسبحة', wird: '', steps: [{phrase: st.phrase, goal: st.target}], step: 0, count: st.count};
+  }
+  function liveRead() { const a = LA(); liveOn = !!(a && safe(() => JSON.parse(a.liveActivityStatus()).tasbeeh)); return liveOn; }
+  function livePush() { const a = LA(); if (a && liveOn) safe(() => a.liveTasbeehStart(JSON.stringify(liveSession()))); }
+  // counts made from the island while the app was closed
+  function liveTake() {
+    const a = LA(); if (!a || !st) return false;
+    const r = safe(() => JSON.parse(a.liveTasbeehConsume())); if (!r || !r.active) return false;
+    if (r.wird) { const w = wirdOf(r.wird); if (w.id === r.wird && w.steps[r.step]) { st.wirdId = w.id; st.wird = {id: w.id, step: r.step, n: r.count}; } }
+    else if (PHRASES.includes(r.phrase)) { st.counts[r.phrase] = r.count; if (st.phrase === r.phrase) st.count = r.count; }
+    if (r.added > 0) { st.todayTotal += r.added; st.by[r.phrase] = (+st.by[r.phrase] || 0) + r.added; }
+    save(st); return true;
+  }
+  function liveToggle(btn) {
+    const a = LA(); if (!a) return;
+    const s = safe(() => JSON.parse(a.liveActivityStatus())) || {};
+    if (!liveOn && s.enabled === false) { safe(() => showSmallNotice('فعّل «الأنشطة الحية» لمصحفي من إعدادات الآيفون')); return; }
+    liveOn = !liveOn;
+    if (liveOn) { safe(() => a.liveTasbeehStart(JSON.stringify(liveSession()))); safe(() => showSmallNotice('المسبحة الآن في الشريط أعلى الشاشة وعلى شاشة القفل')); }
+    else safe(() => a.liveTasbeehStop());
+    btn.classList.toggle('on', liveOn); buzz(0, st);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !st || !LA()) return;
+    liveRead();
+    if (liveTake() && view === 'sebha') render();
+  });
   const nBeads = () => geo?.n || 33;
   const visual = n => { const N = nBeads(); return n > 0 && n % N === 0 ? N : n % N; }; // beads shown as passed for a count
   function stageSize() {
@@ -323,6 +356,7 @@
     pal: SVG('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="7.5" r="1.5"/><circle cx="16" cy="10" r="1.5"/><path d="M12 21a3 3 0 0 1 0-6h3"/>'),
     hand: SVG('<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 10V6a1.5 1.5 0 0 1 3 0v8c0 4-3 7-7 7-3 0-5-2-6.5-4L3 13.5a1.6 1.6 0 0 1 2.5-2L9 14"/>'),
     touch: SVG('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M12 11.5V10a1.5 1.5 0 0 1 3 0v2M15 11a1.5 1.5 0 0 1 3 0v3c0 4-3 7-6.5 7S6 19 5 17l-1.6-3a1.5 1.5 0 0 1 2.6-1.5L9 15"/><path d="M5.5 5.5a5 5 0 0 1 9.5-1"/>'),
+    island: SVG('<rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="1.3" fill="currentColor"/>', 18),
     fire: '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#d8a04a"/></svg>',
   };
   const subtitle = () => st.mode === 'counter' ? (isEn() ? 'Counter' + (st.target ? ' · goal ' + st.target : '') : 'العدّاد' + (st.target ? ' · هدف ' + st.target : '')) : st.mode === 'wird' ? 'الأوراد · ' + wirdOf(st.wird.id).name : `${L(MATS[st.mat].name)} · ${L(SHAPES[st.shape][0])} · ${L(LAYOUTS[st.layout][0])}`;
@@ -361,7 +395,7 @@
       ${phraseRow()}${stepsRow()}
       ${stageMarkup()}
       <p class="sb-hint">${hint()}</p>
-      <div class="sb-tools"><button data-reset>${ICO.reset}<span>تصفير</span></button><button data-snd class="${st.sound ? 'on' : ''}">${st.sound ? ICO.on : ICO.off}<span>${L('الصوت')}</span></button><button data-vib class="${st.vibrate ? 'on' : ''}">${ICO.vib}<span>الاهتزاز</span></button></div>
+      <div class="sb-tools"><button data-reset>${ICO.reset}<span>تصفير</span></button><button data-snd class="${st.sound ? 'on' : ''}">${st.sound ? ICO.on : ICO.off}<span>${L('الصوت')}</span></button><button data-vib class="${st.vibrate ? 'on' : ''}">${ICO.vib}<span>الاهتزاز</span></button>${LA() ? `<button data-live class="${liveOn ? 'on' : ''}">${ICO.island}<span>في الشريط</span></button>` : ''}</div>
       <div class="sb-stats"><div><b data-st="ph">0</b><span>هذا الذكر</span></div><div><b data-st="rounds">0</b><span>الدورات</span></div><div><b data-st="today">0</b><span>اليوم</span></div></div>
       ${fadlBlock()}
     </div>`;
@@ -373,6 +407,8 @@
     root.querySelector('[data-snd]').onclick = e => { st.sound = !st.sound; save(st); const b = e.currentTarget; b.classList.toggle('on', st.sound); b.firstElementChild.outerHTML = st.sound ? ICO.on : ICO.off; };
     root.querySelector('[data-vib]').onclick = e => { st.vibrate = !st.vibrate; save(st); e.currentTarget.classList.toggle('on', st.vibrate); buzz(0, st); };
     root.querySelector('[data-reset]').onclick = resetCount;
+    const lb = root.querySelector('[data-live]'); if (lb) lb.onclick = e => liveToggle(e.currentTarget);
+    livePush();
     bindCarousel(root);
     bindStage(root.querySelector('.sb-stage'));
     geo = null; drawStage(); paintNumbers(false);
@@ -386,7 +422,7 @@
       safe(() => showSmallNotice('صُفّر الورد', () => { st.wird = prev; save(st); if (view === 'sebha') render(); }));
       return;
     }
-    const prev = st.count; st.count = 0; save(st); clearDone(); drawStage(); paintNumbers(false); sound(st, 'chip', .4);
+    const prev = st.count; st.count = 0; save(st); livePush(); clearDone(); drawStage(); paintNumbers(false); sound(st, 'chip', .4);
     safe(() => showSmallNotice('صُفّر العدّاد', () => { st.count = prev; save(st); if (view === 'sebha') { drawStage(); paintNumbers(false); } }));
   }
   function choose(p, quiet) {
@@ -395,7 +431,7 @@
     const ph = app.querySelector('.sb-ph'); if (ph) { ph.textContent = p; ph.classList.remove('swap'); void ph.offsetWidth; ph.classList.add('swap'); }
     const fd = app.querySelector('.sb-fadl'); if (fd) fd.outerHTML = fadlBlock();
     if (!quiet) sound(st, 'chip', .4);
-    buzz(0, st); clearDone(); drawStage(); paintNumbers(false);
+    buzz(0, st); clearDone(); drawStage(); paintNumbers(false); livePush();
   }
   function chooseWird(id) {
     if (id === st.wird.id) return; if (busy) busy.finish();
@@ -454,7 +490,7 @@
     if (st.mode !== 'wird' && st.target && st.count >= st.target) { st.count = 0; st.rounds++; clearDone(); } // the tap after a full round starts again from 1
     if (st.mode !== 'counter' && geo && (visual(cur().count) === nBeads() || cur().count === 0)) drawStage(0); // a full strand passed: start again
     if (st.mode === 'wird') st.wird.n++; else st.count++;
-    st.todayTotal++; const c = cur(); st.by[c.phrase] = (+st.by[c.phrase] || 0) + 1; save(st);
+    st.todayTotal++; const c = cur(); st.by[c.phrase] = (+st.by[c.phrase] || 0) + 1; save(st); livePush();
     const done = c.target && c.count >= c.target, milestone = !done && c.count % 15 === 0;
     buzz(done ? 3 : milestone ? 2 : 0, st);
     sound(st, done ? 'total' : milestone ? 'lock' : beadSound(st), done ? .7 : milestone ? .5 : .32);
@@ -520,6 +556,7 @@
   window.sebhaHome = function () {
     enterSection('sebha', 'n-dua');
     st = load();
+    if (LA()) { liveRead(); liveTake(); }
     app.innerHTML = '';
     render();
   };

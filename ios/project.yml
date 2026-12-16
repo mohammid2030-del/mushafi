@@ -66,6 +66,8 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         LOCALIZATION_PREFERS_STRING_CATALOGS: NO
         OTHER_LDFLAGS: "$(inherited) -ObjC"
+        # Shared/LiveActivityModel.swift: the Live Activity buttons run their work only in the app.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MUSHAFI_APP"
 
   MushafiWidgets:
     type: app-extension
