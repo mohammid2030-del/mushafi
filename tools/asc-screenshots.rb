@@ -47,6 +47,25 @@ end
 puts "live: #{live&.version_string} #{live&.app_store_state}"
 abort('no editable version (create one in App Store Connect or pass NEW_VERSION)') unless v
 puts "editable: #{v.version_string} #{v.app_store_state}"
+if mode == 'inspect'
+  v.get_app_store_version_localizations.each do |l|
+    next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != l.locale
+    puts "  editable #{l.locale} whats_new: #{l.whats_new.to_s.lines.first.to_s.strip[0, 60]}"
+    (l.get_app_screenshot_sets rescue []).each do |st|
+      states = (st.app_screenshots || []).map { |x| x.asset_delivery_state && x.asset_delivery_state['state'] }
+      errs = (st.app_screenshots || []).flat_map { |x| (x.asset_delivery_state && x.asset_delivery_state['errors']) || [] }
+      puts "  editable #{l.locale} #{st.screenshot_display_type}: #{states.size} #{states.tally.inspect} #{errs.map { |e| e['description'] || e['code'] }.uniq.inspect}"
+    end
+  end
+end
+if mode == 'whatsnew'
+  abort('no notes file') unless NOTES
+  v.get_app_store_version_localizations.each do |l|
+    text = NOTES[NOTE_LANG.(l.locale)] or next
+    begin; l.update(attributes: {whatsNew: text}); puts "what's new #{l.locale} ok"; rescue => e; puts "what's new #{l.locale} failed: #{e.message.to_s[0, 200]}"; end
+  end
+  puts 'DONE'; exit
+end
 if mode == 'dump'
   require 'json'
   out = v.get_app_store_version_localizations.map { |l| {locale: l.locale, description: l.description, keywords: l.keywords, promotional_text: l.promotional_text, whats_new: l.whats_new, marketing_url: l.marketing_url, support_url: l.support_url} }
