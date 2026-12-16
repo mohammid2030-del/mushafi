@@ -3426,8 +3426,8 @@
     },
     {
       "path": "android/assets/images/mushafi-official-icon.png",
-      "bytes": 132871,
-      "sha256": "9eacf0ee9f0da026990f7d88e90385be13cab4e596b557c699ae9f765be1a241"
+      "bytes": 329529,
+      "sha256": "d3ad9229926ded685f7ddb8a93953af87f69376304aa6a1868a04e97978da8c7"
     },
     {
       "path": "android/assets/index.html",
@@ -6246,8 +6246,8 @@
     },
     {
       "path": "android/res/drawable-nodpi/app_icon_adaptive_art.png",
-      "bytes": 61200,
-      "sha256": "c99a42e1bb7fd293632a7293d9dd4b2bb57ed965adb47d75e37f7debfa3d83d7"
+      "bytes": 83893,
+      "sha256": "915624e14a532bd74556b80e0753e3c97d866b164ac4f57244ab274e0005dac2"
     },
     {
       "path": "android/res/drawable-nodpi/app_icon_art.png",
