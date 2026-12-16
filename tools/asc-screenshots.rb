@@ -10,6 +10,29 @@ if v.nil? && %w[upload metadata].include?(mode) && ENV['NEW_VERSION'].to_s != ''
   app.ensure_version!(ENV['NEW_VERSION'], platform: ios)
   v = app.get_edit_app_store_version(platform: ios)
 end
+require 'json'
+NOTES = (ENV['WHATS_NEW_FILE'].to_s != '' && File.exist?(ENV['WHATS_NEW_FILE'])) ? JSON.parse(File.read(ENV['WHATS_NEW_FILE'])) : nil
+NOTE_LANG = ->(loc) { {'ar-SA'=>'ar','fr-FR'=>'fr','fr-CA'=>'fr','ur-PK'=>'ur','bn-BD'=>'bn','tr'=>'tr','ru'=>'ru'}[loc] || 'en' }
+if mode == 'testnotes'
+  abort('no notes file') unless NOTES
+  build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: ENV['NEW_VERSION'].to_s == '' ? nil : ENV['NEW_VERSION'], sort: '-uploadedDate', limit: 5).first or abort('no build found')
+  puts "build #{build.app_version} (#{build.version}) #{build.processing_state}"
+  have = build.get_beta_build_localizations rescue []
+  {'en-US'=>'en','ar-SA'=>'ar'}.each do |loc, lg|
+    text = NOTES[lg] or next
+    begin
+      if (l = have.find { |x| x.locale == loc })
+        Spaceship::ConnectAPI.patch_beta_build_localizations(localization_id: l.id, attributes: {whatsNew: text})
+      else
+        Spaceship::ConnectAPI.post_beta_build_localizations(build_id: build.id, attributes: {locale: loc, whatsNew: text})
+      end
+      puts "what to test #{loc} ok"
+    rescue => e
+      puts "what to test #{loc} failed: #{e.message.to_s[0, 300]}"
+    end
+  end
+  puts 'DONE'; exit
+end
 live = app.get_live_app_store_version(platform: ios) rescue nil
 info = (app.fetch_edit_app_info || app.fetch_live_app_info) rescue nil
 puts "store name/subtitle languages: #{info ? info.get_app_info_localizations.map { |l| "#{l.locale}(#{l.name})" }.join(', ') : '?'}"
@@ -68,6 +91,9 @@ v.get_app_store_version_localizations.each do |loc|
     done << folder
   end
   next unless mode == 'upload'
+  if NOTES && (text = NOTES[NOTE_LANG.(loc.locale)])
+    begin; loc.update(attributes: {whatsNew: text}); puts "  what's new ok"; rescue => e; puts "  what's new failed: #{e.message.to_s[0, 200]}"; end
+  end
   TYPES.each do |type, folder|
     next if done.include?(folder) || Dir[File.join(root, folder, '*.png')].empty?
     set = begin

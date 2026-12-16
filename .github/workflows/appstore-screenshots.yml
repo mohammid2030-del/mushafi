@@ -3,7 +3,7 @@ name: App Store screenshots
 on:
   workflow_dispatch:
     inputs:
-      mode: {description: "inspect or upload", type: choice, options: [inspect, upload, dump, metadata], default: inspect}
+      mode: {description: "inspect or upload", type: choice, options: [inspect, upload, dump, metadata, testnotes], default: inspect}
       only: {description: "Only this locale (optional)", required: false, default: ""}
       new_version: {description: "Create this version if none is editable (e.g. 3.1.60)", required: false, default: ""}
       source: {description: "Arabic screenshots from store-assets or from docs/app-store-screenshots on this branch", type: choice, options: [store-assets, docs], default: store-assets}
@@ -27,8 +27,13 @@ jobs:
                       "iPhone Duo inner - unfolded (2007x2853):iPhone-Duo-inner"; do
             mkdir -p "$o/${pair##*:}"; cp "$d/${pair%:*}"/*.png "$o/${pair##*:}/"
           done
+          # The store has one iPhone Duo slot: folded shots first, then unfolded (reading) shots.
+          i=6; for f in "$o/iPhone-Duo-inner"/*.png; do i=$((i+1)); mv "$f" "$o/iPhone-Duo-inner/x$(printf %02d $i).png"; done
+          cp "$o/iPhone-Duo-outer"/*.png "$o/iPhone-Duo-inner/"
+          for f in "$o/iPhone-Duo-inner"/x*.png; do mv "$f" "${f%/*}/$(basename "$f" | cut -c2-)"; done
           ls -R "$o" | head -60
           echo "SHOTS_ROOT=$o" >> "$GITHUB_ENV"
+          echo "WHATS_NEW_FILE=$d/whats-new.json" >> "$GITHUB_ENV"
       - name: App Store Connect API key
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
