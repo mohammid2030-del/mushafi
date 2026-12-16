@@ -6251,8 +6251,8 @@
     },
     {
       "path": "android/res/drawable-nodpi/app_icon_art.png",
-      "bytes": 132871,
-      "sha256": "9eacf0ee9f0da026990f7d88e90385be13cab4e596b557c699ae9f765be1a241"
+      "bytes": 329529,
+      "sha256": "d3ad9229926ded685f7ddb8a93953af87f69376304aa6a1868a04e97978da8c7"
     },
     {
       "path": "android/res/drawable-nodpi/widget_preview_daily.png",
