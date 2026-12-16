@@ -51,8 +51,8 @@ struct NextPrayerComplication: Widget {
             ComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("مصحفي")
-        .description("افتح مصحفي من واجهة الساعة.")
+        .configurationDisplayName("الصلاة القادمة")
+        .description("الصلاة القادمة ووقتها من مصحفي.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
