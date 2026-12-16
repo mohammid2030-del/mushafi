@@ -33,6 +33,9 @@ struct MoreMushafiWidgets: WidgetBundle {
         DayNameWidget()
         MoonWidget()
         OccasionWidget()
+        if #available(iOSApplicationExtension 16.2, *) {
+            MushafiLiveActivity()
+        }
     }
 }
 
