@@ -9,7 +9,7 @@
     : `<label class="prayer-toggle"><span><strong>${label}</strong>${hint ? '<small>' + hint + '</small>' : ''}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="prayer-switch" aria-hidden="true"></span></label>`;
 
   function card(st) {
-    const note = st.enabled ? '' : `<p class="la-note">${tr('الأنشطة المباشرة متوقفة لمصحفي. فعّلها من الإعدادات ← مصحفي ← الأنشطة المباشرة.')}</p>`;
+    const note = st.enabled ? '' : `<p class="la-note">${tr('الأنشطة الحية متوقفة لمصحفي. فعّلها من الإعدادات ← مصحفي ← الأنشطة الحية.')}</p>`;
     return `<section class="prayer-settings-card la-card pg-glass" data-la-card>
       <h3>${tr('شريط الكاميرا (Dynamic Island)')}</h3>
       ${sw(tr('الصلاة القادمة في الشريط'), 'la-prayer', !!st.prayer, tr('عدّاد تنازلي للأذان ثم الإقامة على الشريط وشاشة القفل'))}
@@ -28,7 +28,7 @@
     anchor ? anchor.insertAdjacentHTML('beforebegin', card(st)) : page.insertAdjacentHTML('beforeend', card(st));
     const bind = (id, fn) => {
       const el = page.querySelector('#' + id);
-      if (el) el.addEventListener('change', () => { const r = read(fn, el.checked); if (r && el.checked && !r.enabled && typeof showSmallNotice === 'function') showSmallNotice(tr('فعّل الأنشطة المباشرة من إعدادات الجهاز')) });
+      if (el) el.addEventListener('change', () => { const r = read(fn, el.checked); if (r && el.checked && !r.enabled && typeof showSmallNotice === 'function') showSmallNotice(tr('فعّل «الأنشطة الحية» لمصحفي من إعدادات الآيفون')) });
     };
     bind('la-prayer', 'liveSetPrayer');
     bind('la-iftar', 'liveSetIftar');
