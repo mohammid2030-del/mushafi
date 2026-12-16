@@ -29,7 +29,7 @@ jobs:
             mkdir -p "$o/${pair##*:}"; cp "$d/${pair%:*}"/*.png "$o/${pair##*:}/"
           done
           # The store has one iPhone Duo slot: folded shots first, then unfolded (reading) shots.
-          i=6; for f in "$o/iPhone-Duo-inner"/*.png; do i=$((i+1)); mv "$f" "$o/iPhone-Duo-inner/x$(printf %02d $i).png"; done
+          i=$(ls "$o/iPhone-Duo-outer"/*.png | wc -l); for f in "$o/iPhone-Duo-inner"/*.png; do i=$((i+1)); mv "$f" "$o/iPhone-Duo-inner/x$(printf %02d $i).png"; done
           cp "$o/iPhone-Duo-outer"/*.png "$o/iPhone-Duo-inner/"
           for f in "$o/iPhone-Duo-inner"/x*.png; do mv "$f" "${f%/*}/$(basename "$f" | cut -c2-)"; done
           ls -R "$o" | head -60
