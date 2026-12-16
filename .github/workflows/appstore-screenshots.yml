@@ -6,6 +6,7 @@ on:
       mode: {description: "inspect or upload", type: choice, options: [inspect, upload, dump, metadata], default: inspect}
       only: {description: "Only this locale (optional)", required: false, default: ""}
       new_version: {description: "Create this version if none is editable (e.g. 3.1.60)", required: false, default: ""}
+      source: {description: "Arabic screenshots from store-assets or from docs/app-store-screenshots on this branch", type: choice, options: [store-assets, docs], default: store-assets}
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -17,6 +18,17 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with: {ruby-version: '3.3'}
       - run: gem install fastlane --no-document >/dev/null
+      - name: Stage screenshots from docs/app-store-screenshots
+        if: inputs.source == 'docs'
+        run: |
+          d=docs/app-store-screenshots; o="$RUNNER_TEMP/staged"
+          for pair in "iPhone 18 Pro Max - 6.9 (1320x2868):iPhone-6.9" "iPhone 18 Pro - 6.3 (1206x2622):iPhone-6.3" \
+                      "iPad Pro 13 (2064x2752):iPad-13" "iPhone Duo outer - folded (1398x2034):iPhone-Duo-outer" \
+                      "iPhone Duo inner - unfolded (2007x2853):iPhone-Duo-inner"; do
+            mkdir -p "$o/${pair##*:}"; cp "$d/${pair%:*}"/*.png "$o/${pair##*:}/"
+          done
+          ls -R "$o" | head -60
+          echo "SHOTS_ROOT=$o" >> "$GITHUB_ENV"
       - name: App Store Connect API key
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

@@ -17,6 +17,10 @@ puts "live version languages: #{live ? live.get_app_store_version_localizations.
 if live && mode == 'inspect'
   live.get_app_store_version_localizations.each { |l| (l.get_app_screenshot_sets rescue []).each { |st| puts "  live #{l.locale} #{st.screenshot_display_type}: #{(st.app_screenshots||[]).size}" } }
 end
+if mode == 'inspect'
+  types = (Spaceship::ConnectAPI::AppScreenshotSet::DisplayType::ALL rescue [])
+  puts "display types (iPhone/iPad): #{types.grep(/IPHONE|IPAD/).join(', ')}"
+end
 puts "live: #{live&.version_string} #{live&.app_store_state}"
 abort('no editable version (create one in App Store Connect or pass NEW_VERSION)') unless v
 puts "editable: #{v.version_string} #{v.app_store_state}"
@@ -39,13 +43,13 @@ if mode == 'metadata'
   end
   puts 'DONE'; exit
 end
-DIMS = {[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
-TYPES = {'APP_IPHONE_67'=>'iPhone-6.9','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
+DIMS = {[1206,2622]=>'iPhone-6.3',[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
+TYPES = {'APP_IPHONE_67'=>'iPhone-6.9','APP_IPHONE_61'=>'iPhone-6.3','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
 LANG_OF = ->(loc) { {'ar-SA'=>'ar','fr-FR'=>'fr','fr-CA'=>'fr','ur-PK'=>'ur','bn-BD'=>'bn','tr'=>'tr','ru'=>'ru'}[loc] || 'en' }
 v.get_app_store_version_localizations.each do |loc|
   next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != loc.locale
   sets = loc.get_app_screenshot_sets
-  lg = LANG_OF.(loc.locale); root = lg == 'ar' ? 'shots/screenshots' : "shots/screenshots_#{lg}"
+  lg = LANG_OF.(loc.locale); root = lg == 'ar' ? (ENV['SHOTS_ROOT'].to_s != '' ? ENV['SHOTS_ROOT'] : 'shots/screenshots') : "shots/screenshots_#{lg}"
   puts "== #{loc.locale} (#{lg})"
   done = []
   sets.each do |set|
@@ -65,8 +69,12 @@ v.get_app_store_version_localizations.each do |loc|
   end
   next unless mode == 'upload'
   TYPES.each do |type, folder|
-    next if done.include?(folder)
-    set = loc.create_app_screenshot_set(attributes: { screenshotDisplayType: type })
+    next if done.include?(folder) || Dir[File.join(root, folder, '*.png')].empty?
+    set = begin
+      loc.create_app_screenshot_set(attributes: { screenshotDisplayType: type })
+    rescue => e
+      puts "    cannot create #{type}: #{e.message.to_s[0, 300]}"; next
+    end
     Dir[File.join(root, folder, '*.png')].sort_by { |f| File.basename(f).to_i }.each do |f|
       set.upload_screenshot(path: f, wait_for_processing: false); puts "    new #{type} #{File.basename(f)}"
     end
