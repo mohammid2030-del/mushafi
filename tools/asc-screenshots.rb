@@ -42,7 +42,7 @@ if live && mode == 'inspect'
 end
 if mode == 'inspect'
   types = (Spaceship::ConnectAPI::AppScreenshotSet::DisplayType::ALL rescue [])
-  puts "display types (iPhone/iPad): #{types.grep(/IPHONE|IPAD/).join(', ')}"
+  puts "display types (iPhone/iPad): #{types.grep(/IPHONE|IPAD|WATCH/).join(', ')}"
 end
 puts "live: #{live&.version_string} #{live&.app_store_state}"
 abort('no editable version (create one in App Store Connect or pass NEW_VERSION)') unless v
@@ -85,8 +85,8 @@ if mode == 'metadata'
   end
   puts 'DONE'; exit
 end
-DIMS = {[1206,2622]=>'iPhone-6.3',[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
-TYPES = {'APP_IPHONE_67'=>'iPhone-6.9','APP_IPHONE_61'=>'iPhone-6.3','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
+DIMS = {[416,496]=>'Watch',[1206,2622]=>'iPhone-6.3',[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
+TYPES = {'APP_WATCH_SERIES_10'=>'Watch','APP_IPHONE_67'=>'iPhone-6.9','APP_IPHONE_61'=>'iPhone-6.3','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
 LANG_OF = ->(loc) { {'ar-SA'=>'ar','fr-FR'=>'fr','fr-CA'=>'fr','ur-PK'=>'ur','bn-BD'=>'bn','tr'=>'tr','ru'=>'ru'}[loc] || 'en' }
 v.get_app_store_version_localizations.each do |loc|
   next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != loc.locale
