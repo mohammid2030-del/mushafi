@@ -17,7 +17,7 @@ struct PrayerEntry: TimelineEntry {
 
 struct PrayerProvider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: .now, name: "الظهر", target: .now.addingTimeInterval(5160), previous: .now.addingTimeInterval(-15000))
+        PrayerEntry(date: .now, name: nil, target: .now, previous: .now)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> Void) {
@@ -51,8 +51,8 @@ struct NextPrayerComplication: Widget {
             ComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("الصلاة القادمة")
-        .description("الصلاة القادمة ووقتها من مصحفي.")
+        .configurationDisplayName("مصحفي")
+        .description("افتح مصحفي من واجهة الساعة.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
@@ -101,8 +101,23 @@ struct ComplicationView: View {
         } else {
             switch family {
             case .accessoryInline: Text("مصحفي")
-            default:
+            case .accessoryRectangular:
+                HStack(spacing: 6) {
+                    Image(systemName: "moon.stars.fill").font(.title3).foregroundStyle(gold)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("مصحفي").font(.system(size: 16, weight: .bold))
+                        Text("الصلاة · المسبحة · الأذكار").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            case .accessoryCorner:
                 Image(systemName: "moon.stars.fill").font(.title3).foregroundStyle(gold)
+                    .widgetLabel { Text("مصحفي") }
+            default:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Image(systemName: "moon.stars.fill").font(.title3).foregroundStyle(gold)
+                }
             }
         }
     }
