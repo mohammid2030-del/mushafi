@@ -83,7 +83,7 @@ private struct Ring: View {
 }
 
 /// A countdown that the system keeps ticking by itself (no app updates needed).
-private struct Countdown: View {
+private struct LACountdown: View {
     let end: Date
     var size: CGFloat = 15
     var color: Color = LA.gold
@@ -114,6 +114,7 @@ private struct Pill<Label: View>: View {
     }
 }
 
+@available(iOS 16.1, *)
 private extension MushafiActivityAttributes.ContentState {
     var progress: Double { goal > 0 ? Double(count) / Double(goal) : (count == 0 ? 0 : 1) }
     var countText: String { goal > 0 ? "\(count)/\(goal)" : "\(count)" }
@@ -146,9 +147,9 @@ private struct CompactTrailing: View {
         case "tasbeeh":
             Text(state.countText).font(WidgetFont.number(14)).monospacedDigit().foregroundStyle(LA.gold)
         case "iftar":
-            if stale { KindIcon(kind: "iftar", size: 13) } else { Countdown(end: state.target, size: 14).frame(maxWidth: 62) }
+            if stale { KindIcon(kind: "iftar", size: 13) } else { LACountdown(end: state.target, size: 14).frame(maxWidth: 62) }
         default:
-            Countdown(end: stale ? state.iqama : state.target, size: 14, color: stale ? LA.green : LA.gold).frame(maxWidth: 56)
+            LACountdown(end: stale ? state.iqama : state.target, size: 14, color: stale ? LA.green : LA.gold).frame(maxWidth: 56)
         }
     }
 }
@@ -221,7 +222,7 @@ private struct ExpandedTrailing: View {
         default:
             VStack(alignment: .trailing, spacing: 0) {
                 Text(LA.t(kind == "iftar" ? "باقي" : "بعد")).font(WidgetFont.ui(11, .semibold)).foregroundStyle(LA.muted)
-                Countdown(end: stale ? state.iqama : state.target, size: 26, color: stale ? LA.green : LA.gold)
+                LACountdown(end: stale ? state.iqama : state.target, size: 26, color: stale ? LA.green : LA.gold)
             }
             .padding(.trailing, 6)
         }
@@ -408,7 +409,7 @@ struct LockScreenActivityView: View {
                 Text(stale ? LA.t("الإقامة بعد") : LA.t(state.name)).font(WidgetFont.ui(24, .heavy)).foregroundStyle(.white)
             }
             Spacer()
-            Countdown(end: stale ? state.iqama : state.target, size: 34, color: stale ? LA.green : LA.gold)
+            LACountdown(end: stale ? state.iqama : state.target, size: 34, color: stale ? LA.green : LA.gold)
         }
         if stale {
             if #available(iOS 17.0, *) {
@@ -451,7 +452,7 @@ struct LockScreenActivityView: View {
                     }
                 }
                 Spacer()
-                Countdown(end: state.target, size: 34)
+                LACountdown(end: state.target, size: 34)
             }
             ProgressView(timerInterval: state.start...max(state.target, state.start), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                 .tint(LA.gold)
