@@ -61,7 +61,7 @@ private struct KindIcon: View {
     var color: Color = LA.gold
     var size: CGFloat = 15
     var body: some View {
-        Image(systemName: kind == "iftar" ? "moon.fill" : kind == "tasbeeh" ? "circle.hexagongrid.fill" : "building.columns.fill")
+        Image(systemName: kind == "iftar" ? "moon.fill" : kind == "tasbeeh" ? "circle.hexagongrid.fill" : "moon.stars.fill")
             .font(.system(size: size, weight: .semibold))
             .foregroundStyle(color)
     }
@@ -91,10 +91,14 @@ private struct LACountdown: View {
         let now = Date()
         let upper = max(end, now)
         Text(timerInterval: now...upper, countsDown: true, showsHours: upper.timeIntervalSince(now) >= 3600)
-            .font(WidgetFont.number(size))
+            .font(WidgetFont.number(size, .heavy))
             .monospacedDigit()
             .foregroundStyle(color)
             .multilineTextAlignment(.trailing)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            // Western digits, like the prayer times next to it.
+            .environment(\.locale, Locale(identifier: UiLanguage.current + "@numbers=latn"))
     }
 }
 
@@ -133,7 +137,7 @@ private struct CompactLeading: View {
             HStack(spacing: 5) {
                 KindIcon(kind: kind, color: stale && kind == "prayer" ? LA.green : LA.gold, size: 13)
                 Text(kind == "iftar" ? LA.t(stale ? "تقبّل الله" : "إفطار") : LA.t(state.name))
-                    .font(WidgetFont.ui(13, .bold)).foregroundStyle(.white).lineLimit(1)
+                    .font(WidgetFont.ui(13, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
             }
         }
     }
@@ -186,7 +190,7 @@ private struct ExpandedLeading: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(caption).font(WidgetFont.ui(11, .semibold)).foregroundStyle(green ? LA.green : LA.muted).lineLimit(1)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(title).font(WidgetFont.ui(18, .heavy)).foregroundStyle(.white).lineLimit(1)
+                        Text(title).font(WidgetFont.ui(20, .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                         if !stale { Text(LA.clock(state.target)).font(WidgetFont.number(13)).foregroundStyle(LA.muted) }
                     }
                 }
@@ -405,11 +409,16 @@ struct LockScreenActivityView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(stale ? LA.t("حان وقت صلاة {0}", LA.t(state.name)) : LA.t("الصلاة القادمة"))
-                    .font(WidgetFont.ui(12, .semibold)).foregroundStyle(stale ? LA.green : LA.muted)
-                Text(stale ? LA.t("الإقامة بعد") : LA.t(state.name)).font(WidgetFont.ui(24, .heavy)).foregroundStyle(.white)
+                    .font(WidgetFont.ui(13, .bold)).foregroundStyle(stale ? LA.green : LA.muted)
+                Text(stale ? LA.t("الإقامة بعد") : LA.t(state.name)).font(WidgetFont.ui(30, .heavy)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer()
-            LACountdown(end: stale ? state.iqama : state.target, size: 34, color: stale ? LA.green : LA.gold)
+            LACountdown(end: stale ? state.iqama : state.target, size: 38, color: stale ? LA.green : LA.gold)
+        }
+        if !stale {
+            ProgressView(timerInterval: state.start...max(state.target, state.start), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                .tint(LA.gold)
         }
         if stale {
             if #available(iOS 17.0, *) {
@@ -421,8 +430,8 @@ struct LockScreenActivityView: View {
                     let on = slot.name == state.name
                     let passed = slot.time < state.target && !on
                     VStack(spacing: 2) {
-                        Text(LA.t(slot.name)).font(WidgetFont.ui(11, .semibold))
-                        Text(LA.clock(slot.time)).font(WidgetFont.number(12))
+                        Text(LA.t(slot.name)).font(WidgetFont.ui(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(LA.clock(slot.time)).font(WidgetFont.number(16, .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(on ? LA.gold : .white)
                     .opacity(passed ? 0.5 : 1)
