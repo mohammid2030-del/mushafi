@@ -1,6 +1,6 @@
 'use strict';
 // Background isolation is owned by accessibility.js, including nested dialogs.
-let homeRecitationSession=null,homeRecitationReturn=false;
+let homeRecitationSession=null,homeRecitationReturn=false,homeRecitationCatalogReady=false;surahReady.then(()=>{homeRecitationCatalogReady=true},()=>{});
 function openHomeRecitation(stage='readers'){
  if(homeRecitationSession){renderHomeRecitation(stage);return}
  const trigger=document.querySelector('.home-recitation-card'),root=document.createElement('div');root.className='home-recitation-overlay';
@@ -8,14 +8,17 @@ function openHomeRecitation(stage='readers'){
  homeRecitationSession={root,trigger,scroll:scrollY,overflow:document.body.style.overflow,reader:surahCatalog[surahReader]?surahReader:7,chapter:1,stage,originView:view&&!view.startsWith('surah-')?view:'home',direct:stage!=='readers'};homeRecitationReturn=true;document.body.classList.add('home-recitation-open');document.body.style.overflow='hidden';document.body.append(root);
  root.querySelector('[data-home-audio-close]').onclick=()=>closeHomeRecitation();root.querySelector('[data-home-audio-back]').onclick=homeRecitationBack;root.onclick=e=>{if(e.target===root)closeHomeRecitation()};root.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();homeRecitationBack()}if(e.key==='Tab'){const items=[...root.querySelectorAll('button,input')].filter(el=>el.getClientRects().length&&!el.disabled),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  renderHomeRecitation(stage);root.querySelector('[data-home-audio-close]').focus({preventScroll:true});
- surahReady.then(()=>{if(homeRecitationSession?.root===root&&homeRecitationSession.stage!=='player')renderHomeRecitation(homeRecitationSession.stage)});
+ // Paint again only if the reciters' catalog was still loading when the dialog opened.
+ if(!homeRecitationCatalogReady)surahReady.then(()=>{if(homeRecitationSession?.root===root&&homeRecitationSession.stage!=='player')renderHomeRecitation(homeRecitationSession.stage)});
 }
 function closeHomeRecitation(restoreFocus=true){const session=homeRecitationSession;if(!session)return;homeRecitationSession=null;session.root.remove();document.body.classList.remove('home-recitation-open');document.body.style.overflow=session.overflow;view=session.originView||'home';clearTimeout(listenIdleTimer);updateFullSurahUI();if(session.refreshPending&&view==='home')home();window.scrollTo(0,session.scroll);const focusTarget=session.trigger?.isConnected?session.trigger:document.querySelector('.home-recitation-card');if(restoreFocus)focusTarget?.focus({preventScroll:true})}
 function homeRecitationBack(){const s=homeRecitationSession;if(!s)return;if(s.stage==='readers'||(s.stage==='chapters'&&s.direct))closeHomeRecitation();else if(s.stage==='chapters')renderHomeRecitation('readers');else renderHomeRecitation('chapters')}
 function renderHomeRecitation(stage='readers'){
  const s=homeRecitationSession;if(!s)return;s.stage=stage;const root=s.root,body=root.querySelector('.home-recitation-body'),title=root.querySelector('h2');root.classList.toggle('home-audio-player',stage==='player');root.querySelector('[data-home-audio-back]').hidden=stage==='readers';title.textContent=stage==='readers'?'اختر القارئ':stage==='chapters'?'اختر سورة':stage==='mode'?'سورة '+chapters[s.chapter-1].name_arabic:'الاستماع';body.scrollTop=0;
  if(stage!=='player'){view=s.originView||'home';updateFullSurahUI()}
- if(stage==='readers'){
+ // reader-v2.js paints the readers, chapters and mode pages itself; building them here first only to be replaced doubled the work.
+ if(stage!=='player'&&window.rvPaintsStages){body.textContent=''}
+ else if(stage==='readers'){
  body.innerHTML='<p class="home-audio-intro">اختر القارئ، ثم السورة التي تحب سماعها</p><div class="home-audio-readers">'+audioReaderOrder.filter(id=>surahCatalog[id]).map(id=>`<button class="home-audio-reader ${id===s.reader?'selected':''}" data-home-reader="${id}">${recitationPortrait(id)}<strong>${esc(surahCatalog[id].name)}</strong><small>${esc(surahCatalog[id].style)}</small></button>`).join('')+'</div>';
  body.querySelectorAll('[data-home-reader]').forEach(b=>b.onclick=()=>{s.reader=+b.dataset.homeReader;surahReader=s.reader;localStorage.surahReader=s.reader;renderHomeRecitation('chapters')});
  }else if(stage==='chapters'){

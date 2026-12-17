@@ -82,13 +82,22 @@
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
   const onPage = el => el?.closest?.('#app .mushaf-reader') && !el.closest('.reader-controls,.verse-toolbar,.feature-sheet,.verse-sheet,.english-page,.rc2');
+  /* The pinch has to cancel touchmove, but a blocking touchmove listener on the whole document makes
+     every scroll in the app wait for the main thread. It is attached only while a Quran page is open. */
+  let moveOn = false;
+  const syncMove = () => {
+    const want = isQuranPage(); if (want === moveOn) return; moveOn = want;
+    if (want) document.addEventListener('touchmove', move, { capture: true, passive: false });
+    else document.removeEventListener('touchmove', move, { capture: true });
+  };
   document.addEventListener('touchstart', e => {
+    syncMove();
     if (e.touches.length !== 2 || !isQuranPage() || document.querySelector('.mtc-bg,.mz-tip-bg')) return;
     if (![...e.touches].every(t => onPage(t.target))) return;
     safe(() => window.MushafiBookTurn?.abort()); safe(() => clearVerseSelection());
     g = { d: Math.max(30, dist(e.touches)), z, c: mid(e.touches), crossed: z >= FLOW };
   }, { capture: true, passive: true });
-  document.addEventListener('touchmove', e => {
+  function move(e) {
     if (!g) return;
     if (e.touches.length < 2) return;
     if (e.cancelable) e.preventDefault();
@@ -103,7 +112,7 @@
       if (!g.crossed && v >= FLOW) { g.crossed = true; tick() }
       apply(Math.max(1, v), x, y);
     });
-  }, { capture: true, passive: false });
+  }
   const end = e => {
     if (!g || e.touches.length >= 2) return;
     const c = last ? [last[1], last[2]] : g.c; g = null; last = null; cancelAnimationFrame(raf); raf = 0;
@@ -137,6 +146,7 @@
   showPage = function (...a) {
     const r = prevShow.apply(this, a);
     Promise.resolve(r).then(() => {
+      syncMove();
       if (!isQuranPage()) return;
       root.style.setProperty('--mz', z.toFixed(3));
       if (z >= FLOW) { if (!flow) enter(); else stages().forEach(s => s.scrollTop = 0) } else if (flow) leave();

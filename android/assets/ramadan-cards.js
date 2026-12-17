@@ -198,7 +198,9 @@
   const seg = () => `<div class="rc-seg" role="radiogroup" aria-label="مقاس البطاقة">${[['snap', 'سناب', '9:16'], ['x', 'X', '16:9']].map(([v, t, r]) => `<button type="button" role="radio" data-fmt="${v}" aria-checked="${S.fmt === v}" class="${S.fmt === v ? 'on' : ''}"><b>${t}</b><bdi>${r}</bdi></button>`).join('')}</div>`;
   function paintThumbs(root, sel, scale) {
     const mine = ++drawSerial;
-    root.querySelectorAll(sel).forEach(async cv => { if (mine !== drawSerial) return; const t = byKey(cv.dataset.k); await draw(cv, t, S.fmt, Object.assign(opts(t.k, S.fmt), { name: S.name || T('اسمك') }), scale); cv.closest('.rc-thumb')?.classList.add('ready') });
+    // One card per frame, so opening the gallery or switching size never stalls the page.
+    const list = [...root.querySelectorAll(sel)];
+    (async () => { for (const cv of list) { if (mine !== drawSerial) return; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); if (mine !== drawSerial || !cv.isConnected) return; const t = byKey(cv.dataset.k); await draw(cv, t, S.fmt, Object.assign(opts(t.k, S.fmt), { name: S.name || T('اسمك') }), scale); cv.closest('.rc-thumb')?.classList.add('ready'); } })();
   }
   window.ramadanCardsHome = function () {
     enterSection('rcards', 'n-more');
