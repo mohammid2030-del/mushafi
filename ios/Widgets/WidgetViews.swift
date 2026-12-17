@@ -394,11 +394,12 @@ struct DailyView: View {
             MHeader(title: WidgetText.t("يومي مع مصحفي"), theme: t)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(DateText.weekday(date)).font(WidgetFont.quran(40)).foregroundStyle(t.ink).lineLimit(1)
-                    Text(DateText.hijri(date, year: true))
-                        .font(WidgetFont.ui(14, .heavy)).foregroundStyle(t.ink).lineLimit(1)
-                    Text(DateText.gregorian(date, year: false)).font(WidgetFont.ui(12.5, .bold))
-                        .foregroundStyle(t.muted).lineLimit(1)
+                    Text(DateText.weekday(date)).font(WidgetFont.quran(38)).foregroundStyle(t.ink).lineLimit(1)
+                    HStack(spacing: 4) {
+                        Text(DateText.hijri(date, year: true)).foregroundStyle(t.ink)
+                        Text("· \(DateText.gregorian(date, year: false))").foregroundStyle(t.muted)
+                    }
+                    .font(WidgetFont.ui(13.5, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -410,18 +411,19 @@ struct DailyView: View {
                 }
             }
             MTimerBar(range: entry.interval, theme: t).padding(.top, 8)
-            LazyVGrid(columns: columns, spacing: 6) {
+            LazyVGrid(columns: columns, spacing: 4) {
                 ForEach(entry.today, id: \.self) { prayer in
                     MPrayerCell(prayer: prayer, current: prayer.key == next.key && prayer.at == next.at,
-                                zone: entry.zone, theme: t, nameSize: 13, timeSize: 20)
+                                zone: entry.zone, theme: t, nameSize: 13, timeSize: 19)
                 }
             }
             .padding(.top, 8)
             Rectangle().fill(t.line).frame(height: 1).padding(.top, 8)
             if let verse = Verses.daily(at: date) {
                 Spacer(minLength: 0)
-                Text("﴿\(verse.text)﴾").font(WidgetFont.quran(21)).foregroundStyle(t.ink)
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                Text("﴿\(verse.text)﴾").font(WidgetFont.quran(19)).foregroundStyle(t.ink)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .environment(\.layoutDirection, .rightToLeft)
                 Spacer(minLength: 0)
