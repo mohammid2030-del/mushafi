@@ -183,7 +183,7 @@ struct NextPrayerView: View {
         return VStack(alignment: .leading, spacing: 0) {
             MHeader(title: WidgetText.t("الصلاة القادمة"), theme: t)
             Spacer(minLength: 0)
-            Text(next.name).font(WidgetFont.quran(42)).foregroundStyle(t.ink)
+            Text(next.name).font(WidgetFont.quran(38)).foregroundStyle(t.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
             MTimer(to: next.at, size: 27).foregroundStyle(t.goldFill).widgetAccentable()
             Spacer(minLength: 0)
@@ -599,7 +599,7 @@ struct DateView: View {
                 VStack(spacing: 0) {
                     MHeader(title: WidgetText.t("اليوم"), theme: t)
                     Spacer(minLength: 0)
-                    Text(DateText.weekday(date)).font(WidgetFont.quran(50)).foregroundStyle(t.ink)
+                    Text(DateText.weekday(date)).font(WidgetFont.quran(44)).foregroundStyle(t.ink)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     HStack(spacing: 5) {
                         Text(DateText.hijriDay(date)).foregroundStyle(t.ink)
