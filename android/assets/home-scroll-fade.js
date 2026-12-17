@@ -2,6 +2,9 @@
    Opacity is set per frame from each block's place on screen; the one-time entrance in
    home-layout.js (.hx-rv) keeps its slide, its opacity is taken over here. */
 (() => {
+  // iPhone / iPad: rewriting opacity, position and scale of every block on each scroll frame,
+  // over the glass blur, made WebKit drop frames and run out of memory (the page reloaded).
+  if (window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios')) return;
   const SEL = '.hl-sky-slot>*,.sh-season>*,.hl-quick,.tk-cap,.hx-read,.hl-head,.hx-bento>*,.hx-tri>*,.hx-tools>*,.hx-ehsan,.hx-cap,.daily-dua-card,.home-footer';
   const ZONE = 170;                       // how far from an edge a block takes to fade
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');

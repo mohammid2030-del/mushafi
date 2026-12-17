@@ -12,6 +12,15 @@ import WidgetKit
 
 // MARK: - Shared pieces
 
+/// Lets the snapshot tool render a view as a given size outside WidgetKit.
+private struct PreviewFamilyKey: EnvironmentKey { static let defaultValue: WidgetFamily? = nil }
+extension EnvironmentValues {
+    var previewFamily: WidgetFamily? {
+        get { self[PreviewFamilyKey.self] }
+        set { self[PreviewFamilyKey.self] = newValue }
+    }
+}
+
 private func theme(_ scheme: ColorScheme) -> MTheme { MTheme(dark: scheme == .dark) }
 
 /// Gold crescent and caption at the top of a Home Screen widget.
@@ -81,11 +90,11 @@ struct MPrayerCell: View {
     let current: Bool
     let zone: TimeZone
     let theme: MTheme
-    var nameSize: CGFloat = 13
-    var timeSize: CGFloat = 16
+    var nameSize: CGFloat = 11.5
+    var timeSize: CGFloat = 17
     var body: some View {
         VStack(spacing: 0) {
-            Text(prayer.name).font(WidgetFont.quran(nameSize)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(prayer.name).font(WidgetFont.ui(nameSize, .bold)).lineLimit(1).minimumScaleFactor(0.7)
             Text(WidgetText.shortTime(prayer.at, zone: zone)).font(WidgetFont.number(timeSize, .heavy))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -102,7 +111,9 @@ struct MPrayerCell: View {
 }
 
 struct MNotConfigured: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -133,6 +144,11 @@ enum DateText {
     static func hijriDay(_ date: Date) -> String { WidgetText.number(Hijri.day(date)) }
     static func hijriMonth(_ date: Date) -> String { WidgetText.formatted(date, .islamicUmmAlQura, "MMMM") }
     static func hijriYear(_ date: Date) -> String { WidgetText.formatted(date, .islamicUmmAlQura, "y") }
+    /// Day and month (and year) in reading order; the mark keeps «8 رجب» from flipping to «رجب 8».
+    static func hijri(_ date: Date, year: Bool = false) -> String {
+        let text = "\(hijriDay(date)) \(hijriMonth(date))" + (year ? " \(hijriYear(date))" : "")
+        return UiLanguage.isRTL ? "\u{200F}" + text : text
+    }
     static func gregorian(_ date: Date, year: Bool = true) -> String {
         WidgetText.formatted(date, .gregorian, year ? "dMMMMy" : "dMMMM")
     }
@@ -141,7 +157,9 @@ enum DateText {
 // MARK: - Next prayer (Home small · Lock rectangular and circular)
 
 struct NextPrayerView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: PrayerEntry
 
@@ -165,10 +183,10 @@ struct NextPrayerView: View {
         return VStack(alignment: .leading, spacing: 0) {
             MHeader(title: WidgetText.t("الصلاة القادمة"), theme: t)
             Spacer(minLength: 0)
-            Text(next.name).font(WidgetFont.quran(34)).foregroundStyle(t.ink)
+            Text(next.name).font(WidgetFont.quran(38)).foregroundStyle(t.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            MTimer(to: next.at, size: 28).foregroundStyle(t.goldFill).widgetAccentable()
-            Spacer(minLength: 2)
+            MTimer(to: next.at, size: 27).foregroundStyle(t.goldFill).widgetAccentable()
+            Spacer(minLength: 0)
             HStack {
                 Text(WidgetText.t("الأذان"))
                 Spacer(minLength: 2)
@@ -226,7 +244,9 @@ struct NextPrayerWidget: Widget {
 // MARK: - Today's prayer times (Home medium · Lock rectangular)
 
 struct PrayerTimesView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: PrayerEntry
 
@@ -246,10 +266,7 @@ struct PrayerTimesView: View {
         return VStack(alignment: .leading, spacing: 0) {
             MHeader(title: WidgetText.t("مواقيت اليوم"), theme: t)
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(WidgetText.t("الصلاة القادمة")).font(WidgetFont.ui(12, .bold)).foregroundStyle(t.muted)
-                    Text(next.name).font(WidgetFont.quran(26)).foregroundStyle(t.ink).lineLimit(1)
-                }
+                Text(next.name).font(WidgetFont.quran(38)).foregroundStyle(t.ink).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(WidgetText.t("بعد")).font(WidgetFont.ui(12, .bold)).foregroundStyle(t.muted)
@@ -258,7 +275,7 @@ struct PrayerTimesView: View {
                         .frame(maxWidth: 140, alignment: .trailing)
                 }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
             HStack(spacing: 2) {
                 ForEach(entry.today, id: \.self) { prayer in
                     MPrayerCell(prayer: prayer, current: prayer.key == next.key && prayer.at == next.at,
@@ -277,8 +294,8 @@ struct PrayerTimesView: View {
                 HStack(spacing: 2) {
                     ForEach(rows[index], id: \.self) { prayer in
                         let current = prayer.key == next.key && prayer.at == next.at
-                        VStack(spacing: -2) {
-                            Text(prayer.name).font(WidgetFont.quran(11.5)).lineLimit(1).minimumScaleFactor(0.7)
+                        VStack(spacing: 0) {
+                            Text(prayer.name).font(WidgetFont.ui(11, .bold)).lineLimit(1).minimumScaleFactor(0.7)
                             Text(WidgetText.shortTime(prayer.at, zone: entry.zone)).font(WidgetFont.number(15, .heavy))
                                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                                 .underline(current)
@@ -377,11 +394,10 @@ struct DailyView: View {
             MHeader(title: WidgetText.t("يومي مع مصحفي"), theme: t)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(DateText.weekday(date)).font(WidgetFont.quran(30)).foregroundStyle(t.ink).lineLimit(1)
-                    Text("\(DateText.hijriDay(date)) \(DateText.hijriMonth(date)) \(DateText.hijriYear(date))")
-                        .font(WidgetFont.ui(14, .heavy)).foregroundStyle(t.ink).lineLimit(1)
-                    Text(DateText.gregorian(date, year: false)).font(WidgetFont.ui(12.5, .bold))
-                        .foregroundStyle(t.muted).lineLimit(1)
+                    Text(DateText.weekday(date)).font(WidgetFont.quran(38)).foregroundStyle(t.ink).lineLimit(1)
+                    (Text(DateText.hijri(date, year: true)).foregroundColor(t.ink)
+                     + Text(" · \(DateText.gregorian(date, year: false))").foregroundColor(t.muted))
+                        .font(WidgetFont.ui(13.5, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -393,19 +409,19 @@ struct DailyView: View {
                 }
             }
             MTimerBar(range: entry.interval, theme: t).padding(.top, 8)
-            LazyVGrid(columns: columns, spacing: 6) {
+            LazyVGrid(columns: columns, spacing: 4) {
                 ForEach(entry.today, id: \.self) { prayer in
                     MPrayerCell(prayer: prayer, current: prayer.key == next.key && prayer.at == next.at,
-                                zone: entry.zone, theme: t, nameSize: 14, timeSize: 18)
+                                zone: entry.zone, theme: t, nameSize: 13, timeSize: 19)
                 }
             }
-            .padding(.top, 10)
-            Rectangle().fill(t.line).frame(height: 1).padding(.vertical, 8)
+            .padding(.top, 8)
+            Rectangle().fill(t.line).frame(height: 1).padding(.top, 8)
             if let verse = Verses.daily(at: date) {
-                Text(WidgetText.t("آية اليوم")).font(WidgetFont.ui(12, .heavy)).foregroundStyle(t.muted)
                 Spacer(minLength: 0)
-                Text("﴿\(verse.text)﴾").font(WidgetFont.quran(17)).foregroundStyle(t.ink)
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                Text("﴿\(verse.text)﴾").font(WidgetFont.quran(19)).foregroundStyle(t.ink)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
+                    .layoutPriority(1)
                     .frame(maxWidth: .infinity)
                     .environment(\.layoutDirection, .rightToLeft)
                 Spacer(minLength: 0)
@@ -429,7 +445,9 @@ struct DailyWidget: Widget {
 // MARK: - Adhkar for the time of day (Home medium · Lock rectangular)
 
 struct TimedAdhkarView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: PrayerEntry
 
@@ -490,7 +508,9 @@ struct TimedAdhkarWidget: Widget {
 // MARK: - Verse of the day (Home medium · Lock rectangular)
 
 struct VerseView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: VerseEntry
 
@@ -542,7 +562,9 @@ struct DailyVerseWidget: Widget {
 // MARK: - Date (Home small · Lock rectangular and circular)
 
 struct DateView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
 
@@ -565,7 +587,7 @@ struct DateView: View {
                     Text(DateText.weekday(date)).font(WidgetFont.quran(25)).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text("\(DateText.hijriDay(date)) \(DateText.hijriMonth(date))").font(WidgetFont.ui(19, .heavy))
+                        Text(DateText.hijri(date)).font(WidgetFont.ui(19, .heavy))
                             .lineLimit(1).minimumScaleFactor(0.7).widgetAccentable()
                         Text(DateText.gregorian(date, year: false)).font(WidgetFont.ui(12, .bold))
                             .foregroundStyle(.secondary).lineLimit(1)
@@ -577,7 +599,7 @@ struct DateView: View {
                 VStack(spacing: 0) {
                     MHeader(title: WidgetText.t("اليوم"), theme: t)
                     Spacer(minLength: 0)
-                    Text(DateText.weekday(date)).font(WidgetFont.quran(38)).foregroundStyle(t.ink)
+                    Text(DateText.weekday(date)).font(WidgetFont.quran(44)).foregroundStyle(t.ink)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     HStack(spacing: 5) {
                         Text(DateText.hijriDay(date)).foregroundStyle(t.ink)
@@ -609,7 +631,9 @@ struct DateWidget: Widget {
 // MARK: - Continue reading (Home small · Lock rectangular)
 
 struct LastPageView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: ReadingEntry
 
@@ -634,7 +658,7 @@ struct LastPageView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     MHeader(title: WidgetText.t("متابعة القراءة"), theme: t)
                     Spacer(minLength: 0)
-                    Text(started ? surah : WidgetText.t("ابدأ القراءة")).font(WidgetFont.quran(26)).foregroundStyle(t.ink)
+                    Text(started ? surah : WidgetText.t("ابدأ القراءة")).font(WidgetFont.quran(34)).foregroundStyle(t.ink)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Text(detail).font(WidgetFont.ui(14, .heavy)).foregroundStyle(t.ink)
                         .lineLimit(1).minimumScaleFactor(0.7)
@@ -668,7 +692,9 @@ struct LastPageWidget: Widget {
 // MARK: - Ramadan and occasions (Home small · Lock rectangular and circular)
 
 struct OccasionView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
 
