@@ -2,9 +2,9 @@
 # Delete before any merge.
 name: Widgets check (temp)
 on:
+  workflow_dispatch:
   push:
     branches: ["ccr-ec8de07a-qqx19h"]
-    paths: ["ios/Widgets/**", "ios/Shared/**", ".github/workflows/widgets-check-temp.yml"]
 jobs:
   build:
     runs-on: macos-26
