@@ -9,7 +9,10 @@ function sectionFind(path){try{return path?app.querySelector(path):null}catch(e)
 function stopSectionScroll(){sectionScrollPending=null;sectionScrollRun++;cancelAnimationFrame(sectionScrollFrame);sectionScrollFrame=0;clearTimeout(sectionScrollTimer);sectionScrollObserver?.disconnect();sectionScrollObserver=null}
 function sectionInstantScroll(y){const html=document.documentElement,old=html.style.scrollBehavior;html.style.scrollBehavior='auto';window.scrollTo(0,Math.max(0,y));html.style.scrollBehavior=old}
 
-function scrollActiveSectionToTop(){stopSectionScroll();if(!sectionRootViews.has(view))return;window.scrollTo({top:0,behavior:allowsMotion()?'smooth':'auto'});const key=sectionScrollKey(),saved=sectionScrollMemory.get(key);if(saved)sectionScrollMemory.set(key,{...saved,y:0,anchor:null,offset:0,nested:[]})}
+/* Back to the top of a tab, driven frame by frame: WebKit's native smooth scroll stops part way
+   when the page redraws under it (the season card, the sky), so it took two taps on iPhone. */
+function sectionAnimateTop(){const run=sectionScrollRun,y0=scrollY;if(y0<2||!allowsMotion()){sectionInstantScroll(0);return}const D=Math.min(650,300+y0*.1),t0=performance.now();const f=t=>{if(run!==sectionScrollRun)return;const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);sectionInstantScroll(Math.round(y0*(1-e)));if(k<1)sectionScrollFrame=requestAnimationFrame(f);else{sectionScrollFrame=0;if(scrollY>0)sectionInstantScroll(0)}};sectionScrollFrame=requestAnimationFrame(f)}
+function scrollActiveSectionToTop(){stopSectionScroll();if(!sectionRootViews.has(view))return;sectionAnimateTop();const key=sectionScrollKey(),saved=sectionScrollMemory.get(key);if(saved)sectionScrollMemory.set(key,{...saved,y:0,anchor:null,offset:0,nested:[]})}
 function navigateMainTab(id){scrollTabSwitch=true;scrollReturn.length=0;try{navigateMainTabRoute(id)}finally{scrollTabSwitch=false}}
 function navigateMainTabRoute(id){const routes={'n-home':()=>home(),'n-quran':()=>(typeof mushafHub==='function'?mushafHub():openQuran(quranTab)),'n-dua':()=>duaHome(),'n-player':()=>recitationHub(),'n-more':()=>moreHome()};routes[id]?.()}
 /* Scroll rule:
