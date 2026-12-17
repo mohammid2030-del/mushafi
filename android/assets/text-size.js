@@ -6,11 +6,16 @@
    the chosen size over BASE. «صغير» is BASE itself; «متوسط» (the default) gives text its original
    size; «كبير» a little more. The Mushaf reader keeps its own sizes. Loaded early in <head>. */
 (function () {
-  const BASE = 0.9;
+  /* iOS (WKWebView): CSS zoom mis-measures viewport units and can leave touches landing off their
+     targets, so on iOS the interface is never zoomed (scale 1, tablets included) and text sizes alone
+     follow the choice. */
+  const IOS = window.MushafiPlatform === 'ios';
+  const BASE = IOS ? 1 : 0.9;
   const F = { s: 0.9, m: 1, l: 1.12 };
   const get = () => { try { const v = localStorage.uiTextSize; return F[v] ? v : 'm'; } catch (e) { return 'm'; } };
   const root = document.documentElement;
   root.style.setProperty('--ui-text', String(BASE));
+  if (IOS) { root.style.setProperty('--ui-zoom', '1'); root.classList.add('no-ui-zoom'); }
   // a registered number, so a change of size can ease from one to the other (html.uf-anim)
   try { CSS.registerProperty({ name: '--uf', syntax: '<number>', inherits: true, initialValue: '1' }); } catch (e) {}
 
