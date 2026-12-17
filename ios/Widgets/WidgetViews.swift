@@ -183,10 +183,10 @@ struct NextPrayerView: View {
         return VStack(alignment: .leading, spacing: 0) {
             MHeader(title: WidgetText.t("الصلاة القادمة"), theme: t)
             Spacer(minLength: 0)
-            Text(next.name).font(WidgetFont.quran(46)).foregroundStyle(t.ink)
+            Text(next.name).font(WidgetFont.quran(42)).foregroundStyle(t.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            MTimer(to: next.at, size: 28).foregroundStyle(t.goldFill).widgetAccentable()
-            Spacer(minLength: 2)
+            MTimer(to: next.at, size: 27).foregroundStyle(t.goldFill).widgetAccentable()
+            Spacer(minLength: 0)
             HStack {
                 Text(WidgetText.t("الأذان"))
                 Spacer(minLength: 2)
@@ -395,11 +395,9 @@ struct DailyView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(DateText.weekday(date)).font(WidgetFont.quran(38)).foregroundStyle(t.ink).lineLimit(1)
-                    HStack(spacing: 4) {
-                        Text(DateText.hijri(date, year: true)).foregroundStyle(t.ink)
-                        Text("· \(DateText.gregorian(date, year: false))").foregroundStyle(t.muted)
-                    }
-                    .font(WidgetFont.ui(13.5, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                    (Text(DateText.hijri(date, year: true)).foregroundColor(t.ink)
+                     + Text(" · \(DateText.gregorian(date, year: false))").foregroundColor(t.muted))
+                        .font(WidgetFont.ui(13.5, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -423,7 +421,7 @@ struct DailyView: View {
                 Spacer(minLength: 0)
                 Text("﴿\(verse.text)﴾").font(WidgetFont.quran(19)).foregroundStyle(t.ink)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .frame(maxWidth: .infinity)
                     .environment(\.layoutDirection, .rightToLeft)
                 Spacer(minLength: 0)
