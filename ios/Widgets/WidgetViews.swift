@@ -12,6 +12,15 @@ import WidgetKit
 
 // MARK: - Shared pieces
 
+/// Lets the snapshot tool render a view as a given size outside WidgetKit.
+private struct PreviewFamilyKey: EnvironmentKey { static let defaultValue: WidgetFamily? = nil }
+extension EnvironmentValues {
+    var previewFamily: WidgetFamily? {
+        get { self[PreviewFamilyKey.self] }
+        set { self[PreviewFamilyKey.self] = newValue }
+    }
+}
+
 private func theme(_ scheme: ColorScheme) -> MTheme { MTheme(dark: scheme == .dark) }
 
 /// Gold crescent and caption at the top of a Home Screen widget.
@@ -102,7 +111,9 @@ struct MPrayerCell: View {
 }
 
 struct MNotConfigured: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -141,7 +152,9 @@ enum DateText {
 // MARK: - Next prayer (Home small · Lock rectangular and circular)
 
 struct NextPrayerView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: PrayerEntry
 
@@ -226,7 +239,9 @@ struct NextPrayerWidget: Widget {
 // MARK: - Today's prayer times (Home medium · Lock rectangular)
 
 struct PrayerTimesView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: PrayerEntry
 
@@ -429,7 +444,9 @@ struct DailyWidget: Widget {
 // MARK: - Adhkar for the time of day (Home medium · Lock rectangular)
 
 struct TimedAdhkarView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: PrayerEntry
 
@@ -490,7 +507,9 @@ struct TimedAdhkarWidget: Widget {
 // MARK: - Verse of the day (Home medium · Lock rectangular)
 
 struct VerseView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: VerseEntry
 
@@ -542,7 +561,9 @@ struct DailyVerseWidget: Widget {
 // MARK: - Date (Home small · Lock rectangular and circular)
 
 struct DateView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
 
@@ -609,7 +630,9 @@ struct DateWidget: Widget {
 // MARK: - Continue reading (Home small · Lock rectangular)
 
 struct LastPageView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: ReadingEntry
 
@@ -668,7 +691,9 @@ struct LastPageWidget: Widget {
 // MARK: - Ramadan and occasions (Home small · Lock rectangular and circular)
 
 struct OccasionView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.previewFamily) private var previewFamily
+    private var family: WidgetFamily { previewFamily ?? systemFamily }
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
 
