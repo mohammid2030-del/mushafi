@@ -1,0 +1,24 @@
+# TEMPORARY (branch only): compile check for the iOS widget extension. No signing, no upload.
+# Delete before any merge.
+name: Widgets check (temp)
+on:
+  push:
+    branches: ["ccr-ec8de07a-qqx19h"]
+    paths: ["ios/Widgets/**", "ios/Shared/**", ".github/workflows/widgets-check-temp.yml"]
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          ios/scripts/sync-version.sh
+          cd ios && xcodegen generate
+      - name: Build widget extension for simulator
+        run: |
+          xcodebuild -project ios/Mushafi.xcodeproj -target MushafiWidgets -configuration Debug \
+            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 || true
+          grep -E "error:|warning: .*Widgets/" "$RUNNER_TEMP/build.log" | sort -u | head -80 || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log" || { tail -n 40 "$RUNNER_TEMP/build.log"; exit 1; }
