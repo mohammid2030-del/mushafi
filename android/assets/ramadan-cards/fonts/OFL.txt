@@ -6,6 +6,16 @@ Ramadan greeting cards (ramadan-cards/fonts) — fonts from Google Fonts, each u
 - Rakkas: Copyright 2015 The Rakkas Project Authors (https://github.com/zeynepakay/rakkas)
 - Lalezar: Copyright 2015 The Lalezar Project Authors (https://github.com/BornaIz/Lalezar)
 - Kufam: Copyright 2019 The Kufam Project Authors (https://github.com/originaltype/kufam)
+- Marhey: Copyright 2022 The Marhey Project Authors (https://github.com/namelatype/Marhey)
+- Lemonada: Copyright 2011 The Lemonada Project Authors (https://github.com/Gue3bara/Lemonada)
+- Noto Kufi Arabic: Copyright 2019-2022 Google LLC (https://github.com/notofonts/arabic)
+- Cairo: Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)
+- Katibeh: Copyright 2015, 2016 KB-Studio, Lasse Fister, Eduardo Tunni (https://github.com/google/fonts/tree/main/ofl/katibeh)
+- Jomhuria: Copyright 2015 KB-Studio, Lasse Fister, Sorkin Type Co, Khaled Hosny (https://github.com/google/fonts/tree/main/ofl/jomhuria)
+- Mirza: Copyright 2015, 2016 KB-Studio, Lasse Fister, Eduardo Tunni (https://github.com/google/fonts/tree/main/ofl/mirza)
+- Gulzar: Copyright 2021 The Gulzar Project Authors (https://github.com/googlefonts/gulzar)
+- Badeen Display: Copyright 2024 The Badeen Project Authors (https://github.com/haniadnansd/Badeen-Display)
+- Blaka: Copyright 2019 The Blaka Project Authors (https://github.com/Gue3bara/Blaka)
 
 This license is copied below, and is also available with a FAQ at:
 https://scripts.sil.org/OFL
