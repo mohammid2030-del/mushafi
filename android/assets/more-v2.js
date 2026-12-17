@@ -65,7 +65,8 @@
       fajr ? tile('sunrise', 'صحبة الفجر', 'رفقة على صلاة الفجر', "fajrHome('more')", 4) : '',
       typeof travelHome === 'function' ? tile('plane', 'رفيقك في السفر', 'صلاتك وقبلتك في الطائرة', 'travelHome()', 5) : '',
       typeof occasionsHome === 'function' ? tile('moonStar', 'المناسبات الإسلامية', 'عامك الهجري في سماء واحدة', 'occasionsHome()', 6) : '',
-      safe(() => window.ayahFinderAvailable()) ? tile('mic', 'اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', 7) : ''
+      safe(() => window.ayahFinderAvailable()) ? tile('mic', 'اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', 7) : '',
+      typeof ramadanCardsTile === 'function' ? A(() => ramadanCardsTile(8)) : ''
     ].join('');
     const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
     const ts = safe(() => uiTextSize.get());
