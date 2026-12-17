@@ -4,4 +4,5 @@
 <ImageView android:id="@+id/widget_art_light" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@string/widget_name" android:visibility="gone"/>
 <ImageView android:id="@+id/widget_art_dark" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@string/widget_name"/>
 <Chronometer android:id="@+id/widget_countdown" style="@style/WidgetCountdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="top" android:includeFontPadding="false" android:textStyle="bold" android:textColor="#E3C27A" android:textSize="27dp" android:visibility="gone"/>
+<TextView android:id="@+id/widget_message" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="16dp" android:background="#1D1711" android:textColor="#F5EEDF" android:textSize="14sp" android:visibility="gone"/>
 </FrameLayout>

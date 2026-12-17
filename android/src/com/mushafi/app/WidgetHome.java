@@ -317,7 +317,7 @@ final class WidgetHome {
         return UiLocale.western(MushafiWidget.date(now, locale(lang), TimeZone.getDefault(), hijri));
     }
 
-    static int hijriDay(long now) { return WidgetArt.hijriDay(now); }
+    static int hijriDay(long now) { return WidgetData.hijriDay(now); }
 
     /** «8 رجب 1448» in reading order (the mark keeps it from flipping in RTL). */
     static String hijri(long now, String lang, boolean year) {
@@ -329,7 +329,7 @@ final class WidgetHome {
 
     static String gregorian(long now, String lang, boolean year) { return icu(now, lang, year ? "dMMMMy" : "dMMMM", false); }
 
-    static String t(Context c, String lang, String arabic, Object... args) { return UiLocale.western(WidgetArt.t(c, lang, arabic, args)); }
+    static String t(Context c, String lang, String arabic, Object... args) { return UiLocale.western(WidgetData.t(c, lang, arabic, args)); }
 
     // ---------------------------------------------------------------- output
 
@@ -470,7 +470,7 @@ final class WidgetHome {
     // ---------------------------------------------------------------- next prayer (small)
 
     static void drawNext(Context c, Painter p, long now, boolean live, Output out) {
-        WidgetArt.Prayers s = WidgetArt.prayers(c, p.lang, now);
+        WidgetData.Prayers s = WidgetData.prayers(c, p.lang, now);
         out.openPrayer = true;
         if (!s.configured) { notConfigured(c, p, out); return; }
         float x0 = PAD, span = p.w - PAD * 2;
@@ -497,14 +497,14 @@ final class WidgetHome {
     }
 
     /** Previous adhan → next adhan, as a fraction (MTimerBar). */
-    static double interval(WidgetArt.Prayers s, long now) {
+    static double interval(WidgetData.Prayers s, long now) {
         long start = s.previous != null ? s.previous.at : s.next.at - 6 * 3_600_000L;
         return (now - start) / (double) Math.max(1, s.next.at - start);
     }
 
     // ---------------------------------------------------------------- one prayer cell
 
-    static void cell(Context c, Painter p, WidgetArt.Prayer prayer, boolean current, TimeZone zone, float x, float y, float bw, float bh, float nameSize, float timeSize) {
+    static void cell(Context c, Painter p, WidgetData.Prayer prayer, boolean current, TimeZone zone, float x, float y, float bw, float bh, float nameSize, float timeSize) {
         if (current) {
             p.round(x, y, bw, bh, 11, p.pal.highlight);
             p.roundStroke(x, y, bw, bh, 11, p.pal.highlightEdge, 0.8f);
@@ -520,7 +520,7 @@ final class WidgetHome {
     // ---------------------------------------------------------------- today's prayer times (medium)
 
     static void drawTimes(Context c, Painter p, long now, boolean live, Output out) {
-        WidgetArt.Prayers s = WidgetArt.prayers(c, p.lang, now);
+        WidgetData.Prayers s = WidgetData.prayers(c, p.lang, now);
         out.openPrayer = true;
         if (!s.configured || s.today.isEmpty()) { notConfigured(c, p, out); return; }
         float x0 = PAD, span = p.w - PAD * 2;
@@ -540,7 +540,7 @@ final class WidgetHome {
         float top = p.h - PAD - cellH;
         StringBuilder desc = new StringBuilder();
         for (int i = 0; i < n; i++) {
-            WidgetArt.Prayer prayer = s.today.get(i);
+            WidgetData.Prayer prayer = s.today.get(i);
             float cx = p.rtl ? x0 + span - (i + 1) * cw - i * gapX : x0 + i * (cw + gapX);
             cell(c, p, prayer, prayer.key.equals(s.next.key) && prayer.at == s.next.at, s.zone, cx, top, cw, cellH, 11.5f, 17);
             desc.append(prayer.name).append(' ').append(time(c, prayer.at, p.lang, s.zone)).append(". ");
@@ -551,7 +551,7 @@ final class WidgetHome {
     // ---------------------------------------------------------------- «يومي مع مصحفي» (large)
 
     static void drawDay(Context c, Painter p, long now, boolean live, Output out) throws Exception {
-        WidgetArt.Prayers s = WidgetArt.prayers(c, p.lang, now);
+        WidgetData.Prayers s = WidgetData.prayers(c, p.lang, now);
         out.openPrayer = true;
         if (!s.configured || s.today.isEmpty()) { notConfigured(c, p, out); return; }
         float x0 = PAD, span = p.w - PAD * 2;
@@ -577,7 +577,7 @@ final class WidgetHome {
         int cols = 3, rows = (s.today.size() + cols - 1) / cols;
         float cellH = 50, gx = 8, gy = 4, cw = (span - gx * (cols - 1)) / cols;
         for (int i = 0; i < s.today.size(); i++) {
-            WidgetArt.Prayer prayer = s.today.get(i);
+            WidgetData.Prayer prayer = s.today.get(i);
             int col = i % cols, row = i / cols;
             float cx = p.rtl ? x0 + span - (col + 1) * cw - col * gx : x0 + col * (cw + gx);
             cell(c, p, prayer, prayer.key.equals(s.next.key) && prayer.at == s.next.at, s.zone, cx, y + row * (cellH + gy), cw, cellH, 13, 19);
@@ -585,9 +585,9 @@ final class WidgetHome {
         y += rows * cellH + (rows - 1) * gy + 8;
         p.round(x0, y, span, 1, 0, p.pal.line);
         y += 1;
-        JSONObject data = WidgetArt.verses(c);
+        JSONObject data = WidgetData.verses(c);
         org.json.JSONArray order = data.getJSONArray("order");
-        String key = order.getString(WidgetArt.dailyIndex(order.length(), now));
+        String key = order.getString(WidgetData.dailyIndex(order.length(), now));
         String verse = "﴿" + data.getJSONObject("ar").getString(key) + "﴾";
         Text v = p.make(verse, span, 19, p.pal.ink, quran, Painter.CENTER, 2, 0.5f, true, false);
         float free = p.h - PAD - y;
@@ -622,10 +622,10 @@ final class WidgetHome {
     // ---------------------------------------------------------------- adhkar for the time of day (medium)
 
     static void drawAdhkar(Context c, Painter p, long now, Output out) throws Exception {
-        String period = WidgetArt.period(WidgetArt.prayers(c, p.lang, now), now);
+        String period = WidgetData.period(WidgetData.prayers(c, p.lang, now), now);
         String title = t(c, p.lang, period.equals("morning") ? "أذكار الصباح" : period.equals("evening") ? "أذكار المساء" : "أذكار النوم");
-        List<JSONObject> items = WidgetArt.devotions(c, period);
-        JSONObject item = items.isEmpty() ? null : items.get(WidgetArt.slotIndex(items.size(), 2, now));
+        List<JSONObject> items = WidgetData.devotions(c, period);
+        JSONObject item = items.isEmpty() ? null : items.get(WidgetData.slotIndex(items.size(), 2, now));
         out.route = "adhkar-" + period;
         float x0 = PAD, span = p.w - PAD * 2;
         float hh = p.header(title, x0, PAD, span);
@@ -656,9 +656,9 @@ final class WidgetHome {
 
     static void drawVerse(Context c, Painter p, long now, Output out) throws Exception {
         out.daily = true;
-        JSONObject data = WidgetArt.verses(c);
+        JSONObject data = WidgetData.verses(c);
         org.json.JSONArray order = data.getJSONArray("order");
-        String key = order.getString(WidgetArt.dailyIndex(order.length(), now));
+        String key = order.getString(WidgetData.dailyIndex(order.length(), now));
         String text = "﴿" + data.getJSONObject("ar").getString(key) + "﴾";
         String surah = arabicScript(p.lang) ? data.getJSONObject("surah").optString(key) : data.getJSONObject("surahEn").optString(key);
         String ref = surah + " · " + num(p.lang, Integer.parseInt(key.substring(key.indexOf(':') + 1)));
@@ -751,7 +751,7 @@ final class WidgetHome {
 
     static void drawOccasions(Context c, Painter p, long now, Output out) {
         String title, number = null, caption, note;
-        android.icu.util.Calendar today = WidgetArt.hijri(now);
+        android.icu.util.Calendar today = WidgetData.hijri(now);
         if (today != null && today.get(android.icu.util.Calendar.MONTH) == 8) {
             int day = today.get(android.icu.util.Calendar.DAY_OF_MONTH);
             int left = Math.max(0, today.getActualMaximum(android.icu.util.Calendar.DAY_OF_MONTH) - day);
@@ -760,10 +760,10 @@ final class WidgetHome {
             caption = t(c, p.lang, "من رمضان");
             note = t(c, p.lang, "باقي") + " " + num(p.lang, left);
         } else {
-            List<WidgetArt.Occasion> list = WidgetArt.occasions(c, p.lang, now);
+            List<WidgetData.Occasion> list = WidgetData.occasions(c, p.lang, now);
             if (list.isEmpty()) { title = t(c, p.lang, "المناسبات"); caption = ""; note = ""; }
             else {
-                WidgetArt.Occasion next = list.get(0);
+                WidgetData.Occasion next = list.get(0);
                 boolean ramadan = next.name.equals(t(c, p.lang, "رمضان"));
                 if (next.days == 0) { title = next.name; caption = t(c, p.lang, "اليوم"); note = next.name; }
                 else {
