@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home widgets in the iOS design. Both looks are drawn; layout-night shows the dark one, so the widget follows the system theme by itself. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="true" android:clipToPadding="true">
+<ImageView android:id="@+id/widget_art_light" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@string/widget_name"/>
+<ImageView android:id="@+id/widget_art_dark" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@string/widget_name" android:visibility="gone"/>
+<Chronometer android:id="@+id/widget_countdown" style="@style/WidgetCountdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="top" android:includeFontPadding="false" android:textStyle="bold" android:textColor="#8F7240" android:textSize="27dp" android:visibility="gone"/>
+</FrameLayout>
