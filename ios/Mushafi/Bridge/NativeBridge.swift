@@ -20,6 +20,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "initializeDailyReminderConsent", "setDailyReminderConsent", "dailyReminderKinds", "setDailyReminderKind", "setHijriOffset", "consumeFridayReminder", "consumeDailyReminderOpen",
             "saveKhatmaPlan", "khatmaStatus", "consumeKhatmaOpen",
             "automaticLocationSnapshot", "booksSaved", "fajrSave", "fajrStatus", "fajrConsumeLaunch", "setPrayerMute", "wakeStatus", "wakeConsumeLink", "hajjStepStatus", "radioSnapshot", "ehsanConsumeReturn", "ehsanConsumeReturnKind",
+            "tajweedState",
         ]
         if CloudSync.isAvailable { list += ["cloudSnapshot", "cloudMatchesAck"] }
         if LiveActivityCenter.available { list += ["liveActivityStatus", "liveSetPrayer", "liveSetIftar", "liveTasbeehConsume"] }
@@ -42,6 +43,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "hajjStepPermission", "hajjStepsBegin", "hajjStepsEnd", "hajjStepsQuery", "hajjShareFile", "hajjSaveFile",
             "surahPlay", "surahPlaySession", "surahSetMode", "surahPause", "surahResume", "surahStop", "surahSkip", "surahSeek",
             "radioPlay", "radioStop",
+            "tajweedDownload", "tajweedCancel", "tajweedDelete",
         ]
         if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
         if CloudSync.isAvailable {
@@ -81,6 +83,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         CloudSync.shared.onState = { [weak self] json in self?.shell?.callbackRaw("onNativeCloud", json) }
         WakeClient.shared.onEvent = { [weak self] name, json in self?.shell?.callbackRaw(name, json) }
         HajjNative.shared.emit = { [weak self] name, json in self?.shell?.callbackRaw(name, json) }
+        MushafTajweed.shared.emit = { [weak self] json in self?.shell?.callbackRaw("onMushafTajweed", json) }
         ChallengeClient.shared.onReply = { [weak self] payload in self?.shell?.callback("onChallengeResponse", payload) }
     }
 
@@ -137,6 +140,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "ehsanConsumeReturnKind": value = ExternalLinks.consumeEhsanReturnKind()
         case "hajjStepStatus": value = HajjNative.shared.status()
         case "radioSnapshot": value = RadioPlayer.shared.snapshot
+        case "tajweedState": value = MushafTajweed.shared.state()
         case "cloudSnapshot": value = CloudSync.shared.snapshotJSON()
         case "cloudMatchesAck": value = CloudSync.shared.matchesAck(a.string(0))
         case "liveActivityStatus": value = LiveActivityCenter.shared.statusJSON()
@@ -189,6 +193,11 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
                     if !ok, let web = URL(string: "https://apps.apple.com/app/id6832528924?action=write-review") { UIApplication.shared.open(web) }
                 }
             }
+
+        // مصحف التجويد
+        case "tajweedDownload": MushafTajweed.shared.download()
+        case "tajweedCancel": MushafTajweed.shared.cancel()
+        case "tajweedDelete": MushafTajweed.shared.delete()
 
         // Hajj & Umrah
         case "hajjStepPermission": HajjNative.shared.requestPermission()
