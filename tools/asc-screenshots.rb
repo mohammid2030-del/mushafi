@@ -10,6 +10,29 @@ if v.nil? && %w[upload metadata].include?(mode) && ENV['NEW_VERSION'].to_s != ''
   app.ensure_version!(ENV['NEW_VERSION'], platform: ios)
   v = app.get_edit_app_store_version(platform: ios)
 end
+require 'json'
+NOTES = (ENV['WHATS_NEW_FILE'].to_s != '' && File.exist?(ENV['WHATS_NEW_FILE'])) ? JSON.parse(File.read(ENV['WHATS_NEW_FILE'])) : nil
+NOTE_LANG = ->(loc) { {'ar-SA'=>'ar','fr-FR'=>'fr','fr-CA'=>'fr','ur-PK'=>'ur','bn-BD'=>'bn','tr'=>'tr','ru'=>'ru'}[loc] || 'en' }
+if mode == 'testnotes'
+  abort('no notes file') unless NOTES
+  build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: ENV['NEW_VERSION'].to_s == '' ? nil : ENV['NEW_VERSION'], sort: '-uploadedDate', limit: 5).first or abort('no build found')
+  puts "build #{build.app_version} (#{build.version}) #{build.processing_state}"
+  have = build.get_beta_build_localizations rescue []
+  {'en-US'=>'en','ar-SA'=>'ar'}.each do |loc, lg|
+    text = NOTES[lg] or next
+    begin
+      if (l = have.find { |x| x.locale == loc })
+        Spaceship::ConnectAPI.patch_beta_build_localizations(localization_id: l.id, attributes: {whatsNew: text})
+      else
+        Spaceship::ConnectAPI.post_beta_build_localizations(build_id: build.id, attributes: {locale: loc, whatsNew: text})
+      end
+      puts "what to test #{loc} ok"
+    rescue => e
+      puts "what to test #{loc} failed: #{e.message.to_s[0, 300]}"
+    end
+  end
+  puts 'DONE'; exit
+end
 live = app.get_live_app_store_version(platform: ios) rescue nil
 info = (app.fetch_edit_app_info || app.fetch_live_app_info) rescue nil
 puts "store name/subtitle languages: #{info ? info.get_app_info_localizations.map { |l| "#{l.locale}(#{l.name})" }.join(', ') : '?'}"
@@ -17,9 +40,32 @@ puts "live version languages: #{live ? live.get_app_store_version_localizations.
 if live && mode == 'inspect'
   live.get_app_store_version_localizations.each { |l| (l.get_app_screenshot_sets rescue []).each { |st| puts "  live #{l.locale} #{st.screenshot_display_type}: #{(st.app_screenshots||[]).size}" } }
 end
+if mode == 'inspect'
+  types = (Spaceship::ConnectAPI::AppScreenshotSet::DisplayType::ALL rescue [])
+  puts "display types (iPhone/iPad): #{types.grep(/IPHONE|IPAD|WATCH/).join(', ')}"
+end
 puts "live: #{live&.version_string} #{live&.app_store_state}"
 abort('no editable version (create one in App Store Connect or pass NEW_VERSION)') unless v
 puts "editable: #{v.version_string} #{v.app_store_state}"
+if mode == 'inspect'
+  v.get_app_store_version_localizations.each do |l|
+    next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != l.locale
+    puts "  editable #{l.locale} whats_new: #{l.whats_new.to_s.lines.first.to_s.strip[0, 60]}"
+    (l.get_app_screenshot_sets rescue []).each do |st|
+      states = (st.app_screenshots || []).map { |x| x.asset_delivery_state && x.asset_delivery_state['state'] }
+      errs = (st.app_screenshots || []).flat_map { |x| (x.asset_delivery_state && x.asset_delivery_state['errors']) || [] }
+      puts "  editable #{l.locale} #{st.screenshot_display_type}: #{states.size} #{states.tally.inspect} #{errs.map { |e| e['description'] || e['code'] }.uniq.inspect}"
+    end
+  end
+end
+if mode == 'whatsnew'
+  abort('no notes file') unless NOTES
+  v.get_app_store_version_localizations.each do |l|
+    text = NOTES[NOTE_LANG.(l.locale)] or next
+    begin; l.update(attributes: {whatsNew: text}); puts "what's new #{l.locale} ok"; rescue => e; puts "what's new #{l.locale} failed: #{e.message.to_s[0, 200]}"; end
+  end
+  puts 'DONE'; exit
+end
 if mode == 'dump'
   require 'json'
   out = v.get_app_store_version_localizations.map { |l| {locale: l.locale, description: l.description, keywords: l.keywords, promotional_text: l.promotional_text, whats_new: l.whats_new, marketing_url: l.marketing_url, support_url: l.support_url} }
@@ -39,13 +85,13 @@ if mode == 'metadata'
   end
   puts 'DONE'; exit
 end
-DIMS = {[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
-TYPES = {'APP_IPHONE_67'=>'iPhone-6.9','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
+DIMS = {[416,496]=>'Watch',[1206,2622]=>'iPhone-6.3',[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
+TYPES = {'APP_WATCH_SERIES_10'=>'Watch','APP_IPHONE_67'=>'iPhone-6.9','APP_IPHONE_61'=>'iPhone-6.3','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
 LANG_OF = ->(loc) { {'ar-SA'=>'ar','fr-FR'=>'fr','fr-CA'=>'fr','ur-PK'=>'ur','bn-BD'=>'bn','tr'=>'tr','ru'=>'ru'}[loc] || 'en' }
 v.get_app_store_version_localizations.each do |loc|
   next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != loc.locale
   sets = loc.get_app_screenshot_sets
-  lg = LANG_OF.(loc.locale); root = lg == 'ar' ? 'shots/screenshots' : "shots/screenshots_#{lg}"
+  lg = LANG_OF.(loc.locale); root = lg == 'ar' ? (ENV['SHOTS_ROOT'].to_s != '' ? ENV['SHOTS_ROOT'] : 'shots/screenshots') : "shots/screenshots_#{lg}"
   puts "== #{loc.locale} (#{lg})"
   done = []
   sets.each do |set|
@@ -64,9 +110,16 @@ v.get_app_store_version_localizations.each do |loc|
     done << folder
   end
   next unless mode == 'upload'
+  if NOTES && (text = NOTES[NOTE_LANG.(loc.locale)])
+    begin; loc.update(attributes: {whatsNew: text}); puts "  what's new ok"; rescue => e; puts "  what's new failed: #{e.message.to_s[0, 200]}"; end
+  end
   TYPES.each do |type, folder|
-    next if done.include?(folder)
-    set = loc.create_app_screenshot_set(attributes: { screenshotDisplayType: type })
+    next if done.include?(folder) || Dir[File.join(root, folder, '*.png')].empty?
+    set = begin
+      loc.create_app_screenshot_set(attributes: { screenshotDisplayType: type })
+    rescue => e
+      puts "    cannot create #{type}: #{e.message.to_s[0, 300]}"; next
+    end
     Dir[File.join(root, folder, '*.png')].sort_by { |f| File.basename(f).to_i }.each do |f|
       set.upload_screenshot(path: f, wait_for_processing: false); puts "    new #{type} #{File.basename(f)}"
     end

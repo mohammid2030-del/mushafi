@@ -13,6 +13,9 @@ function rateOpenStore(stars) {
 }
 function rateDue() {
   const s = rateState(); if (s.done) return false;
+  // never on the first day the app is used: the welcome and the first tour come first
+  if (s.first == null) { s.first = rateDay(); rateSave(s); }
+  if (rateDay() - s.first < 1) return false;
   return s.last == null || rateDay() - s.last >= RATE_EVERY_DAYS;
 }
 function rateShowPrompt(force) {
@@ -49,7 +52,13 @@ function rateThanks(o, stars) {
 
 /* عند فتح التطبيق على الرئيسية */
 let rateChecked = false;
-function rateOnHome() { if (rateChecked || view !== 'home' || document.body.classList.contains('onboarding-mode')) return; rateChecked = true; setTimeout(() => { if (view === 'home' && !document.querySelector('.feature-sheet,.first-tour,.hj-dialog')) rateShowPrompt() }, 2200) }
+/* only when nothing else is on screen: no welcome, no first tour (pending or showing), no sheet or dialog */
+function rateBusy() {
+  try { if (localStorage.mushafiWelcomeCompleted !== '1' || localStorage.mushafiFirstTourPending === '1') return true; } catch (e) {}
+  return view !== 'home' || document.body.classList.contains('onboarding-mode') || document.body.classList.contains('tk-open') || document.documentElement.classList.contains('app-booting')
+    || !!(window.activeSheet || document.querySelector('.feature-sheet,.first-tour,.t2,#wv2,.hj-dialog,[role="dialog"][aria-modal="true"]'));
+}
+function rateOnHome() { if (rateChecked || rateBusy()) return; rateChecked = true; setTimeout(() => { if (!rateBusy()) rateShowPrompt(); else rateChecked = false; }, 2200) }
 const rateHomePrev = home;
 home = function (...args) { const r = rateHomePrev.apply(this, args); rateOnHome(); return r };
 setTimeout(rateOnHome, 2500);

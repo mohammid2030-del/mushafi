@@ -129,3 +129,4 @@ html.theme-fading::view-transition-old(root),html.theme-fading::view-transition-
 html.theme-fading::view-transition-group(root){animation-duration:.5s}
 /* without View Transitions: the colours ease across instead of jumping */
 html.theme-easing body,html.theme-easing body *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease!important}
+.mo-in-done{animation:none!important}

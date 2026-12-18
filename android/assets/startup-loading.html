@@ -1,36 +1,83 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; media-src 'self' https://verses.quran.com https://mirrors.quranicaudio.com https://everyayah.com https://download.quranicaudio.com https://cdn.mp3quran.net; frame-src 'none'; child-src 'none'; object-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{background:#f5f3ed}html.launch-dark{background:#101013}</style><script>document.documentElement.classList.toggle("launch-dark",new URLSearchParams(location.search).get("dark")==="1")</script><script src="startup-locales.js"></script><script src="startup-i18n.js"></script><link rel="stylesheet" href="ui-fonts.css"><link rel="stylesheet" href="app-shell.css"><style>
-@font-face{font-family:LNaskh;src:url('reading-naskh.ttf')}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{--bg1:#f7f1e3;--bg2:#ece3cf;--geo:rgba(150,112,52,.42);--track:rgba(150,112,52,.14);--arc:#b98c42;--mut:#7d7464;--dim:#9c927f;--dot:rgba(150,112,52,.22);background:radial-gradient(70% 45% at 50% 44%,var(--bg1),var(--bg2) 75%);color:#2a2418;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:AppArabic,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-body.dark{--bg1:#1d1910;--bg2:#0b0a08;--geo:rgba(214,176,106,.5);--track:rgba(214,176,106,.12);--arc:#f0d9a2;--mut:#9d927e;--dim:#6f6656;--dot:rgba(214,176,106,.25);color:#f6efe0}
-.emb{position:relative;width:264px;height:264px;max-width:68vw;max-height:68vw}
-.emb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.geo path,.geo circle{fill:none;stroke:var(--geo);stroke-width:.7;stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:draw 2.4s cubic-bezier(.6,0,.2,1) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.geo{animation:spin 40s linear infinite;transform-origin:132px 132px}@keyframes spin{to{transform:rotate(360deg)}}
-.prog{transform:rotate(-90deg);transform-origin:132px 132px}
-#arc{stroke:var(--arc);filter:drop-shadow(0 0 5px rgba(240,217,162,.8))}
-.emb img{position:absolute;left:50%;top:50%;width:39%;height:39%;transform:translate(-50%,-50%) scale(.86);border-radius:24%;box-shadow:0 24px 60px -12px rgba(0,0,0,.55),0 0 0 1px rgba(214,176,106,.3);opacity:0;animation:rise 1.1s .25s cubic-bezier(.2,.9,.3,1) forwards}
-@keyframes rise{to{opacity:1;transform:translate(-50%,-50%)}}
-.wm{font:56px/1.25 LNaskh,serif;margin:20px 0 0;background:linear-gradient(180deg,#e9cf95,#b48a45 60%,#8d6a33);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:fade 1s .8s forwards}
-body.dark .wm{background-image:linear-gradient(180deg,#fbeccb 0%,#d6b06a 55%,#a88246 100%)}
+body{--bg1:#faf5ea;--bg2:#ece2cc;--ink:#2a2116;--mut:#8a7658;--line:rgba(168,128,60,.55);background:radial-gradient(80% 55% at 50% 42%,var(--bg1),var(--bg2));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:AppArabic,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+body.dark{--bg1:#1d1912;--bg2:#08070a;--ink:#f6efe0;--mut:#9d927e;--line:rgba(232,200,130,.7)}
+/* the icon: a gold pen draws the crescent and the star, the gold fills in, the tile rises around it, a light passes over */
+.stage{position:relative;width:min(200px,46vw);aspect-ratio:1}
+.tile{position:absolute;inset:0;border-radius:23%;background:linear-gradient(160deg,#2b2620,#141210);box-shadow:0 30px 60px -20px rgba(40,25,5,.55),inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(214,176,106,.18);opacity:0;transform:scale(.82);filter:blur(10px);animation:tile 1s 1.55s cubic-bezier(.2,.9,.25,1) forwards}
+@keyframes tile{to{opacity:1;transform:scale(1);filter:blur(0)}}
+.glow{position:absolute;left:50%;top:52%;width:150%;height:150%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(214,160,70,.28),transparent 70%);opacity:0;animation:glow 1.6s 1.2s ease-out forwards}
+body.dark .glow{background:radial-gradient(closest-side,rgba(233,190,110,.42),transparent 70%)}
+@keyframes glow{40%{opacity:1}to{opacity:.55}}
+svg.mark{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.outline{fill:none;stroke:url(#gd);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--l);stroke-dashoffset:var(--l)}
+body.dark .outline{stroke:url(#gl);stroke-width:2.2}
+#moonO{animation:draw 1.25s .15s cubic-bezier(.65,0,.35,1) forwards,gone .6s 1.9s ease forwards}
+#starO{animation:draw .7s .95s cubic-bezier(.65,0,.35,1) forwards,gone .6s 1.9s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes gone{to{opacity:0}}
+.pen{opacity:0;offset-rotate:0deg}
+#pen{offset-path:var(--p);animation:pen 1.25s .15s cubic-bezier(.65,0,.35,1) forwards,gone .3s 1.4s forwards}
+#pen2{offset-path:var(--p2);animation:pen .7s .95s cubic-bezier(.65,0,.35,1) forwards,gone .3s 1.65s forwards}
+@keyframes pen{from{offset-distance:0%;opacity:1}to{offset-distance:100%;opacity:1}}
+.fill{opacity:0;animation:fade .8s 1.35s ease-out forwards}
+.sheen{mix-blend-mode:overlay;opacity:0;animation:sheen 1.1s 2.05s ease-in-out forwards}
+@keyframes sheen{0%{opacity:0;transform:translateX(-160px)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(340px)}}
+/* the name: «مصحفي» unveils from the right, the bar grows, «Mushafi» arrives letter by letter */
+.wm{display:flex;align-items:center;gap:16px;margin-top:38px;direction:ltr;height:52px}
+.ar{font-weight:700;font-size:38px;line-height:1;background:linear-gradient(180deg,#d9b56c,#a8803c);-webkit-background-clip:text;background-clip:text;color:transparent;padding:10px 4px 18px;margin-bottom:-8px;clip-path:inset(0 0 0 100%);animation:wipe .9s 2.2s cubic-bezier(.6,0,.2,1) forwards}
+body.dark .ar{background-image:linear-gradient(180deg,#fbeccb,#d6b06a 60%,#a88246)}
+@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+.bar{width:1.5px;height:34px;background:var(--line);transform:scaleY(0);animation:bar .5s 2.45s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes bar{to{transform:scaleY(1)}}
+.en{display:flex;font-weight:500;font-size:27px;letter-spacing:.015em;color:var(--ink)}
+.en span{opacity:0;transform:translateY(10px);filter:blur(4px);animation:ch .55s calc(2.6s + var(--i) * .05s) cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes ch{to{opacity:1;transform:none;filter:blur(0)}}
+.tag{margin:14px 0 0;padding:0 24px;font-size:13px;font-weight:500;color:var(--mut);text-align:center;opacity:0;animation:fade .8s 3.05s forwards}
 @keyframes fade{to{opacity:1}}
-#welcome-loading-message{margin:6px 0 0;font-size:14px;color:var(--mut);min-height:22px;text-align:center;padding:0 24px;transition:opacity .3s}
-.dots{display:flex;gap:6px;margin-top:14px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--dot);transition:all .4s}.dots i.on{background:var(--arc);box-shadow:0 0 10px rgba(214,176,106,.7)}
-small{position:absolute;bottom:max(36px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:var(--dim);padding:0 24px}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
-</style><body><script>
-(function(){const star=(R,r,n,rot)=>{let d='';for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n,rr=i%2?r:R;d+=(i?'L':'M')+(132+Math.cos(a)*rr).toFixed(1)+' '+(132+Math.sin(a)*rr).toFixed(1)}return d+'Z'};
-const geo=[[108,80,8,0],[108,80,8,Math.PI/8],[74,54,8,Math.PI/16]].map(([R,r,n,o],i)=>'<path d="'+star(R,r,n,o)+'" style="--l:900;animation-delay:'+(i*.25)+'s"/>').join('')+'<circle cx="132" cy="132" r="64" style="--l:403;animation-delay:.8s"/><circle cx="132" cy="132" r="96" style="--l:604;animation-delay:.5s;opacity:.5"/>';
-document.body.innerHTML='<section class="welcome-loading" aria-label="تجهيز مصحفي" style="display:contents"><div class="emb"><svg viewBox="0 0 264 264" aria-hidden="true"><g class="geo">'+geo+'</g><circle cx="132" cy="132" r="122" fill="none" stroke="var(--track)" stroke-width="1"/><g class="prog"><circle id="arc" cx="132" cy="132" r="122" fill="none" stroke-width="2" stroke-linecap="round" stroke-dasharray="766.5" stroke-dashoffset="766.5"/></g><circle id="head" r="3.5" cx="132" cy="10" fill="#fff6dc" style="filter:drop-shadow(0 0 8px #f0d9a2)"/></svg><img src="images/mushafi-official-icon.png" alt=""></div><div class="wm" aria-hidden="true">مصحفي</div><p id="welcome-loading-message" role="status" aria-live="polite">نهيّئ لك البداية</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><small>القرآن والتفسير ومكتبة الأذكار متاحة دون إنترنت</small></section>'})();
-let launchShown=0,launchStep=-1;
+.load{position:absolute;bottom:max(64px,calc(env(safe-area-inset-bottom) + 40px));width:88px;height:2px;border-radius:2px;background:rgba(168,128,60,.16);overflow:hidden;opacity:0;animation:fade .5s 3.2s forwards}
+.load i{position:absolute;inset:0;width:40%;border-radius:2px;background:linear-gradient(90deg,transparent,#c9a35c,transparent);animation:slide 1.3s 3.2s ease-in-out infinite}
+.load.done i{width:100%;animation:none;background:#c9a35c;transition:width .3s}
+@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.hold *,body.hold *::before,body.hold *::after{animation-play-state:paused!important}
+@supports not (offset-path:path("M0 0")){.pen{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important}.load i{animation:none}}
+</style><body class="hold"><section class="welcome-loading" aria-label="تجهيز مصحفي" style="display:contents">
+<div class="stage" aria-hidden="true"><div class="glow"></div><div class="tile"></div>
+<svg class="mark" viewBox="0 0 512 512"><defs>
+<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e2ae"/><stop offset=".55" stop-color="#d9b46a"/><stop offset="1" stop-color="#a8803c"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a35c"/><stop offset="1" stop-color="#8d6a33"/></linearGradient>
+<linearGradient id="gf" x1=".2" y1=".1" x2=".8" y2=".95"><stop offset="0" stop-color="#f6e3b6"/><stop offset=".5" stop-color="#e3c385"/><stop offset="1" stop-color="#b48a45"/></linearGradient>
+<linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="cp"><path id="moonC"/><path id="starC"/></clipPath></defs>
+<g class="fill"><path id="moonF" fill="url(#gf)"/><path id="starF" fill="url(#gf)"/></g>
+<g clip-path="url(#cp)"><rect class="sheen" x="80" y="40" width="90" height="440" fill="url(#sh)" transform="skewX(-18)"/></g>
+<path id="moonO" class="outline"/><path id="starO" class="outline"/>
+<circle id="pen" class="pen" r="7" fill="#fff6dc" style="filter:drop-shadow(0 0 10px #f0d9a2)"/><circle id="pen2" class="pen" r="5" fill="#fff6dc" style="filter:drop-shadow(0 0 8px #f0d9a2)"/>
+</svg></div>
+<div class="wm" aria-hidden="true"><span class="en">Mushafi</span><i class="bar"></i><span class="ar">مصحفي</span></div>
+<p class="tag">القرآن معك، أينما كنت</p>
+<p id="welcome-loading-message" class="sr" role="status" aria-live="polite">نهيّئ لك البداية</p>
+<div class="load" role="progressbar" aria-label="تقدم التجهيز"><i></i></div></section>
+<script>
+(function(){
+ // The crescent is the app icon's: one circle with another taken out of it; the star has four curved points.
+ const C1=[250,275],R1=158,C2=[340,190],R2=128,dx=C2[0]-C1[0],dy=C2[1]-C1[1],d=Math.hypot(dx,dy),a=(R1*R1-R2*R2+d*d)/(2*d),h=Math.sqrt(R1*R1-a*a);
+ const mx=C1[0]+a*dx/d,my=C1[1]+a*dy/d,P=[[mx+h*dy/d,my-h*dx/d],[mx-h*dy/d,my+h*dx/d]].sort((p,q)=>p[1]-q[1]);
+ const moon='M'+P[0]+' A'+R1+' '+R1+' 0 1 0 '+P[1]+' A'+R2+' '+R2+' 0 0 1 '+P[0]+'Z';
+ const S=[372,163],L=62,W=4.9,star='M'+S[0]+' '+(S[1]-L)+' Q'+(S[0]+W)+' '+(S[1]-W)+' '+(S[0]+L)+' '+S[1]+' Q'+(S[0]+W)+' '+(S[1]+W)+' '+S[0]+' '+(S[1]+L)+' Q'+(S[0]-W)+' '+(S[1]+W)+' '+(S[0]-L)+' '+S[1]+' Q'+(S[0]-W)+' '+(S[1]-W)+' '+S[0]+' '+(S[1]-L)+'Z';
+ for(const [id,p] of [['moonO',moon],['moonF',moon],['moonC',moon],['starO',star],['starF',star],['starC',star]])document.getElementById(id).setAttribute('d',p);
+ for(const id of ['moonO','starO']){const e=document.getElementById(id);e.style.setProperty('--l',e.getTotalLength()+1)}
+ document.getElementById('pen').style.setProperty('--p','path("'+moon+'")');document.getElementById('pen2').style.setProperty('--p2','path("'+star+'")');
+ const en=document.querySelector('.en');en.innerHTML=[...en.textContent].map((c,i)=>'<span style="--i:'+i+'">'+c+'</span>').join('');
+})();
+let launchStep=-1;
 function launchTheme(dark){document.body.classList.toggle('dark',dark)}
 function launchProgress(time,ready){
- // the ring eases toward the time the native curtain waits (5 s), and closes once the app is ready
- const k=Math.min(1,ready&&time>=4600?1:time/5000*.97),e=1-Math.pow(1-k,2.2);launchShown=Math.max(launchShown,e);
- document.getElementById('arc').style.strokeDashoffset=766.5*(1-launchShown);const a=-Math.PI/2+launchShown*Math.PI*2,h=document.getElementById('head');h.setAttribute('cx',132+Math.cos(a)*122);h.setAttribute('cy',132+Math.sin(a)*122);
+ document.body.classList.remove('hold'); // the native screen calls this only once the page is on screen: the drawing starts then
+ // the status line is for screen readers; the bar under the name fills once the app is ready
  const step=time<1250?0:time<2500?1:time<3750?2:ready?3:2;
  if(step!==launchStep){launchStep=step;const m=document.getElementById('welcome-loading-message');m.textContent=['نتحقق من صفحات المصحف وتفسيره','مكتبة الأذكار والتعلّم جاهزة','اختياراتك محفوظة، ولكل رحلة موضعها','مصحفك جاهز… أهلًا بك'][step];launchLocalize()}
- document.querySelectorAll('.dots i').forEach((d,j)=>d.classList.toggle('on',j<Math.min(3,step+1)));
+ document.querySelector('.load').classList.toggle('done',!!ready&&time>=4200);
 }
-launchTheme(new URLSearchParams(location.search).get('dark')==='1');launchLocalize();</script></body></html>
+launchTheme(new URLSearchParams(location.search).get('dark')==='1');launchLocalize();setTimeout(()=>document.body.classList.remove('hold'),1500);</script></body></html>

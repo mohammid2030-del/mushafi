@@ -20,8 +20,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "initializeDailyReminderConsent", "setDailyReminderConsent", "dailyReminderKinds", "setDailyReminderKind", "setHijriOffset", "consumeFridayReminder", "consumeDailyReminderOpen",
             "saveKhatmaPlan", "khatmaStatus", "consumeKhatmaOpen",
             "automaticLocationSnapshot", "booksSaved", "fajrSave", "fajrStatus", "fajrConsumeLaunch", "setPrayerMute", "wakeStatus", "wakeConsumeLink", "hajjStepStatus", "radioSnapshot", "ehsanConsumeReturn", "ehsanConsumeReturnKind",
+            "tajweedState", "ayahFinderAvailable",
         ]
         if CloudSync.isAvailable { list += ["cloudSnapshot", "cloudMatchesAck"] }
+        if LiveActivityCenter.available { list += ["liveActivityStatus", "liveSetPrayer", "liveSetIftar", "liveTasbeehConsume"] }
         return list
     }
 
@@ -41,7 +43,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "hajjStepPermission", "hajjStepsBegin", "hajjStepsEnd", "hajjStepsQuery", "hajjShareFile", "hajjSaveFile",
             "surahPlay", "surahPlaySession", "surahSetMode", "surahPause", "surahResume", "surahStop", "surahSkip", "surahSeek",
             "radioPlay", "radioStop",
+            "tajweedDownload", "tajweedCancel", "tajweedDelete",
+            "ayahFinderStart", "ayahFinderDownload", "ayahFinderStop", "ayahFinderCancel",
         ]
+        if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
         if CloudSync.isAvailable {
             list += ["cloudSignIn", "cloudSignInApple", "cloudSignOut", "cloudPush", "cloudRetry", "cloudResolve",
                      "cloudDeleteAccount", "cloudDeletionAcknowledged", "challengeRequest"]
@@ -79,6 +84,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         CloudSync.shared.onState = { [weak self] json in self?.shell?.callbackRaw("onNativeCloud", json) }
         WakeClient.shared.onEvent = { [weak self] name, json in self?.shell?.callbackRaw(name, json) }
         HajjNative.shared.emit = { [weak self] name, json in self?.shell?.callbackRaw(name, json) }
+        AyahFinder.shared.emit = { [weak self] json in self?.shell?.callbackRaw("onAyahFinder", json) }
+        MushafTajweed.shared.emit = { [weak self] json in self?.shell?.callbackRaw("onMushafTajweed", json) }
         ChallengeClient.shared.onReply = { [weak self] payload in self?.shell?.callback("onChallengeResponse", payload) }
     }
 
@@ -135,8 +142,14 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "ehsanConsumeReturnKind": value = ExternalLinks.consumeEhsanReturnKind()
         case "hajjStepStatus": value = HajjNative.shared.status()
         case "radioSnapshot": value = RadioPlayer.shared.snapshot
+        case "tajweedState": value = MushafTajweed.shared.state()
+        case "ayahFinderAvailable": value = AyahFinder.available
         case "cloudSnapshot": value = CloudSync.shared.snapshotJSON()
         case "cloudMatchesAck": value = CloudSync.shared.matchesAck(a.string(0))
+        case "liveActivityStatus": value = LiveActivityCenter.shared.statusJSON()
+        case "liveSetPrayer": value = LiveActivityCenter.shared.setPrayer(a.bool(0))
+        case "liveSetIftar": value = LiveActivityCenter.shared.setIftar(a.bool(0))
+        case "liveTasbeehConsume": value = LiveActivityCenter.shared.tasbeehConsume()
         default: return nil
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["v": value]) else { return nil }
@@ -153,6 +166,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         switch method {
         // Shell
         case "startupReady": shell?.pageReady()
+        case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
+        case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
         case "setLaunchWelcomed": LaunchCurtain.setWelcomed(a.bool(0))
         case "setAppTheme": shell?.applyTheme(dark: a.bool(0))
         case "setUiLanguage": if let code = a.string(0) { UiLanguage.save(code); prayer.schedule() }
@@ -181,6 +196,17 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
                     if !ok, let web = URL(string: "https://apps.apple.com/app/id6832528924?action=write-review") { UIApplication.shared.open(web) }
                 }
             }
+
+        // مصحف التجويد
+        case "tajweedDownload": MushafTajweed.shared.download()
+        case "tajweedCancel": MushafTajweed.shared.cancel()
+        case "tajweedDelete": MushafTajweed.shared.delete()
+
+        // اكتشف الآية
+        case "ayahFinderStart": AyahFinder.shared.start()
+        case "ayahFinderDownload": AyahFinder.shared.download()
+        case "ayahFinderStop": AyahFinder.shared.stop()
+        case "ayahFinderCancel": AyahFinder.shared.cancel()
 
         // Hajj & Umrah
         case "hajjStepPermission": HajjNative.shared.requestPermission()
@@ -350,7 +376,7 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 final class AppRouter {
     static let shared = AppRouter()
     /// Routes the shell runs itself in the page (widgets), as opposed to routes the page consumes.
-    static let pageRoutes = ["reader", "adhkar-morning", "adhkar-evening", "adhkar-sleep", "adhkar-quran"]
+    static let pageRoutes = ["reader", "adhkar-morning", "adhkar-evening", "adhkar-sleep", "adhkar-quran", "sebha"]
     private var pending = Set<String>()
     var onRoute: ((String) -> Void)?
     /// Calls `window.<name>()` in the page once it is ready (cold starts consume pending state instead).

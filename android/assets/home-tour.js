@@ -163,6 +163,7 @@
   const previousFinish = window.finishFirstTour;
   window.startFirstTour = function () {
     if (view !== 'home' || localStorage.mushafiFirstTourPending !== '1' || window.activeSheet) return;
+    document.querySelectorAll('.rate-overlay').forEach(o => o.remove());   // the rating prompt never sits behind the tour
     if (root || document.querySelector('.first-tour, .t2')) return;
     // the welcome screen is still fading out after «ابدأ مع مصحفي»: start once it is gone, so the two never overlap
     if (document.getElementById('wv2')) { setTimeout(() => window.startFirstTour(), 120); return; }

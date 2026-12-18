@@ -6,12 +6,17 @@
    the chosen size over BASE. «صغير» is BASE itself; «متوسط» (the default) gives text its original
    size; «كبير» a little more. The Mushaf reader keeps its own sizes. Loaded early in <head>. */
 (function () {
-  const BASE = 0.9;
+  /* iOS (WKWebView): CSS zoom mis-measures viewport units and can leave touches landing off their
+     targets, so on iOS the interface is never zoomed (scale 1, tablets included) and text sizes alone
+     follow the choice. */
+  const IOS = window.MushafiPlatform === 'ios';
+  const BASE = IOS ? 1 : 0.9;
   const F = { s: 0.9, m: 1, l: 1.12 };
   const get = () => { try { const v = localStorage.uiTextSize; return F[v] ? v : 'm'; } catch (e) { return 'm'; } };
   const root = document.documentElement;
   root.style.setProperty('--ui-text', String(BASE));
-  // a registered number, so a change of size can ease from one to the other (html.uf-anim)
+  if (IOS) { root.style.setProperty('--ui-zoom', '1'); root.classList.add('no-ui-zoom'); }
+  // a registered number (a size change used to ease through it)
   try { CSS.registerProperty({ name: '--uf', syntax: '<number>', inherits: true, initialValue: '1' }); } catch (e) {}
 
   /* The Mushaf reader, its page turns and the tablet scale keep their sheets as written. */
@@ -68,24 +73,20 @@
     }).observe(root, { childList: true, subtree: true });
   } catch (e) {}
 
-  /* Change the size: the text grows or shrinks smoothly in place (--uf is a registered number that
-     transitions), while `anchor` (the button pressed) is held where it is on screen. */
+  /* Change the size: the text takes its new size at once, while `anchor` (the button pressed) is held where
+     it is on screen. It used to grow over 0.4 s, but that laid the whole app out again on every frame,
+     which was slow on iPhone and could blank the glass cards while it ran. */
   function set(k, anchor) {
     if (!F[k] || k === get()) return;
-    let still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
     const y0 = anchor && anchor.isConnected ? anchor.getBoundingClientRect().top : null;
     const hold = () => { if (y0 == null || !anchor.isConnected) return; const dy = anchor.getBoundingClientRect().top - y0; if (Math.abs(dy) > 0.5) window.scrollBy(0, dy); };
     try { localStorage.uiTextSize = k; } catch (e) {}
-    if (!still) root.classList.add('uf-anim');
-    apply(k);
-    const end = performance.now() + (still ? 0 : 420);
-    const step = () => { hold(); if (performance.now() < end) requestAnimationFrame(step); else finish(); };
-    const finish = () => {
-      root.classList.remove('uf-anim'); hold();
+    apply(k); hold();
+    requestAnimationFrame(() => {
+      hold();
       try { if (typeof view !== 'undefined' && view === 'home') { if (typeof hlBleed === 'function') hlBleed(); if (typeof hlLift === 'function') hlLift(); } } catch (e) {}
       try { window.dispatchEvent(new Event('resize')); } catch (e) {}   // whatever measured the page measures it again
-    };
-    if (still) { hold(); finish(); } else requestAnimationFrame(step);
+    });
   }
   window.uiTextSize = { get, set, sizes: F, base: BASE };
 })();

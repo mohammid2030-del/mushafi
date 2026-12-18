@@ -6,6 +6,7 @@ options:
   bundleIdPrefix: com.mohammedasif
   deploymentTarget:
     iOS: "16.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
   developmentLanguage: ar
 
@@ -13,7 +14,7 @@ settings:
   base:
     # Kept in step with android/build.gradle (versionName / versionCode) by scripts/sync-version.sh
     MARKETING_VERSION: "3.1.74"
-    CURRENT_PROJECT_VERSION: "225"
+    CURRENT_PROJECT_VERSION: "228"
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     CODE_SIGN_STYLE: Automatic
@@ -36,6 +37,8 @@ targets:
         excludes:
           - "**/*.md"
       - path: Shared
+      # The payload the phone sends to the Apple Watch app.
+      - path: WatchShared
       # Shared web UI (the same folder Android packages). Copied into the app as "assets/".
       - path: ../android/assets
         type: folder
@@ -49,7 +52,14 @@ targets:
         product: FirebaseMessaging
       - package: GoogleSignIn
         product: GoogleSignIn
+      # «اكتشف الآية»: whisper.cpp, built by ios/scripts/build-whisper.sh (static, CPU only)
+      - framework: Vendor/whisper.xcframework
+        embed: false
+      - sdk: Accelerate.framework
       - target: MushafiWidgets
+        embed: true
+      # Apple Watch app (embedded under Watch/, ships with the iPhone app).
+      - target: MushafiWatch
         embed: true
     settings:
       base:
@@ -65,7 +75,11 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         LOCALIZATION_PREFERS_STRING_CATALOGS: NO
-        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        OTHER_LDFLAGS: "$(inherited) -ObjC -lc++"
+        # whisper.xcframework is built for arm64 only (devices and Apple-silicon simulators)
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        # Shared/LiveActivityModel.swift: the Live Activity buttons run their work only in the app.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MUSHAFI_APP"
 
   MushafiWidgets:
     type: app-extension
@@ -105,11 +119,63 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: NO
 
+  # Apple Watch app: next prayer, tasbeeh, morning/evening adhkar and reading position.
+  # Prayer times come from the phone (WatchConnectivity); the watch cannot run the JS engine.
+  MushafiWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Watch
+      - path: WatchShared
+      - path: ../android/assets/reading-naskh.ttf
+        buildPhase: resources
+      - path: ../android/assets/ui-arabic.ttf
+        buildPhase: resources
+    dependencies:
+      - target: MushafiWatchWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mohammedasif.mushafi.watchkitapp
+        PRODUCT_NAME: MushafiWatch
+        INFOPLIST_FILE: Watch/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Watch/MushafiWatch.entitlements
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+
+  # Watch face complication: next prayer, read from the watch app through the App Group.
+  MushafiWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: WatchWidgets
+      - path: WatchShared
+      - path: ../android/assets/reading-naskh.ttf
+        buildPhase: resources
+      - path: ../android/assets/ui-arabic.ttf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mohammedasif.mushafi.watchkitapp.widgets
+        PRODUCT_NAME: MushafiWatchWidgets
+        INFOPLIST_FILE: WatchWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: WatchWidgets/MushafiWatchWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+
 schemes:
   Mushafi:
     build:
       targets:
         Mushafi: all
         MushafiWidgets: all
+        MushafiWatch: all
+        MushafiWatchWidgets: all
     archive:
       config: Release

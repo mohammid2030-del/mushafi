@@ -12,7 +12,7 @@ const navPageFunctions = ['home', 'moreHome', 'mushafHub', 'openQuran', 'globalS
   'hajjHome', 'hajjTypePicker', 'hajjGuide', 'hajjTracker', 'hajjModels', 'hajjModel', 'hajjJourney', 'hajjVisitPage', 'hajjReport',
   'booksHome', 'bookOpen', 'openMuslimLibrary', 'openMuslimHadith', 'liveBroadcastHome', 'charityHome', 'challengeHome',
   'fajrHome', 'fajrGate', 'fajrHistory', 'fajrHowItWorks', 'fajrPeopleHome', 'fajrSummary',
-  'learnHome', 'learnCourse', 'learnLesson', 'accountHome', 'about', 'devNoteOpen', 'languageHome', 'renderPrivacySummary', 'fridayGuideHome'];
+  'learnHome', 'learnCourse', 'learnLesson', 'accountHome', 'about', 'devNoteOpen', 'languageHome', 'renderPrivacySummary', 'fridayGuideHome', 'ramadanCardsHome', 'ramadanCardsEdit'];
 for (const name of navPageFunctions) {
   const original = window[name];
   if (typeof original !== 'function' || original.navWrapped) continue;

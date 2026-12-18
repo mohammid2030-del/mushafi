@@ -53,6 +53,15 @@ jobs:
           xcodebuild -version
           brew install xcodegen
 
+      - name: whisper.cpp for «اكتشف الآية» (cache)
+        uses: actions/cache@v4
+        with:
+          path: ios/Vendor/whisper.xcframework
+          key: whisper-${{ hashFiles('ios/scripts/build-whisper.sh') }}
+
+      - name: whisper.cpp for «اكتشف الآية» (build if not cached)
+        run: ios/scripts/build-whisper.sh
+
       - name: Generate Xcode project
         run: |
           ios/scripts/sync-version.sh
@@ -131,6 +140,15 @@ jobs:
         env:
           APP_BUNDLE_ID: com.mohammedasif.mushafi
         run: python3 ios/scripts/check-asc-key.py
+
+      - name: whisper.cpp for «اكتشف الآية» (cache)
+        uses: actions/cache@v4
+        with:
+          path: ios/Vendor/whisper.xcframework
+          key: whisper-${{ hashFiles('ios/scripts/build-whisper.sh') }}
+
+      - name: whisper.cpp for «اكتشف الآية» (build if not cached)
+        run: ios/scripts/build-whisper.sh
 
       - name: Generate Xcode project
         run: |

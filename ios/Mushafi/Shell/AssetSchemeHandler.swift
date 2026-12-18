@@ -71,6 +71,13 @@ final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
                            "X-Content-Type-Options": "nosniff", "Content-Length": String(body.count)]
             return Reply(response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!, body: body)
         }
+        if relative.hasPrefix("mushaf-tajweed/") {
+            guard let font = MushafTajweed.font(String(relative.dropFirst("mushaf-tajweed/".count))),
+                  let body = try? Data(contentsOf: font, options: .mappedIfSafe) else { return status(404, url: url) }
+            let headers = ["Content-Type": Self.contentType(for: font.pathExtension), "Cache-Control": "no-cache",
+                           "X-Content-Type-Options": "nosniff", "Content-Length": String(body.count)]
+            return Reply(response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!, body: body)
+        }
         let file = root.appendingPathComponent(relative).standardizedFileURL
         guard file.path.hasPrefix(root.path + "/"),
               let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {

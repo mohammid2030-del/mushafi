@@ -88,6 +88,7 @@
   }
 
   const prev = window.renderHomeRecitation;
+  window.rvPaintsStages = true;
   window.renderHomeRecitation = renderHomeRecitation = function (stage = 'readers', ...rest) {
     const r = prev.call(this, stage, ...rest), s = homeRecitationSession; if (!s) return r;
     const root = s.root, body = root.querySelector('.home-recitation-body');
