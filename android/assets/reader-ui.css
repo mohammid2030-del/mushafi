@@ -179,3 +179,7 @@ body.dark .verse-toolbar.lp2{--gl-bg:linear-gradient(150deg,rgba(255,255,255,.11
 @keyframes lp2-pop{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
 .lp2-c button{transition:transform .2s cubic-bezier(.34,1.56,.64,1)}.lp2-c button:active{transform:scale(.94)}
 body.dark .lp2-a .main i,body.dark .lp2-a .on i{background:linear-gradient(150deg,rgba(246,227,180,.9),rgba(185,140,66,.85))!important}
+/* iPhone: reading mode zeroes --app-safe-top, but the Dynamic Island and home indicator still need room */
+html.platform-ios .rc2-top{top:calc(10px + max(env(safe-area-inset-top,0px),var(--native-safe-top,0px)))}
+html.platform-ios .rc2-qa{bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px)))}
+html.platform-ios .rc2-bot{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px)))}
