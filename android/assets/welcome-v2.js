@@ -336,7 +336,8 @@
   function begin() {
     const saved = onboardingState?.wv2;
     const fresh = !saved && !(+onboardingState?.introPage) && !welcomePreview;
-    st = { stage: welcomePreview ? 'intro' : saved?.stage || (fresh ? 'load' : 'lang'), page: welcomePreview ? 0 : saved?.page || 0 };
+    // in the apps the gold launch opening has just played, so the welcome goes straight to the language
+    st = { stage: welcomePreview ? 'intro' : saved?.stage || (fresh && !window.AndroidReader ? 'load' : 'lang'), page: welcomePreview ? 0 : saved?.page || 0 };
     mount();
   }
   if (typeof devIntroShow === 'function') devIntroShow = function () { };   // the letter is replaced by the new opening
