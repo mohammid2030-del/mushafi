@@ -599,15 +599,15 @@ struct DateView: View {
                 VStack(spacing: 0) {
                     MHeader(title: WidgetText.t("اليوم"), theme: t)
                     Spacer(minLength: 0)
-                    Text(DateText.weekday(date)).font(WidgetFont.quran(44)).foregroundStyle(t.ink)
+                    Text(DateText.weekday(date)).font(WidgetFont.quran(38)).foregroundStyle(t.ink)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     HStack(spacing: 5) {
                         Text(DateText.hijriDay(date)).foregroundStyle(t.ink)
                         Text(DateText.hijriMonth(date)).foregroundStyle(t.goldFill).widgetAccentable()
                     }
-                    .font(WidgetFont.ui(22, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(DateText.gregorian(date)).font(WidgetFont.ui(12.5, .bold)).foregroundStyle(t.muted)
-                        .lineLimit(1).minimumScaleFactor(0.8).padding(.top, 2)
+                    .font(WidgetFont.ui(20, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(DateText.gregorian(date)).font(WidgetFont.ui(12, .bold)).foregroundStyle(t.muted)
+                        .lineLimit(1).minimumScaleFactor(0.7).padding(.top, 1)
                     Spacer(minLength: 0)
                 }
                 .homeContainer(t)

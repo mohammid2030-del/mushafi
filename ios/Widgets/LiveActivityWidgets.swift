@@ -373,7 +373,7 @@ struct LockScreenActivityView: View {
     let kind: String, state: MushafiActivityAttributes.ContentState, stale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 Image(systemName: "moon.stars.fill").font(.system(size: 12)).foregroundStyle(LA.gold)
                 Text(LA.t("مصحفي")).font(WidgetFont.ui(12, .bold)).foregroundStyle(LA.gold)
@@ -394,7 +394,7 @@ struct LockScreenActivityView: View {
             default: prayer
             }
         }
-        .padding(16)
+        .padding(.horizontal, 16).padding(.vertical, 12)
     }
 
     private var header: String {
@@ -410,11 +410,11 @@ struct LockScreenActivityView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(stale ? LA.t("حان وقت صلاة {0}", LA.t(state.name)) : LA.t("الصلاة القادمة"))
                     .font(WidgetFont.ui(13, .bold)).foregroundStyle(stale ? LA.green : LA.muted)
-                Text(stale ? LA.t("الإقامة بعد") : LA.t(state.name)).font(WidgetFont.ui(30, .heavy)).foregroundStyle(.white)
+                Text(stale ? LA.t("الإقامة بعد") : LA.t(state.name)).font(WidgetFont.ui(25, .heavy)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer()
-            LACountdown(end: stale ? state.iqama : state.target, size: 38, color: stale ? LA.green : LA.gold)
+            LACountdown(end: stale ? state.iqama : state.target, size: 32, color: stale ? LA.green : LA.gold)
         }
         if !stale {
             ProgressView(timerInterval: state.start...max(state.target, state.start), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
@@ -430,12 +430,12 @@ struct LockScreenActivityView: View {
                     let on = slot.name == state.name
                     let passed = slot.time < state.target && !on
                     VStack(spacing: 2) {
-                        Text(LA.t(slot.name)).font(WidgetFont.ui(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(LA.clock(slot.time)).font(WidgetFont.number(16, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(LA.t(slot.name)).font(WidgetFont.ui(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(LA.clock(slot.time)).font(WidgetFont.number(14, .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(on ? LA.gold : .white)
                     .opacity(passed ? 0.5 : 1)
-                    .frame(maxWidth: .infinity).padding(.vertical, 5)
+                    .frame(maxWidth: .infinity).padding(.vertical, 3)
                     .background(RoundedRectangle(cornerRadius: 10).fill(on ? LA.gold.opacity(0.2) : .clear))
                 }
             }
