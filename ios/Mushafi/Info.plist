@@ -56,6 +56,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>يستمع مصحفي لثوانٍ من التلاوة عندما تضغط «اكتشف الآية» ليعرف الآية، ويُعالج الصوت في جوالك ولا يُحفظ.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>يحسب مصحفي خطواتك أثناء الطواف والسعي فقط عندما تبدأ رحلة الحج أو العمرة، وتبقى البيانات على جهازك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

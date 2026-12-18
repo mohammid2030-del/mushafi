@@ -52,6 +52,10 @@ targets:
         product: FirebaseMessaging
       - package: GoogleSignIn
         product: GoogleSignIn
+      # «اكتشف الآية»: whisper.cpp, built by ios/scripts/build-whisper.sh (static, CPU only)
+      - framework: Vendor/whisper.xcframework
+        embed: false
+      - sdk: Accelerate.framework
       - target: MushafiWidgets
         embed: true
       # Apple Watch app (embedded under Watch/, ships with the iPhone app).
@@ -71,7 +75,9 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         LOCALIZATION_PREFERS_STRING_CATALOGS: NO
-        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        OTHER_LDFLAGS: "$(inherited) -ObjC -lc++"
+        # whisper.xcframework is built for arm64 only (devices and Apple-silicon simulators)
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
         # Shared/LiveActivityModel.swift: the Live Activity buttons run their work only in the app.
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MUSHAFI_APP"
 

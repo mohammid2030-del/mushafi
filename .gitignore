@@ -29,3 +29,4 @@ tvos/shots/
 .mushafi-release-key/
 *.jks
 __pycache__/
+ios/Vendor/
