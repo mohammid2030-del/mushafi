@@ -183,3 +183,10 @@ body.dark .lp2-a .main i,body.dark .lp2-a .on i{background:linear-gradient(150de
 html.platform-ios .rc2-top{top:calc(10px + max(env(safe-area-inset-top,0px),var(--native-safe-top,0px)))}
 html.platform-ios .rc2-qa{bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px)))}
 html.platform-ios .rc2-bot{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px)))}
+/* quick-action labels that do not fit (reader-qa-fit.js sets the widths); unchanged where they fit */
+.rc2-qa.fit{gap:2px}
+.rc2-qa.fit .rc2-q{padding-inline:0;min-width:0}
+.rc2-qa.wrap .rc2-q{white-space:normal;text-align:center;line-height:1.15}
+.rc2-qa.tight .rc2-q{font-size:10px}
+.rc2-qa.rows{flex-wrap:wrap;justify-content:center;row-gap:6px}
+.rc2-qa.break .rc2-q{overflow-wrap:anywhere}
