@@ -169,6 +169,37 @@ async function behaviour(browser, base) {
   check('orientation: needle follows reading after rotation', Math.abs(wrap(s.needle - (bearing - 210))) < 0.1, { needle: s.needle });
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(300);
+  // 7. Phone moves again after a still period: the loop wakes and runs every frame while readings stream.
+  await p.waitForTimeout(1500);
+  const idleTicks = await p.evaluate(() => __hq.ticks); await p.waitForTimeout(1000);
+  const idleAfter = await p.evaluate(() => __hq.ticks);
+  const moveTicks0 = idleAfter;
+  await p.evaluate(() => new Promise(r => { let h = 0, n = 0; const t = setInterval(() => { __feed({ available: true, heading: (h += 3) % 360, accuracy: 3 }); if (++n >= 60) { clearInterval(t); r() } }, 16) }));
+  const moveTicks = (await p.evaluate(() => __hq.ticks)) - moveTicks0;
+  await p.waitForTimeout(2500);
+  s = await p.evaluate(() => __state());
+  check('moving again: needle follows a turning phone every frame (≥45 frames in ~1 s of readings)', moveTicks >= 45, { idleFramesPerSecond: idleAfter - idleTicks, framesWhileTurning: moveTicks });
+  check('moving again: needle settles on the last reading', Math.abs(wrap(s.needle - (bearing - s.heading))) < 0.1, { needle: s.needle, heading: s.heading });
+  // 8. Sensor unavailable, then back (calibration done / sensor permission granted): readings make the arrow live again.
+  await p.evaluate(() => __feed({ available: false }));
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => __feed({ available: true, heading: 45, accuracy: 3 }));
+  await p.waitForTimeout(2500);
+  s = await p.evaluate(() => __state());
+  check('sensor back: arrow live again and on bearing - heading', s.live && Math.abs(wrap(s.needle - (bearing - 45))) < 0.1, { live: s.live, needle: s.needle });
+  // 9. Location changes while Home is open (permission granted, new city). Existing behaviour, same before and after:
+  //    the arrow keeps the direction it started with until Home is opened again or the app comes back to the front.
+  await p.evaluate(() => { const st = JSON.parse(localStorage.prayerSettings); Object.assign(st, { city: 'جدة', latitude: 21.4858, longitude: 39.1925 }); localStorage.prayerSettings = JSON.stringify(st); try { prayerData = null } catch (e) {} window.onAutomaticLocationChanged?.() });
+  await p.waitForTimeout(300);
+  s = await p.evaluate(() => __state());
+  const keptBearing = Math.abs(s.bearing - bearing) < 1e-9;
+  console.log('INFO  location changed on Home: arrow bearing ' + (keptBearing ? 'kept until next start (existing behaviour)' : 'updated at once'), { bearing: s.bearing });
+  await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')) });
+  await p.evaluate(h => __feed({ available: true, heading: h, accuracy: 3 }), 45);
+  await p.waitForTimeout(2500);
+  s = await p.evaluate(() => __state());
+  const jeddah = await p.evaluate(() => qiblaBearing(21.4858, 39.1925));
+  check('location changed: after returning to the app the arrow uses the new city', Math.abs(s.bearing - jeddah) < 1e-9 && Math.abs(wrap(s.needle - (jeddah - 45))) < 0.1, { bearing: s.bearing, jeddah, needle: s.needle });
   check('one loop: never more than one arrow frame pending (whole run)', (await p.evaluate(() => __hq.maxPending)) <= 1, { max: await p.evaluate(() => __hq.maxPending) });
   check('no page errors (location run)', errors.length === 0, errors);
   await ctx.close();
