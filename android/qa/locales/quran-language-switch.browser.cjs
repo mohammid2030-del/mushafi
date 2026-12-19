@@ -13,6 +13,7 @@ const LANGS = opt('lang', 'en,ur,bn,tr,fr,am,ru').split(','), SHOTS = opt('shots
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r) });
 const DIR = { en: 'ltr', ur: 'rtl', bn: 'ltr', tr: 'ltr', fr: 'ltr', am: 'ltr', ru: 'ltr' };
+const PAGE = { en: 'Page 50 of 604', tr: 'Sayfa 50 / 604', bn: 'পাতা 50 604-এর মধ্যে' }; // the Turkish and Bengali wording fixed with this switch
 const FILE = { en: 'english', ur: 'urdu', bn: 'bengali', tr: 'turkish', fr: 'french', am: 'amharic', ru: 'russian' };
 let passed = 0; const ok = (name, info) => { passed++; console.log('PASS', name, info === undefined ? '' : JSON.stringify(info)) };
 
@@ -28,10 +29,13 @@ async function open(ctx, base, page) {
 const finishGuide = async p => { await p.waitForSelector('.quran-translation-guide'); for (let i = 0; i < 3; i++) await p.locator('[data-quran-guide-next]').click(); await p.waitForSelector('.quran-translation-guide', { state: 'detached' }) };
 const state = p => p.evaluate(() => {
   const leaf = document.querySelector('.mushaf-reader .page-leaf'), sw = document.querySelector('.rc2 .rc2-ql');
-  const pressed = [...(sw?.querySelectorAll('button') || [])].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.quranLanguage);
+  const btns = [...(sw?.querySelectorAll('button') || [])], pressed = btns.filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.quranLanguage);
+  const a11y = { group: sw?.getAttribute('role'), groupName: sw?.getAttribute('aria-label') || '', roles: btns.map(b => b.getAttribute('role')), tabbable: btns.filter(b => b.tabIndex === 0).map(b => b.dataset.quranLanguage),
+    tickOnChosenOnly: btns.every(b => (getComputedStyle(b.querySelector('.rc2-ql-tick')).display !== 'none') === (b.getAttribute('aria-checked') === 'true')), minHeight: Math.min(...btns.map(b => b.getBoundingClientRect().height)),
+    distinct: btns.length === 2 && getComputedStyle(btns[0]).backgroundImage !== getComputedStyle(btns[1]).backgroundImage };
   const qa = document.querySelector('.rc2-qa')?.getBoundingClientRect(), bot = document.querySelector('.rc2-bot')?.getBoundingClientRect();
   return { saved: localStorage.quranTextLanguage || null, english: leaf?.classList.contains('english-page'), leafDir: leaf?.dir || leaf?.getAttribute('dir'), leafLang: leaf?.lang,
-    switchShown: !!sw && getComputedStyle(sw).visibility === 'visible' && sw.getBoundingClientRect().height > 0, buttons: sw ? sw.querySelectorAll('button').length : 0, pressed,
+    switchShown: !!sw && getComputedStyle(sw).visibility === 'visible' && sw.getBoundingClientRect().height > 0, buttons: btns.length, pressed, a11y, pageLabel: document.querySelector('.rc2 .rc2-bl>span')?.innerText.replace(/\s+/g, ' '),
     gapQaBot: qa && bot ? Math.round(bot.top - qa.bottom) : null, overflow: document.documentElement.scrollWidth > innerWidth + 1,
     oldControlsHidden: getComputedStyle(document.querySelector('.reader-controls')).visibility === 'hidden', page: pageNumber,
     firstText: document.querySelector('.english-verse-text')?.textContent || document.querySelector('.page-lines')?.textContent?.slice(0, 40) };
@@ -55,19 +59,26 @@ let arGap = null; // gap between the quick actions and the bottom card in the Ar
       await ctx.close();
     }
     for (const lang of LANGS) {
-      for (const [w, h] of [[393, 851], [320, 568]]) {
+      for (const [w, h, ts] of [[393, 851, 'm'], [320, 568, 's'], [320, 568, 'l']]) {
         const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
         await ctx.route(u => !u.href.startsWith(base), r => r.abort());
-        await ctx.addInitScript(lang => { if (localStorage.mushafiWelcomeCompleted) return; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: lang, pageTurnChosen: '1', mushafZoomTip: '1' }) }, lang);
+        await ctx.addInitScript(([lang, ts]) => { if (localStorage.mushafiWelcomeCompleted) return; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: lang, uiTextSize: ts, pageTurnChosen: '1', mushafZoomTip: '1' }) }, [lang, ts]);
         let { p, errors } = await open(ctx, base, 50);
-        const tag = `${lang} ${w}x${h}`;
+        const tag = `${lang} ${w}x${h} text-${ts}`;
         // 1. Arabic first: the switch is in the visible panel, Arabic pressed; the old controls stay hidden.
         let s = await state(p);
         assert.equal(s.switchShown, true, tag + ' switch visible: ' + JSON.stringify(s)); assert.equal(s.buttons, 2); assert.deepEqual(s.pressed, ['ar']);
         assert.equal(s.english, false); assert.equal(s.oldControlsHidden, true); assert.equal(s.overflow, false, tag + ' overflow');
+        assert.equal(s.a11y.group, 'radiogroup'); assert.ok(s.a11y.groupName.length > 0, tag + ' group has a name'); assert.deepEqual(s.a11y.roles, ['radio', 'radio']);
+        assert.deepEqual(s.a11y.tabbable, ['ar'], tag + ' roving focus on the chosen one'); assert.equal(s.a11y.tickOnChosenOnly, true, tag + ' check mark on the chosen language only');
+        assert.ok(s.a11y.minHeight >= 44, tag + ' touch size ' + s.a11y.minHeight); assert.equal(s.a11y.distinct, true, tag + ' chosen one looks different');
+        if (PAGE[lang]) assert.equal(s.pageLabel, PAGE[lang], tag + ' page count wording');
         assert.ok(Math.abs(s.gapQaBot - arGap) <= 1, tag + ' quick actions keep their usual gap above the bottom card: ' + s.gapQaBot + ' vs ' + arGap);
         const arabic = s.firstText;
-        if (SHOTS && w === 393) await p.screenshot({ path: path.join(SHOTS, `ql-${lang}-arabic.png`) });
+        await p.locator('.rc2 [data-quran-language="ar"]').focus(); await p.keyboard.press(lang === 'ur' ? 'ArrowLeft' : 'ArrowRight');
+        assert.equal(await p.evaluate(() => document.activeElement?.dataset.quranLanguage), lang, tag + ' arrow key moves focus');
+        assert.equal(await p.locator('.quran-translation-guide').count(), 0, tag + ' arrow key alone does not switch');
+        if (SHOTS && w === 393 && ts === 'm') await p.screenshot({ path: path.join(SHOTS, `ql-${lang}-arabic.png`) });
         // 2. Choose the translation: the guide opens first (existing flow), then the page shows the translation.
         await p.locator(`.rc2 [data-quran-language="${lang}"]`).click();
         await finishGuide(p);
@@ -79,7 +90,7 @@ let arGap = null; // gap between the quick actions and the bottom card in the Ar
         const want = JSON.parse(fs.readFileSync(path.join(ROOT, `quran-${FILE[lang]}-meanings.json`))).verses;
         const shown = await p.evaluate(() => [...document.querySelectorAll('.english-verse-text')].map(e => [e.dataset.key, e.textContent]));
         assert.ok(shown.length > 0); for (const [k, t] of shown) assert.equal(t, want[k], tag + ' translation text of ' + k + ' is the file text');
-        if (SHOTS && w === 393) { await p.screenshot({ path: path.join(SHOTS, `ql-${lang}-translation.png`) }); }
+        if (SHOTS && w === 393 && ts === 'm') { await p.screenshot({ path: path.join(SHOTS, `ql-${lang}-translation.png`) }); }
         // 3. Reader functions still work on the translated page: next page, verse tafsir, bookmark, listen sheet.
         await p.evaluate(async () => { await showPage(51) }); assert.equal(await p.evaluate(() => pageNumber), 51);
         assert.equal(await p.locator('.mushaf-reader .english-page').count() > 0, true, tag + ' next page translated');
@@ -117,7 +128,11 @@ let arGap = null; // gap between the quick actions and the bottom card in the Ar
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'ql-en-dark.png') });
       // rc2Decorate is shared with khatma-ui.js: the khatma decoration must still run with the switch added.
       const both = await p.evaluate(() => { const el = document.createElement('div'); el.innerHTML = '<div class="rc2-bot"><div class="rc2-bl"></div></div>'; let khatma = false; return typeof window.rc2Decorate === 'function' && (window.rc2Decorate(el), !!el.querySelector('.rc2-ql')) });
-      assert.equal(both, true); assert.deepEqual(errors, []);
+      assert.equal(both, true);
+      // With the wird / khatma button in the page row the switch takes its own line, never squeezing that button.
+      const withButton = await p.evaluate(() => { const el = document.createElement('div'); el.className = 'rc2'; el.innerHTML = '<div class="rc2-qa"></div><div class="rc2-bot"><div class="rc2-bl"><span>x</span><button class="rc2-ward">wird</button></div></div>'; document.body.append(el); window.rc2Decorate(el); const g = el.querySelector('.rc2-ql'), r = { inRow: !!el.querySelector('.rc2-bl .rc2-ql'), first: el.querySelector('.rc2-bot').firstElementChild === g }; el.remove(); return r });
+      assert.deepEqual(withButton, { inRow: false, first: true });
+      assert.deepEqual(errors, []);
       ok('dark theme: switch shown; rc2Decorate chain intact');
       await ctx.close();
     }
