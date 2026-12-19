@@ -296,7 +296,7 @@
     if (!localStorage.themeMode && !welcomePreview) try { setAppTheme('system'); } catch (e) { } // the app keeps what the welcome showed
     onboardingSaving = true;
     try {
-      if (chapters.length !== 114 || !mushafPages[604]?.keys?.length || !devotions.length || !tafsirMuyassar['1:1']) throw Error('library');
+      if (chapters.length !== 114 || !mushafPages[604]?.keys?.length || !devotions.length) throw Error('library');
       onboardingCommit();
       const dk = onboardingState.dailyKinds || {}, anyDaily = DAILY_KINDS.some(([k]) => dk[k]);
       if (anyDaily && onboardingState.alertsWanted !== true) { commitDailyReminderConsent(true); for (const [k] of DAILY_KINDS) setDailyKind(k, !!dk[k]); }

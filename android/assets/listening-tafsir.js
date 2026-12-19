@@ -1,7 +1,7 @@
 'use strict';
 let listeningTafsirSession=null;
 function listeningTafsirInfo(key){
- const text=tafsirMuyassar[key];if(!text||!versePages[key]||+key.split(':')[0]!==surahState.chapter)return null;
+ const text=tafsirOf(key);if(!text&&!MushafiData.ready('tafsir')){MushafiData.load('tafsir').then(renderListeningTafsir,()=>{});return null}if(!text||!versePages[key]||+key.split(':')[0]!==surahState.chapter)return null;
  const [chapter,verse]=key.split(':').map(Number),range=tafsirSharedRange(key);
  return {text,reference:range.start===range.end?'الآية '+ar(verse):'الآيات '+ar(range.start)+'–'+ar(range.end),chapter};
 }
