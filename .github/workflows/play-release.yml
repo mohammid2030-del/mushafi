@@ -94,7 +94,7 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
           gh release create google-play-test-hardening-draft "$AAB_PATH" --draft --title "google-play-test-hardening" \
-            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 231). Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
+            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 232). Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
       - name: Clean up the key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp"
