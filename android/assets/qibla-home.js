@@ -33,7 +33,7 @@ function hqStart() {
     const fn = r?.startQiblaHeading ? 'startQiblaHeading' : null;
     if (fn) { try { r[fn](hq.coords.latitude, hq.coords.longitude); hq.running = true } catch (e) {} }
   }
-  if (!hq.raf) hq.raf = requestAnimationFrame(hqTick);
+  hqWake();
 }
 function hqStop() {
   if (hq.running) { try { window.AndroidReader?.stopQibla?.() } catch (e) {} }
@@ -53,14 +53,17 @@ function hqTick() {
   btn.style.setProperty('--hq-near', close.toFixed(3));
   btn.classList.toggle('is-live', live);
   btn.classList.toggle('is-aligned', live && delta <= 6);
-  hq.raf = requestAnimationFrame(hqTick);
+  // Rest once the needle has reached its target (no reading, or the phone is still): a new reading or hqStart wakes it.
+  if (Math.abs((((target - hq.angle) % 360) + 540) % 360 - 180) >= .01) hq.raf = requestAnimationFrame(hqTick);
 }
+function hqWake() { if (!hq.raf) hq.raf = requestAnimationFrame(hqTick) }
 /* بيانات البوصلة الأصلية تُشارك مع صفحة القبلة */
 const hqPrevNative = window.onNativeQibla;
 window.onNativeQibla = function (data) {
   if (view === 'home' && hq.running && data) {
     if (data.available === false || data.waiting) hq.heading = null;
     if (typeof data.heading === 'number' && Number.isFinite(data.heading)) hq.heading = data.heading;
+    hqWake();
     return;
   }
   return hqPrevNative ? hqPrevNative(data) : undefined;
