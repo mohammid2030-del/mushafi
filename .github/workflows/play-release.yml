@@ -1,19 +1,21 @@
-name: Google Play bundle
+name: Google Play bundle (internal test, play-test-hardening)
 # The Google Play build (AAB) of the version on mushafiapp.com: a release build (not debuggable), without the
 # website's self-updater or the install-packages permission (Play forbids updating outside Google Play).
 # Signed with the private release key from GitHub Secrets as the Play *upload key*; Google holds the app signing key.
 # Output goes to a private draft release only (the repository is public).
+# THIS COPY (branch play-test-hardening): internal test build; its own draft «google-play-test-hardening» and its own
+# concurrency group, so the production draft «google-play» and production builds are never touched.
 on:
   workflow_dispatch:
   push:
-    branches: [play-release]
+    branches: [play-test-hardening]
     paths:
       - "android/**"
       - ".github/workflows/play-release.yml"
 permissions:
   contents: write
 concurrency:
-  group: play-release
+  group: play-test-hardening
   cancel-in-progress: true
 jobs:
   bundle:
@@ -88,11 +90,11 @@ jobs:
       - name: Private draft release
         run: |
           set -e
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "google-play") | .id'); do
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "google-play-test-hardening") | .id'); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
-          gh release create google-play-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play" \
-            --notes "Google Play bundle $PLAY_VERSION (private draft). Upload the .aab to Play Console; the -play-test.apk is the same build for trying on a phone."
+          gh release create google-play-test-hardening-draft "$AAB_PATH" --draft --title "google-play-test-hardening" \
+            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 231). Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
       - name: Clean up the key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp"
