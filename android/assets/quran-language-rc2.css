@@ -1,0 +1,18 @@
+/* Mushaf text language switch in the reader's new panel (quran-language-rc2.js): the panel's own pill and gold. */
+.rc2-ql{display:flex;gap:3px;width:max-content;max-width:100%;margin:0 auto 10px;padding:3px;border-radius:99px;background:rgba(180,143,72,.1);flex:none}
+.rc2-ql.inline{margin:0}
+.rc2-bl.has-ql{gap:10px}
+.rc2-bl.has-ql>span{white-space:nowrap}
+/* 44 px high: the touch size iOS and Android ask for */
+.rc2-ql button{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 14px;border-radius:99px;color:rgba(110,82,38,.78);font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;transition:background .2s ease,color .2s ease,box-shadow .2s ease}
+.rc2-ql button[aria-checked="true"]{background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c;font-weight:800;box-shadow:0 4px 12px rgba(180,143,72,.3),inset 0 0 0 1px rgba(142,106,44,.35)}
+/* the chosen language also carries a check, so the choice does not rest on colour alone */
+.rc2-ql-tick{display:none;width:12px;height:12px;flex:none}
+.rc2-ql button[aria-checked="true"] .rc2-ql-tick{display:block;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.rc2-ql button[aria-busy="true"]{opacity:.6}
+.rc2-ql button:active{transform:scale(.96)}
+.rc2-ql button:focus-visible{outline:2px solid #b48f48;outline-offset:2px}
+body.dark .rc2-ql{background:rgba(226,193,121,.08)}
+body.dark .rc2-ql button{color:rgba(226,193,121,.8)}
+body.dark .rc2-ql button[aria-checked="true"]{color:#1a140c}
+body.dark .rc2-ql button:focus-visible{outline-color:#e2c179}
