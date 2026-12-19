@@ -189,6 +189,7 @@
   function stopVerse() { clearInterval(tsTimer); tsTimer = 0; safe(() => { if (inlineVerse.status === 'playing' || inlineVerse.status === 'loading') stopInlineVerse() }) }
   showTafsir = async function (key) {
     if (!versePages[key]) return;
+    if (!MushafiData.ready('tafsir')) { try { await MushafiData.load('tafsir') } catch (e) { } } // first tafsir of the session
     safe(() => hideVerseToolbar()); safe(() => highlightVerse(key));
     if (tsKey !== key) stopVerse();
     tsKey = key;
@@ -206,7 +207,7 @@
         ${pageKeys.length <= 16 ? `<div class="ts2-dots">${pageKeys.map((k, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>` : `<div class="ts2-count">${W(idx + 1)} / ${W(pageKeys.length)} في هذه الصفحة</div>`}
       </div>
       <div class="ts2-src"><b>التفسير الميسر</b><small>مجمع الملك فهد · يعمل دون إنترنت</small></div>
-      <div class="ts2-text" style="font-size:${tsSize()}px">${(tafsirMuyassar[key] || 'التفسير غير متاح لهذه الآية.').replace(/[<>&]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</div>
+      <div class="ts2-text" style="font-size:${tsSize()}px">${(tafsirOf(key) || 'التفسير غير متاح لهذه الآية.').replace(/[<>&]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</div>
       <p class="ts2-note">اسحب بطاقة الآية يميناً أو يساراً للانتقال بين الآيات</p>
       <div class="ts2-dock"><button type="button" class="ts2-play" data-ts="play">${ic('play', 16)}<span>استمع للآية</span><span class="ts2-pr"><i></i></span></button>
         <button type="button" class="ts2-db ${marked ? 'on' : ''}" data-ts="mark" aria-label="علامة">${ic('mark')}</button>
@@ -261,7 +262,7 @@
 
 
   /* ================= long press on a verse ================= */
-  function lpText(key) { const t = tafsirMuyassar[key] || ''; return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t }
+  function lpText(key) { const t = tafsirOf(key) || ''; return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t }
   selectVerse = function (key, anchor) {
     if (!versePages[key]) return;
     safe(() => closeFeatureSheet()); highlightVerse(key); hideVerseToolbar();

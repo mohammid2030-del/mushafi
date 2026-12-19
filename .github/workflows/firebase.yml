@@ -3,7 +3,7 @@ name: Firebase
 on:
   push:
     branches: [main]
-    paths: ['firebase/**', '.github/workflows/firebase.yml']
+    paths: ['firebase/**', 'android/cloud-tests/rules-test.cjs', '.github/workflows/firebase.yml']
   workflow_dispatch:
     inputs:
       deploy:
@@ -25,6 +25,13 @@ jobs:
           cp ../firestore.rules firestore.rules
           npm install --no-audit --no-fund
           npx firebase emulators:exec --only firestore --project demo-mushafi "node wake-rules-test.cjs"
+      # Sync data: account isolation, schema, revisions, two-device conflicts — on the rules being deployed.
+      # A failure here fails this job, and deploy (needs: rules) does not run.
+      - name: Test sync rules and account isolation (emulator)
+        working-directory: firebase/tests
+        run: |
+          cp ../../android/cloud-tests/rules-test.cjs sync-rules-test.cjs
+          npx firebase emulators:exec --only firestore --project demo-mushafi "node sync-rules-test.cjs"
   deploy:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
     needs: rules

@@ -24,7 +24,7 @@
   function verseText(c, v) { return safe(() => chapters[c - 1].verses[v - 1].text_uthmani) || ''; }
 
   function show(key, dir) {
-    const p = panel(), s = listeningTafsirSession; if (!p || !tafsirMuyassar[key]) return;
+    const p = panel(), s = listeningTafsirSession; if (!p || !tafsirOf(key)) return;
     const [c, v] = key.split(':').map(Number), r = rangeOf(key);
     p.dataset.view = key; if (s) s.viewKey = key;
     p.querySelectorAll('.tf2-chip').forEach(b => { const n = +b.dataset.v, on = n >= r.start && n <= r.end; b.classList.toggle('on', on); b.setAttribute('aria-current', on && n === v ? 'true' : 'false'); });
@@ -42,7 +42,7 @@
     p.querySelector('.tf2-med').classList.toggle('wide', r.start !== r.end);
     // the tafsir, sentence by sentence
     const tx = p.querySelector('.tf2-tx'); tx.textContent = '';
-    tafsirMuyassar[key].split(/(?<=[،.؛:])\s+/).forEach((t, i) => { const sp = document.createElement('span'); sp.className = 's'; sp.style.animationDelay = 200 + Math.min(i, 12) * 110 + 'ms'; sp.textContent = t + ' '; tx.append(sp); });
+    tafsirOf(key).split(/(?<=[،.؛:])\s+/).forEach((t, i) => { const sp = document.createElement('span'); sp.className = 's'; sp.style.animationDelay = 200 + Math.min(i, 12) * 110 + 'ms'; sp.textContent = t + ' '; tx.append(sp); });
     tx.removeAttribute('aria-busy');
     const card = p.querySelector('.tf2-card'); card.classList.remove('in', 'from-l', 'from-r'); void card.offsetWidth; card.classList.add('in', dir > 0 ? 'from-l' : dir < 0 ? 'from-r' : 'fade');
     const sc = p.querySelector('#sheet-content'); if (sc) sc.scrollTop = 0;
@@ -76,7 +76,7 @@
   function plain() {
     const p = panel(); if (!p) return ''; const key = p.dataset.view, [c] = key.split(':').map(Number), r = rangeOf(key);
     const verses = []; for (let n = r.start; n <= r.end; n++) verses.push(verseText(c, n) + ' ﴿' + ar(n) + '﴾');
-    return verses.join(' ') + '\n\n' + tafsirMuyassar[key] + '\n\n' + 'سورة ' + chapters[c - 1].name_arabic + '، ' + (r.start === r.end ? 'الآية ' + r.start : 'الآيات ' + r.start + '–' + r.end) + '\nالتفسير الميسّر';
+    return verses.join(' ') + '\n\n' + tafsirOf(key) + '\n\n' + 'سورة ' + chapters[c - 1].name_arabic + '، ' + (r.start === r.end ? 'الآية ' + r.start : 'الآيات ' + r.start + '–' + r.end) + '\nالتفسير الميسّر';
   }
   async function copy() {
     const text = plain(); if (!text) return;
@@ -138,7 +138,7 @@
     }, { passive: true });
     resize(0); p.querySelector('[data-tf2=sm]').disabled = size === SIZES[0]; p.querySelector('[data-tf2=lg]').disabled = size === SIZES[SIZES.length - 1];
     s.navigated = false;
-    show(s.confirmed && surahState.key && tafsirMuyassar[surahState.key] ? surahState.key : s.key, 0);
+    show(s.confirmed && surahState.key && tafsirOf(surahState.key) ? surahState.key : s.key, 0);
     setDock(s.confirmed ? (surahState.key || s.key) : s.key, s.confirmed);
     safe(() => uiLocalize(p));
     p.setAttribute('tabindex', '-1'); safe(() => p.focus({ preventScroll: true }));
@@ -147,7 +147,7 @@
 
   // the pause is confirmed (or the recitation ended): mark where it stopped; follow it unless the reader moved on
   window.fillListeningTafsir = fillListeningTafsir = function (session, key) {
-    if (activeSheet !== 'listening-tafsir' || !panel() || !key || !tafsirMuyassar[key]) return;
+    if (activeSheet !== 'listening-tafsir' || !panel() || !key || !tafsirOf(key)) return;
     if (+key.split(':')[0] !== session.chapter) return;
     if (session.displayedKey === key && session.dockKey === key) return;
     session.displayedKey = session.dockKey = key;

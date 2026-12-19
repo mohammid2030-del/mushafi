@@ -49,12 +49,14 @@
       if (r.cssRules) walk(r.cssRules, f);
     }
   }
+  function sweepSheet(sh, f) {
+    if (!sh) return sweep(f); // no sheet object to read: fall back to all of them
+    if (!own(sh)) return;
+    let rules; try { rules = sh.cssRules; } catch (e) { return; }
+    if (rules) walk(rules, f);
+  }
   function sweep(f) {
-    for (const sh of document.styleSheets) {
-      if (!own(sh)) continue;
-      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
-      if (rules) walk(rules, f);
-    }
+    for (const sh of document.styleSheets) sweepSheet(sh, f);
   }
   const uf = k => +(F[k] / BASE).toFixed(4);
   function apply(k) { root.style.setProperty('--uf', String(uf(k))); sweep(F[k]); }
@@ -67,7 +69,10 @@
       let any = false;
       for (const m of list) for (const n of m.addedNodes) {
         if (n.nodeName === 'STYLE') any = true;
-        else if (n.nodeName === 'LINK' && n.rel === 'stylesheet') n.addEventListener('load', () => sweep(F[get()]), { once: true });
+        // A stylesheet that just arrived: take in that sheet alone. Every other sheet was taken in when it
+        // arrived (each rule once), so walking all of them again on every arrival — about 100 times while
+        // the app starts — changed nothing and cost ~1 s of the main thread on a slow phone.
+        else if (n.nodeName === 'LINK' && n.rel === 'stylesheet') n.addEventListener('load', () => sweepSheet(n.sheet, F[get()]), { once: true });
       }
       if (any) sweep(F[get()]);
     }).observe(root, { childList: true, subtree: true });
