@@ -123,6 +123,11 @@ body.dark .pv-radio.on small{color:#ff8a80}
 @keyframes pvIn{from{opacity:0;transform:translateY(12px)}}
 @keyframes pvSpin{to{transform:rotate(360deg)}}
 @keyframes pvLive{70%{box-shadow:0 0 0 7px rgba(255,90,79,0)}100%{box-shadow:0 0 0 0 rgba(255,90,79,0)}}
+/* the pulse ring as a scaled, fading circle of the dot's own colour (scale = (size+2*spread)/size), not an animated box-shadow: transform and opacity run off the main thread; reduced motion keeps the rules above */
+@media (prefers-reduced-motion:no-preference){.pv-live,.pv-lives .rh-dot{position:relative;box-shadow:none;animation:none}.pv-live::after,.pv-lives .rh-dot::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;pointer-events:none}.pv-live::after{background:rgb(255,90,79);animation:pvRing 1.6s infinite}.pv-lives .rh-dot::after{background:rgb(239,106,76);animation:rhRing 1.6s infinite}}
+@keyframes pvRing{0%{transform:scale(1);opacity:.6}70%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:0}}
+/* .rh-dot starts from its resting ring, 3px at .22 (recitation-hub.css): 13/7 */
+@keyframes rhRing{0%{transform:scale(1.857143);opacity:.22}70%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:0}}
 @keyframes pvEq{0%,100%{height:5px}50%{height:22px}}
 @keyframes pvKen{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-3%,2%)}}
 @media (prefers-reduced-motion:reduce){.pv *{animation:none!important}}

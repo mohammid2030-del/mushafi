@@ -132,6 +132,9 @@ body.dark .az2-ic{background:linear-gradient(145deg,rgba(226,193,121,.18),rgba(2
 .az2-hero-in{margin-top:70px}
 .az2-live{display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:#2fd08a;box-shadow:0 0 0 0 rgba(47,208,138,.6);animation:az2Live 1.8s infinite}
 @keyframes az2Live{70%{box-shadow:0 0 0 7px rgba(47,208,138,0)}100%{box-shadow:0 0 0 0 rgba(47,208,138,0)}}
+/* the pulse ring as a scaled, fading circle of the dot's own colour (scale = (size+2*spread)/size), not an animated box-shadow: transform and opacity run off the main thread; reduced motion keeps the rules above */
+@media (prefers-reduced-motion:no-preference){.az2-live{position:relative;box-shadow:none;animation:none}.az2-live::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgb(47,208,138);opacity:0;pointer-events:none;animation:az2Ring 1.8s infinite}}
+@keyframes az2Ring{0%{transform:scale(1);opacity:.6}70%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:0}}
 .az2-ghost{position:absolute!important;inset:0;margin:0!important;border-radius:inherit;z-index:3;pointer-events:none;animation:none!important;box-shadow:none!important}
 .az2-ghost .az2-sw{visibility:hidden}
 

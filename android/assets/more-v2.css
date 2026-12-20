@@ -75,6 +75,9 @@ body:not(.dark) .mo-soc button{background:rgba(255,255,255,.6);border-color:rgba
 .mo-vlogo{width:20px;height:20px;border-radius:6px;overflow:hidden}.mo-vlogo>*{width:100%!important;height:100%!important}
 @keyframes moIn{from{opacity:0;transform:translateY(12px)}}
 @keyframes moDot{70%{box-shadow:0 0 0 7px rgba(226,163,58,0)}100%{box-shadow:0 0 0 0 rgba(226,163,58,0)}}
+/* the pulse ring as a scaled, fading circle of the dot's own colour (scale = (size+2*spread)/size), not an animated box-shadow: transform and opacity run off the main thread; reduced motion keeps the rules above */
+@media (prefers-reduced-motion:no-preference){.mo-tile.hot::after{box-shadow:none;animation:none}.mo-tile.hot::before{content:"";position:absolute;top:14px;left:14px;width:8px;height:8px;border-radius:50%;background:rgb(226,163,58);opacity:0;pointer-events:none;animation:moRing 2s infinite}.mo-tiles .mo-tile.hot::before{top:10px;left:10px}}
+@keyframes moRing{0%{transform:scale(1);opacity:.55}70%{transform:scale(2.75);opacity:0}100%{transform:scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.mo *{animation:none!important}}
 .mo-tic .ui-icon{stroke:#2a1d08!important;color:#2a1d08!important}
 .mo-tile:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}
