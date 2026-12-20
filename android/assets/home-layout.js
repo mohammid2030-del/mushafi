@@ -511,10 +511,21 @@ function hxReveal(root) {
     const ring = el.querySelector('.hx-ring'); if (ring) hxTween(600, 1200, v => ring.style.setProperty('--p', (+ring.dataset.p * v) + '%'), reduce);
     const cnt = el.querySelector('.hx-count'); if (cnt) hxTween(600, 1200, v => cnt.textContent = Math.round(+cnt.dataset.n * v).toLocaleString('en-US'), reduce);
   };
+  hxPauseOffscreen(items);
   if (reduce || !('IntersectionObserver' in window)) return items.forEach(run);
   const groups = new Map(); items.forEach(el => { const g = el.parentElement; groups.set(g, (groups.get(g) || 0) + 1); el.style.setProperty('--d', ((groups.get(g) - 1) * 0.09) + 's'); el.classList.add('hx-rv') });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); run(e.target) } }), {threshold: 0.25});
   items.forEach(el => io.observe(el));
+}
+// A block's looping decorations (stars, sparkles, glow, rays) run on the main thread every frame, so they pause while
+// the block is wholly out of view or not yet revealed (opacity 0) and resume, from the same frame, when it scrolls back.
+// One observer for the Home on screen; a new Home drops the old one's elements.
+let hxPauseIO = null;
+function hxPauseOffscreen(items) {
+  if (hxPauseIO) hxPauseIO.disconnect(); hxPauseIO = null;
+  if (!('IntersectionObserver' in window)) return;
+  hxPauseIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('hx-off', !e.isIntersecting)), {threshold: 0});
+  items.forEach(el => hxPauseIO.observe(el));
 }
 function hxTween(delay, ms, fn, now) { if (now) return fn(1); setTimeout(() => { const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / ms); fn(1 - Math.pow(1 - p, 3)); if (p < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }, delay) }
 function hlNode(html) { return document.createRange().createContextualFragment(html).firstElementChild }

@@ -333,6 +333,7 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 /* entrance, once */
 .hx-rv{opacity:0;transform:translateY(22px) scale(.98);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.9,.3,1.15);transition-delay:var(--d,0s)}
 .hx-rv.hx-in{opacity:1;transform:none}
+.hx-off,.hx-off *,.hx-off *::before,.hx-off *::after{animation-play-state:paused!important} /* out of view (home-layout.js hxPauseOffscreen) */
 .hx-tools.hx-rv{transform:translateY(14px)}.hx-tools.hx-rv.hx-in{transform:none}
 .hx-tool.hx-rv .hx-ti,.hx-t.hx-rv .hx-ti{transform:scale(.5);transition:transform .55s cubic-bezier(.3,1.6,.5,1) calc(var(--d,0s) + .15s)}
 .hx-tool.hx-in .hx-ti,.hx-t.hx-in .hx-ti{transform:none}
