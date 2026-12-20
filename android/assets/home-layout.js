@@ -42,7 +42,11 @@ function hlTick() {
   hlDuskApply(app);
   const now = Date.now(); let due = false;
   app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
-  app.querySelectorAll('.hl-pbar i[data-to]').forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; if (t > f) el.style.width = Math.min(100, Math.max(0, (now - f) / (t - f) * 100)).toFixed(1) + '%' });
+  // The bar moves 0.1% at a time, a fraction of a pixel: easing such a step over a second restyled and laid out Home on
+  // every frame of that second, so it is set at once; larger moves (back from the background, a new prayer) still ease.
+  app.querySelectorAll('.hl-pbar i[data-to]').forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; if (!(t > f)) return;
+    const w = Math.min(100, Math.max(0, (now - f) / (t - f) * 100)).toFixed(1) + '%'; if (el.style.width === w) return;
+    el.style.transitionDuration = Math.abs(parseFloat(w) - (parseFloat(el.style.width) || 0)) < 0.5 ? '0s' : ''; el.style.width = w });
   if (due) { const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } }
 }
 function hlRemain(ms) {
