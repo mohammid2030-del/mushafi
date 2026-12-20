@@ -434,6 +434,8 @@ const HX_FX_BOX = { // star path -> its bounding box [x, y, width, height] in th
   'M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z': [35.5, 22, 4, 3.8]
 };
 const hxFxOn = window.MushafiPlatform !== 'ios' && !document.documentElement.classList.contains('platform-ios');
+// The fajr icon's rays are drawn the same way: a group, its bounding box, and the origin its CSS rule gives (22px 27px).
+const HX_FX_RAYS = {'M22 7v4M11.4 11.4l2.8 2.8M32.6 11.4l-2.8 2.8M6.5 22.5h4M33.5 22.5h4': [6.5, 7, 31, 15.5, 22, 27]};
 function hxFxBox(cls, b, ox, oy, inner) {
   // HTML inside a foreignObject is laid out and snapped in whole CSS pixels of its own coordinates, after the page zoom
   // (0.9 to 1.15 here): at the icon's scale that moved the star by up to 1.4 device pixels. The box is therefore laid
@@ -444,6 +446,9 @@ function hxFxBox(cls, b, ox, oy, inner) {
 }
 function hxFx(body) {
   if (!hxFxOn) return body;
+  body = body.replace(/<g class="hx-rays hx-ln"([^>]*)><path d="([^"]+)"\/><\/g>/g, (m, attrs, d) => {
+    const r = HX_FX_RAYS[d]; return r ? hxFxBox('hx-rays', r, r[4], r[5], `<g class="hx-ln"${attrs}><path d="${d}"/></g>`) : m;
+  });
   return body.replace(/<path class="hx-star" d="([^"]+)"([^>]*)\/>/g, (m, d, rest) => {
     const b = HX_FX_BOX[d]; return b ? hxFxBox('hx-star', b, b[0] + b[2] / 2, b[1] + b[3] / 2, `<path d="${d}"${rest}/>`) : m;
   });
