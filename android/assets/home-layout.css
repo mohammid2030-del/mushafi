@@ -294,9 +294,15 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hx-sura{display:block;font:400 30px/1.5 Quran,serif;color:var(--ink);margin:2px 0}
 .hx-pb{display:block;height:5px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent);margin-top:8px;overflow:hidden}.hx-pb i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(270deg,var(--gold),#f0dcae);transition:width 1.4s cubic-bezier(.2,.8,.2,1) .4s}
 .hx-read.hx-in .hx-pb i,.hx-read:not(.hx-rv) .hx-pb i{width:var(--w)}
-.hx-go{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#efd9a6,#b8924d);color:#1b160c;box-shadow:0 8px 22px color-mix(in srgb,var(--gold) 30%,transparent);animation:hx-go 2.6s ease-in-out infinite}.hx-go .ui-icon{width:22px;height:22px}
+.hx-go{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#efd9a6,#b8924d);color:#1b160c;position:relative}.hx-go .ui-icon{width:22px;height:22px}
+/* The play button's glow breathes between two shadows. A box-shadow animation is restyled and repainted on the main
+   thread every frame, so each shadow sits on its own pseudo-element and only their opacity changes (on the compositor):
+   the same two shadows at the same moments, cross-faded instead of interpolated. */
+.hx-go::before,.hx-go::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.hx-go::before{box-shadow:0 8px 22px color-mix(in srgb,var(--gold) 30%,transparent);animation:hx-go-a 2.6s ease-in-out infinite}
+.hx-go::after{box-shadow:0 8px 28px color-mix(in srgb,var(--gold) 45%,transparent);opacity:0;animation:hx-go-b 2.6s ease-in-out infinite}
 .hx-orn{position:absolute;inset-inline-start:-30px;bottom:-40px;font:140px/1 serif;color:var(--gold);opacity:.06}
-@keyframes hx-go{50%{box-shadow:0 8px 28px color-mix(in srgb,var(--gold) 45%,transparent)}}
+@keyframes hx-go-a{50%{opacity:0}}@keyframes hx-go-b{50%{opacity:1}}
 .hx-bento{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
 .hx-big{all:unset;box-sizing:border-box;grid-row:span 2;position:relative;overflow:hidden;border-radius:26px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;min-height:236px;cursor:pointer;color:var(--ink);
  background:radial-gradient(90% 70% at 50% 28%,color-mix(in srgb,var(--gold) 26%,transparent),transparent 70%),linear-gradient(170deg,color-mix(in srgb,var(--gold) 14%,var(--paper)),var(--paper));border:1px solid color-mix(in srgb,var(--gold) 38%,transparent)}
@@ -338,7 +344,7 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hx-tool.hx-rv .hx-ti,.hx-t.hx-rv .hx-ti{transform:scale(.5);transition:transform .55s cubic-bezier(.3,1.6,.5,1) calc(var(--d,0s) + .15s)}
 .hx-tool.hx-in .hx-ti,.hx-t.hx-in .hx-ti{transform:none}
 .hx-big.hx-rv .hx-new{transform:scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1) .5s}.hx-big.hx-in .hx-new{transform:none}
-@media (prefers-reduced-motion:reduce){.hx-rv{opacity:1;transform:none}.hx-glow,.hx-spk,.hx-big .hx-ti.xl,.hx-go,.hx-eq i{animation:none}}
+@media (prefers-reduced-motion:reduce){.hx-rv{opacity:1;transform:none}.hx-glow,.hx-spk,.hx-big .hx-ti.xl,.hx-go::before,.hx-go::after,.hx-eq i{animation:none}}
 #hl-reading.hx-read{margin-top:12px}
 .hx-big{min-height:236px!important}
 .hl-count{font-variant-numeric:tabular-nums}
