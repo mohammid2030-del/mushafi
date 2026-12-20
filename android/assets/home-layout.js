@@ -557,7 +557,8 @@ function hxReveal(root) {
     const ring = el.querySelector('.hx-ring'); if (ring) hxTween(600, 1200, v => ring.style.setProperty('--p', (+ring.dataset.p * v) + '%'), reduce);
     const cnt = el.querySelector('.hx-count'); if (cnt) hxTween(600, 1200, v => cnt.textContent = Math.round(+cnt.dataset.n * v).toLocaleString('en-US'), reduce);
   };
-  hxPauseOffscreen(items);
+  // The sky above (stars, sun rays, the next-prayer card's sheen) loops too; it is never revealed, only paused when out of view.
+  hxPauseOffscreen([...items, ...root.querySelectorAll('.hl-sky-slot')]);
   if (reduce || !('IntersectionObserver' in window)) return items.forEach(run);
   const groups = new Map(); items.forEach(el => { const g = el.parentElement; groups.set(g, (groups.get(g) || 0) + 1); el.style.setProperty('--d', ((groups.get(g) - 1) * 0.09) + 's'); el.classList.add('hx-rv') });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); run(e.target) } }), {threshold: 0.25});
