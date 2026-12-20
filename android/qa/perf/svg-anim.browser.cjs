@@ -68,4 +68,13 @@ for(const go of['moreHome()','recitationHub()']){await r.evaluate(go);await r.wa
   assert.equal(a.fx+a.svg.length,0,`with reduced motion nothing twinkles or turns after ${go}`)}
 assert(await r.evaluate(()=>document.querySelectorAll('#app hx-fx').length>0),'the boxed drawing is there with reduced motion too');
 console.log('PASS reduced motion: the stars and rays are drawn and do not animate');
+await r.close();
+
+// Fallback: where foreignObject is missing the icons keep the old drawing, the stars and rays animating inside the SVG.
+const f=await b.newPage({viewport:{width:393,height:851}});await f.addInitScript(()=>{delete window.SVGForeignObjectElement});await f.addInitScript(seed,today());
+await f.route(/^https?:\/\/(?!localhost)/,x=>x.abort());await f.goto('http://localhost:8765');await f.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'),null,{timeout:120000});
+await f.evaluate('moreHome()');await f.waitForTimeout(1200);const fa=await anims(f);
+assert.equal(await f.evaluate(()=>document.querySelectorAll('hx-fx').length),0,'without foreignObject no box is drawn');
+assert(fa.svg.length>=2,`without foreignObject the stars and rays still animate in the old drawing (${fa.svg.length})`);
+console.log(`PASS fallback: without foreignObject More keeps the old drawing, ${fa.svg.length} parts animating`);
 }finally{await b.close()}})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

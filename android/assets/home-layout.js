@@ -433,7 +433,8 @@ const HX_FX_BOX = { // star path -> its bounding box [x, y, width, height] in th
   'M36.5 30l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z': [34.3, 30, 4.4, 4.4],
   'M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z': [35.5, 22, 4, 3.8]
 };
-const hxFxOn = window.MushafiPlatform !== 'ios' && !document.documentElement.classList.contains('platform-ios');
+// Off on iOS (WebKit draws HTML inside SVG its own way; kept as it was until tried on a device) and where foreignObject is missing.
+const hxFxOn = window.MushafiPlatform !== 'ios' && !document.documentElement.classList.contains('platform-ios') && typeof SVGForeignObjectElement === 'function';
 // The fajr icon's rays are drawn the same way: a group, its bounding box, and the origin its CSS rule gives (22px 27px).
 const HX_FX_RAYS = {'M22 7v4M11.4 11.4l2.8 2.8M32.6 11.4l-2.8 2.8M6.5 22.5h4M33.5 22.5h4': [6.5, 7, 31, 15.5, 22, 27]};
 function hxFxBox(cls, b, ox, oy, inner) {
