@@ -1,7 +1,8 @@
 name: Start-up measurement (emulator, test only)
 # Measures start-up on an Android emulator: two debuggable test builds side by side, nothing else.
 # A = the current start-up (early ready signal, 5 s launch screen); B = this branch (ready once the final screen
-# is drawn), with the launch screen's minimum passed per run (5000 / 2500 / 2000 / 1500 ms; test builds only).
+# is drawn), with the launch screen's minimum passed per run (5000 / 2500 / 2000 / 1500 ms; test builds only);
+# C = B plus a candidate that lets the launch screen's page go once it has gone (android/qa/perf/candidates).
 # No release build, no signing key, no secret, no upload anywhere but this run's own artifact (results only, no APK).
 on:
   push:
@@ -48,6 +49,13 @@ jobs:
           ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
           cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/A.apk"
           git checkout -- assets/index.html build.gradle
+          # C: B with the launch-page release candidate, app id .test4
+          git apply qa/perf/candidates/splash-release.patch
+          sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test4'/" build.gradle
+          ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
+          cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/C.apk"
+          git checkout -- src build.gradle
+          git status --short
           ls -la "$RUNNER_TEMP"/*.apk
       - name: Plan
         run: |
@@ -60,7 +68,8 @@ jobs:
               { "name": "B-2500", "pkg": "com.mushafi.app.test2", "min": 2500, "cases": ["cold", "warm"] },
               { "name": "B-2000", "pkg": "com.mushafi.app.test2", "min": 2000, "cases": ["cold", "warm"] },
               { "name": "B-1500", "pkg": "com.mushafi.app.test2", "min": 1500 },
-              { "name": "A-1500", "pkg": "com.mushafi.app.test3", "min": 1500, "cases": ["cold"] }
+              { "name": "A-1500", "pkg": "com.mushafi.app.test3", "min": 1500, "cases": ["cold"] },
+              { "name": "C-1500", "pkg": "com.mushafi.app.test4", "min": 1500, "cases": ["cold", "warm", "resume"] }
             ],
             "cases": ["cold", "warm", "resume", "offline", "widget", "notify", "rotate", "background", "new"],
             "memory": true, "memoryRounds": 3, "frames": ["A-5000", "B-1500"] }
@@ -69,10 +78,11 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Measure on the emulator (Android 11, x86_64)
+      # Android 14: its own WebView is recent enough for the app (Android 11's WebView 83 cannot run it: no Array.at)
+      - name: Measure on the emulator (Android 14, x86_64)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_4
@@ -81,9 +91,19 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb install -r -g "${{ runner.temp }}/A.apk" && adb install -r -g "${{ runner.temp }}/B.apk"
+            adb install -r -g "${{ runner.temp }}/A.apk" && adb install -r -g "${{ runner.temp }}/B.apk" && adb install -r -g "${{ runner.temp }}/C.apk"
             adb shell wm size; adb shell wm density; adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
             timeout 120m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
+      # The results again in this log, for readers who cannot fetch the artifact: every run, memory, and small contact sheets
+      - name: Results in the log
+        if: always()
+        working-directory: ${{ runner.temp }}/results
+        run: |
+          echo "records: $(grep -c '^{' log.txt 2>/dev/null)"
+          for d in frames-*; do [ -d "$d" ] || continue; montage "$d"/f*.png -tile 10x -geometry 160x+2+2 -quality 55 "$d-sheet.jpg" 2>/dev/null || true; done
+          ls rotate-*.png >/dev/null 2>&1 && montage rotate-*.png -tile 6x -geometry 360x+4+4 -quality 60 rotate-sheet.jpg 2>/dev/null || true
+          for f in *-sheet.jpg; do [ -f "$f" ] || continue; echo "=== IMAGE $f"; base64 -w 0 "$f"; echo; echo "=== END $f"; done
+          ls -la
       - name: Results
         if: always()
         uses: actions/upload-artifact@v4
