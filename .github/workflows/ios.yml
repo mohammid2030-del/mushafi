@@ -82,8 +82,9 @@ jobs:
           if [ "$INTERNAL_BUILD" = "true" ]; then extra=("OTHER_SWIFT_FLAGS=\$(inherited) -DMUSHAFI_INTERNAL"); fi
           for conf in Debug Release; do
             echo "::group::$conf (internal=$INTERNAL_BUILD)"
+            # No -sdk: it would force the Apple Watch targets onto the iPhone SDK; the destination picks each target's.
             xcodebuild -project ios/Mushafi.xcodeproj -scheme Mushafi -configuration "$conf" \
-              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -destination 'generic/platform=iOS Simulator' \
               -clonedSourcePackagesDirPath "$SPM_DIR" \
               -skipPackagePluginValidation -skipMacroValidation \
               CODE_SIGNING_ALLOWED=NO "${extra[@]}" build 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
