@@ -18,6 +18,7 @@ const CONFIGS = [
   { name: 'small-dark-ur', w: 320, h: 568, theme: 'dark', lang: 'ur' },
   { name: 'ipad-light-en', w: 820, h: 1180, theme: 'light', lang: 'en' },
   { name: 'phone-light-bn-large', w: 393, h: 851, theme: 'light', lang: 'bn', size: 'l' },
+  { name: 'phone-dark-ar-reduce', w: 393, h: 851, theme: 'dark', lang: 'ar', reduce: true },
 ];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SCREENS = [
@@ -44,7 +45,7 @@ const SCREENS = [
   const sa = await serve(A), sb = await serve(B); const br = await chromium.launch();
   for (const c of CONFIGS) { if (CONF_ONLY && !CONF_ONLY.includes(c.name)) continue;
     for (const [side, srv] of [['a', sa], ['b', sb]]) {
-      const ctx = await br.newContext({ viewport: { width: c.w, height: c.h }, deviceScaleFactor: 1 });
+      const ctx = await br.newContext({ viewport: { width: c.w, height: c.h }, deviceScaleFactor: 1, reducedMotion: c.reduce ? 'reduce' : 'no-preference' });
       await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
       await ctx.addInitScript(c => { if (sessionStorage.s) return; sessionStorage.s = 1;
         const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
