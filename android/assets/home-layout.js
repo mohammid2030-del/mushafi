@@ -42,7 +42,11 @@ function hlTick() {
   hlDuskApply(app);
   const now = Date.now(); let due = false;
   app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
-  app.querySelectorAll('.hl-pbar i[data-to]').forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; if (t > f) el.style.width = Math.min(100, Math.max(0, (now - f) / (t - f) * 100)).toFixed(1) + '%' });
+  // The bar moves 0.1% at a time, a fraction of a pixel: easing such a step over a second restyled and laid out Home on
+  // every frame of that second, so it is set at once; larger moves (back from the background, a new prayer) still ease.
+  app.querySelectorAll('.hl-pbar i[data-to]').forEach(el => { const f = +el.dataset.from, t = +el.dataset.to; if (!(t > f)) return;
+    const w = Math.min(100, Math.max(0, (now - f) / (t - f) * 100)).toFixed(1) + '%'; if (el.style.width === w) return;
+    el.style.transitionDuration = Math.abs(parseFloat(w) - (parseFloat(el.style.width) || 0)) < 0.5 ? '0s' : ''; el.style.width = w });
   if (due) { const sky = app.querySelector('.hl-sky-slot'); if (sky) { sky.dataset.sig = ''; hlRefresh() } }
 }
 function hlRemain(ms) {
@@ -410,7 +414,53 @@ function hxIco(icon, size = '') { return `<span class="hx-ti ${size}">${uiIcon(i
 let hxArtSeq = 0;
 function hxArt(cls, body, extra = '') {
   const id = 'hxg' + (++hxArtSeq);
-  return `<span class="hx-art hx-gl ${cls}" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" class="hx-s1"/><stop offset="1" class="hx-s2"/></linearGradient></defs>${body.replace(/\$G/g, `url(#${id})`)}</svg>${extra}</span>`
+  return `<span class="hx-art hx-gl ${cls}" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" class="hx-s1"/><stop offset="1" class="hx-s2"/></linearGradient></defs>${hxFx(body).replace(/\$G/g, `url(#${id})`)}</svg>${extra}</span>`
+}
+// A twinkling star animated inside an SVG is restyled, laid out and committed on the main thread every frame, about
+// 60 times a second, wherever it is on the page and even off screen. The same star drawn in its own small SVG, inside a
+// foreignObject at the same place in the drawing, is an HTML box whose transform and opacity animate on the compositor.
+// The star keeps its own coordinates and its transform origin (the centre of its bounding box), so size, place, colour,
+// timing and the reduced-motion and off-screen rules (all on .hx-star) stay the same. A star not listed here is left as
+// it was (a test checks the list against every drawing). The box is an <hx-fx> element and its drawing is reset in
+// home-layout.css, so that screen rules written for any span or svg inside an icon (sizes, borders, positions, spins)
+// cannot reach it. iOS keeps the original drawing until checked on a device: WebKit draws foreignObject content its own
+// way.
+const HX_FX_BOX = { // star path -> its bounding box [x, y, width, height] in the 44-unit drawing (getBBox)
+  'M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z': [19.4, 4, 5.2, 5.2],
+  'M22 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z': [19.1, 10.5, 5.8, 5.6],
+  'M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z': [28.4, 12.4, 7.2, 7],
+  'M32.6 5.6a3.6 3.6 0 1 0 3.4 4.9 2.9 2.9 0 1 1-3.4-4.9z': [29.043, 5.6, 6.957, 7.2],
+  'M33 10.5l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z': [29.7, 10.5, 6.6, 6.4],
+  'M35 5.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z': [32, 5.5, 6, 6],
+  'M36 4l.8 1.8 1.8.8-1.8.8L36 9.2l-.8-1.8-1.8-.8 1.8-.8z': [33.4, 4, 5.2, 5.2],
+  'M36 5.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z': [33.1, 5.5, 5.8, 5.8],
+  'M36.5 30l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z': [34.3, 30, 4.4, 4.4],
+  'M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z': [35.5, 22, 4, 3.8]
+};
+// Off on iOS (WebKit draws HTML inside SVG its own way; kept as it was until tried on a device) and where foreignObject is missing.
+// iOS trial, internal test builds only (MushafiInternalBuild, see BridgeScript.swift): a tester switches it on in
+// More → «تجربة داخلية» (localStorage.hxFxIOS = '1', then the page reloads); switching it off brings the old drawing
+// back. App Store builds never read the key.
+const hxFxIOS = window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios');
+const hxFxOn = (!hxFxIOS || (window.MushafiInternalBuild === true && (() => { try { return localStorage.hxFxIOS === '1' } catch (e) { return false } })())) && typeof SVGForeignObjectElement === 'function';
+// The fajr icon's rays are drawn the same way: a group, its bounding box, and the origin its CSS rule gives (22px 27px).
+const HX_FX_RAYS = {'M22 7v4M11.4 11.4l2.8 2.8M32.6 11.4l-2.8 2.8M6.5 22.5h4M33.5 22.5h4': [6.5, 7, 31, 15.5, 22, 27]};
+function hxFxBox(cls, b, ox, oy, inner) {
+  // HTML inside a foreignObject is laid out and snapped in whole CSS pixels of its own coordinates, after the page zoom
+  // (0.9 to 1.15 here): at the icon's scale that moved the star by up to 1.4 device pixels. The box is therefore laid
+  // out 64 times larger and scaled back, so that snapping is 64 times finer. It sits on whole drawing units with room
+  // to grow, its drawing uses the icon's own coordinates, and the transform origin is the one the shape had.
+  const [x, y, w, h] = b, K = 64, X = Math.floor(x - 3), Y = Math.floor(y - 3), W = Math.ceil(x + w + 3) - X, H = Math.ceil(y + h + 3) - Y, n = v => +v.toFixed(3);
+  return `<foreignObject class="hx-fo" x="${X * K}" y="${Y * K}" width="${W * K}" height="${H * K}" transform="scale(${1 / K})"><hx-fx class="${cls}" style="width:${W * K}px;height:${H * K}px;transform-origin:${n((ox - X) * K)}px ${n((oy - Y) * K)}px"><svg class="hx-fxs" aria-hidden="true" viewBox="${X} ${Y} ${W} ${H}">${inner}</svg></hx-fx></foreignObject>`;
+}
+function hxFx(body) {
+  if (!hxFxOn) return body;
+  body = body.replace(/<g class="hx-rays hx-ln"([^>]*)><path d="([^"]+)"\/><\/g>/g, (m, attrs, d) => {
+    const r = HX_FX_RAYS[d]; return r ? hxFxBox('hx-rays', r, r[4], r[5], `<g class="hx-ln"${attrs}><path d="${d}"/></g>`) : m;
+  });
+  return body.replace(/<path class="hx-star" d="([^"]+)"([^>]*)\/>/g, (m, d, rest) => {
+    const b = HX_FX_BOX[d]; return b ? hxFxBox('hx-star', b, b[0] + b[2] / 2, b[1] + b[3] / 2, `<path d="${d}"${rest}/>`) : m;
+  });
 }
 function hxArc(f) {
   const c = 2 * Math.PI * 17;
@@ -511,10 +561,22 @@ function hxReveal(root) {
     const ring = el.querySelector('.hx-ring'); if (ring) hxTween(600, 1200, v => ring.style.setProperty('--p', (+ring.dataset.p * v) + '%'), reduce);
     const cnt = el.querySelector('.hx-count'); if (cnt) hxTween(600, 1200, v => cnt.textContent = Math.round(+cnt.dataset.n * v).toLocaleString('en-US'), reduce);
   };
+  // The sky above (stars, sun rays, the next-prayer card's sheen) loops too; it is never revealed, only paused when out of view.
+  hxPauseOffscreen([...items, ...root.querySelectorAll('.hl-sky-slot')]);
   if (reduce || !('IntersectionObserver' in window)) return items.forEach(run);
   const groups = new Map(); items.forEach(el => { const g = el.parentElement; groups.set(g, (groups.get(g) || 0) + 1); el.style.setProperty('--d', ((groups.get(g) - 1) * 0.09) + 's'); el.classList.add('hx-rv') });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); run(e.target) } }), {threshold: 0.25});
   items.forEach(el => io.observe(el));
+}
+// A block's looping decorations (stars, sparkles, glow, rays) run on the main thread every frame, so they pause while
+// the block is wholly out of view or not yet revealed (opacity 0) and resume, from the same frame, when it scrolls back.
+// One observer for the Home on screen; a new Home drops the old one's elements.
+let hxPauseIO = null;
+function hxPauseOffscreen(items) {
+  if (hxPauseIO) hxPauseIO.disconnect(); hxPauseIO = null;
+  if (!('IntersectionObserver' in window)) return;
+  hxPauseIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('hx-off', !e.isIntersecting)), {threshold: 0});
+  items.forEach(el => hxPauseIO.observe(el));
 }
 function hxTween(delay, ms, fn, now) { if (now) return fn(1); setTimeout(() => { const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / ms); fn(1 - Math.pow(1 - p, 3)); if (p < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }, delay) }
 function hlNode(html) { return document.createRange().createContextualFragment(html).firstElementChild }

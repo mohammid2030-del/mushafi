@@ -118,7 +118,8 @@
   function watch(node) {
     if (!('IntersectionObserver' in window)) return;
     observer?.disconnect();
-    observer = new IntersectionObserver(es => { for (const e of es) if (!e.isIntersecting && open >= 0) { open = -1; render() } }, { threshold: 0 });
+    // While the card is out of view its lanterns and glow pause (home-layout.css .hx-off) and resume from the same frame.
+    observer = new IntersectionObserver(es => { for (const e of es) { e.target.classList.toggle('hx-off', !e.isIntersecting); if (!e.isIntersecting && open >= 0) { open = -1; render() } } }, { threshold: 0 });
     observer.observe(node);
   }
   function bindSwipe(node) {

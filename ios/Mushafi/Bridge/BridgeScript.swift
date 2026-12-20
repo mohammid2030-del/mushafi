@@ -15,6 +15,9 @@ enum BridgeScript {
     static var source: String {
         let sync = jsonArray(NativeBridge.syncMethods)
         let async = jsonArray(NativeBridge.asyncMethods)
+        let internalLine = isInternalTestBuild
+            ? "try { Object.defineProperty(window, 'MushafiInternalBuild', { value: true }); } catch (e) {}"
+            : ""
         return """
         (function(){
           'use strict';
@@ -38,9 +41,21 @@ enum BridgeScript {
             Object.defineProperty(window, 'AndroidReader', { value: bridge, writable: false, configurable: false });
           } catch (e) { window.AndroidReader = bridge; }
           try { Object.defineProperty(window, 'MushafiPlatform', { value: 'ios' }); } catch (e) {}
+          \(internalLine)
           document.documentElement && document.documentElement.classList.add('platform-ios');
         })();
         """
+    }
+
+    /// Internal test builds only, and both must hold: the binary was compiled with -DMUSHAFI_INTERNAL (ios.yml,
+    /// run by hand with internal = true; App Store builds never get it, so the code is not even in them) and it
+    /// runs from TestFlight (sandbox receipt). Only then does the page show its internal test options.
+    private static var isInternalTestBuild: Bool {
+        #if MUSHAFI_INTERNAL
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #else
+        return false
+        #endif
     }
 
     private static func jsonArray(_ values: [String]) -> String {
