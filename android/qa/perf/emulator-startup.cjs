@@ -144,16 +144,18 @@ async function run(c, kind, round, opts = {}) {
   await sleep(opts.frames ? 1500 : 300);
   if (kind === 'rotate') { fs.writeFileSync(path.join(OUT, `rotate-${c.name}-${round}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20000, maxBuffer: 64 << 20 })); sh('settings put system user_rotation 0'); }
   const P = await page.evaluate(`(() => { const p = window.__perf; const fcp = performance.getEntriesByName('first-contentful-paint')[0]; const ready = performance.getEntriesByName('mushafi-core-ready')[0];
-    return { ...p, origin: performance.timeOrigin, fcp: fcp ? performance.timeOrigin + fcp.startTime : 0, ready: ready ? performance.timeOrigin + ready.startTime : 0, view: typeof view !== 'undefined' ? view : null }; })()`, 5000) || {};
+    return { ...p, origin: performance.timeOrigin, fcp: fcp ? performance.timeOrigin + fcp.startTime : 0, ready: ready ? performance.timeOrigin + ready.startTime : 0, view: typeof view !== 'undefined' ? view : null, booting: document.documentElement.classList.contains('app-booting'), webView: (/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1] || null }; })()`, 5000) || {};
   page.close();
   if (frames) { try { frames.kill('SIGKILL'); } catch (e) {} }
   const { m, process0, count } = marks();
-  const base = (kind === 'warm' || kind === 'resume' || !process0) ? t0 : process0;
+  // a process start from before this launch (an older process still logging) is not this run's: count from the launch then
+  const fresh = process0 && process0 > t0 - 1500 && process0 < t0 + 20000;
+  const base = (kind === 'warm' || kind === 'resume' || !fresh) ? t0 : process0;
   const rel = v => v ? round1(v - base) : null;
-  Object.assign(r, { base: base === t0 ? 'launch' : 'process', launchToProcess: process0 ? process0 - t0 : null,
+  Object.assign(r, { base: base === t0 ? 'launch' : 'process', launchToProcess: fresh ? process0 - t0 : null,
     splashShown: rel(m['splash-shown']), webStart: rel(m['web-start']), firstContent: rel(m['web-first-content']), fcp: rel(P.fcp),
     coreReady: rel(m['core-ready']), coreDrawn: rel(m['core-drawn']), splashHideStart: rel(m['splash-hide-start']), splashHidden: rel(m['splash-hidden']),
-    viewAtHook: P.v0, view: P.view, pageLoads: count, clicksSeen: (P.clicks || []).length });
+    viewAtHook: P.v0, view: P.view, booting: P.booting, webView: P.webView, pageLoads: count, clicksSeen: (P.clicks || []).length });
   const hit = (P.views || []).find(v => v[0] === 'mushaf' && v[2]);
   if (hit) { const clicks = (P.clicks || []).filter(t => t <= hit[1] + 5); r.touchOk = rel(clicks.length ? clicks[clicks.length - 1] : hit[1]); r.touchDrawn = rel(hit[2]); r.touchClicks = clicks.length; }
   r.mushafPage = rel(P.readerDrawn);
