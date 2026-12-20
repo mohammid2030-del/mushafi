@@ -5,6 +5,7 @@
 //  - the rays group of the fajr icon has its box in HX_FX_RAYS, matching its bounding box;
 //  - on the index, azkar, player and More screens no infinite animation runs on an element inside an SVG,
 //    and the boxed stars and rays still animate (nothing was stopped to save the cost);
+//  - the boxed drawings are hidden from screen readers, as the icons they belong to add nothing to read;
 //  - with reduced motion they do not animate;
 //  - opening and leaving More many times keeps no old box alive and does not add nodes or listeners.
 // Old elements are held only through WeakRef, so the test itself keeps nothing alive.
@@ -44,7 +45,8 @@ for(const[name,go,min]of[['index','(typeof mushafHub==="function"?mushafHub:open
   await p.evaluate(go);await p.waitForTimeout(1500);const a=await anims(p);
   assert.deepEqual(a.svg,[],`${name}: no infinite animation runs on an element inside an SVG`);
   assert(a.fx>=min&&a.fxRunning===a.fx,`${name}: the boxed stars and rays animate (${a.fxRunning}/${a.fx} running)`);
-  console.log(`PASS ${name}: ${a.fx} boxed icon parts animate, none inside an SVG`)}
+  assert.equal(await p.evaluate(()=>[...document.querySelectorAll('hx-fx>svg')].filter(s=>s.getAttribute('aria-hidden')!=='true').length),0,`${name}: the boxed drawings are hidden from screen readers`);
+  console.log(`PASS ${name}: ${a.fx} boxed icon parts animate, none inside an SVG, all hidden from screen readers`)}
 
 // Leaving and opening More again keeps no old box and adds nothing.
 const cdp=await p.context().newCDPSession(p);

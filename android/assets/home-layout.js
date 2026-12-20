@@ -443,7 +443,7 @@ function hxFxBox(cls, b, ox, oy, inner) {
   // out 64 times larger and scaled back, so that snapping is 64 times finer. It sits on whole drawing units with room
   // to grow, its drawing uses the icon's own coordinates, and the transform origin is the one the shape had.
   const [x, y, w, h] = b, K = 64, X = Math.floor(x - 3), Y = Math.floor(y - 3), W = Math.ceil(x + w + 3) - X, H = Math.ceil(y + h + 3) - Y, n = v => +v.toFixed(3);
-  return `<foreignObject class="hx-fo" x="${X * K}" y="${Y * K}" width="${W * K}" height="${H * K}" transform="scale(${1 / K})"><hx-fx class="${cls}" style="width:${W * K}px;height:${H * K}px;transform-origin:${n((ox - X) * K)}px ${n((oy - Y) * K)}px"><svg class="hx-fxs" viewBox="${X} ${Y} ${W} ${H}">${inner}</svg></hx-fx></foreignObject>`;
+  return `<foreignObject class="hx-fo" x="${X * K}" y="${Y * K}" width="${W * K}" height="${H * K}" transform="scale(${1 / K})"><hx-fx class="${cls}" style="width:${W * K}px;height:${H * K}px;transform-origin:${n((ox - X) * K)}px ${n((oy - Y) * K)}px"><svg class="hx-fxs" aria-hidden="true" viewBox="${X} ${Y} ${W} ${H}">${inner}</svg></hx-fx></foreignObject>`;
 }
 function hxFx(body) {
   if (!hxFxOn) return body;
