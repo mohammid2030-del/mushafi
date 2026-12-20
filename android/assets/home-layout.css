@@ -487,7 +487,8 @@ body.dark .az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){backgroun
 .hl-pnext::before{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent);pointer-events:none}
 .hl-pnext::after{content:"";position:absolute;top:-40%;bottom:-40%;width:38%;left:-45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg);pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.hl-pnext::after{animation:hlShine 6s ease-in-out infinite}}
-@keyframes hlShine{0%,70%{left:-45%}100%{left:120%}}
+/* left -45% -> 120% of the card (165%) as a translate of the 38%-wide streak: 165/38 = 434.2105% of itself; transform runs off the main thread */
+@keyframes hlShine{0%,70%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(434.2105%) skewX(-18deg)}}
 .hl-pnext>*{position:relative;z-index:1}
 .hl-pnext-l{white-space:nowrap}
 .hl-pnext-l strong{display:block;font:700 16px/1.4 var(--ui-font,AppArabic),sans-serif}
