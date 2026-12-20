@@ -87,6 +87,59 @@ jobs:
             --ks "$(prop storeFile)" --ks-key-alias "$(prop keyAlias)" --ks-pass "file:$RUNNER_TEMP/sp" --key-pass "file:$RUNNER_TEMP/kp"
           unzip -p "$RUNNER_TEMP/u.apks" universal.apk > "$RUNNER_TEMP/Mushafi-$NAME-play-test.apk"
           ls -la "$RUNNER_TEMP"/Mushafi-*
+      - name: Previous internal test APK (for the upgrade check)
+        run: |
+          set -e
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[] | select(.draft and .name == "google-play-test-hardening")][0].assets[] | select(.name|endswith("-play-test.apk")) | .id' | head -1)
+          [ -n "$id" ] || { echo "::error::No previous test APK in the draft «google-play-test-hardening»"; exit 1; }
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/previous.apk"
+          ls -la "$RUNNER_TEMP/previous.apk"
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          for f in previous.apk "Mushafi-$PLAY_VERSION-play-test.apk"; do
+            echo "== $f"; "$BT/aapt2" dump badging "$RUNNER_TEMP/$f" | head -1
+            "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/$f" | grep -E "SHA-256" | tee "$RUNNER_TEMP/$f.cert"
+          done
+          cmp -s "$RUNNER_TEMP/previous.apk.cert" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk.cert" || { echo "::error::Signing certificate differs from the previous test APK"; exit 1; }
+          echo "Same signing certificate as the previous test APK."
+          cp "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" "$RUNNER_TEMP/new.apk"
+          cat > "$RUNNER_TEMP/upgrade-test.sh" <<'SH'
+          set -e
+          T="$1"; P=com.mohammedasif.mushafi
+          adb install "$T/previous.apk" | tail -1
+          adb shell am start -W -n $P/com.mushafi.app.MainActivity | tail -1
+          sleep 25
+          adb root > /dev/null; sleep 3; adb wait-for-device
+          adb shell "echo upgrade-marker > /data/data/$P/files/qa-upgrade-marker" || { adb shell mkdir -p /data/data/$P/files; adb shell "echo upgrade-marker > /data/data/$P/files/qa-upgrade-marker"; }
+          before=$(adb shell dumpsys package $P | grep -E "versionCode|firstInstallTime" | tr -s ' ' | tr '\n' ' ')
+          echo "before: $before"
+          adb shell ls /data/data/$P
+          echo "--- install the new test build over it"
+          adb install -r "$T/new.apk" | tail -1
+          after=$(adb shell dumpsys package $P | grep -E "versionCode|firstInstallTime" | tr -s ' ' | tr '\n' ' ')
+          echo "after: $after"
+          echo "$after" | grep -q "versionCode=233" || { echo "::error::not versionCode 233 after the update"; exit 1; }
+          [ "$(echo "$before" | grep -o 'firstInstallTime=[^ ]*')" = "$(echo "$after" | grep -o 'firstInstallTime=[^ ]*')" ] || { echo "::error::reinstalled instead of updated"; exit 1; }
+          adb shell cat /data/data/$P/files/qa-upgrade-marker | grep -q upgrade-marker || { echo "::error::app data lost"; exit 1; }
+          adb shell ls /data/data/$P | grep -q app_webview || { echo "::error::WebView storage lost"; exit 1; }
+          adb shell ls /data/data/$P/shared_prefs | head -5
+          adb shell am start -W -n $P/com.mushafi.app.MainActivity | tail -1
+          sleep 15
+          adb shell pidof $P > /dev/null && echo "app running after the update"
+          echo "UPGRADE CHECK PASSED"
+          SH
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Upgrade over the previous test APK keeps the data (emulator, Android 11)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash ${{ runner.temp }}/upgrade-test.sh ${{ runner.temp }}
       - name: Private draft release
         run: |
           set -e
@@ -94,7 +147,7 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
           gh release create google-play-test-hardening-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play-test-hardening" \
-            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 232). The -play-test.apk is the same build, signed with the upload key, for installing by hand on test phones. Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
+            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 233). The -play-test.apk is the same build, signed with the upload key, for installing by hand on test phones. Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
       - name: Clean up the key
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp"
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp" "$RUNNER_TEMP/previous.apk" "$RUNNER_TEMP/new.apk"
