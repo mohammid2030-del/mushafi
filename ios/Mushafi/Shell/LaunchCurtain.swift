@@ -7,6 +7,15 @@ import WebKit
 final class LaunchCurtain: UIView, WKNavigationDelegate {
     static let duration: TimeInterval = 5
     static let giveUp: TimeInterval = 30
+    /// Shortest time on screen: `duration`. Only an internal test build (-DMUSHAFI_INTERNAL; App Store builds do not
+    /// contain this code) takes a shorter one, 1 to 5 s, from the launch argument `-MushafiLaunchMinimum 1.5`, for measurement.
+    static let minimum: TimeInterval = {
+        #if MUSHAFI_INTERNAL
+        let value = UserDefaults.standard.double(forKey: "MushafiLaunchMinimum")
+        if value >= 1 && value <= LaunchCurtain.duration { return value }
+        #endif
+        return duration
+    }()
 
     private let presentation: WKWebView
     private var presentationReady = false
@@ -117,9 +126,13 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
         if presentationReady {
             presentation.evaluateJavaScript("launchProgress(\(Int(time * 1000)),\(pageReady))", completionHandler: nil)
         }
-        let done = (time >= Self.duration && pageReady && (presentationReady || time >= Self.duration + 3))
+        let done = (time >= Self.minimum && pageReady && (presentationReady || time >= Self.minimum + 3))
         if done {
             timer?.invalidate(); timer = nil
+            if Self.minimum < Self.duration, presentationReady {
+                // a shorter launch ends before the drawing does: let it play out during the fade (startup-loading.html)
+                presentation.evaluateJavaScript("typeof launchFinish==='function'&&launchFinish(450)", completionHandler: nil)
+            }
             UIView.animate(withDuration: 0.5, animations: { self.alpha = 0 }) { _ in
                 self.isHidden = true
                 self.isShowing = false

@@ -80,4 +80,8 @@ function launchProgress(time,ready){
  if(step!==launchStep){launchStep=step;const m=document.getElementById('welcome-loading-message');m.textContent=['نتحقق من صفحات المصحف وتفسيره','مكتبة الأذكار والتعلّم جاهزة','اختياراتك محفوظة، ولكل رحلة موضعها','مصحفك جاهز… أهلًا بك'][step];launchLocalize()}
  document.querySelector('.load').classList.toggle('done',!!ready&&time>=4200);
 }
+// A shorter launch (test builds only) ends before the drawing does: every part still to come plays out within ms,
+// together with the fade of the screen, so the logo completes instead of being cut mid-stroke.
+function launchFinish(ms){document.body.classList.remove('hold');for(const n of document.getAnimations()){const t=n.effect&&n.effect.getComputedTiming();if(!t||!isFinite(t.endTime))continue;const left=t.endTime-(n.currentTime||0);if(left>ms)n.playbackRate=left/ms}
+ if(launchStep!==3){launchStep=3;document.getElementById('welcome-loading-message').textContent='مصحفك جاهز… أهلًا بك';launchLocalize()}document.querySelector('.load').classList.add('done')}
 launchTheme(new URLSearchParams(location.search).get('dark')==='1');launchLocalize();setTimeout(()=>document.body.classList.remove('hold'),1500);</script></body></html>
