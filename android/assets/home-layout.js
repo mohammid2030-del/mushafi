@@ -410,7 +410,31 @@ function hxIco(icon, size = '') { return `<span class="hx-ti ${size}">${uiIcon(i
 let hxArtSeq = 0;
 function hxArt(cls, body, extra = '') {
   const id = 'hxg' + (++hxArtSeq);
-  return `<span class="hx-art hx-gl ${cls}" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" class="hx-s1"/><stop offset="1" class="hx-s2"/></linearGradient></defs>${body.replace(/\$G/g, `url(#${id})`)}</svg>${extra}</span>`
+  return `<span class="hx-art hx-gl ${cls}" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" class="hx-s1"/><stop offset="1" class="hx-s2"/></linearGradient></defs>${hxFx(body).replace(/\$G/g, `url(#${id})`)}</svg>${extra}</span>`
+}
+// A twinkling star animated inside an SVG is restyled, laid out and committed on the main thread every frame, about
+// 60 times a second, wherever it is on the page and even off screen. The same star drawn in its own small SVG, inside a
+// foreignObject at the same place in the drawing, is an HTML box whose transform and opacity animate on the compositor.
+// The star keeps its own coordinates and its transform origin (the centre of its bounding box), so size, place, colour,
+// timing and the reduced-motion and off-screen rules (all on .hx-star) stay the same. A star not listed here is left as
+// it was. The box is an <hx-fx> element and its drawing is reset in home-layout.css, so that screen rules written for
+// any span or svg inside an icon (sizes, borders, positions, spins) cannot reach it. iOS keeps the original drawing until
+// checked on a device: WebKit draws foreignObject content its own way.
+const HX_FX_BOX = {
+  'M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z': [19.4, 4, 5.2, 5.2]
+};
+const hxFxOn = window.MushafiPlatform !== 'ios' && !document.documentElement.classList.contains('platform-ios');
+function hxFx(body) {
+  if (!hxFxOn) return body;
+  return body.replace(/<path class="hx-star" d="([^"]+)"([^>]*)\/>/g, (m, d, rest) => {
+    const b = HX_FX_BOX[d]; if (!b) return m;
+    // HTML inside a foreignObject is laid out and snapped in whole CSS pixels of its own coordinates, after the page zoom
+    // (0.9 to 1.15 here): at the icon's scale that moved the star by up to 1.4 device pixels. The box is therefore laid
+    // out 64 times larger and scaled back, so that snapping is 64 times finer. It sits on whole drawing units with room
+    // for the star to grow, its drawing uses the icon's own coordinates, and the transform origin is the star's centre.
+    const [x, y, w, h] = b, K = 64, X = Math.floor(x - 2), Y = Math.floor(y - 2), W = Math.ceil(x + w + 2) - X, H = Math.ceil(y + h + 2) - Y, n = v => +v.toFixed(3);
+    return `<foreignObject class="hx-fo" x="${X * K}" y="${Y * K}" width="${W * K}" height="${H * K}" transform="scale(${1 / K})"><hx-fx class="hx-star" style="width:${W * K}px;height:${H * K}px;transform-origin:${n((x + w / 2 - X) * K)}px ${n((y + h / 2 - Y) * K)}px"><svg class="hx-fxs" viewBox="${X} ${Y} ${W} ${H}"><path d="${d}"${rest}/></svg></hx-fx></foreignObject>`;
+  });
 }
 function hxArc(f) {
   const c = 2 * Math.PI * 17;
