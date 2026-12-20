@@ -1,54 +1,30 @@
 #!/usr/bin/env node
-// text-size.js takes each stylesheet in as it arrives. This compares a version against an earlier one:
-// the transformed stylesheets (every rule and media query), the computed font size and line height of every
-// element on the home screen, and, at the moment the app is shown, that no loaded sheet is left untransformed.
-// Text sizes small / medium / large, as Android and as iPhone (different interface scale), and changing the
-// size after start-up. Usage (from the repository root):
+// Text size, functional form: text-size.js takes each stylesheet in as it arrives, and the text on the home screen must
+// come out the same size as in an earlier version. Compared: the computed font size and line height of every element on
+// the home screen (keyed by its path), at load and after changing the size once started; and, in this version alone,
+// that no loaded sheet is left untransformed, after load and at the moment the app is shown. Text sizes small / medium /
+// large, as Android and as iPhone (different interface scale). Stylesheets may differ (a change may add CSS on purpose);
+// text-size-css-identity.browser.cjs is the strict check that they do not. Usage (from the repository root):
 //   node android/qa/perf/text-size-equivalence.browser.cjs --before DIR [--after DIR]
+// Elements present in only one of the two versions are allowed in two documented cases only, each reported by count:
+//  - graphics: elements inside an SVG that hold no text (icon drawings); text size does not reach them;
+//  - up to 6 others: content that comes and goes with the clock between two page loads (counters, the time of day).
 const { chromium } = require('playwright');
-const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto');
+const assert = require('node:assert/strict'), path = require('path');
+const { serve, snapshot } = require('./text-size-snapshot.cjs');
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? path.resolve(a[i + 1]) : d; };
 const BEFORE = opt('before', null), AFTER = opt('after', path.resolve(__dirname, '../../assets'));
 if (!BEFORE) { console.error('--before DIR is required'); process.exit(2); }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
-const serve = root => new Promise(res => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
-  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); })
-  .listen(0, '127.0.0.1', () => res({ s, base: 'http://127.0.0.1:' + s.address().port })); });
 
-async function snapshot(browser, base, size, ios) {
-  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-SA', timezoneId: 'Asia/Riyadh', reducedMotion: 'reduce' });
-  await c.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
-  const p = await c.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message.split('\n')[0]));
-  await p.addInitScript(([size, ios]) => {
-    if (ios) Object.defineProperty(window, 'MushafiPlatform', { value: 'ios' });
-    if (!sessionStorage.s) { sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light', uiTextSize: size }); }
-    // at the moment the app is shown: px/rem font sizes or line heights left untransformed in loaded sheets
-    const KEEP = /(^|\/)(reader|reader-ui|reader-v2|reader-position|mushaf-[\w-]+|book-turn|page-turn-style|large-screens|window-insets)\.css(\?|$)/;
-    window.__untransformed = () => { let n = 0; const walk = rs => { for (const r of rs) { if (r.style) for (const q of ['font-size', 'line-height']) { const v = r.style.getPropertyValue(q); if (v && /(px|rem)/.test(v) && !v.includes('--uf')) n++; } if (r.cssRules) walk(r.cssRules); } };
-      for (const sh of document.styleSheets) { if (sh.href && KEEP.test(sh.href)) continue; try { walk(sh.cssRules); } catch (e) {} } return n; };
-    let seen = false; new MutationObserver((_, o) => { const h = document.documentElement; if (!h) return; if (h.classList.contains('app-booting')) { seen = true; return; }
-      if (seen) { window.__atReady = window.__untransformed(); o.disconnect(); } }).observe(document, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
-  }, [size, ios]);
-  await p.goto(base + '/index.html', { waitUntil: 'load', timeout: 180000 });
-  await p.waitForFunction(() => window.__atReady !== undefined, null, { timeout: 180000 });
-  await p.waitForTimeout(1500);
-  const take = () => p.evaluate(() => {
-    const css = [...document.styleSheets].map(sh => { let t = ''; try { t = [...sh.cssRules].map(r => r.cssText).join('\n'); } catch (e) {} return (sh.href || 'inline').split('/').pop() + '\n' + t; }).join('\n\n');
-    document.querySelector('.tk-wrap')?.remove(); document.body.classList.remove('tk-open');
-    // keyed by the element's path, so content that comes and goes with the clock (counters, the time of day) is named, not miscounted
-    const key = e => { const p = []; for (let n = e; n && n.id !== 'app'; n = n.parentElement) p.unshift(n.tagName.toLowerCase() + (n.classList[0] ? '.' + n.classList[0] : '') + ':' + [...n.parentElement.children].indexOf(n)); return p.join('>'); };
-    const els = [...document.querySelectorAll('#app *')].map(e => { const s = getComputedStyle(e); return key(e) + '=' + s.fontSize + '/' + s.lineHeight; });
-    return { css, els, n: els.length, untransformed: window.__untransformed() };
-  });
-  const r = await take(); r.atReady = await p.evaluate(() => window.__atReady);
-  // change the size after start-up, then back
-  const other = size === 'l' ? 's' : 'l';
-  await p.evaluate(k => uiTextSize.set(k), other); await p.waitForTimeout(400);
-  const changed = await take();
-  await c.close();
-  const h = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
-  return { ...r, cssHash: h(r.css), elsHash: h(r.els.join('|')), changedCss: h(changed.css), changedEls: h(changed.els.join('|')), errors };
+function compare(tag, b, x, listB, listX, what) {
+  const mb = new Map(listB.map(s => s.split('='))), mx = new Map(listX.map(s => s.split('=')));
+  const shared = [...mx.keys()].filter(k => mb.has(k)), diff = shared.filter(k => mx.get(k) !== mb.get(k));
+  assert.deepEqual(diff.map(k => `${k}: ${mb.get(k)} -> ${mx.get(k)}`), [], `${tag}: computed text sizes differ on shared elements (${what})`);
+  const graphics = new Set([...b.graphics, ...x.graphics]);
+  const only = [...mb.keys()].filter(k => !mx.has(k)).concat([...mx.keys()].filter(k => !mb.has(k)));
+  const drawn = only.filter(k => graphics.has(k)), other = only.filter(k => !graphics.has(k));
+  assert.ok(other.length <= 6, `${tag}: too many elements with text present in only one version (${what}): ${other.join(' | ')}`);
+  return { shared: shared.length, drawn: drawn.length, other };
 }
 
 (async () => {
@@ -58,17 +34,12 @@ async function snapshot(browser, base, size, ios) {
       const tag = `${ios ? 'iPhone' : 'Android'} · size ${size}`;
       const [b, x] = [await snapshot(browser, B.base, size, ios), await snapshot(browser, A.base, size, ios)];
       assert.deepEqual(x.errors, [], tag + ' errors'); assert.deepEqual(b.errors, [], tag + ' errors (before)');
-      assert.equal(x.cssHash, b.cssHash, tag + ': transformed stylesheets differ');
-      const mb = new Map(b.els.map(s => s.split('='))), mx = new Map(x.els.map(s => s.split('=')));
-      const only = [...mb.keys()].filter(k => !mx.has(k)).concat([...mx.keys()].filter(k => !mb.has(k)));
-      const shared = [...mx.keys()].filter(k => mb.has(k)), diff = shared.filter(k => mx.get(k) !== mb.get(k));
-      assert.deepEqual(diff, [], tag + ': computed text sizes differ on shared elements');
-      assert.ok(only.length <= 6, tag + ': too many elements present in only one version: ' + only.join(' | '));
-      if (only.length) console.log(`    (${only.length} element(s) present in only one of the two page loads — time-dependent content: ${only.slice(0, 3).join(' | ')})`);
+      const atLoad = compare(tag, b, x, b.els, x.els, 'at load');
+      const changed = compare(tag, b, x, b.changedList, x.changedList, 'after changing the size');
       assert.equal(x.untransformed, 0, tag + ': rules left untransformed after load'); assert.equal(b.untransformed, 0);
-      assert.equal(x.changedCss, b.changedCss, tag + ': stylesheets after changing the size');
       assert.equal(x.atReady, 0, tag + ': a loaded sheet was left untransformed when the app was shown'); assert.equal(b.atReady, 0);
-      checks += 6; console.log(`  ✓ ${tag}: same stylesheets, same text sizes on ${shared.length} shared elements, same after changing the size`);
+      if (atLoad.other.length) console.log(`    (${atLoad.other.length} element(s) with text in only one of the two page loads — time-dependent content: ${atLoad.other.slice(0, 3).join(' | ')})`);
+      checks += 6; console.log(`  ✓ ${tag}: same text sizes on ${atLoad.shared} shared elements, and on ${changed.shared} after changing the size; ${atLoad.drawn} icon-drawing elements in one version only`);
     }
     console.log(`PASS: ${checks} checks`);
   } finally { await browser.close(); B.s.close(); A.s.close(); }
