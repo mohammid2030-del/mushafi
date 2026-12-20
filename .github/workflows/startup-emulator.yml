@@ -1,0 +1,93 @@
+name: Start-up measurement (emulator, test only)
+# Measures start-up on an Android emulator: two debuggable test builds side by side, nothing else.
+# A = the current start-up (early ready signal, 5 s launch screen); B = this branch (ready once the final screen
+# is drawn), with the launch screen's minimum passed per run (5000 / 2500 / 2000 / 1500 ms; test builds only).
+# No release build, no signing key, no secret, no upload anywhere but this run's own artifact (results only, no APK).
+on:
+  push:
+    branches: [perf/startup-emulator]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: startup-emulator
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 20}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Android SDK 36
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-perf-${{ hashFiles('android/build.gradle', 'android/settings.gradle') }}
+      - name: Build B (this branch) and A (start-up page as it was), debuggable test builds
+        working-directory: android
+        run: |
+          set -eo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
+          cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/B.apk"
+          # A: the same build with index.html from before the new ready signal, as a separate app id (.test3)
+          git show dd82d9c:android/assets/index.html > assets/index.html
+          grep -q "requestAnimationFrame(()=>requestAnimationFrame(()=>window.AndroidReader?.startupReady?.()))" assets/index.html
+          sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test3'/" build.gradle
+          ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
+          cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/A.apk"
+          git checkout -- assets/index.html build.gradle
+          ls -la "$RUNNER_TEMP"/*.apk
+      - name: Plan
+        run: |
+          cat > "$RUNNER_TEMP/plan.json" <<'JSON'
+          { "rounds": 5,
+            "roundsFor": { "offline": 3, "widget": 3, "notify": 3, "rotate": 2, "background": 3, "new": 3 },
+            "configs": [
+              { "name": "A-5000", "pkg": "com.mushafi.app.test3", "min": 5000 },
+              { "name": "B-5000", "pkg": "com.mushafi.app.test2", "min": 5000, "cases": ["cold", "warm"] },
+              { "name": "B-2500", "pkg": "com.mushafi.app.test2", "min": 2500, "cases": ["cold", "warm"] },
+              { "name": "B-2000", "pkg": "com.mushafi.app.test2", "min": 2000, "cases": ["cold", "warm"] },
+              { "name": "B-1500", "pkg": "com.mushafi.app.test2", "min": 1500 },
+              { "name": "A-1500", "pkg": "com.mushafi.app.test3", "min": 1500, "cases": ["cold"] }
+            ],
+            "cases": ["cold", "warm", "resume", "offline", "widget", "notify", "rotate", "background", "new"],
+            "memory": true, "memoryRounds": 3, "frames": ["A-5000", "B-1500"] }
+          JSON
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Measure on the emulator (Android 11, x86_64)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r -g "${{ runner.temp }}/A.apk" && adb install -r -g "${{ runner.temp }}/B.apk"
+            adb shell wm size; adb shell wm density; adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
+            timeout 120m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: startup-emulator-results
+          path: ${{ runner.temp }}/results
+          retention-days: 14
