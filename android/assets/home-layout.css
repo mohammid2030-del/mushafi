@@ -297,10 +297,13 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hx-go{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#efd9a6,#b8924d);color:#1b160c;position:relative}.hx-go .ui-icon{width:22px;height:22px}
 /* The play button's glow breathes between two shadows. A box-shadow animation is restyled and repainted on the main
    thread every frame, so each shadow sits on its own pseudo-element and only their opacity changes (on the compositor):
-   the same two shadows at the same moments, cross-faded instead of interpolated. */
-.hx-go::before,.hx-go::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
-.hx-go::before{box-shadow:0 8px 22px color-mix(in srgb,var(--gold) 30%,transparent);animation:hx-go-a 2.6s ease-in-out infinite}
-.hx-go::after{box-shadow:0 8px 28px color-mix(in srgb,var(--gold) 45%,transparent);opacity:0;animation:hx-go-b 2.6s ease-in-out infinite}
+   the same two shadows at the same moments, cross-faded instead of interpolated. Each shadow is cast by a 4px dot
+   spread by 24px (the same 52px circle) and sits under the button (z-index -1 in the card), so it has no hole of its
+   own: a shadow layer snapped a pixel apart from the button (under the interface zoom) showed its hole as a light rim. */
+.hx-read{isolation:isolate}
+.hx-go::before,.hx-go::after{content:"";position:absolute;top:calc(50% - 2px);left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;z-index:-1;pointer-events:none}
+.hx-go::before{box-shadow:0 8px 22px 24px color-mix(in srgb,var(--gold) 30%,transparent);animation:hx-go-a 2.6s ease-in-out infinite}
+.hx-go::after{box-shadow:0 8px 28px 24px color-mix(in srgb,var(--gold) 45%,transparent);opacity:0;animation:hx-go-b 2.6s ease-in-out infinite}
 .hx-orn{position:absolute;inset-inline-start:-30px;bottom:-40px;font:140px/1 serif;color:var(--gold);opacity:.06}
 @keyframes hx-go-a{50%{opacity:0}}@keyframes hx-go-b{50%{opacity:1}}
 .hx-bento{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
