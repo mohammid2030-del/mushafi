@@ -417,23 +417,35 @@ function hxArt(cls, body, extra = '') {
 // foreignObject at the same place in the drawing, is an HTML box whose transform and opacity animate on the compositor.
 // The star keeps its own coordinates and its transform origin (the centre of its bounding box), so size, place, colour,
 // timing and the reduced-motion and off-screen rules (all on .hx-star) stay the same. A star not listed here is left as
-// it was. The box is an <hx-fx> element and its drawing is reset in home-layout.css, so that screen rules written for
-// any span or svg inside an icon (sizes, borders, positions, spins) cannot reach it. iOS keeps the original drawing until
-// checked on a device: WebKit draws foreignObject content its own way.
-const HX_FX_BOX = {
-  'M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z': [19.4, 4, 5.2, 5.2]
+// it was (a test checks the list against every drawing). The box is an <hx-fx> element and its drawing is reset in
+// home-layout.css, so that screen rules written for any span or svg inside an icon (sizes, borders, positions, spins)
+// cannot reach it. iOS keeps the original drawing until checked on a device: WebKit draws foreignObject content its own
+// way.
+const HX_FX_BOX = { // star path -> its bounding box [x, y, width, height] in the 44-unit drawing (getBBox)
+  'M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z': [19.4, 4, 5.2, 5.2],
+  'M22 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z': [19.1, 10.5, 5.8, 5.6],
+  'M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z': [28.4, 12.4, 7.2, 7],
+  'M32.6 5.6a3.6 3.6 0 1 0 3.4 4.9 2.9 2.9 0 1 1-3.4-4.9z': [29.043, 5.6, 6.957, 7.2],
+  'M33 10.5l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z': [29.7, 10.5, 6.6, 6.4],
+  'M35 5.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z': [32, 5.5, 6, 6],
+  'M36 4l.8 1.8 1.8.8-1.8.8L36 9.2l-.8-1.8-1.8-.8 1.8-.8z': [33.4, 4, 5.2, 5.2],
+  'M36 5.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z': [33.1, 5.5, 5.8, 5.8],
+  'M36.5 30l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z': [34.3, 30, 4.4, 4.4],
+  'M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z': [35.5, 22, 4, 3.8]
 };
 const hxFxOn = window.MushafiPlatform !== 'ios' && !document.documentElement.classList.contains('platform-ios');
+function hxFxBox(cls, b, ox, oy, inner) {
+  // HTML inside a foreignObject is laid out and snapped in whole CSS pixels of its own coordinates, after the page zoom
+  // (0.9 to 1.15 here): at the icon's scale that moved the star by up to 1.4 device pixels. The box is therefore laid
+  // out 64 times larger and scaled back, so that snapping is 64 times finer. It sits on whole drawing units with room
+  // to grow, its drawing uses the icon's own coordinates, and the transform origin is the one the shape had.
+  const [x, y, w, h] = b, K = 64, X = Math.floor(x - 3), Y = Math.floor(y - 3), W = Math.ceil(x + w + 3) - X, H = Math.ceil(y + h + 3) - Y, n = v => +v.toFixed(3);
+  return `<foreignObject class="hx-fo" x="${X * K}" y="${Y * K}" width="${W * K}" height="${H * K}" transform="scale(${1 / K})"><hx-fx class="${cls}" style="width:${W * K}px;height:${H * K}px;transform-origin:${n((ox - X) * K)}px ${n((oy - Y) * K)}px"><svg class="hx-fxs" viewBox="${X} ${Y} ${W} ${H}">${inner}</svg></hx-fx></foreignObject>`;
+}
 function hxFx(body) {
   if (!hxFxOn) return body;
   return body.replace(/<path class="hx-star" d="([^"]+)"([^>]*)\/>/g, (m, d, rest) => {
-    const b = HX_FX_BOX[d]; if (!b) return m;
-    // HTML inside a foreignObject is laid out and snapped in whole CSS pixels of its own coordinates, after the page zoom
-    // (0.9 to 1.15 here): at the icon's scale that moved the star by up to 1.4 device pixels. The box is therefore laid
-    // out 64 times larger and scaled back, so that snapping is 64 times finer. It sits on whole drawing units with room
-    // for the star to grow, its drawing uses the icon's own coordinates, and the transform origin is the star's centre.
-    const [x, y, w, h] = b, K = 64, X = Math.floor(x - 2), Y = Math.floor(y - 2), W = Math.ceil(x + w + 2) - X, H = Math.ceil(y + h + 2) - Y, n = v => +v.toFixed(3);
-    return `<foreignObject class="hx-fo" x="${X * K}" y="${Y * K}" width="${W * K}" height="${H * K}" transform="scale(${1 / K})"><hx-fx class="hx-star" style="width:${W * K}px;height:${H * K}px;transform-origin:${n((x + w / 2 - X) * K)}px ${n((y + h / 2 - Y) * K)}px"><svg class="hx-fxs" viewBox="${X} ${Y} ${W} ${H}"><path d="${d}"${rest}/></svg></hx-fx></foreignObject>`;
+    const b = HX_FX_BOX[d]; return b ? hxFxBox('hx-star', b, b[0] + b[2] / 2, b[1] + b[3] / 2, `<path d="${d}"${rest}/>`) : m;
   });
 }
 function hxArc(f) {
