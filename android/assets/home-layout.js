@@ -438,10 +438,11 @@ const HX_FX_BOX = { // star path -> its bounding box [x, y, width, height] in th
   'M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z': [35.5, 22, 4, 3.8]
 };
 // Off on iOS (WebKit draws HTML inside SVG its own way; kept as it was until tried on a device) and where foreignObject is missing.
-// iOS trial, TestFlight builds only: a tester turns it on with localStorage.hxFxIOS = '1' (Safari Web Inspector) and
-// reloads; removing the key brings the old drawing back. App Store builds never read the key.
+// iOS trial, internal test builds only (MushafiInternalBuild, see BridgeScript.swift): a tester switches it on in
+// More → «تجربة داخلية» (localStorage.hxFxIOS = '1', then the page reloads); switching it off brings the old drawing
+// back. App Store builds never read the key.
 const hxFxIOS = window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios');
-const hxFxOn = (!hxFxIOS || (window.MushafiBuildChannel === 'testflight' && (() => { try { return localStorage.hxFxIOS === '1' } catch (e) { return false } })())) && typeof SVGForeignObjectElement === 'function';
+const hxFxOn = (!hxFxIOS || (window.MushafiInternalBuild === true && (() => { try { return localStorage.hxFxIOS === '1' } catch (e) { return false } })())) && typeof SVGForeignObjectElement === 'function';
 // The fajr icon's rays are drawn the same way: a group, its bounding box, and the origin its CSS rule gives (22px 27px).
 const HX_FX_RAYS = {'M22 7v4M11.4 11.4l2.8 2.8M32.6 11.4l-2.8 2.8M6.5 22.5h4M33.5 22.5h4': [6.5, 7, 31, 15.5, 22, 27]};
 function hxFxBox(cls, b, ox, oy, inner) {

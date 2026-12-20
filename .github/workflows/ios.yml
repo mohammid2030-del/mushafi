@@ -25,6 +25,10 @@ on:
         type: choice
         options: [testflight, check]
         default: testflight
+      internal:
+        description: "Internal test build: compiles in the in-app test options (-DMUSHAFI_INTERNAL). Never for the App Store."
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -68,19 +72,29 @@ jobs:
           ios/scripts/configure-firebase.sh
           cd ios && xcodegen generate
 
-      - name: Build for simulator
+      - name: Build for simulator (Debug, then Release)
+        env:
+          INTERNAL_BUILD: ${{ inputs.internal == true }}
         run: |
           set -o pipefail
-          xcodebuild -project ios/Mushafi.xcodeproj -scheme Mushafi -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -clonedSourcePackagesDirPath "$SPM_DIR" \
-            -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          if ! grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"; then
-            grep -n -A6 -E "error:|Could not resolve|because|requires|conflict" "$RUNNER_TEMP/build.log" | head -150 || true
-            tail -n 80 "$RUNNER_TEMP/build.log"
-            exit 1
-          fi
+          # Release is what TestFlight and the App Store get; with internal = true it is checked with the internal flag.
+          extra=()
+          if [ "$INTERNAL_BUILD" = "true" ]; then extra=("OTHER_SWIFT_FLAGS=\$(inherited) -DMUSHAFI_INTERNAL"); fi
+          for conf in Debug Release; do
+            echo "::group::$conf (internal=$INTERNAL_BUILD)"
+            xcodebuild -project ios/Mushafi.xcodeproj -scheme Mushafi -configuration "$conf" \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -clonedSourcePackagesDirPath "$SPM_DIR" \
+              -skipPackagePluginValidation -skipMacroValidation \
+              CODE_SIGNING_ALLOWED=NO "${extra[@]}" build 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            echo "::endgroup::"
+            if ! grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"; then
+              grep -n -A6 -E "error:|Could not resolve|because|requires|conflict" "$RUNNER_TEMP/build.log" | head -150 || true
+              tail -n 80 "$RUNNER_TEMP/build.log"
+              exit 1
+            fi
+            echo "$conf (internal=$INTERNAL_BUILD): BUILD SUCCEEDED" >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload build log
         if: always()
@@ -163,8 +177,17 @@ jobs:
         run: python3 ios/scripts/revoke-ci-dev-certs.py
 
       - name: Archive (cloud-managed signing)
+        env:
+          INTERNAL_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.internal == true }}
         run: |
           set -o pipefail
+          # Internal test builds only (run by hand with internal = true): compile in the test options. Tag and
+          # ios-release pushes have no inputs, so production builds never get the flag.
+          extra=()
+          if [ "$INTERNAL_BUILD" = "true" ]; then
+            extra=("OTHER_SWIFT_FLAGS=\$(inherited) -DMUSHAFI_INTERNAL")
+            echo "::warning::INTERNAL test build ($BUILD_NUMBER): for TestFlight internal testing only, never submit it to the App Store."
+          fi
           xcodebuild -project ios/Mushafi.xcodeproj -scheme Mushafi -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Mushafi.xcarchive" \
@@ -176,6 +199,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            "${extra[@]}" \
             archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           if ! grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"; then
             echo "----- archive.log (errors and last lines) -----"
@@ -198,6 +222,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log"
           grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" "$RUNNER_TEMP/export.log"
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.internal == true }}" = "true" ]; then echo "**INTERNAL test build — TestFlight internal testers only; do not submit to the App Store.**" >> "$GITHUB_STEP_SUMMARY"; fi
           echo "Uploaded Mushafi ${MUSHAFI_VERSION_NAME} (${BUILD_NUMBER}). It appears in TestFlight after Apple finishes processing (usually 10–30 minutes)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload logs

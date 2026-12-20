@@ -36,6 +36,13 @@
   }
 
   const prev = window.moreHome;
+  // Internal test builds only (MushafiInternalBuild): switch the star and rays drawing between the original and the
+  // composited one; the page reloads, since the choice is read once at start.
+  window.moInternalSvgToggle = function () {
+    if (window.MushafiInternalBuild !== true) return;
+    try { if (localStorage.hxFxIOS === '1') localStorage.removeItem('hxFxIOS'); else localStorage.hxFxIOS = '1'; } catch (e) { return; }
+    location.reload();
+  };
   window.moreHome = moreHome = function () {
     enterSection('more', 'n-more');
     const mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
@@ -96,7 +103,9 @@
       <div class="mo-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
       <h2 class="mo-h">${I('letter')}المطوّر</h2>
       <div class="mo-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
-      <div class="mo-ver"><span class="mo-vlogo">${safe(() => mushafiBrandIcon()) || ''}</span>مصحفي · الإصدار <bdi>${W(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '')}</bdi></div>
+      ${window.MushafiInternalBuild === true ? `<h2 class="mo-h">${I('star')}تجربة داخلية</h2>
+      <div class="mo-group">${row('star', 'رسم النجوم والأشعة', 'moInternalSvgToggle()', `<span class="mo-val">${safe(() => localStorage.hxFxIOS === '1') ? 'المحسّن' : 'الأصلي'}</span>`)}</div>
+      ` : ''}<div class="mo-ver"><span class="mo-vlogo">${safe(() => mushafiBrandIcon()) || ''}</span>مصحفي · الإصدار <bdi>${W(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '')}</bdi></div>
     </div>`;
     app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
       const v = b.dataset.theme; if (b.classList.contains('on')) return;
