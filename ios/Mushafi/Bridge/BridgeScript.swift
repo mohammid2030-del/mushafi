@@ -15,6 +15,7 @@ enum BridgeScript {
     static var source: String {
         let sync = jsonArray(NativeBridge.syncMethods)
         let async = jsonArray(NativeBridge.asyncMethods)
+        let channel = isTestFlight ? "testflight" : "store"
         return """
         (function(){
           'use strict';
@@ -38,9 +39,17 @@ enum BridgeScript {
             Object.defineProperty(window, 'AndroidReader', { value: bridge, writable: false, configurable: false });
           } catch (e) { window.AndroidReader = bridge; }
           try { Object.defineProperty(window, 'MushafiPlatform', { value: 'ios' }); } catch (e) {}
+          try { Object.defineProperty(window, 'MushafiBuildChannel', { value: '\(channel)' }); } catch (e) {}
           document.documentElement && document.documentElement.classList.add('platform-ios');
         })();
         """
+    }
+
+    /// TestFlight installs carry a sandbox receipt; App Store installs (and Xcode runs, which have
+    /// none) read as "store". Used only to let testers opt in to experimental drawing, which is off
+    /// unless they turn it on; nothing else depends on it.
+    private static var isTestFlight: Bool {
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
     }
 
     private static func jsonArray(_ values: [String]) -> String {
