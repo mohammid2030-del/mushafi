@@ -8,20 +8,25 @@
   const SEL = '.hl-sky-slot>*,.sh-season>*,.hl-quick,.tk-cap,.hx-read,.hl-head,.hx-bento>*,.hx-tri>*,.hx-tools>*,.hx-ehsan,.hx-cap,.daily-dua-card,.home-footer';
   const ZONE = 170;                       // how far from an edge a block takes to fade
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let queued = false, touched = [];
+  // No list of styled blocks is kept: one held the whole previous Home in memory after leaving it, until the next scroll.
+  let queued = false, styled = false;
   const edges = () => {
     const nav = document.querySelector('nav.glass-nav');
     const bottom = nav && nav.getBoundingClientRect().height ? nav.getBoundingClientRect().top : innerHeight - 80;
     return [0, Math.min(innerHeight, bottom + 30)];
   };
-  function clear() { touched.forEach(el => { el.style.opacity = ''; el.style.translate = ''; el.style.scale = '' }); touched = [] }
+  function clear() {
+    if (!styled) return;
+    styled = false;
+    const app = document.getElementById('app');
+    if (app) app.querySelectorAll(SEL).forEach(el => { if (el.style.opacity) { el.style.opacity = ''; el.style.translate = ''; el.style.scale = '' } });
+  }
   function frame() {
     queued = false;
     if (typeof view === 'undefined' || view !== 'home' || reduce.matches) return clear();
     const app = document.getElementById('app'); if (!app) return;
     const items = [...app.querySelectorAll(SEL)].filter(el => el.offsetParent !== null);
     const [top, bottom] = edges();
-    touched = touched.filter(el => el.isConnected);
     for (const el of items) {
       const r = el.getBoundingClientRect(); if (!r.height) continue;
       const z = ZONE;
@@ -32,7 +37,7 @@
       el.style.opacity = e.toFixed(3);
       el.style.translate = inn < out ? `0 ${((1 - e) * 26).toFixed(1)}px` : `0 ${(-(1 - e) * 10).toFixed(1)}px`;
       el.style.scale = (0.96 + 0.04 * e).toFixed(4);
-      if (!touched.includes(el)) touched.push(el);
+      styled = true;
     }
   }
   const kick = () => { if (!queued) { queued = true; requestAnimationFrame(frame) } };
