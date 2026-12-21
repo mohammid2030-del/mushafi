@@ -6,8 +6,8 @@
      S25 Ultra measurements);
    - diagnosis toggles, each on its own: lanterns still, sun and rays still, every Home animation still (all stay
      visible, only their movement stops), the Ramadan countdown digits drawn plain (no gradient, no shadow);
-   - change of look: the original easing (build 234), the veil (default on iPhone and iPad, and Android's fallback), or a
-     View Transition cross-fade (default on Android).
+   - change of look: the veil (default on iPhone and iPad, and Android's fallback) or a View Transition cross-fade
+     (default on Android); build 234's easing of every element was removed after the S25 Ultra trials.
    Everything is kept in localStorage.perfLab on this device only; nothing is sent anywhere. The measurement keeps its
    numbers in memory and, for the last report only, in localStorage.perfLabLast. */
 (() => {
@@ -25,7 +25,7 @@
     let saved = {}; try { saved = JSON.parse(localStorage.perfLab || '{}') || {} } catch (e) {}
     const o = Object.assign({}, DEF);
     for (const k of Object.keys(DEF)) if (saved && typeof saved[k] === typeof DEF[k]) o[k] = saved[k];
-    if (!['ease', 'veil', 'vt'].includes(o.theme)) o.theme = DEF.theme;
+    if (!['veil', 'vt'].includes(o.theme)) o.theme = DEF.theme;
     return o;
   };
   let st = load();
@@ -36,8 +36,6 @@
   const PAUSE = 'animation-play-state:paused!important';
   const css = document.createElement('style'); css.id = 'perf-lab-css';
   css.textContent = [
-    // option «الأصلي» of the change of look: build 234's easing of every element (more-v2.js themeFade, mode 'ease')
-    'html.theme-easing body,html.theme-easing body *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease!important}',
     `html.pl-still-lanterns :is(.sh-ln,.rh-ln,.sh-cta .sp),html.pl-still-lanterns :is(.sh-ln,.rh-ln) *,html.pl-still-lanterns :is(.sh-ln,.rh-ln) ::before,html.pl-still-lanterns :is(.sh-ln,.rh-ln) ::after{${PAUSE}}`,
     `html.pl-still-sky :is(.ps-sun,.ps-rays),html.pl-still-sky .ps-rays::before,html.pl-still-sky .ps-rays::after{${PAUSE}}`,
     `html.pl-still-all #app *,html.pl-still-all #app ::before,html.pl-still-all #app ::after{${PAUSE}}`,
@@ -57,11 +55,12 @@
     root.classList.toggle('pl-plain-digits', !!st.plainDigits);
   }
   window.perfLabThemeMode = () => st.theme;          // read by more-v2.js themeFade
-  // more-v2.js themeFade reports the way it actually changed the look: 'ease' | 'veil' | 'vt' | 'instant'
+  // more-v2.js themeFade reports the way it actually changed the look: 'veil' | 'vt' | 'instant'
   let themeLast = '';
   window.perfLabThemeRan = used => { themeLast = used; if (run) run.themeRuns.push(used) };
   const ST = { delay: 'قبل البدء', ui: 'خيط الواجهة (يشمل تجهيز WebView)', sync: 'المزامنة', command: 'أوامر الرسم', swap: 'تبديل الإطار', gpu: 'المعالج الرسومي' };
   const TS = ['طبيعية', 'خفيفة', 'متوسطة', 'شديدة', 'حرجة', 'طارئة', 'إيقاف'];
+  // 'ease' (build 234's easing, removed) stays only to read runs saved in the history before it went
   const TH = { veil: 'B الإصلاح الجديد (طبقة التغطية)', ease: 'A الأصلي (234)', vt: 'C تلاشٍ متزامن (View Transitions)', instant: 'فوري (تقليل الحركة مفعّل في النظام)' };
   const label = () => {
     const e = eff();
@@ -223,7 +222,6 @@
       ${opt(st.plainDigits, '4 · أرقام رمضان دون التدرج والظل (تشخيص)', 'لون ذهبي واحد بدل التدرج والظل', "perfLab.flip('plainDigits')")}
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
       <h3>تبديل الوضع الداكن والفاتح</h3>
-      ${opt(st.theme === 'ease', 'A · الأصلي (234)', 'تدرّج ألوان كل العناصر', "perfLab.set('theme','ease')")}
       ${opt(st.theme === 'veil', `B · طبقة التغطية${DEF.theme === 'veil' ? ' (الافتراضي)' : ' (البديل عند عدم دعم C)'}`, 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
       ${opt(st.theme === 'vt', `C · تلاشٍ متزامن دون شاشة فارغة${DEF.theme === 'vt' ? ' (الافتراضي)' : ''}`, typeof document.startViewTransition === 'function' ? 'View Transitions: صورة الثيم القديم تتلاشى فوق الجديد' : 'غير مدعوم هنا: يُستخدم الإصلاح الجديد', "perfLab.set('theme','vt')")}
       <h3>قياس الأداء (30 ثانية)</h3>
@@ -236,7 +234,7 @@
   }
   window.perfLab = {
     open: render,
-    set(k, v) { st[k] = v; save(); apply(); render() },
+    set(k, v) { if (k === 'theme' && !['veil', 'vt'].includes(v)) return; st[k] = v; save(); apply(); render() },
     flip(k) { st[k] = !st[k]; save(); apply(); render() },
     reset() { st = Object.assign({}, DEF); save(); apply(); render() },
     measure(auto) {
