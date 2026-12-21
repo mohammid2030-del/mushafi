@@ -52,7 +52,8 @@ public final class LaunchScreen {
  }
  /** Start-up stopped: say why on the launch screen and offer to try again. Never retried by itself. If the page becomes ready after all, the launch screen still goes. */
  public void fail(int reason){if(destroyed||reason==FAIL_NONE||failure!=FAIL_NONE&&failure!=FAIL_STALL&&failure!=FAIL_TIMEOUT)return;if(!showing)show();failure=reason;StartupTrace.mark(parent.getContext(),"splash-failed-"+reason);
-  presentation.setVisibility(View.GONE);((View)name.getParent()).setVisibility(View.VISIBLE);
+  // one language on the whole screen (the page may have saved the app's language since the launch screen was drawn), and no pulse on a stopped start
+  stopPulse();presentation.setVisibility(View.GONE);((View)name.getParent()).setVisibility(View.VISIBLE);name.setText(UiLocale.text(parent.getContext(),"جارٍ تجهيز مصحفك"));retry.setText(UiLocale.text(parent.getContext(),"إعادة المحاولة"));
   message.setText(UiLocale.text(parent.getContext(),reason==FAIL_SCRIPT?"تعذر تشغيل الواجهة على هذا الجهاز، حدّث «Android System WebView» ثم أعد المحاولة":reason==FAIL_RENDERER?"توقف محرك عرض الواجهة، أعد المحاولة":"تعذر تجهيز الواجهة، أعد المحاولة"));
   retry.setVisibility(View.VISIBLE);}
  public int failure(){return failure;}
