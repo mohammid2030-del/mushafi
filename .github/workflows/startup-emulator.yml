@@ -21,10 +21,10 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          # first a single diagnostic pass: is the tap method sound (UI Automator, a real tap, the right element, the final screen)?
-          - { name: diag, builds: 'B', verify: 'tap', cases: '[]', minutes: 35, emulator: 22 }
-          # the launch screen's failure states (renderer lost twice, start-up throws, page hangs): independent of the tap method
-          - { name: failures, builds: 'B D E', verify: 'renderer,script,stall', cases: '[]', minutes: 45, emulator: 32 }
+          # the tap method was checked first (diag: UI Automator and the screenshot agree on the place; the tap opens the final Mushaf screen)
+          - { name: failures-nav, builds: 'B D E', verify: 'nav,renderer,script,stall', cases: '[]', minutes: 50, emulator: 38 }
+          - { name: cold, builds: 'A B', verify: '', cases: '["cold"]', minutes: 55, emulator: 43 }
+          - { name: first-widget-notify, builds: 'A B', verify: '', cases: '["new","widget","notify"]', minutes: 50, emulator: 38 }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}

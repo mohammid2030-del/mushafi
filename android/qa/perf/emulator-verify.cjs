@@ -11,6 +11,8 @@
 //           app, the right element, and open the final Mushaf screen? Where the touch landed in the page's coordinates
 //           against the element's box (the same check the page turn, the tasbeeh and the adhkar cards rely on),
 //           and one page-turn swipe in the reader. B, launch screen minimum 1500 ms.
+// nav       Real taps on each bottom-bar tab where it is drawn: its centre and 30 % of its width either side. Which screen
+//           opens? (On WebView before 128 the bar compares touch x with boxes given before the CSS zoom.)
 // renderer  The page renderer killed during start-up, twice within 30 s: rebuilt once by itself, then held with the
 //           renderer message and a retry; the retry tapped: the app starts. Needs adb root (emulator images have it).
 // script    A build whose start-up throws (D): the launch screen says so at once, no 30 s wait.
@@ -119,6 +121,22 @@ async function stepTap() {
   page.close();
 }
 
+async function stepNav() {
+  const pkg = PKG.B; if (!await seed(pkg)) return result({ step: 'nav', error: 'seed failed' });
+  await cold(pkg); await until(() => marks().m['splash-hidden'], 150000); const page = await devtools(pkg, 20000); if (!page) return result({ step: 'nav', error: 'no devtools' });
+  await sleep(3000);
+  const tabs = await page.evaluate(`(() => { const z = e => { let k = 1; for (let a = e; a && a !== document.documentElement; a = a.parentElement) k *= parseFloat(getComputedStyle(a).zoom) || 1; return k; };
+    return ['n-home', 'n-quran', 'n-dua', 'n-player', 'n-more'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(), k = z(e); return { id, cx: (r.left + r.width / 2) * k * devicePixelRatio, cy: (r.top + r.height / 2) * k * devicePixelRatio, w: r.width * k * devicePixelRatio }; }); })()`);
+  const want = { 'n-home': 'home', 'n-quran': 'mushaf', 'n-dua': 'duas', 'n-player': 'recitation', 'n-more': 'more' }, rows = [];
+  for (const t of tabs) for (const off of [-0.3, 0, 0.3]) {
+    await page.evaluate(`(() => { home(); return true; })()`); await sleep(1500);
+    const x = Math.round(t.cx + off * t.w), y = Math.round(t.cy); sh(`input tap ${x} ${y}`); await sleep(2500);
+    const v = await page.evaluate('view'); rows.push({ tab: t.id, offset: off, at: [x, y], opened: v, right: v === want[t.id] });
+  }
+  result({ step: 'nav', wrong: rows.filter(r => !r.right), allRight: rows.every(r => r.right), rows });
+  page.close();
+}
+
 async function rendererPids() { return sh("ps -A -o PID,NAME | grep -E 'sandboxed_process|privileged_process' | grep -v grep", 10000).trim().split('\n').map(l => l.trim().split(/\s+/)[0]).filter(Boolean); }
 async function stepRenderer() {
   const pkg = PKG.B; adb(['root'], 30000); await sleep(4000); adb(['wait-for-device'], 60000);
@@ -155,6 +173,7 @@ async function stepFailure(step, pkg, want, limit) {
     if (r === 'limit') { result({ step: name, error: 'time limit ' + ms / 60000 + ' min' }); sh('am force-stop ' + PKG.B + '; am force-stop ' + PKG.D + '; am force-stop ' + PKG.E, 20000); } };
   for (const s of STEPS) {
     if (s === 'tap') await run('tap', stepTap, 8 * 60000);
+    if (s === 'nav') await run('nav', stepNav, 8 * 60000);
     if (s === 'renderer') await run('renderer', stepRenderer, 8 * 60000);
     if (s === 'script') await run('script', () => stepFailure('script', PKG.D, 5, 120000), 5 * 60000);
     if (s === 'stall') await run('stall', () => stepFailure('stall', PKG.E, 1, 150000), 6 * 60000);
