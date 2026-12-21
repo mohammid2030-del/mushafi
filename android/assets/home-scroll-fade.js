@@ -10,6 +10,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   // No list of styled blocks is kept: one held the whole previous Home in memory after leaving it, until the next scroll.
   let queued = false, styled = false;
+  // html.hsf-off (internal test builds only, More › «اختبار سلاسة الواجهة»): the fade is left to the CSS version or switched off
+  const off = () => document.documentElement.classList.contains('hsf-off');
   const edges = () => {
     const nav = document.querySelector('nav.glass-nav');
     const bottom = nav && nav.getBoundingClientRect().height ? nav.getBoundingClientRect().top : innerHeight - 80;
@@ -23,7 +25,7 @@
   }
   function frame() {
     queued = false;
-    if (typeof view === 'undefined' || view !== 'home' || reduce.matches) return clear();
+    if (typeof view === 'undefined' || view !== 'home' || reduce.matches || off()) return clear();
     const app = document.getElementById('app'); if (!app) return;
     const items = [...app.querySelectorAll(SEL)].filter(el => el.offsetParent !== null);
     const [top, bottom] = edges();
@@ -40,7 +42,8 @@
       styled = true;
     }
   }
-  const kick = () => { if (!queued) { queued = true; requestAnimationFrame(frame) } };
+  const kick = () => { if (!queued && (styled || !off())) { queued = true; requestAnimationFrame(frame) } };
+  window.homeScrollFadeKick = kick;
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', kick);
   if (typeof homeLayout === 'function') {
