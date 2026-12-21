@@ -88,9 +88,12 @@ const NAV_MUSHAF = CENTER(`document.getElementById('n-quran')`);
 const CONTINUE = CENTER(`[...document.querySelectorAll('#app button,#app [onclick]')].find(b => /أكمل من حيث وقفت/.test(b.textContent))`);
 
 // ---- taps: two loops on the phone, a little apart, each `input tap` takes a few hundred ms on an emulator ----
+const DIAG = !!process.env.STARTUP_DIAG;
 function tapper(xy) {
-  const kids = [0, 140].map(delay => spawn('adb', ['shell', `: mushafitap; sleep ${delay / 1000}; for i in $(seq 1 120); do input tap ${xy[0]} ${xy[1]}; done`], { stdio: 'ignore' }));
-  return () => { kids.forEach(k => { try { k.kill('SIGKILL'); } catch (e) {} }); sh('pkill -f mushafitap', 5000); };
+  let said = '';
+  const kids = [0, 140].map(delay => { const k = spawn('adb', ['shell', `: mushafitap; sleep ${delay / 1000}; for i in $(seq 1 120); do input tap ${xy[0]} ${xy[1]}; echo tap $i; done`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    k.stdout.on('data', d => said += d); k.stderr.on('data', d => said += d); return k; });
+  return () => { kids.forEach(k => { try { k.kill('SIGKILL'); } catch (e) {} }); sh('pkill -f mushafitap', 5000); return said; };
 }
 function marks(pkgPid) {
   const out = adb(['logcat', '-d', '-v', 'brief', '-s', 'MushafiStartup:I'], 15000), m = {};
@@ -131,9 +134,11 @@ async function run(c, kind, round, opts = {}) {
   if (kind !== 'new' && kind !== 'widget' && kind !== 'notify') {
     // the bottom bar's place does not depend on readiness: wait until the page knows it, then tap there until a screen opens
     while (!xy && Date.now() < end) { xy = await page.evaluate(NAV_MUSHAF, 2000); if (!xy) await sleep(50); }
+    if (DIAG) log('diag xy', JSON.stringify(xy), 'at', Date.now() - t0, JSON.stringify(await page.evaluate(`[devicePixelRatio, innerWidth, innerHeight, screen.width, screen.height, (() => { const e = document.getElementById('n-quran'); if (!e) return 'no n-quran'; const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [r.left, r.top, r.width, r.height, h && (h.id || h.className || h.tagName)]; })()]`, 5000)));
     if (xy) stop = tapper(xy);
     while (Date.now() < end) { const ok = await page.evaluate(`window.__perf.views.some(v => v[0] === 'mushaf' && v[2])`, 2000); if (ok) break; await sleep(100); }
-    if (stop) stop();
+    if (stop) { const said = stop(); if (DIAG) log('diag taps said', JSON.stringify(said.slice(-300)), 'lines', (said.match(/tap \d+/g) || []).length, 'clicks', await page.evaluate('window.__perf.clicks.length', 3000), 'at', Date.now() - t0); }
+    if (DIAG) { fs.writeFileSync(path.join(OUT, `diag-${c.name}-${kind}-${round}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20000, maxBuffer: 64 << 20 })); log('diag focus', sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"', 10000).trim().replace(/\s+/g, ' ')); }
     await sleep(700);
     const cont = await page.evaluate(CONTINUE, 3000);
     if (cont) { sh(`input tap ${cont[0]} ${cont[1]}`); const e2 = Date.now() + 15000; while (Date.now() < e2 && !(await page.evaluate('window.__perf.readerDrawn', 2000))) await sleep(100); }
