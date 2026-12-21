@@ -131,7 +131,8 @@ async function stepNav() {
   for (const t of tabs) for (const off of [-0.3, 0, 0.3]) {
     await page.evaluate(`(() => { home(); return true; })()`); await sleep(1500);
     const x = Math.round(t.cx + off * t.w), y = Math.round(t.cy); sh(`input tap ${x} ${y}`); await sleep(2500);
-    const v = await page.evaluate('view'); rows.push({ tab: t.id, offset: off, at: [x, y], opened: v, right: v === want[t.id] });
+    const v = await page.evaluate('view'); if (v === undefined) return result({ step: 'nav', error: 'no answer from the page (device or page lost)', rows });
+    rows.push({ tab: t.id, offset: off, at: [x, y], opened: v, right: v === want[t.id] });
   }
   result({ step: 'nav', wrong: rows.filter(r => !r.right), allRight: rows.every(r => r.right), rows });
   page.close();

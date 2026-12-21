@@ -22,7 +22,8 @@ jobs:
       matrix:
         part:
           # the tap method was checked first (diag: UI Automator and the screenshot agree on the place; the tap opens the final Mushaf screen)
-          # failures-nav ran on 8df76de (run 50745305596); only the two timing parts are run again here
+          # failures-nav again: in run 50745305596 the emulator itself went away 2 min into the nav step (adb "closed", device not found)
+          - { name: failures-nav, builds: 'B D E', verify: 'nav,renderer,script,stall', cases: '[]', minutes: 50, emulator: 38 }
           - { name: cold, builds: 'A B', verify: '', cases: '["cold"]', minutes: 55, emulator: 43 }
           - { name: first-widget-notify, builds: 'A B', verify: '', cases: '["new","widget","notify"]', minutes: 50, emulator: 38 }
     steps:
