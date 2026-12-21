@@ -38,7 +38,7 @@ const rec = (name, ok, info) => { results.push([name, ok]); console.log(ok ? 'PA
   // 3. start-up throws (startMushafi): failed at once, no ready
   { const { ctx, p } = await page(b, { route: { match: /\/onboarding\.js$/, handle: async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()) + '\nstartMushafi=function(){throw Error("boom")};' }); } } });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 }); await p.waitForTimeout(1500);
-    const s = await state(p); rec('start-up throws', s.boot.phase === 'failed' && s.boot.failed === 'start' && s.calls.length === 1 && s.calls[0][0] === 'failed', s); await ctx.close(); }
+    const s = await state(p); rec('start-up throws (an ordinary error: not a WebView matter)', s.boot.phase === 'failed' && s.boot.failed === 'start' && s.calls.length === 1 && s.calls[0][0] === 'failed' && s.calls[0][2] === 'start', s); await ctx.close(); }
   // 4. old WebView without Array.prototype.at: failed (start), reported early, not after 30 s
   { const { ctx, p } = await page(b, { init: `delete Array.prototype.at;delete String.prototype.at;` });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 }); await p.waitForTimeout(1500);
@@ -70,6 +70,11 @@ const rec = (name, ok, info) => { results.push([name, ok]); console.log(ok ? 'PA
   { const { ctx, p } = await page(b, { route: { match: /\/pages\.js$/, handle: r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'throw new Error("pages broken")' }) } });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
     const s = await state(p); rec('Mushaf page data broken: failed, not ready', s.boot.phase === 'failed' && s.calls[0][0] === 'failed', s); await ctx.close(); }
+  // 6d. a start-up script the engine cannot even parse (newer syntax than this WebView): failed and marked ":compat",
+  //     the only case where the launch screen asks to update Android System WebView
+  { const { ctx, p } = await page(b, { route: { match: /\/onboarding\.js$/, handle: r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'function startMushafi(){ return a ?. ; }' }) } });
+    await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
+    const s = await state(p); rec('script the engine cannot parse: failed, marked compat', s.boot.phase === 'failed' && s.calls[0][0] === 'failed' && /:compat$/.test(s.calls[0][2]), s); await ctx.close(); }
   // 7. something see-through stays over the bottom bar: ready after 3 s, marked delayed
   { const { ctx, p } = await page(b, { init: `document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='veil';d.style.cssText='position:fixed;inset:0;z-index:2147483647;opacity:0';document.body.append(d)},{once:true});` });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
