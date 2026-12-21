@@ -84,7 +84,10 @@ const HOOK = `(() => { if (window.__perf) return 'again'; const P = window.__per
     if (!P.reader && document.querySelector('#app .mushaf-reader')) { P.reader = t(); requestAnimationFrame(() => requestAnimationFrame(() => P.readerDrawn = t())); } };
   new MutationObserver(look).observe(document.body || document.documentElement, { childList: true, subtree: true }); look(); return 'ok'; })()`;
 const CENTER = sel => `(() => { const e = ${sel}; if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round((r.left + r.width / 2) * devicePixelRatio), Math.round((r.top + r.height / 2) * devicePixelRatio)]; })()`;
-const NAV_MUSHAF = CENTER(`document.getElementById('n-quran')`);
+// the bottom bar's «المصحف» only once it is on the screen and nothing in the page covers it (early on it can sit below the edge)
+const NAV_MUSHAF = `(() => { const e = document.getElementById('n-quran'); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (!r.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null; const h = document.elementFromPoint(x, y); if (!h || !(e.contains(h) || h.contains(e))) return null;
+  return [Math.round(x * devicePixelRatio), Math.round(y * devicePixelRatio)]; })()`;
 const CONTINUE = CENTER(`[...document.querySelectorAll('#app button,#app [onclick]')].find(b => /أكمل من حيث وقفت/.test(b.textContent))`);
 
 // ---- taps: two loops on the phone, a little apart, each `input tap` takes a few hundred ms on an emulator ----
@@ -132,13 +135,17 @@ async function run(c, kind, round, opts = {}) {
   const r = { config: c.name, kind, round, t0, hooked: false };
   if (!page) { r.error = 'no devtools'; return r; }
   r.hooked = await page.evaluate(HOOK);
-  let stop = null, xy = null, end = Date.now() + 40000;
+  let stop = null, xy = null, end = Date.now() + 90000;
   if (kind !== 'new' && kind !== 'widget' && kind !== 'notify') {
     // the bottom bar's place does not depend on readiness: wait until the page knows it, then tap there until a screen opens
     while (!xy && Date.now() < end) { xy = await page.evaluate(NAV_MUSHAF, 2000); if (!xy) await sleep(50); }
     if (DIAG) log('diag xy', JSON.stringify(xy), 'at', Date.now() - t0, JSON.stringify(await page.evaluate(`[devicePixelRatio, innerWidth, innerHeight, screen.width, screen.height, (() => { const e = document.getElementById('n-quran'); if (!e) return 'no n-quran'; const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [r.left, r.top, r.width, r.height, h && (h.id || h.className || h.tagName)]; })()]`, 5000)));
     if (xy) stop = tapper(xy);
-    while (Date.now() < end) { const ok = await page.evaluate(`window.__perf.views.some(v => v[0] === 'mushaf' && v[2])`, 2000); if (ok) break; await sleep(100); }
+    // keep tapping where the button is now: if it moves (layout still settling), aim again
+    let checked = Date.now();
+    while (Date.now() < end) { const ok = await page.evaluate(`window.__perf.views.some(v => v[0] === 'mushaf' && v[2])`, 2000); if (ok) break;
+      if (Date.now() - checked > 1000) { checked = Date.now(); const now = await page.evaluate(NAV_MUSHAF, 2000); if (now && xy && (now[0] !== xy[0] || now[1] !== xy[1])) { if (stop) stop(); xy = now; stop = tapper(xy); if (DIAG) log('diag re-aim', JSON.stringify(xy), 'at', Date.now() - t0); } }
+      await sleep(100); }
     if (stop) { const said = stop(); if (DIAG) log('diag taps said', JSON.stringify(said.slice(-300)), 'lines', (said.match(/tap \d+/g) || []).length, 'clicks', await page.evaluate('window.__perf.clicks.length', 3000), 'at', Date.now() - t0); }
     if (DIAG) { fs.writeFileSync(path.join(OUT, `diag-${c.name}-${kind}-${round}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20000, maxBuffer: 64 << 20 })); log('diag focus', sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"', 10000).trim().replace(/\s+/g, ' ')); }
     await sleep(700);
@@ -207,7 +214,7 @@ async function memory(c) {
     if (kind !== 'new') for (const pkg of new Set(configs.map(c => c.pkg))) await seed(configs.find(c => c.pkg === pkg));
     for (const c of configs) { log('warm-up', c.name, kind); await run(c, kind === 'new' ? 'cold' : kind, -1).catch(e => log('warm-up error', e.message)); }
     for (let i = 0; i < n; i++) for (const c of configs) {
-      const r = await Promise.race([run(c, kind, i).catch(e => ({ config: c.name, kind, round: i, error: e.message })), sleep(120000).then(() => ({ config: c.name, kind, round: i, error: 'timeout' }))]);
+      const r = await Promise.race([run(c, kind, i).catch(e => ({ config: c.name, kind, round: i, error: e.message })), sleep(180000).then(() => ({ config: c.name, kind, round: i, error: 'timeout' }))]);
       results.push(r); log(JSON.stringify(r)); fs.writeFileSync(path.join(OUT, 'runs.json'), JSON.stringify(results, null, 1));
     }
   }

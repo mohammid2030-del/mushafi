@@ -24,6 +24,7 @@ jobs:
         # diagnostic pass: why taps do not reach the page (one round, cold; the full groups come back afterwards)
         part:
           - { name: diag, cases: '["cold"]', extra: 'false', rounds: 1, diag: '1' }
+          - { name: diag-memory, cases: '[]', extra: 'true', rounds: 1, diag: '1', memrounds: 1 }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}
@@ -79,7 +80,7 @@ jobs:
               { "name": "C-1500", "pkg": "com.mushafi.app.test4", "min": 1500, "cases": ["cold", "warm", "resume"] }
             ],
             "cases": ${{ matrix.part.cases }},
-            "memory": ${{ matrix.part.extra }}, "memoryRounds": 3, "frames": ${{ matrix.part.extra == 'true' && '["A-5000", "B-1500"]' || '[]' }} }
+            "memory": ${{ matrix.part.extra }}, "memoryRounds": ${{ matrix.part.memrounds || 3 }}, "frames": ${{ matrix.part.extra == 'true' && '["A-5000", "B-1500"]' || '[]' }} }
           JSON
       - name: Enable KVM
         run: |
@@ -107,9 +108,21 @@ jobs:
         working-directory: ${{ runner.temp }}/results
         run: |
           echo "records: $(grep -c '^{' log.txt 2>/dev/null)"
-          for d in frames-*; do [ -d "$d" ] || continue; montage "$d"/f*.png -tile 10x -geometry 160x+2+2 -quality 55 "$d-sheet.jpg" 2>/dev/null || true; done
-          ls diag-*.png >/dev/null 2>&1 && montage diag-*.png -tile 7x -geometry 270x+4+4 -quality 60 diag-sheet.jpg 2>/dev/null || true
-          ls rotate-*.png >/dev/null 2>&1 && montage rotate-*.png -tile 6x -geometry 360x+4+4 -quality 60 rotate-sheet.jpg 2>/dev/null || true
+          pip install -q pillow 2>/dev/null || true
+          python3 - <<'PY' || true
+          import glob, os
+          from PIL import Image
+          def sheet(files, out, w, cols):
+              if not files: return
+              ims = [Image.open(f).convert('RGB') for f in files]; h = round(ims[0].height * w / ims[0].width)
+              s = Image.new('RGB', (cols * w, -(-len(ims) // cols) * h), 'white')
+              for i, im in enumerate(ims): s.paste(im.resize((w, h)), ((i % cols) * w, (i // cols) * h))
+              s.save(out, quality=55)
+          for d in sorted(glob.glob('frames-*')):
+              if os.path.isdir(d): sheet(sorted(glob.glob(d + '/f*.png')), d + '-sheet.jpg', 150, 10)
+          sheet(sorted(glob.glob('diag-*.png')), 'diag-sheet.jpg', 220, 7)
+          sheet(sorted(glob.glob('rotate-*.png')), 'rotate-sheet.jpg', 300, 4)
+          PY
           for f in *-sheet.jpg; do [ -f "$f" ] || continue; echo "=== IMAGE $f"; base64 -w 0 "$f"; echo; echo "=== END $f"; done
           ls -la
       - name: Results
