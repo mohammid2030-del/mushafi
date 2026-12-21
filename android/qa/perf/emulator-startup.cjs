@@ -85,7 +85,8 @@ const HOOK = `(() => { if (window.__perf) return 'again'; const P = window.__per
   new MutationObserver(look).observe(document.body || document.documentElement, { childList: true, subtree: true }); look(); return 'ok'; })()`;
 // The Android interface is scaled with CSS zoom (text-size.js). WebView before 128 gives element boxes without that zoom;
 // later ones give them on the screen already. ZOOMED turns a box centre into the point on the screen either way.
-const ZOOMED = `const zoomed = e => { const v = +((/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1] || 999); let z = 1; if (v < 128) for (let a = e; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+// The root element is left out: on WebView 113 its computed zoom reads 2.75 (the screen density), which put every tap far off.
+const ZOOMED = `const zoomed = e => { const v = +((/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1] || 999); let z = 1; if (v < 128) for (let a = e; a && a !== document.documentElement; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
   const r = e.getBoundingClientRect(); return { x: (r.left + r.width / 2) * z, y: (r.top + r.height / 2) * z, w: r.width }; };`;
 const CENTER = sel => `(() => { ${ZOOMED} const e = ${sel}; if (!e) return null; const c = zoomed(e); return [Math.round(c.x * devicePixelRatio), Math.round(c.y * devicePixelRatio)]; })()`;
 // the bottom bar's «المصحف» only once it is on the screen and nothing in the page covers it (early on it can sit below the edge)

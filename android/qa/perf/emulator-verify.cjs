@@ -4,8 +4,10 @@
 //
 //   node android/qa/perf/emulator-verify.cjs --steps tap,renderer,script,stall --out DIR
 //
-// tap       Where the bottom bar's «المصحف» is, found independently of the page (UI Automator's accessibility tree),
-//           compared with the page's own box (with and without the CSS zoom); one real tap there: did it reach the
+// tap       Where the bottom bar's «المصحف» is, from the rendering engine's own layout (DevTools DOM.getContentQuads:
+//           where it is drawn, CSS zoom included), marked on a real screenshot; UI Automator is tried as well (it sees
+//           the WebView's page only when accessibility exposes it). Compared with the page's own box (with and without
+//           the CSS zoom); one real tap at the drawn place: did it reach the
 //           app, the right element, and open the final Mushaf screen? Where the touch landed in the page's coordinates
 //           against the element's box (the same check the page turn, the tasbeeh and the adhkar cards rely on),
 //           and one page-turn swipe in the reader. B, launch screen minimum 1500 ms.
@@ -48,7 +50,7 @@ function cdp(url) {
     const call = (method, params = {}, timeout = 8000) => new Promise(r => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); setTimeout(() => { if (wait.has(i)) { wait.delete(i); r({ error: 'timeout' }); } }, timeout); });
     const evaluate = async (expression, timeout) => { const r = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeout); return r.result && r.result.result ? r.result.result.value : undefined; };
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } };
-    ws.onopen = () => res({ evaluate, close: () => { try { ws.close(); } catch (e) {} } });
+    ws.onopen = () => res({ call, evaluate, close: () => { try { ws.close(); } catch (e) {} } });
     ws.onerror = () => res(null); setTimeout(() => res(null), 5000);
   });
 }
@@ -83,13 +85,19 @@ async function stepTap() {
   const mk = marks(); result({ step: 'tap', part: 'start', hidden: !!hidden, failures: mk.all.filter(n => /failed/.test(n)), marks: Object.keys(mk.m) });
   const page = await devtools(pkg, 20000); if (!page) return result({ step: 'tap', error: 'no devtools' });
   await sleep(3000);
-  // 1. where is «المصحف»: UI Automator, and the page's own box (raw, and times the CSS zoom of its ancestors)
+  // 1. where is «المصحف»: the engine's layout (content quads), UI Automator, and the page's own box (raw, times the CSS zoom of its ancestors)
+  const doc = await page.call('DOM.getDocument', { depth: 0 }), q = await page.call('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '#n-quran' });
+  const quads = await page.call('DOM.getContentQuads', { nodeId: q.result && q.result.nodeId }), quad = quads.result && quads.result.quads && quads.result.quads[0];
   const nodes = uiNodes(), cand = nodes.filter(n => /المصحف/.test(n.text + ' ' + n.desc)).sort((a, b) => b.y0 - a.y0);
-  const pageBox = await page.evaluate(`(() => { const e = document.getElementById('n-quran'), r = e.getBoundingClientRect(); let z = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
-    return { dpr: devicePixelRatio, inner: [innerWidth, innerHeight], chrome: (/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1], rect: [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10), zoomProduct: z, navZoom: getComputedStyle(document.querySelector('nav')).zoom, buttonZoom: getComputedStyle(e).zoom, view, label: e.textContent.trim() }; })()`);
-  result({ step: 'tap', part: 'where', uiautomator: cand.slice(0, 3), uiCount: nodes.length, page: pageBox });
-  if (!cand.length) { shot('tap-no-node'); return result({ step: 'tap', error: 'UI Automator found no «المصحف» node' }); }
-  const n = cand[0], x = Math.round((n.x0 + n.x1) / 2), y = Math.round((n.y0 + n.y1) / 2);
+  const pageBox = await page.evaluate(`(() => { const e = document.getElementById('n-quran'), r = e.getBoundingClientRect(), zooms = []; for (let a = e; a && a.nodeType === 1; a = a.parentElement) zooms.push(a.tagName + ':' + getComputedStyle(a).zoom);
+    let z = 1; for (let a = e; a && a !== document.documentElement; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+    return { dpr: devicePixelRatio, inner: [innerWidth, innerHeight], chrome: (/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1], rect: [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10), zooms, belowRoot: z, centreZoomed: [(r.left + r.width / 2) * z, (r.top + r.height / 2) * z].map(v => Math.round(v * 10) / 10), view, label: e.textContent.trim() }; })()`);
+  if (!quad || !pageBox) { shot('tap-no-quad'); return result({ step: 'tap', error: 'no layout quad for #n-quran', quads }); }
+  const qx = (quad[0] + quad[2] + quad[4] + quad[6]) / 4, qy = (quad[1] + quad[3] + quad[5] + quad[7]) / 4;
+  const x = Math.round(qx * pageBox.dpr), y = Math.round(qy * pageBox.dpr);
+  fs.writeFileSync(path.join(OUT, 'tap-point.json'), JSON.stringify({ file: 'tap-before.png', x, y })); shot('tap-before');
+  result({ step: 'tap', part: 'where', quadCss: quad.map(v => Math.round(v * 10) / 10), quadCentreCss: [qx, qy].map(v => Math.round(v * 10) / 10), tapPx: [x, y], uiautomator: cand.slice(0, 2), uiCount: nodes.length, page: pageBox,
+    agree: Math.abs(pageBox.centreZoomed[0] - qx) < 3 && Math.abs(pageBox.centreZoomed[1] - qy) < 3 });
   // 2. the tap: did it reach the page, which element, where in the page's coordinates, inside that element's box?
   await page.evaluate(`(() => { window.__hits = []; const hubAt = typeof mushafHub === 'function' ? mushafHub : null; window.__hubAt = hubAt;
     for (const type of ['pointerdown', 'click']) addEventListener(type, e => { const t = e.target, el = t.closest && (t.closest('button,[onclick]') || t), r = el.getBoundingClientRect();

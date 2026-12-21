@@ -22,7 +22,7 @@ jobs:
       matrix:
         part:
           # first a single diagnostic pass: is the tap method sound (UI Automator, a real tap, the right element, the final screen)?
-          - { name: diag, builds: 'B', verify: 'tap', cases: '[]', minutes: 35 }
+          - { name: diag, builds: 'B', verify: 'tap', cases: '[]', minutes: 35, emulator: 22 }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}
@@ -79,7 +79,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       # Android 14: its own WebView is recent enough for the app (Android 11's WebView 83 cannot run it: no Array.at)
+      # its own limit: the emulator action can hang on shutdown after the script has ended; the results still follow
       - name: Measure on the emulator (Android 14, x86_64)
+        timeout-minutes: ${{ matrix.part.emulator }}
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -115,7 +118,15 @@ jobs:
               if os.path.isdir(d): sheet(sorted(glob.glob(d + '/f*.png')), d + '-sheet.jpg', 150, 10)
           sheet(sorted(glob.glob('diag-*.png')), 'diag-sheet.jpg', 220, 7)
           sheet(sorted(glob.glob('rotate-*.png')), 'rotate-sheet.jpg', 300, 4)
-          sheet(sorted(f for f in glob.glob('*.png') if not f.startswith(('diag-', 'rotate-'))), 'verify-sheet.jpg', 300, 4)
+          # the tap point, marked on the screenshot taken just before the tap
+          if os.path.exists('tap-point.json'):
+              import json
+              from PIL import ImageDraw
+              t = json.load(open('tap-point.json')); im = Image.open(t['file']).convert('RGB'); d = ImageDraw.Draw(im)
+              for r in (18, 40): d.ellipse((t['x'] - r, t['y'] - r, t['x'] + r, t['y'] + r), outline=(220, 0, 0), width=6)
+              im.save('tap-marked.png'); im.crop((0, max(0, t['y'] - 300), im.width, min(im.height, t['y'] + 300))).save('tap-marked-crop.png')
+          sheet(sorted(f for f in glob.glob('*.png') if not f.startswith(('diag-', 'rotate-', 'tap-marked-crop'))), 'verify-sheet.jpg', 300, 4)
+          sheet(['tap-marked-crop.png'] if os.path.exists('tap-marked-crop.png') else [], 'tapcrop-sheet.jpg', 1080, 1)
           PY
           for f in *-sheet.jpg; do [ -f "$f" ] || continue; echo "=== IMAGE $f"; base64 -w 0 "$f"; echo; echo "=== END $f"; done
           ls -la
