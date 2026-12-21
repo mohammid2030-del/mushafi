@@ -30,6 +30,20 @@
     const swap = () => { try { localStorage.themeMode = v; } catch (e) {} safe(() => applyAppTheme()); };
     const still = safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (still) return swap();
+    // Internal test builds only (More › «اختبار سلاسة الواجهة», perf-lab.js): the tester may pick the old easing ('ease')
+    // or a View Transition cross-fade ('vt') to compare on the device; otherwise, and everywhere else, the veil below.
+    const h = document.documentElement;
+    const mode = safe(() => typeof window.perfLabThemeMode === 'function' && window.perfLabThemeMode()) || 'veil';
+    if (mode === 'ease') { h.classList.add('theme-easing'); swap(); setTimeout(() => h.classList.remove('theme-easing'), 600); return; }
+    if (mode === 'vt' && typeof document.startViewTransition === 'function') {
+      h.classList.add('theme-fading');
+      const t = safe(() => document.startViewTransition(() => { h.classList.add('theme-swap'); swap(); }));
+      const done = () => h.classList.remove('theme-fading', 'theme-swap');
+      if (!t) { done(); return swap(); }
+      t.ready.catch(() => {}).then(() => requestAnimationFrame(() => h.classList.remove('theme-swap')));
+      t.finished.catch(() => {}).then(done);
+      return;
+    }
     // A veil in the new look's own background covers the screen (opacity only: the compositor draws it), the look is
     // swapped under it in one style pass, then the veil lifts. Nothing is ever seen half in one look and half in the
     // other, no text passes through its background's colour, and the style pass happens while the screen is still.
@@ -44,7 +58,6 @@
     const lift = () => { const a = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); a.onfinish = () => veil.remove(); setTimeout(() => veil.remove(), 1200); };
     // While the look swaps, the elements' own colour transitions (the tab bar's labels, for one) are held, so
     // nothing is still fading across when the veil lifts.
-    const h = document.documentElement;
     const change = () => { if (under) return; under = true; h.classList.add('theme-swap'); swap(); requestAnimationFrame(() => requestAnimationFrame(() => { h.classList.remove('theme-swap'); lift(); })); };
     const cover = veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
     cover.onfinish = change; setTimeout(change, 450);
@@ -133,7 +146,7 @@
       <h2 class="mo-h">${I('letter')}المطوّر</h2>
       <div class="mo-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
       ${moInternal() ? `<h2 class="mo-h">${I('star')}تجربة داخلية</h2>
-      <div class="mo-group">${window.MushafiPlatform === 'ios' ? row('star', 'رسم النجوم والأشعة', 'moInternalSvgToggle()', `<span class="mo-val">${safe(() => localStorage.hxFxIOS === '1') ? 'المحسّن' : 'الأصلي'}</span>`) : ''}${typeof window.AndroidReader?.setLaunchMinimum === 'function' ? row('moon', 'مدة المقدمة', 'moInternalLaunchMinimum()', moLaunchLabel(moLaunchMs())) : ''}</div>
+      <div class="mo-group">${window.MushafiPlatform === 'ios' ? row('star', 'رسم النجوم والأشعة', 'moInternalSvgToggle()', `<span class="mo-val">${safe(() => localStorage.hxFxIOS === '1') ? 'المحسّن' : 'الأصلي'}</span>`) : ''}${typeof window.AndroidReader?.setLaunchMinimum === 'function' ? row('moon', 'مدة المقدمة', 'moInternalLaunchMinimum()', moLaunchLabel(moLaunchMs())) : ''}${typeof window.perfLab?.open === 'function' ? row('eye', 'اختبار سلاسة الواجهة', 'perfLab.open()') : ''}</div>
       ` : ''}<div class="mo-ver"><span class="mo-vlogo">${safe(() => mushafiBrandIcon()) || ''}</span>مصحفي · الإصدار <bdi>${W(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '')}</bdi></div>
     </div>`;
     app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
