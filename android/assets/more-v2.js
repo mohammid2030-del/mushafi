@@ -43,6 +43,20 @@
     try { if (localStorage.hxFxIOS === '1') localStorage.removeItem('hxFxIOS'); else localStorage.hxFxIOS = '1'; } catch (e) { return; }
     location.reload();
   };
+  // Internal test builds only: the launch screen's minimum, 1.5 / 2 / 2.5 / 3 / 5 s (5 s is the production value). Saved by the
+  // app (Android: StartupTrace, iOS: LaunchCurtain) and applied from the next start; ready is still required either way.
+  const moInternal = () => window.MushafiInternalBuild === true || safe(() => window.AndroidReader?.internalBuild?.() === true) === true;
+  const moLaunchChoices = [1500, 2000, 2500, 3000, 5000];
+  let moLaunchChosen = 0;
+  const moLaunchMs = () => moLaunchChosen || Number(safe(() => window.AndroidReader?.launchMinimum?.())) || 5000;
+  const moLaunchLabel = ms => `<span class="mo-val"><bdi dir="ltr">${ms / 1000}</bdi> ث</span>`;
+  window.moInternalLaunchMinimum = function () {
+    const R = window.AndroidReader; if (!moInternal() || typeof R?.setLaunchMinimum !== 'function') return;
+    const now = moLaunchMs(), next = moLaunchChoices[(moLaunchChoices.indexOf(now) + 1) % moLaunchChoices.length];
+    R.setLaunchMinimum(next); moLaunchChosen = next;
+    safe(() => showSmallNotice('مدة المقدمة ' + next / 1000 + ' ث · تُطبّق عند التشغيل التالي'));
+    moreHome();
+  };
   window.moreHome = moreHome = function () {
     enterSection('more', 'n-more');
     const mode = localStorage.themeMode || (localStorage.dark === '1' ? 'dark' : 'light');
@@ -103,8 +117,8 @@
       <div class="mo-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
       <h2 class="mo-h">${I('letter')}المطوّر</h2>
       <div class="mo-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
-      ${window.MushafiInternalBuild === true ? `<h2 class="mo-h">${I('star')}تجربة داخلية</h2>
-      <div class="mo-group">${row('star', 'رسم النجوم والأشعة', 'moInternalSvgToggle()', `<span class="mo-val">${safe(() => localStorage.hxFxIOS === '1') ? 'المحسّن' : 'الأصلي'}</span>`)}</div>
+      ${moInternal() ? `<h2 class="mo-h">${I('star')}تجربة داخلية</h2>
+      <div class="mo-group">${window.MushafiPlatform === 'ios' ? row('star', 'رسم النجوم والأشعة', 'moInternalSvgToggle()', `<span class="mo-val">${safe(() => localStorage.hxFxIOS === '1') ? 'المحسّن' : 'الأصلي'}</span>`) : ''}${typeof window.AndroidReader?.setLaunchMinimum === 'function' ? row('moon', 'مدة المقدمة', 'moInternalLaunchMinimum()', moLaunchLabel(moLaunchMs())) : ''}</div>
       ` : ''}<div class="mo-ver"><span class="mo-vlogo">${safe(() => mushafiBrandIcon()) || ''}</span>مصحفي · الإصدار <bdi>${W(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '')}</bdi></div>
     </div>`;
     app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {

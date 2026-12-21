@@ -741,10 +741,14 @@ function hlBleed() {
   const sky = app.querySelector('.hl-sky'); if (!sky || !sky.offsetWidth || view !== 'home') return;
   const vw = document.documentElement.clientWidth, set = (p, v) => sky.style.setProperty(p, v, 'important');
   sky.style.removeProperty('left');
-  let r = sky.getBoundingClientRect(); const k = sky.offsetWidth / r.width || 1;
-  const w = vw * k, P = sky.parentElement.getBoundingClientRect().width * k, m = (P - w) / 2, pad = Math.max(20, (w - 860) / 2);
+  // k: screen px -> the sky's own px; own: getBoundingClientRect px -> own px. Both are 1 / zoom, except on WebView
+  // before 128, whose rects come out already unzoomed (the ratio reads 1 under a real zoom): there the zoom is read from
+  // the elements themselves (the root's own value is the device scale there, so it is left out) and rects count as own px.
+  let r = sky.getBoundingClientRect(), k = sky.offsetWidth / r.width || 1, own = k;
+  if (Math.abs(k - 1) < 0.01) { let z = 1; for (let a = sky; a && a !== document.documentElement; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1; if (Math.abs(z - 1) > 0.01) { k = 1 / z; own = 1 } }
+  const w = vw * k, P = sky.parentElement.getBoundingClientRect().width * own, m = (P - w) / 2, pad = Math.max(20, (w - 860) / 2);
   set('width', w + 'px'); set('max-width', 'none'); set('margin-left', m + 'px'); set('margin-right', m + 'px'); set('padding-left', pad + 'px'); set('padding-right', pad + 'px');
-  r = sky.getBoundingClientRect(); if (Math.abs(r.left) > 0.5) set('left', (-r.left * k) + 'px');
+  r = sky.getBoundingClientRect(); if (Math.abs(r.left) > 0.5) set('left', (-r.left * own) + 'px');
 }
 let hlBleedQ = 0;
 function hlBleedCheck() {

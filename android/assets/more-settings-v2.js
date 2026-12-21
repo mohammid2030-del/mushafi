@@ -218,7 +218,11 @@
   window.openPrivacySheet = openPrivacySheet = function () { renderPrivacySummary(); };
 
   /* ───── مصدر الطقس ───── */
-  window.openWeatherCredits = openWeatherCredits = function () {
+  // window.* only: home-weather.js declares it as a global function, which follows the window property; without that file
+  // (failed to load) a strict-mode assignment to the bare name would throw and take every page of this file with it.
+  // the source and licence links still open (natively) when home-weather.js, which defines them, did not load
+  if (typeof openWeatherReference !== 'function') window.openWeatherReference = kind => { if (kind === 'source' || kind === 'license') window.AndroidReader?.openWeatherReference?.(kind) };
+  window.openWeatherCredits = function () {
     const back = backFor(prevView());
     safe(() => closeFeatureSheet());
     enterSection('weather-source', back === 'home()' ? 'n-home' : 'n-more');

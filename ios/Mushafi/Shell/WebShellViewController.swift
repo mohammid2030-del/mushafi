@@ -17,7 +17,9 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
     private var lastRouteAt = Date.distantPast
     private var darkTheme: Bool
     private var keyboardVisible = false
-    private var launchTimeout: DispatchWorkItem?
+    private var contentLosses: [Date] = []
+    /// How far the page has got: ready state, scripts parsed, start-up phase, script errors, failure (as on Android).
+    static let startupProbe = "(function(){var b=window.__mushafiBoot||{};return [document.readyState,document.scripts.length,b.phase||'',b.errors||0,b.failed||''].join('|')})()"
     private(set) var windowInsetsJSON = "{\"top\":0,\"bottom\":0,\"density\":1}"
 
     init() {
@@ -92,7 +94,16 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
         launchCover = LaunchCurtain(dark: welcomed ? darkTheme : night, background: welcomed ? currentBackground : night ? UIColor(red: 0.043, green: 0.039, blue: 0.031, alpha: 1) : UIColor(red: 0.965, green: 0.945, blue: 0.898, alpha: 1))
         launchCover.frame = view.bounds
         launchCover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        launchCover.onRetry = { [weak self] in self?.webView.reload() }
+        // Retry: load the page again (also after a failed load, when the web view has no page to reload).
+        launchCover.onRetry = { [weak self] in
+            guard let self else { return }
+            self.contentLosses = []
+            self.webView.load(URLRequest(url: AssetSchemeHandler.homeURL))
+        }
+        launchCover.probe = { [weak self] answer in
+            guard let web = self?.webView else { answer(nil); return }
+            web.evaluateJavaScript(Self.startupProbe) { value, _ in answer(value as? String) }
+        }
         launchCover.onDismissed = { [weak self] in self?.callbackRaw("onMushafiLaunchDone", "") }
         view.addSubview(launchCover)
         launchCover.show()
@@ -112,9 +123,8 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
             self.callbackRaw(name, "")
         }
 
-        let timeout = DispatchWorkItem { [weak self] in self?.pageReady() }
-        launchTimeout = timeout
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: timeout)
+        // No fixed fallback to "ready" any more: the page reports ready once its five tab destinations are final,
+        // or that it failed; the curtain watches its progress and says so if it stalls (LaunchCurtain.watch).
 
         webView.load(URLRequest(url: AssetSchemeHandler.homeURL))
     }
@@ -176,8 +186,6 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
     func pageReady() {
         let firstReady = !pageIsReady
         pageIsReady = true
-        launchTimeout?.cancel()
-        launchTimeout = nil
         if firstReady {
             // Widget links that arrived before the page could handle them.
             for pending in AppRouter.pageRoutes where AppRouter.shared.consume(pending) {
@@ -351,8 +359,34 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
         }
     }
 
+    /// The page's process ended (memory pressure or a crash): load it again, once. Lost twice within 30 s while the app
+    /// is in use, the curtain says so and waits for Retry, instead of reloading in a loop.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let now = Date()
+        if UIApplication.shared.applicationState == .active {
+            contentLosses = contentLosses.filter { now.timeIntervalSince($0) < 30 } + [now]
+            if contentLosses.count >= 2 {
+                pageIsReady = false
+                launchCover.fail(.renderer)
+                return
+            }
+        }
         webView.load(URLRequest(url: AssetSchemeHandler.homeURL))
+    }
+
+    /// The app page itself did not load (a cancelled load, as on a reload, is not a failure).
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { pageLoadFailed(error) }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { pageLoadFailed(error) }
+    private func pageLoadFailed(_ error: Error) {
+        let e = error as NSError
+        guard !(e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled), !pageIsReady else { return }
+        launchCover.fail(.load)
+    }
+
+    /// The page could not start ("core", "start", "language"; ":compat" when its errors show this WebKit lacks what it needs).
+    func startupFailed(_ reason: String) {
+        guard !pageIsReady else { return }
+        launchCover.fail(reason.hasSuffix(":compat") ? .compat : .script)
     }
 
     // MARK: - JavaScript dialogs + synchronous bridge
