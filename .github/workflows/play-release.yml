@@ -88,7 +88,7 @@ jobs:
           unzip -p "$RUNNER_TEMP/u.apks" universal.apk > "$RUNNER_TEMP/Mushafi-$NAME-play-test.apk"
           ls -la "$RUNNER_TEMP"/Mushafi-*
           # this internal bundle carries the test options' switch
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump resources --bundle "$AAB" --resource bool/mushafi_internal 2>&1 | tee "$RUNNER_TEMP/res-int.txt"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump resources --bundle "$AAB" --resource bool/mushafi_internal --values 2>&1 | tee "$RUNNER_TEMP/res-int.txt"
           grep -qi 'true' "$RUNNER_TEMP/res-int.txt" || { echo "::error::internal bundle lacks bool/mushafi_internal"; exit 1; }
       - name: The same source without the internal flag has no test options (production check, not kept)
         working-directory: android
@@ -97,8 +97,10 @@ jobs:
           ./gradlew --no-daemon -Pplay bundleRelease 2>&1 | tail -5
           P=$(ls gradle-build/outputs/bundle/release/*.aab)
           java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$P" | grep -q 'android:debuggable="true"' && { echo "::error::production bundle is debuggable"; exit 1; }
-          if java -jar "$RUNNER_TEMP/bundletool.jar" dump resources --bundle "$P" --resource bool/mushafi_internal > "$RUNNER_TEMP/res-prod.txt" 2>&1 && grep -qi 'true' "$RUNNER_TEMP/res-prod.txt"; then echo "::error::production bundle has bool/mushafi_internal"; exit 1; fi
-          cat "$RUNNER_TEMP/res-prod.txt" | tail -3
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump resources --bundle "$P" > "$RUNNER_TEMP/res-prod.txt"
+          n=$(grep -c ' - ' "$RUNNER_TEMP/res-prod.txt"); echo "production bundle: $n resources listed"
+          [ "$n" -gt 20 ] || { echo "::error::could not list the production bundle's resources"; exit 1; }
+          if grep -q 'mushafi_internal' "$RUNNER_TEMP/res-prod.txt"; then echo "::error::production bundle has bool/mushafi_internal"; exit 1; fi
           echo "Production check passed: no bool/mushafi_internal, not debuggable (this bundle is not kept)." | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f "$P"
       - name: Previous internal test APK (for the upgrade check)
