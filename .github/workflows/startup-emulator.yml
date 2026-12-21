@@ -21,12 +21,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # diagnostic pass: why taps do not reach the page (one round, cold; the full groups come back afterwards)
         part:
-          - { name: cold, cases: '["cold"]', extra: 'false' }
-          - { name: warm, cases: '["warm"]', extra: 'false' }
-          - { name: resume-offline-widget-notify, cases: '["resume","offline","widget","notify"]', extra: 'false' }
-          - { name: rotate-background-new, cases: '["rotate","background","new"]', extra: 'false' }
-          - { name: memory-frames, cases: '[]', extra: 'true' }
+          - { name: diag, cases: '["cold"]', extra: 'false', rounds: 1, diag: '1' }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}
@@ -70,7 +67,7 @@ jobs:
       - name: Plan
         run: |
           cat > "$RUNNER_TEMP/plan.json" <<'JSON'
-          { "rounds": 5,
+          { "rounds": ${{ matrix.part.rounds || 5 }},
             "roundsFor": { "offline": 3, "widget": 3, "notify": 3, "rotate": 2, "background": 3, "new": 3 },
             "configs": [
               { "name": "A-5000", "pkg": "com.mushafi.app.test3", "min": 5000 },
@@ -103,7 +100,7 @@ jobs:
           script: |
             adb install -r -g "${{ runner.temp }}/A.apk" && adb install -r -g "${{ runner.temp }}/B.apk" && adb install -r -g "${{ runner.temp }}/C.apk"
             adb shell wm size; adb shell wm density; adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
-            timeout 80m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
+            STARTUP_DIAG=${{ matrix.part.diag || '' }} timeout 80m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
       # The results again in this log, for readers who cannot fetch the artifact: every run, memory, and small contact sheets
       - name: Results in the log
         if: always()
@@ -111,6 +108,7 @@ jobs:
         run: |
           echo "records: $(grep -c '^{' log.txt 2>/dev/null)"
           for d in frames-*; do [ -d "$d" ] || continue; montage "$d"/f*.png -tile 10x -geometry 160x+2+2 -quality 55 "$d-sheet.jpg" 2>/dev/null || true; done
+          ls diag-*.png >/dev/null 2>&1 && montage diag-*.png -tile 7x -geometry 270x+4+4 -quality 60 diag-sheet.jpg 2>/dev/null || true
           ls rotate-*.png >/dev/null 2>&1 && montage rotate-*.png -tile 6x -geometry 360x+4+4 -quality 60 rotate-sheet.jpg 2>/dev/null || true
           for f in *-sheet.jpg; do [ -f "$f" ] || continue; echo "=== IMAGE $f"; base64 -w 0 "$f"; echo; echo "=== END $f"; done
           ls -la
