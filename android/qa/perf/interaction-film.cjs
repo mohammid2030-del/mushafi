@@ -42,7 +42,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     log.cardTop = y; if (y < 0) throw new Error('no season card');
     await p.evaluate(y => scrollTo(0, Math.max(0, y - innerHeight + 40)), y); await sleep(800);
     t0 = Date.now(); rec = true;
-    for (let i = 0; i < 70; i++) { await cdp.send('Input.synthesizeScrollGesture', { x: W / 2, y: H * 0.6, yDistance: -18, speed: 900, gestureSourceType: 'touch' }); }
+    // touch first; some headless builds ignore synthetic touch scrolls, then the wheel-type gesture is used
+    let g = 'touch'; const y0 = await p.evaluate(() => scrollY);
+    for (let i = 0; i < 70; i++) { await cdp.send('Input.synthesizeScrollGesture', { x: W / 2, y: H * 0.6, yDistance: -18, speed: 900, gestureSourceType: g }); if (i === 2 && g === 'touch' && await p.evaluate(() => scrollY) === y0) g = 'mouse'; }
+    log.gesture = g; log.scrolled = Math.round(await p.evaluate(() => scrollY) - y0);
     await sleep(400); rec = false;
     // where the digits are in each frame: the page tells, frame by frame, after the fact (same scroll offsets)
   }

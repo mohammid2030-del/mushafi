@@ -32,10 +32,13 @@
     const ran = m => safe(() => typeof window.perfLabThemeRan === 'function' && window.perfLabThemeRan(m));
     const still = safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (still) { ran('instant'); return swap(); }
-    // Internal test builds only (More › «اختبار سلاسة الواجهة», perf-lab.js): the tester may pick the old easing ('ease')
-    // or a View Transition cross-fade ('vt') to compare on the device; otherwise, and everywhere else, the veil below.
+    // Android: the old look cross-fades into the new one (View Transitions, drawn by the compositor; no blank screen, the
+    // glass shown throughout), chosen after the S25 Ultra trials; where the web view lacks it, the veil below.
+    // iPhone and iPad keep the veil until their own trials. Internal test builds (More › «اختبار سلاسة الواجهة»,
+    // perf-lab.js) may pick any of the three, the old easing ('ease') included, to compare on the device.
     const h = document.documentElement;
-    const mode = safe(() => typeof window.perfLabThemeMode === 'function' && window.perfLabThemeMode()) || 'veil';
+    const ios = window.MushafiPlatform === 'ios' || h.classList.contains('platform-ios');
+    const mode = safe(() => typeof window.perfLabThemeMode === 'function' && window.perfLabThemeMode()) || (ios ? 'veil' : 'vt');
     if (mode === 'ease') { ran('ease'); h.classList.add('theme-easing'); swap(); setTimeout(() => h.classList.remove('theme-easing'), 600); return; }
     if (mode === 'vt' && typeof document.startViewTransition === 'function') {
       h.classList.add('theme-fading');

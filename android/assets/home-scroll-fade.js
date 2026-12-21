@@ -1,6 +1,10 @@
 /* Home: blocks fade in as they scroll into view and fade out as they leave, both ways.
    Opacity is set per frame from each block's place on screen; the one-time entrance in
-   home-layout.js (.hx-rv) keeps its slide, its opacity is taken over here. */
+   home-layout.js (.hx-rv) keeps its slide, its opacity is taken over here.
+   NOT LOADED by the app any more: measured on a phone at 120 Hz (Galaxy S25 Ultra), rewriting every block's style on
+   each scroll frame held the page to about 69 frames a second against about 109 without it. Home now scrolls with
+   no fade, as it always did on iPhone and iPad, and the blocks keep their one-time entrance (.hx-rv) with its fade.
+   Internal test builds load this file on demand only, for the comparison in More › «اختبار سلاسة الواجهة» (perf-lab.js). */
 (() => {
   // iPhone / iPad: rewriting opacity, position and scale of every block on each scroll frame,
   // over the glass blur, made WebKit drop frames and run out of memory (the page reloaded).
@@ -50,6 +54,6 @@
     const prev = homeLayout;
     homeLayout = function (...a) { const r = prev.apply(this, a); kick(); setTimeout(kick, 60); return r };
   }
-  document.head.insertAdjacentHTML('beforeend', '<style id="hsf-css">#app .hx-rv{transition-property:transform}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style id="hsf-css">html:not(.hsf-off) #app .hx-rv{transition-property:transform}</style>');
   kick();
 })();
