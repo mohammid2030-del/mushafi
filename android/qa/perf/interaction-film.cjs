@@ -3,10 +3,11 @@
 //   theme   More › Appearance: light -> dark (or the reverse with --theme dark), 1.3 s from the tap
 //   season  the Home season card (countdown) scrolled slowly through the bottom fade zone and out at the top,
 //           with the countdown's area measured in every frame (gold pixels: digits drawn or not)
-//   node android/qa/perf/interaction-film.cjs --root DIR --what theme|season --out DIR [--cpu 4] [--theme light]
+//   node android/qa/perf/interaction-film.cjs --root DIR --what theme|season --out DIR [--cpu 4] [--theme light] [--init FILE]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d };
 const ROOT = path.resolve(opt('root', path.join(__dirname, '../../assets'))), OUT = opt('out', 'film'), WHAT = opt('what', 'theme');
+const INIT = opt('init', null); // diagnostics: an extra init script (e.g. a test mode)
 const CPU = +opt('cpu', 4), THEME = opt('theme', 'light'), W = 393, H = 851;
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg' };
@@ -24,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const srv = await serve(), url = `http://127.0.0.1:${srv.address().port}/index.html`;
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(seed, ['ar', THEME, 'm']); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await ctx.addInitScript(seed, ['ar', THEME, 'm']); if (INIT) await ctx.addInitScript({ path: INIT }); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   p.on('pageerror', e => console.error('pageerror', e.message)); await p.goto(url); await p.waitForFunction(() => !document.documentElement.classList.contains('app-booting') && typeof view !== 'undefined' && view === 'home', null, { timeout: 120000 }).catch(async e => { console.error('state', await p.evaluate(() => [document.documentElement.className, typeof view !== 'undefined' && view])); throw e });
   await sleep(5000);
