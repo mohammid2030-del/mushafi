@@ -94,7 +94,9 @@ async function stepTap() {
     return { dpr: devicePixelRatio, inner: [innerWidth, innerHeight], chrome: (/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1], rect: [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10), zooms, belowRoot: z, centreZoomed: [(r.left + r.width / 2) * z, (r.top + r.height / 2) * z].map(v => Math.round(v * 10) / 10), view, label: e.textContent.trim() }; })()`);
   if (!quad || !pageBox) { shot('tap-no-quad'); return result({ step: 'tap', error: 'no layout quad for #n-quran', quads }); }
   const qx = (quad[0] + quad[2] + quad[4] + quad[6]) / 4, qy = (quad[1] + quad[3] + quad[5] + quad[7]) / 4;
-  const x = Math.round(qx * pageBox.dpr), y = Math.round(qy * pageBox.dpr);
+  // WebView 113 gives both the box and the quads before the CSS zoom (the first pass tapped off the screen with them);
+  // the drawn place, checked by eye on the screenshot, is the box centre times the zoom below the root: tap there
+  const x = Math.round(pageBox.centreZoomed[0] * pageBox.dpr), y = Math.round(pageBox.centreZoomed[1] * pageBox.dpr);
   fs.writeFileSync(path.join(OUT, 'tap-point.json'), JSON.stringify({ file: 'tap-before.png', x, y })); shot('tap-before');
   result({ step: 'tap', part: 'where', quadCss: quad.map(v => Math.round(v * 10) / 10), quadCentreCss: [qx, qy].map(v => Math.round(v * 10) / 10), tapPx: [x, y], uiautomator: cand.slice(0, 2), uiCount: nodes.length, page: pageBox,
     agree: Math.abs(pageBox.centreZoomed[0] - qx) < 3 && Math.abs(pageBox.centreZoomed[1] - qy) < 3 });

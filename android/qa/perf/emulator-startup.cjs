@@ -160,6 +160,8 @@ async function run(c, kind, round, opts = {}) {
   } else {
     const want = kind === 'widget' ? `!!window.__perf.readerDrawn` : kind === 'notify' ? `window.__perf.views.some(v => v[0] && v[0] !== 'home' && v[2])` : `!!document.querySelector('.wv-scr.on')`;
     while (Date.now() < end && !(await page.evaluate(want, 2000))) await sleep(100);
+    // first run: the welcome screen can be on long before the launch screen goes; wait for that too
+    if (kind === 'new') while (Date.now() < end && !('splash-hidden' in marks().m)) await sleep(1000);
   }
   await sleep(opts.frames ? 1500 : 300);
   if (kind === 'rotate') { fs.writeFileSync(path.join(OUT, `rotate-${c.name}-${round}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20000, maxBuffer: 64 << 20 })); sh('settings put system user_rotation 0'); }
@@ -179,6 +181,9 @@ async function run(c, kind, round, opts = {}) {
   const hit = (P.views || []).find(v => v[0] === 'mushaf' && v[2]);
   if (hit) { const clicks = (P.clicks || []).filter(t => t <= hit[1] + 5); r.touchOk = rel(clicks.length ? clicks[clicks.length - 1] : hit[1]); r.touchDrawn = rel(hit[2]); r.touchClicks = clicks.length; }
   r.mushafPage = rel(P.readerDrawn);
+  // did a tap open the old Quran screen (before the new Mushaf screen existed)?
+  r.oldScreen = (P.views || []).some(v => v[0] === 'quran'); r.views = (P.views || []).map(v => v[0]);
+  r.failures = Object.keys(m).filter(k => /failed/.test(k));
   if (kind === 'notify' || kind === 'widget') { const v = (P.views || []).find(v => v[0] && v[0] !== 'home' && v[2]); r.routeShown = kind === 'widget' ? rel(P.readerDrawn) : v ? rel(v[2]) : null; r.routeView = v ? v[0] : null; }
   return r;
 }
