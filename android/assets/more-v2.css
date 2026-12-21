@@ -130,6 +130,8 @@ body.dark .mo-tsa{color:#e2c179}
 /* changing the look: one soft cross-fade of the whole screen (see themeFade in more-v2.js) */
 html.theme-fading::view-transition-old(root),html.theme-fading::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
 html.theme-fading::view-transition-group(root){animation-duration:.5s}
-/* without View Transitions: the colours ease across instead of jumping */
-html.theme-easing body,html.theme-easing body *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease!important}
+/* changing the look without View Transitions: a veil in the new look's background, see themeFade in more-v2.js */
+.theme-veil{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:0;background:#f5eee0}
+.theme-veil.to-dark{background:#101013}
+html.theme-swap *,html.theme-swap *::before,html.theme-swap *::after{transition:none!important}
 .mo-in-done{animation:none!important}
