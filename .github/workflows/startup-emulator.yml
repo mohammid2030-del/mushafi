@@ -21,10 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # diagnostic pass: why taps do not reach the page (one round, cold; the full groups come back afterwards)
         part:
-          - { name: diag, cases: '["cold"]', extra: 'false', rounds: 1, diag: '1' }
-          - { name: diag-memory, cases: '[]', extra: 'true', rounds: 1, diag: '1', memrounds: 1 }
+          - { name: cold, cases: '["cold"]', extra: 'false' }
+          - { name: warm, cases: '["warm"]', extra: 'false' }
+          - { name: resume-offline-widget-notify, cases: '["resume","offline","widget","notify"]', extra: 'false' }
+          - { name: rotate-background-new, cases: '["rotate","background","new"]', extra: 'false' }
+          - { name: memory-frames, cases: '[]', extra: 'true' }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}
