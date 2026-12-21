@@ -2,8 +2,8 @@
    internal test build: Android StartupTrace.internal, iOS -DMUSHAFI_INTERNAL from TestFlight; production builds never
    load it). It lets the tester compare, on the real device, the Home scroll and the change of look in several ways, and
    measure 30 s of frames there:
-   - scroll fade: none (the app's default since the S25 Ultra measurements; build 234's JS fade was removed after them),
-     or the CSS scroll-driven version (below);
+   - Home scrolls with no fade (the scroll fades, build 234's and a CSS scroll-driven one, were removed after the
+     S25 Ultra measurements);
    - diagnosis toggles, each on its own: lanterns still, sun and rays still, every Home animation still (all stay
      visible, only their movement stops), the Ramadan countdown digits drawn plain (no gradient, no shadow);
    - change of look: the original easing (build 234), the veil (default on iPhone and iPad, and Android's fallback), or a
@@ -16,16 +16,15 @@
   const internal = window.MushafiInternalBuild === true || (() => { try { return R && typeof R.internalBuild === 'function' && R.internalBuild() === true } catch (e) { return false } })();
   if (!internal || window.perfLab) return;
   const root = document.documentElement;
-  // defaults = what the app does without the lab: no scroll fade; the change of look by View Transition on Android
+  // defaults = what the app does without the lab: the change of look by View Transition on Android
   // (the veil where unsupported), the veil on iPhone and iPad (more-v2.js themeFade)
   const IOS = window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios');
-  const DEF = { scroll: 'off', stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, theme: IOS ? 'veil' : 'vt' };
+  const DEF = { stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, theme: IOS ? 'veil' : 'vt' };
   // settings saved by an earlier test build: keys it no longer has are dropped, a value of the wrong kind is the default
   const load = () => {
     let saved = {}; try { saved = JSON.parse(localStorage.perfLab || '{}') || {} } catch (e) {}
     const o = Object.assign({}, DEF);
     for (const k of Object.keys(DEF)) if (saved && typeof saved[k] === typeof DEF[k]) o[k] = saved[k];
-    if (!['off', 'sda'].includes(o.scroll)) o.scroll = DEF.scroll;
     if (!['ease', 'veil', 'vt'].includes(o.theme)) o.theme = DEF.theme;
     return o;
   };
@@ -46,65 +45,12 @@
   ].join('\n');
   (document.head || root).appendChild(css);
 
-  // ---- the CSS scroll-driven fade. One animation per block: two on one element are refused by Chromium's compositor
-  // ("incompatible animations") and then run on the main thread. Its keyframes come from the block's height, so the curve
-  // is the JS one (opacity within 0.03 in the lab); rebuilt only when a block's size changes, never on scroll.
-  const SEL = '.hl-sky-slot>*,.sh-season>*,.hl-quick,.tk-cap,.hx-read,.hl-head,.hx-bento>*,.hx-tri>*,.hx-tools>*,.hx-ehsan,.hx-cap,.daily-dua-card,.home-footer';
-  const sda = (() => {
-    const ok = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'));
-    const SM = 'cubic-bezier(.3333,0,.6667,1)';        // exactly smoothstep, the JS fade's curve
-    const S = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
-    const pt = (p, e, up) => `${(p * 100).toFixed(3)}%{opacity:${e.toFixed(3)};translate:0 ${(up ? -(1 - e) * 10 : (1 - e) * 26).toFixed(2)}px;scale:${(.96 + .04 * e).toFixed(4)}}`;
-    const frames = L => {
-      const a = 26 / L, b = 170 / L, c = (L - 170) / L, d = (L - 10) / L, P = v => (v * 100).toFixed(3) + '%';
-      const IN = 'opacity:0;translate:0 26px;scale:.96', MID = 'opacity:1;translate:0 0;scale:1', OUT = 'opacity:0;translate:0 -10px;scale:.96';
-      if (b <= c) return `0%{${IN}}${P(a)}{${IN};animation-timing-function:${SM}}${P(b)}{${MID}}${P(c)}{${MID};animation-timing-function:${SM}}${P(d)}{${OUT}}100%{${OUT}}`;
-      let k = ''; for (let i = 0; i <= 24; i++) { const p = i / 24, inn = cl((p * L - 26) / 144), out = cl((L - p * L - 10) / 160); k += pt(p, S(Math.min(inn, out)), out < inn) } return k;
-    };
-    const style = document.createElement('style'); style.id = 'perf-lab-sda';
-    const base = `@media (prefers-reduced-motion:no-preference){html.hsf-sda #app :is(${SEL}){animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;animation-timeline:view(block 0px var(--hsf-end,110px));animation-range:cover 0% cover 100%}}`;
-    let on = false, made = new Set(), rules = '', q = 0, ro = null, mo = null;
-    function build() {
-      if (!on) return;
-      const nav = document.querySelector('nav.glass-nav'), r = nav && nav.getBoundingClientRect(), bot = r && r.height ? r.top : innerHeight - 80;
-      const end = Math.max(0, Math.round(innerHeight - Math.min(innerHeight, bot + 30))); root.style.setProperty('--hsf-end', end + 'px');
-      const port = innerHeight - end; let add = '';
-      document.querySelectorAll('#app :is(' + SEL + ')').forEach(el => {
-        if (!el.__pl) { el.__pl = 1; ro && ro.observe(el) }
-        const h = Math.round(el.offsetHeight); if (!h) return;
-        const n = 'plsda' + (port + h); if (!made.has(n)) { made.add(n); add += `@keyframes ${n}{${frames(port + h)}}` }
-        if (el.style.animationName !== n) el.style.animationName = n;
-      });
-      if (add) { rules += add; style.textContent = base + rules }
-    }
-    const later = () => { if (on && !q) q = requestAnimationFrame(() => { q = 0; build() }) };
-    return {
-      ok,
-      start() {
-        if (!ok || on) return; on = true;
-        style.textContent = base + rules; (document.head || root).appendChild(style);
-        root.classList.add('hsf-sda');
-        ro = new ResizeObserver(later);
-        const app = document.getElementById('app'); if (app) { mo = new MutationObserver(later); mo.observe(app, { childList: true }) }
-        addEventListener('resize', later); later();
-      },
-      stop() {
-        if (!on) return; on = false; root.classList.remove('hsf-sda');
-        if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = mo = null; removeEventListener('resize', later);
-        document.querySelectorAll('#app :is(' + SEL + ')').forEach(el => { el.__pl = 0; el.style.animationName = '' });
-        style.remove();
-      },
-    };
-  })();
-
-  // What actually runs: a choice this engine cannot do falls back (CSS scroll fade → the original; cross-fade → the veil),
+  // What actually runs: a choice this engine cannot do falls back (cross-fade → the veil),
   // and the report says both what was chosen and what ran.
   const vtOK = typeof document.startViewTransition === 'function';
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } };
-  const eff = () => ({ scroll: st.scroll === 'sda' && !sda.ok ? 'off' : st.scroll, theme: reduced() ? 'instant' : st.theme === 'vt' && !vtOK ? 'veil' : st.theme });
+  const eff = () => ({ theme: reduced() ? 'instant' : st.theme === 'vt' && !vtOK ? 'veil' : st.theme });
   function apply() {
-    const e = eff();
-    if (e.scroll === 'sda') sda.start(); else sda.stop();
     root.classList.toggle('pl-still-lanterns', !!st.stillLanterns);
     root.classList.toggle('pl-still-sky', !!st.stillSky);
     root.classList.toggle('pl-still-all', !!st.stillAll);
@@ -114,16 +60,15 @@
   // more-v2.js themeFade reports the way it actually changed the look: 'ease' | 'veil' | 'vt' | 'instant'
   let themeLast = '';
   window.perfLabThemeRan = used => { themeLast = used; if (run) run.themeRuns.push(used) };
-  const SC = { sda: 'التلاشي بـ CSS المرتبط بالتمرير', off: 'بلا تلاشي (الافتراضي)' };
   const ST = { delay: 'قبل البدء', ui: 'خيط الواجهة (يشمل تجهيز WebView)', sync: 'المزامنة', command: 'أوامر الرسم', swap: 'تبديل الإطار', gpu: 'المعالج الرسومي' };
   const TS = ['طبيعية', 'خفيفة', 'متوسطة', 'شديدة', 'حرجة', 'طارئة', 'إيقاف'];
   const TH = { veil: 'B الإصلاح الجديد (طبقة التغطية)', ease: 'A الأصلي (234)', vt: 'C تلاشٍ متزامن (View Transitions)', instant: 'فوري (تقليل الحركة مفعّل في النظام)' };
   const label = () => {
     const e = eff();
-    const sc = SC[st.scroll] + (e.scroll !== st.scroll ? ` ← نُفّذ: ${SC[e.scroll]} (غير مدعوم هنا)` : '');
+    const sc = 'بلا تلاشي';
     const extra = [st.stillLanterns && 'الفوانيس ثابتة', st.stillSky && 'الشمس والأشعة ثابتة', st.stillAll && 'كل الحركات ثابتة', st.plainDigits && 'أرقام رمضان بلا تدرج وظل'].filter(Boolean);
     const th = TH[st.theme] + (e.theme !== st.theme ? ` ← نُفّذ: ${TH[e.theme]}${e.theme === 'veil' ? ' (View Transitions غير مدعوم هنا)' : ''}` : '');
-    return { sc, extra, th, chosen: { scroll: st.scroll, theme: st.theme }, ran: e, vt: vtOK, sdaOK: sda.ok };
+    return { sc, extra, th, chosen: { theme: st.theme }, ran: e, vt: vtOK };
   };
 
   // ---- the 30 s measurement: the page's own frames (requestAnimationFrame), long tasks and long animation frames where
@@ -270,21 +215,19 @@
     app.innerHTML = `<div class="pl">${heading}
       <style>.pl{padding:0 16px calc(170px + env(safe-area-inset-bottom,0px))}.pl .pl-hist{margin:6px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1);font-size:12px;line-height:1.6}.pl .pl-hist b{font-size:13px}.pl h3{margin:18px 4px 8px;font-size:15px}.pl .pl-row{width:100%;display:flex;align-items:center;gap:10px;text-align:start}.pl .pl-row small{display:block;opacity:.7;font-size:12px;margin-top:2px}.pl .pl-row.on{outline:2px solid #c99d52;outline-offset:-2px}.pl .pl-mark{margin-inline-start:auto;color:#c99d52}.pl-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pl-btns button{flex:1 1 30%;padding:12px 8px;border-radius:14px;border:1px solid rgba(201,157,82,.5);background:rgba(201,157,82,.12);color:inherit;font:inherit}.pl pre{font-family:inherit;white-space:pre-wrap;direction:rtl;font-size:12px;line-height:1.6;background:rgba(127,127,127,.1);border-radius:14px;padding:12px}</style>
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
-      <p style="margin:0 4px;font-size:12px;opacity:.75">الافتراضي: بلا تلاشي التمرير (2)، وللثيم ${DEF.theme === 'vt' ? 'C (وB إن لم يُدعم)' : 'B'}. ${vtOK ? 'هذا الجهاز يدعم View Transitions.' : 'هذا الجهاز لا يدعم View Transitions: خيار التلاشي المتزامن يعمل بالإصلاح الجديد.'}</p>
-      <h3>تمرير الرئيسية</h3>
-      ${opt(st.scroll === 'sda', '1 · الوضع المحسّن (CSS مرتبط بالتمرير)', sda.ok ? 'نفس المنحنى، يعمل على المُركِّب' : 'غير مدعوم على هذا المحرك: يبقى بلا تلاشٍ', "perfLab.set('scroll','sda')")}
-      ${opt(st.scroll === 'off', '2 · بلا تلاشي التمرير (الافتراضي)', 'الكتل تظهر كاملة، مع حركة دخولها الأولى فقط', "perfLab.set('scroll','off')")}
-      ${opt(st.stillLanterns, '3 · إيقاف حركة الفوانيس', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillLanterns')")}
-      ${opt(st.stillSky, '4 · إيقاف حركة الشمس والأشعة', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillSky')")}
-      ${opt(st.stillAll, '5 · إيقاف جميع الحركات الزخرفية (تشخيص)', 'كل ما يتحرك في الرئيسية يثبت ويبقى ظاهرًا', "perfLab.flip('stillAll')")}
-      ${opt(st.plainDigits, '6 · أرقام رمضان دون التدرج والظل (تشخيص)', 'لون ذهبي واحد بدل التدرج والظل', "perfLab.flip('plainDigits')")}
+      <p style="margin:0 4px;font-size:12px;opacity:.75">التمرير بلا تلاشٍ دائمًا. الافتراضي للثيم ${DEF.theme === 'vt' ? 'C (وB إن لم يُدعم)' : 'B'}. ${vtOK ? 'هذا الجهاز يدعم View Transitions.' : 'هذا الجهاز لا يدعم View Transitions: خيار التلاشي المتزامن يعمل بالإصلاح الجديد.'}</p>
+      <h3>تشخيص حركات الرئيسية</h3>
+      ${opt(st.stillLanterns, '1 · إيقاف حركة الفوانيس', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillLanterns')")}
+      ${opt(st.stillSky, '2 · إيقاف حركة الشمس والأشعة', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillSky')")}
+      ${opt(st.stillAll, '3 · إيقاف جميع الحركات الزخرفية (تشخيص)', 'كل ما يتحرك في الرئيسية يثبت ويبقى ظاهرًا', "perfLab.flip('stillAll')")}
+      ${opt(st.plainDigits, '4 · أرقام رمضان دون التدرج والظل (تشخيص)', 'لون ذهبي واحد بدل التدرج والظل', "perfLab.flip('plainDigits')")}
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
       <h3>تبديل الوضع الداكن والفاتح</h3>
       ${opt(st.theme === 'ease', 'A · الأصلي (234)', 'تدرّج ألوان كل العناصر', "perfLab.set('theme','ease')")}
       ${opt(st.theme === 'veil', `B · طبقة التغطية${DEF.theme === 'veil' ? ' (الافتراضي)' : ' (البديل عند عدم دعم C)'}`, 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
       ${opt(st.theme === 'vt', `C · تلاشٍ متزامن دون شاشة فارغة${DEF.theme === 'vt' ? ' (الافتراضي)' : ''}`, typeof document.startViewTransition === 'function' ? 'View Transitions: صورة الثيم القديم تتلاشى فوق الجديد' : 'غير مدعوم هنا: يُستخدم الإصلاح الجديد', "perfLab.set('theme','vt')")}
       <h3>قياس الأداء (30 ثانية)</h3>
-      <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت. في القياس التلقائي يمرّر التطبيق بنفسه بنفس الطريقة كل مرة، فلا تلمس الشاشة. للمقارنة: كرر كل خيار 3 مرات بالتناوب (1، 3، 1، 3…) والجهاز غير ساخن وغير موصول بالشاحن.</p>
+      <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت. في القياس التلقائي يمرّر التطبيق بنفسه بنفس الطريقة كل مرة، فلا تلمس الشاشة. للمقارنة: كرر كل خيار 3 مرات بالتناوب والجهاز غير ساخن وغير موصول بالشاحن.</p>
       <div class="pl-btns"><button type="button" onclick="perfLab.measure()">${run ? 'القياس جارٍ…' : 'بدء القياس (تمرير يدوي)'}</button><button type="button" onclick="perfLab.measure(true)">قياس بتمرير تلقائي موحّد</button><button type="button" onclick="perfLab.show()">عرض النتائج</button><button type="button" onclick="perfLab.copy()">نسخ التقرير</button></div>
       <pre id="pl-out">${E(report(last))}</pre>
       <h3>سجل القياسات (${hist.length} من ${HIST} · على هذا الجهاز فقط)</h3>
