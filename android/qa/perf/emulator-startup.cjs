@@ -83,10 +83,15 @@ const HOOK = `(() => { if (window.__perf) return 'again'; const P = window.__per
   P.last = P.v0; const look = () => { const cur = v(); if (cur !== P.last) { P.last = cur; const e = [cur, t(), 0]; P.views.push(e); requestAnimationFrame(() => requestAnimationFrame(() => { e[2] = t(); })); }
     if (!P.reader && document.querySelector('#app .mushaf-reader')) { P.reader = t(); requestAnimationFrame(() => requestAnimationFrame(() => P.readerDrawn = t())); } };
   new MutationObserver(look).observe(document.body || document.documentElement, { childList: true, subtree: true }); look(); return 'ok'; })()`;
-const CENTER = sel => `(() => { const e = ${sel}; if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round((r.left + r.width / 2) * devicePixelRatio), Math.round((r.top + r.height / 2) * devicePixelRatio)]; })()`;
+// The Android interface is scaled with CSS zoom (text-size.js). WebView before 128 gives element boxes without that zoom;
+// later ones give them on the screen already. ZOOMED turns a box centre into the point on the screen either way.
+const ZOOMED = `const zoomed = e => { const v = +((/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1] || 999); let z = 1; if (v < 128) for (let a = e; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+  const r = e.getBoundingClientRect(); return { x: (r.left + r.width / 2) * z, y: (r.top + r.height / 2) * z, w: r.width }; };`;
+const CENTER = sel => `(() => { ${ZOOMED} const e = ${sel}; if (!e) return null; const c = zoomed(e); return [Math.round(c.x * devicePixelRatio), Math.round(c.y * devicePixelRatio)]; })()`;
 // the bottom bar's «المصحف» only once it is on the screen and nothing in the page covers it (early on it can sit below the edge)
-const NAV_MUSHAF = `(() => { const e = document.getElementById('n-quran'); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-  if (!r.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null; const h = document.elementFromPoint(x, y); if (!h || !(e.contains(h) || h.contains(e))) return null;
+const NAV_MUSHAF = `(() => { ${ZOOMED} const e = document.getElementById('n-quran'); if (!e) return null; const { x, y, w } = zoomed(e);
+  if (!w || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null; const hits = h => h && (e.contains(h) || h.contains(e)), r = e.getBoundingClientRect();
+  if (!hits(document.elementFromPoint(x, y)) && !hits(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return null;
   return [Math.round(x * devicePixelRatio), Math.round(y * devicePixelRatio)]; })()`;
 const CONTINUE = CENTER(`[...document.querySelectorAll('#app button,#app [onclick]')].find(b => /أكمل من حيث وقفت/.test(b.textContent))`);
 
