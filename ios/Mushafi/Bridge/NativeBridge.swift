@@ -30,7 +30,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     /// Fire-and-forget methods; results come back through `window.on…` callbacks.
     static var asyncMethods: [String] {
         var list = [
-            "startupReady", "setLaunchWelcomed", "setAppTheme", "setUiLanguage", "setReading", "setStoryReading",
+            "startupReady", "startupFailed", "setLaunchWelcomed", "setAppTheme", "setUiLanguage", "setReading", "setStoryReading",
             "haptic", "copyText", "shareText", "setKeepAwakeReading",
             "openSourceUrl", "openWeatherReference", "openRecitationReference", "openSupportPage", "contactDeveloper", "openEhsanDonation",
             "exportAppBackup", "importAppBackup",
@@ -166,6 +166,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         switch method {
         // Shell
         case "startupReady": shell?.pageReady()
+        case "startupFailed": shell?.startupFailed(a.string(0) ?? "")
         case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
         case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
         case "setLaunchWelcomed": LaunchCurtain.setWelcomed(a.bool(0))
