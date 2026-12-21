@@ -118,9 +118,18 @@ jobs:
           cmp -s "$RUNNER_TEMP/previous.apk.cert" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk.cert" || { echo "::error::Signing certificate differs from the previous test APK"; exit 1; }
           echo "Same signing certificate as the previous test APK."
           cp "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" "$RUNNER_TEMP/new.apk"
+          # this build replaces the internal test 235 with 236; the versions are read from the APKs themselves
+          vc() { "$BT/aapt2" dump badging "$1" | head -1 | grep -o "versionCode='[0-9]*'" | grep -o '[0-9][0-9]*'; }
+          PREV_VC=$(vc "$RUNNER_TEMP/previous.apk"); NEW_VC=$(vc "$RUNNER_TEMP/new.apk")
+          echo "previous test APK: versionCode $PREV_VC · this build: versionCode $NEW_VC"
+          [ "$PREV_VC" = 235 ] || { echo "::error::the previous test APK is versionCode $PREV_VC, expected 235"; exit 1; }
+          [ "$NEW_VC" = 236 ] || { echo "::error::this build is versionCode $NEW_VC, expected 236"; exit 1; }
+          echo "PREV_VC=$PREV_VC" >> "$GITHUB_ENV"; echo "NEW_VC=$NEW_VC" >> "$GITHUB_ENV"
+          printf '%s %s\n' "$PREV_VC" "$NEW_VC" > "$RUNNER_TEMP/vc"
           cat > "$RUNNER_TEMP/upgrade-test.sh" <<'SH'
           set -e
           T="$1"; P=com.mohammedasif.mushafi
+          read PREV_VC NEW_VC < "$T/vc"
           adb install "$T/previous.apk" | tail -1
           adb shell am start -W -n $P/com.mushafi.app.MainActivity | tail -1
           sleep 25
@@ -133,8 +142,8 @@ jobs:
           adb install -r "$T/new.apk" | tail -1
           after=$(adb shell dumpsys package $P | grep -E "versionCode|firstInstallTime" | tr -s ' ' | tr '\n' ' ')
           echo "after: $after"
-          echo "$before" | grep -q "versionCode=234" || { echo "::error::the previous test APK is not versionCode 234"; exit 1; }
-          echo "$after" | grep -q "versionCode=235" || { echo "::error::not versionCode 235 after the update"; exit 1; }
+          echo "$before" | grep -q "versionCode=$PREV_VC " || { echo "::error::the installed test build is not versionCode $PREV_VC"; exit 1; }
+          echo "$after" | grep -q "versionCode=$NEW_VC " || { echo "::error::not versionCode $NEW_VC after the update"; exit 1; }
           [ "$(echo "$before" | grep -o 'firstInstallTime=[^ ]*')" = "$(echo "$after" | grep -o 'firstInstallTime=[^ ]*')" ] || { echo "::error::reinstalled instead of updated"; exit 1; }
           adb shell cat /data/data/$P/files/qa-upgrade-marker | grep -q upgrade-marker || { echo "::error::app data lost"; exit 1; }
           adb shell ls /data/data/$P | grep -q app_webview || { echo "::error::WebView storage lost"; exit 1; }
@@ -160,12 +169,12 @@ jobs:
       - name: Private draft release
         run: |
           set -e
-          # the previous internal draft (234) is kept, renamed, so its APK stays available; only this name is reused
+          # the previous internal draft ($PREV_VC) is kept, renamed, so its APK stays available; only this name is reused
           for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "google-play-test-hardening") | .id'); do
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="google-play-test-hardening-234" -f tag_name="google-play-test-hardening-234-draft" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="google-play-test-hardening-$PREV_VC" -f tag_name="google-play-test-hardening-$PREV_VC-draft" > /dev/null
           done
           gh release create google-play-test-hardening-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play-test-hardening" \
-            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 235, internal test options on). The -play-test.apk is the same build, signed with the upload key, for installing by hand on test phones. Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
+            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode $NEW_VC, internal test options on). The -play-test.apk is the same build, signed with the upload key, for installing by hand on test phones. Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
       - name: Clean up the key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp" "$RUNNER_TEMP/previous.apk" "$RUNNER_TEMP/new.apk"
