@@ -28,18 +28,21 @@
   function themeFade(v) {
     if (!['light', 'dark', 'system'].includes(v)) return;
     const swap = () => { try { localStorage.themeMode = v; } catch (e) {} safe(() => applyAppTheme()); };
+    // perf-lab (internal builds only) records which way the change actually ran; absent everywhere else.
+    const ran = m => safe(() => typeof window.perfLabThemeRan === 'function' && window.perfLabThemeRan(m));
     const still = safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (still) return swap();
+    if (still) { ran('instant'); return swap(); }
     // Internal test builds only (More › «اختبار سلاسة الواجهة», perf-lab.js): the tester may pick the old easing ('ease')
     // or a View Transition cross-fade ('vt') to compare on the device; otherwise, and everywhere else, the veil below.
     const h = document.documentElement;
     const mode = safe(() => typeof window.perfLabThemeMode === 'function' && window.perfLabThemeMode()) || 'veil';
-    if (mode === 'ease') { h.classList.add('theme-easing'); swap(); setTimeout(() => h.classList.remove('theme-easing'), 600); return; }
+    if (mode === 'ease') { ran('ease'); h.classList.add('theme-easing'); swap(); setTimeout(() => h.classList.remove('theme-easing'), 600); return; }
     if (mode === 'vt' && typeof document.startViewTransition === 'function') {
       h.classList.add('theme-fading');
       const t = safe(() => document.startViewTransition(() => { h.classList.add('theme-swap'); swap(); }));
       const done = () => h.classList.remove('theme-fading', 'theme-swap');
-      if (!t) { done(); return swap(); }
+      if (!t) { done(); ran('instant'); return swap(); }
+      ran('vt');
       t.ready.catch(() => {}).then(() => requestAnimationFrame(() => h.classList.remove('theme-swap')));
       t.finished.catch(() => {}).then(done);
       return;
@@ -51,7 +54,8 @@
     const dark = v === 'dark' || (v === 'system' && !!safe(() => autoThemeIsDark()));
     safe(() => document.querySelector('.theme-veil')?.remove());
     const veil = document.createElement('div');
-    if (typeof veil.animate !== 'function') return swap();
+    if (typeof veil.animate !== 'function') { ran('instant'); return swap(); }
+    ran('veil');
     veil.className = 'theme-veil' + (dark ? ' to-dark' : ''); veil.setAttribute('aria-hidden', 'true');
     document.body.appendChild(veil);
     let under = false;
