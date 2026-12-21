@@ -5,7 +5,7 @@
 // they are not phone timings. Usage (repository root):
 //   node android/qa/perf/interaction-bench.cjs [--root DIR] [--runs 3] [--cpu 4] [--w 393 --h 851 --dpr 2.75]
 //        [--theme light|dark] [--lang ar|en] [--scale m]  (uiTextSize key) [--only scroll,theme] [--cycles 4] [--json OUT]
-//        [--init FILE] [--css TEXT]   (diagnostic variants only)
+//        [--init FILE] [--css TEXT]   (diagnostic variants only)  [--gesture touch|mouse] (touch falls back to mouse if it does not scroll)
 // Frames: presented and dropped frames from the compositor's own frame reports (PipelineReporter), the interval
 // between presented frames (P50/P95/P99/worst), and requestAnimationFrame intervals on the page. Main thread: long
 // tasks (> 50 ms), tasks over one frame at 60 Hz (16.67 ms) and at 120 Hz (8.33 ms), style recalculation (count,
@@ -81,16 +81,24 @@ async function layers(cdp) {
   await cdp.send('LayerTree.enable'); const ls = await Promise.race([got, sleep(3000).then(() => [])]); await cdp.send('LayerTree.disable');
   const drawn = ls.filter(l => l.drawsContent); return { n: ls.length, drawn: drawn.length, mb: drawn.reduce((a, l) => a + l.width * l.height * 4 * DPR * DPR, 0) / 1048576 };
 }
+// Some headless Chromium builds ignore synthetic touch scrolls (even on a plain page): the first stroke is checked and,
+// if the page did not move, the rest use the synthetic wheel-type gesture (also scrolled by the compositor). The
+// distance actually scrolled is reported, so a run that did not scroll can never pass for one that did.
 async function scroll(p, cdp) {
   const top = await p.evaluate(() => ({ max: document.scrollingElement.scrollHeight - innerHeight, y: scrollY }));
-  const dist = Math.min(1500, top.max - 10); const out = { max: top.max, dist };
+  const dist = Math.min(1500, top.max - 10); const out = { max: top.max, dist, gesture: opt('gesture', 'touch'), moved: 0 };
+  const stroke = async (y, d) => {
+    const y0 = await p.evaluate(() => scrollY);
+    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(W / 2), y: Math.round(H * y), yDistance: d, speed: 1400, gestureSourceType: out.gesture, repeatCount: 1 });
+    await sleep(250);
+    const m = Math.abs(await p.evaluate(() => scrollY) - y0); out.moved += m; return m;
+  };
   for (let c = 0; c < CYCLES; c++) {
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(W / 2), y: Math.round(H * 0.7), yDistance: -dist, speed: 1400, gestureSourceType: 'touch', repeatCount: 1 });
-    await sleep(250);
+    if (!await stroke(0.7, -dist) && c === 0 && out.gesture === 'touch') { out.gesture = 'mouse'; await stroke(0.7, -dist) }
     if (c === 0 && LAYERS) out.midLayers = await layers(cdp);
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(W / 2), y: Math.round(H * 0.3), yDistance: dist, speed: 1400, gestureSourceType: 'touch', repeatCount: 1 });
-    await sleep(250);
+    await stroke(0.3, dist);
   }
+  if (!out.moved) console.error('the page did not scroll: scroll numbers are not valid');
   return out;
 }
 // theme: from More, the look's own control; every frame the colours of sampled elements are read
@@ -135,7 +143,7 @@ async function theme(p, to) {
     if (ONLY.includes('scroll')) {
       const topLayers = LAYERS ? await layers(cdp) : null; await start();
       const { events, out } = await traced(cdp, () => scroll(p, cdp)); const pr = await stop();
-      res.scen.scroll = { ...analyse(events, pr.d, pr.long), topLayers, midLayers: out.midLayers, dist: out.dist };
+      res.scen.scroll = { ...analyse(events, pr.d, pr.long), topLayers, midLayers: out.midLayers, dist: out.dist, moved: out.moved, gesture: out.gesture };
     }
     if (ONLY.includes('theme')) {
       await p.evaluate(() => { scrollTo(0, 0); moreHome() }); await sleep(2500);
