@@ -23,8 +23,9 @@ jobs:
         part:
           # the tap method was checked first (diag: UI Automator and the screenshot agree on the place; the tap opens the final Mushaf screen)
           # failures-nav again: in run 50745305596 the emulator itself went away 2 min into the nav step (adb "closed", device not found)
+          # panel and compat done in run 50757736938; the retry alone again (the launcher's dialog hid the button from UI Automator)
           # the new failure panel only: screenshots per reason and language, retry without a reload loop, the WebView-update case
-          - { name: panel, builds: 'B D F', verify: 'panel,retry,compat', cases: '[]', minutes: 35, emulator: 22 }
+          - { name: retry, builds: 'D', verify: 'retry', cases: '[]', minutes: 25, emulator: 14 }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

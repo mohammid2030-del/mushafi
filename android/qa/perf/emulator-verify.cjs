@@ -199,7 +199,7 @@ async function stepPanel() {
 async function stepRetry() {
   const pkg = PKG.D; if (!await seed(pkg)) return result({ step: 'retry', error: 'seed failed' });
   await cold(pkg, 1500); const got = await until(() => marks().m['splash-failed-5'], 60000); await sleep(1500); clearSystemDialog(); shot('retry-before');
-  const node = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text) || /^(Retry|إعادة المحاولة)$/i.test(n.desc));
+  let node = null; for (let i = 0; i < 4 && !node; i++) { clearSystemDialog(); node = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text) || /^(Retry|إعادة المحاولة)$/i.test(n.desc)); if (!node) await sleep(2000); }
   if (!got || !node) return result({ step: 'retry', error: 'no panel or no retry', reported: !!got, button: !!node });
   const before = marks().all.filter(n => n === 'web-start').length;
   sh(`input tap ${Math.round((node.x0 + node.x1) / 2)} ${Math.round((node.y0 + node.y1) / 2)}`); await sleep(30000); clearSystemDialog(); shot('retry-after');
