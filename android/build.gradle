@@ -4,7 +4,7 @@ android {
  namespace 'com.mushafi.app'
  compileSdk 36
  buildToolsVersion '36.0.0'
- defaultConfig { applicationId 'com.mushafi.app'; minSdk 23; targetSdk 36; versionCode 234; versionName '3.1.74'; multiDexEnabled true; testInstrumentationRunner 'com.mushafi.qa.CloudInstrumentation' }
+ defaultConfig { applicationId 'com.mushafi.app'; minSdk 23; targetSdk 36; versionCode 235; versionName '3.1.74'; multiDexEnabled true; testInstrumentationRunner 'com.mushafi.qa.CloudInstrumentation' }
  // Internal test builds only (-PmushafiInternal, passed by the play-test-hardening workflow): in-app test options such as
  // the launch screen's minimum (StartupTrace.internal). Production builds never pass it, so the resource does not exist there.
  if (project.hasProperty('mushafiInternal')) defaultConfig { resValue 'bool', 'mushafi_internal', 'true' }
