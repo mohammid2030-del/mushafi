@@ -198,8 +198,13 @@ async function stepPanel() {
 }
 async function stepRetry() {
   const pkg = PKG.D; if (!await seed(pkg)) return result({ step: 'retry', error: 'seed failed' });
+  // where the button is: the same panel (reason 5, same build, same language) in preview, where UI Automator can read it
+  sh('am force-stop ' + pkg); await sleep(1200); sh(`am start -n ${pkg}/${ACT} --ei launchFailurePreview 5`); await sleep(4000);
+  let place = null; for (let i = 0; i < 4 && !place; i++) { clearSystemDialog(); place = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text)); if (!place) await sleep(2000); }
+  result({ step: 'retry', part: 'place', place });
   await cold(pkg, 1500); const got = await until(() => marks().m['splash-failed-5'], 60000); await sleep(1500); clearSystemDialog(); shot('retry-before');
   let node = null; for (let i = 0; i < 4 && !node; i++) { clearSystemDialog(); node = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text) || /^(Retry|إعادة المحاولة)$/i.test(n.desc)); if (!node) await sleep(2000); }
+  if (!node && place) { node = place; result({ step: 'retry', part: 'tap at the preview place', dump: sh('uiautomator dump /sdcard/ui2.xml', 60000).trim().slice(0, 200) }); }
   if (!got || !node) return result({ step: 'retry', error: 'no panel or no retry', reported: !!got, button: !!node });
   const before = marks().all.filter(n => n === 'web-start').length;
   sh(`input tap ${Math.round((node.x0 + node.x1) / 2)} ${Math.round((node.y0 + node.y1) / 2)}`); await sleep(30000); clearSystemDialog(); shot('retry-after');
