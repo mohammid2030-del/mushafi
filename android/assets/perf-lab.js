@@ -6,7 +6,8 @@
      app no longer loads: loaded here on demand), or the CSS scroll-driven version (below);
    - diagnosis toggles, each on its own: lanterns still, sun and rays still, every Home animation still (all stay
      visible, only their movement stops), the Ramadan countdown digits drawn plain (no gradient, no shadow);
-   - change of look: the original easing (build 234), the veil (default), or a View Transition cross-fade.
+   - change of look: the original easing (build 234), the veil (default on iPhone and iPad, and Android's fallback), or a
+     View Transition cross-fade (default on Android).
    Everything is kept in localStorage.perfLab on this device only; nothing is sent anywhere. The measurement keeps its
    numbers in memory and, for the last report only, in localStorage.perfLabLast. */
 (() => {
@@ -15,7 +16,10 @@
   const internal = window.MushafiInternalBuild === true || (() => { try { return R && typeof R.internalBuild === 'function' && R.internalBuild() === true } catch (e) { return false } })();
   if (!internal || window.perfLab) return;
   const root = document.documentElement;
-  const DEF = { scroll: 'off', stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, theme: 'veil' };
+  // defaults = what the app does without the lab: no scroll fade; the change of look by View Transition on Android
+  // (the veil where unsupported), the veil on iPhone and iPad (more-v2.js themeFade)
+  const IOS = window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios');
+  const DEF = { scroll: 'off', stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, theme: IOS ? 'veil' : 'vt' };
   const load = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.perfLab || '{}')) } catch (e) { return Object.assign({}, DEF) } };
   let st = load();
   const save = () => { try { localStorage.perfLab = JSON.stringify(st) } catch (e) {} };
@@ -222,7 +226,7 @@
     app.innerHTML = `<div class="pl">${heading}
       <style>.pl{padding:0 16px calc(170px + env(safe-area-inset-bottom,0px))}.pl .pl-hist{margin:6px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1);font-size:12px;line-height:1.6}.pl .pl-hist b{font-size:13px}.pl h3{margin:18px 4px 8px;font-size:15px}.pl .pl-row{width:100%;display:flex;align-items:center;gap:10px;text-align:start}.pl .pl-row small{display:block;opacity:.7;font-size:12px;margin-top:2px}.pl .pl-row.on{outline:2px solid #c99d52;outline-offset:-2px}.pl .pl-mark{margin-inline-start:auto;color:#c99d52}.pl-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pl-btns button{flex:1 1 30%;padding:12px 8px;border-radius:14px;border:1px solid rgba(201,157,82,.5);background:rgba(201,157,82,.12);color:inherit;font:inherit}.pl pre{font-family:inherit;white-space:pre-wrap;direction:rtl;font-size:12px;line-height:1.6;background:rgba(127,127,127,.1);border-radius:14px;padding:12px}</style>
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
-      <p style="margin:0 4px;font-size:12px;opacity:.75">الافتراضي: بلا تلاشي التمرير (3) والإصلاح الجديد للثيم. ${vtOK ? 'هذا الجهاز يدعم View Transitions.' : 'هذا الجهاز لا يدعم View Transitions: خيار التلاشي المتزامن يعمل بالإصلاح الجديد.'}</p>
+      <p style="margin:0 4px;font-size:12px;opacity:.75">الافتراضي: بلا تلاشي التمرير (3)، وللثيم ${DEF.theme === 'vt' ? 'C (وB إن لم يُدعم)' : 'B'}. ${vtOK ? 'هذا الجهاز يدعم View Transitions.' : 'هذا الجهاز لا يدعم View Transitions: خيار التلاشي المتزامن يعمل بالإصلاح الجديد.'}</p>
       <h3>تمرير الرئيسية</h3>
       ${opt(st.scroll === 'js', '1 · التلاشي الأصلي (234)', 'التلاشي بجافاسكربت كما في 234، للمقارنة فقط', "perfLab.set('scroll','js')")}
       ${opt(st.scroll === 'sda', '2 · الوضع المحسّن (CSS مرتبط بالتمرير)', sda.ok ? 'نفس المنحنى، يعمل على المُركِّب' : 'غير مدعوم على هذا المحرك: يبقى بلا تلاشٍ', "perfLab.set('scroll','sda')")}
@@ -234,8 +238,8 @@
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">8 · إعادة كل الخيارات إلى الافتراضي</button></div>
       <h3>تبديل الوضع الداكن والفاتح</h3>
       ${opt(st.theme === 'ease', 'A · الأصلي (234)', 'تدرّج ألوان كل العناصر', "perfLab.set('theme','ease')")}
-      ${opt(st.theme === 'veil', 'B · الإصلاح الجديد (الافتراضي)', 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
-      ${opt(st.theme === 'vt', 'C · تلاشٍ متزامن دون شاشة فارغة', typeof document.startViewTransition === 'function' ? 'View Transitions: صورة الثيم القديم تتلاشى فوق الجديد' : 'غير مدعوم هنا: يُستخدم الإصلاح الجديد', "perfLab.set('theme','vt')")}
+      ${opt(st.theme === 'veil', `B · طبقة التغطية${DEF.theme === 'veil' ? ' (الافتراضي)' : ' (البديل عند عدم دعم C)'}`, 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
+      ${opt(st.theme === 'vt', `C · تلاشٍ متزامن دون شاشة فارغة${DEF.theme === 'vt' ? ' (الافتراضي)' : ''}`, typeof document.startViewTransition === 'function' ? 'View Transitions: صورة الثيم القديم تتلاشى فوق الجديد' : 'غير مدعوم هنا: يُستخدم الإصلاح الجديد', "perfLab.set('theme','vt')")}
       <h3>قياس الأداء (30 ثانية)</h3>
       <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت.</p>
       <div class="pl-btns"><button type="button" onclick="perfLab.measure()">${run ? 'القياس جارٍ…' : 'بدء القياس'}</button><button type="button" onclick="perfLab.show()">عرض النتائج</button><button type="button" onclick="perfLab.copy()">نسخ التقرير</button></div>
