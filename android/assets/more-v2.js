@@ -18,9 +18,9 @@
     return `<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="${r}" class="bg"/><circle cx="21" cy="21" r="${r}" class="fg${done ? ' done' : ''}" style="stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${c.toFixed(1)}" data-to="${(c * (1 - Math.min(1, f))).toFixed(1)}"/></svg>`;
   }
 
-  /* The look changes in place: the colours ease across from the old look to the new and no icon is drawn
-     again. A View Transition cross-fade was used before, but its snapshot leaves out the glass tiles
-     (backdrop-filter) on iOS and some Android web views, so the tools vanished and came back. */
+  /* The look changes in place, under a veil (see below), and no icon is drawn again. A View Transition
+     cross-fade was used before, but its snapshot leaves out the glass tiles (backdrop-filter) on iOS and some
+     Android web views, so the tools vanished and came back. */
   let themeTimer = 0;
   /* Each card and tool comes in once. When its entrance is over the animation is taken off, so a change of
      look or text size (which makes WebKit rebuild the styles) can never replay it from invisible. */
@@ -30,9 +30,24 @@
     const swap = () => { try { localStorage.themeMode = v; } catch (e) {} safe(() => applyAppTheme()); };
     const still = safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (still) return swap();
-    const h = document.documentElement; h.classList.add('theme-easing');
-    swap();
-    setTimeout(() => h.classList.remove('theme-easing'), 600);
+    // A veil in the new look's own background covers the screen (opacity only: the compositor draws it), the look is
+    // swapped under it in one style pass, then the veil lifts. Nothing is ever seen half in one look and half in the
+    // other, no text passes through its background's colour, and the style pass happens while the screen is still.
+    // (Easing every element's colours instead cost one long style pass plus a restyle of the whole page each frame.)
+    const dark = v === 'dark' || (v === 'system' && !!safe(() => autoThemeIsDark()));
+    safe(() => document.querySelector('.theme-veil')?.remove());
+    const veil = document.createElement('div');
+    if (typeof veil.animate !== 'function') return swap();
+    veil.className = 'theme-veil' + (dark ? ' to-dark' : ''); veil.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(veil);
+    let under = false;
+    const lift = () => { const a = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); a.onfinish = () => veil.remove(); setTimeout(() => veil.remove(), 1200); };
+    // While the look swaps, the elements' own colour transitions (the tab bar's labels, for one) are held, so
+    // nothing is still fading across when the veil lifts.
+    const h = document.documentElement;
+    const change = () => { if (under) return; under = true; h.classList.add('theme-swap'); swap(); requestAnimationFrame(() => requestAnimationFrame(() => { h.classList.remove('theme-swap'); lift(); })); };
+    const cover = veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    cover.onfinish = change; setTimeout(change, 450);
   }
 
   const prev = window.moreHome;
