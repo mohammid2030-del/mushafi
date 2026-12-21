@@ -164,12 +164,17 @@ async function stepFailure(step, pkg, want, limit) {
   if (!await seed(pkg)) return result({ step, error: 'seed failed' });
   const t0 = await cold(pkg, 1500);
   const got = await until(() => { const m = marks().m; return m['splash-failed-' + want] ? m : null; }, limit);
-  const mk = marks(); shot(step + '-message');
+  const mk = marks(); clearSystemDialog(); shot(step + '-message');
   const node = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text));
   result({ step, failedAs: want, reported: !!got, afterMs: got ? got['splash-failed-' + want] - (got['splash-shown'] || got['activity-create'] || 0) : null, retryShown: !!node, otherFailures: mk.all.filter(n => /splash-failed/.test(n)), marks: mk.all });
   sh('am force-stop ' + pkg);
 }
 
+// a fresh emulator's launcher often shows "isn't responding" over everything: wait it out, so shots and UI Automator see the app
+function clearSystemDialog() {
+  for (let i = 0; i < 3; i++) { const n = uiNodes(); if (!n.some(x => /isn.t responding/i.test(x.text))) return; const w = n.find(x => x.text === 'Wait');
+    if (w) sh(`input tap ${Math.round((w.x0 + w.x1) / 2)} ${Math.round((w.y0 + w.y1) / 2)}`); else sh('input keyevent KEYCODE_BACK'); execFileSync('sleep', ['1']); }
+}
 // the app's own preferences, written as a test build may (run-as): the interface language and the launch screen's theme
 function prefs(pkg, lang, dark) {
   const put = (file, xml) => sh(`run-as ${pkg} sh -c 'mkdir -p shared_prefs; echo ${Buffer.from(xml).toString('base64')} | base64 -d > shared_prefs/${file}'`, 15000);
@@ -180,24 +185,24 @@ async function stepPanel() {
   const pkg = PKG.B, cases = [['ar', false, [5, 6, 4, 1, 3]], ['en', false, [5, 6]], ['ur', false, [5]], ['ar', true, [5, 6]]];
   for (const [lang, dark, reasons] of cases) for (const n of reasons) {
     sh('am force-stop ' + pkg); await sleep(1200); prefs(pkg, lang, dark); adb(['logcat', '-c'], 10000);
-    sh(`am start -n ${pkg}/${ACT} --ei launchFailurePreview ${n}`); const got = await until(() => marks().m['splash-failed-' + n], 20000); await sleep(1500);
+    sh(`am start -n ${pkg}/${ACT} --ei launchFailurePreview ${n}`); const got = await until(() => marks().m['splash-failed-' + n], 20000); await sleep(1500); clearSystemDialog();
     const name = `panel-${lang}${dark ? '-dark' : ''}-${n}`; shot(name);
     const nodes = uiNodes(), retry = nodes.find(x => /^(Retry|إعادة المحاولة|دوبارہ کوشش کریں)$/i.test(x.text) || /Button/.test(x.cls) && x.text);
     result({ step: 'panel', shot: name, shown: !!got, texts: nodes.filter(x => x.text).map(x => x.text).slice(0, 8), button: retry ? [retry.text, retry.x1 - retry.x0, retry.y1 - retry.y0] : null });
   }
   sh('settings put system font_scale 1.3'); await sleep(1500);
   sh('am force-stop ' + pkg); await sleep(1200); prefs(pkg, 'ar', false); adb(['logcat', '-c'], 10000);
-  sh(`am start -n ${pkg}/${ACT} --ei launchFailurePreview 6`); await until(() => marks().m['splash-failed-6'], 20000); await sleep(1500); shot('panel-ar-scale13-6');
+  sh(`am start -n ${pkg}/${ACT} --ei launchFailurePreview 6`); await until(() => marks().m['splash-failed-6'], 20000); await sleep(1500); clearSystemDialog(); shot('panel-ar-scale13-6');
   result({ step: 'panel', shot: 'panel-ar-scale13-6', texts: uiNodes().filter(x => x.text).map(x => x.text).slice(0, 8) });
   sh('settings put system font_scale 1.0'); sh('am force-stop ' + pkg);
 }
 async function stepRetry() {
   const pkg = PKG.D; if (!await seed(pkg)) return result({ step: 'retry', error: 'seed failed' });
-  await cold(pkg, 1500); const got = await until(() => marks().m['splash-failed-5'], 60000); await sleep(1500); shot('retry-before');
+  await cold(pkg, 1500); const got = await until(() => marks().m['splash-failed-5'], 60000); await sleep(1500); clearSystemDialog(); shot('retry-before');
   const node = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text) || /^(Retry|إعادة المحاولة)$/i.test(n.desc));
   if (!got || !node) return result({ step: 'retry', error: 'no panel or no retry', reported: !!got, button: !!node });
   const before = marks().all.filter(n => n === 'web-start').length;
-  sh(`input tap ${Math.round((node.x0 + node.x1) / 2)} ${Math.round((node.y0 + node.y1) / 2)}`); await sleep(30000); shot('retry-after');
+  sh(`input tap ${Math.round((node.x0 + node.x1) / 2)} ${Math.round((node.y0 + node.y1) / 2)}`); await sleep(30000); clearSystemDialog(); shot('retry-after');
   const all = marks().all, starts = all.filter(n => n === 'web-start').length - before;
   result({ step: 'retry', newPageLoads: starts, failedAgain: all.filter(n => n === 'splash-failed-5').length, alive: !!sh('pidof ' + pkg, 5000).trim(), marks: all });
   sh('am force-stop ' + pkg);
@@ -209,6 +214,7 @@ async function stepRetry() {
   const run = async (name, f, ms) => { log('step', name); let t; const limit = new Promise(r => { t = setTimeout(() => r('limit'), ms); });
     const r = await Promise.race([f().then(() => 'ok', e => { result({ step: name, error: String(e && e.message || e) }); return 'error'; }), limit]); clearTimeout(t);
     if (r === 'limit') { result({ step: name, error: 'time limit ' + ms / 60000 + ' min' }); sh('am force-stop ' + PKG.B + '; am force-stop ' + PKG.D + '; am force-stop ' + PKG.E + '; am force-stop ' + PKG.F, 20000); } };
+  await sleep(20000); clearSystemDialog();
   for (const s of STEPS) {
     if (s === 'tap') await run('tap', stepTap, 8 * 60000);
     if (s === 'nav') await run('nav', stepNav, 8 * 60000);
