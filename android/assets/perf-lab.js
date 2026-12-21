@@ -5,7 +5,8 @@
    - scroll fade: none (the app's default since the S25 Ultra measurements), build 234's (home-scroll-fade.js, which the
      app no longer loads: loaded here on demand), or the CSS scroll-driven version (below);
    - diagnosis toggles, each on its own: lanterns still, sun and rays still, every Home animation still (all stay
-     visible, only their movement stops), the Ramadan countdown digits drawn plain (no gradient, no shadow);
+     visible, only their movement stops), the Ramadan countdown digits drawn plain (no gradient, no shadow), the night
+     sky's stars still; and one trial: the stars still only while the page scrolls;
    - change of look: the original easing (build 234), the veil (default on iPhone and iPad, and Android's fallback), or a
      View Transition cross-fade (default on Android).
    Everything is kept in localStorage.perfLab on this device only; nothing is sent anywhere. The measurement keeps its
@@ -19,7 +20,7 @@
   // defaults = what the app does without the lab: no scroll fade; the change of look by View Transition on Android
   // (the veil where unsupported), the veil on iPhone and iPad (more-v2.js themeFade)
   const IOS = window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios');
-  const DEF = { scroll: 'off', stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, theme: IOS ? 'veil' : 'vt' };
+  const DEF = { scroll: 'off', stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, stillStars: false, starsScrollPause: false, theme: IOS ? 'veil' : 'vt' };
   const load = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.perfLab || '{}')) } catch (e) { return Object.assign({}, DEF) } };
   let st = load();
   const save = () => { try { localStorage.perfLab = JSON.stringify(st) } catch (e) {} };
@@ -33,6 +34,8 @@
     'html.theme-easing body,html.theme-easing body *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease!important}',
     `html.pl-still-lanterns :is(.sh-ln,.rh-ln,.sh-cta .sp),html.pl-still-lanterns :is(.sh-ln,.rh-ln) *,html.pl-still-lanterns :is(.sh-ln,.rh-ln) ::before,html.pl-still-lanterns :is(.sh-ln,.rh-ln) ::after{${PAUSE}}`,
     `html.pl-still-sky :is(.ps-sun,.ps-rays),html.pl-still-sky .ps-rays::before,html.pl-still-sky .ps-rays::after{${PAUSE}}`,
+    // the night sky's 60 twinkling stars (home-layout.js): still, or still only while the page scrolls
+    `html.pl-still-stars .ps-star,html.pl-scrolling .ps-star{${PAUSE}}`,
     `html.pl-still-all #app *,html.pl-still-all #app ::before,html.pl-still-all #app ::after{${PAUSE}}`,
     'html.pl-plain-digits .sh-days b{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#c99d52!important;-webkit-text-fill-color:#c99d52!important;filter:none!important}',
   ].join('\n');
@@ -109,6 +112,16 @@
     root.classList.toggle('pl-still-sky', !!st.stillSky);
     root.classList.toggle('pl-still-all', !!st.stillAll);
     root.classList.toggle('pl-plain-digits', !!st.plainDigits);
+    root.classList.toggle('pl-still-stars', !!st.stillStars);
+    starsWhileScrolling(!!st.starsScrollPause);
+  }
+  // option 9: the stars hold still while the page scrolls and twinkle again a quarter of a second after it stops
+  let starT = 0, starOn = false;
+  const starScroll = () => { if (!root.classList.contains('pl-scrolling')) root.classList.add('pl-scrolling'); clearTimeout(starT); starT = setTimeout(() => root.classList.remove('pl-scrolling'), 250) };
+  function starsWhileScrolling(on) {
+    if (on === starOn) return; starOn = on;
+    if (on) addEventListener('scroll', starScroll, { passive: true });
+    else { removeEventListener('scroll', starScroll); clearTimeout(starT); root.classList.remove('pl-scrolling') }
   }
   window.perfLabThemeMode = () => st.theme;          // read by more-v2.js themeFade
   // more-v2.js themeFade reports the way it actually changed the look: 'ease' | 'veil' | 'vt' | 'instant'
@@ -121,7 +134,7 @@
   const label = () => {
     const e = eff();
     const sc = SC[st.scroll] + (e.scroll !== st.scroll ? ` ← نُفّذ: ${SC[e.scroll]} (غير مدعوم هنا)` : '');
-    const extra = [st.stillLanterns && 'الفوانيس ثابتة', st.stillSky && 'الشمس والأشعة ثابتة', st.stillAll && 'كل الحركات ثابتة', st.plainDigits && 'أرقام رمضان بلا تدرج وظل'].filter(Boolean);
+    const extra = [st.stillLanterns && 'الفوانيس ثابتة', st.stillSky && 'الشمس والأشعة ثابتة', st.stillAll && 'كل الحركات ثابتة', st.stillStars && 'النجوم ثابتة', st.starsScrollPause && 'النجوم تثبت أثناء التمرير', st.plainDigits && 'أرقام رمضان بلا تدرج وظل'].filter(Boolean);
     const th = TH[st.theme] + (e.theme !== st.theme ? ` ← نُفّذ: ${TH[e.theme]}${e.theme === 'veil' ? ' (View Transitions غير مدعوم هنا)' : ''}` : '');
     return { sc, extra, th, chosen: { scroll: st.scroll, theme: st.theme }, ran: e, vt: vtOK, sdaOK: sda.ok };
   };
@@ -258,7 +271,9 @@
       ${opt(st.stillSky, '5 · إيقاف حركة الشمس والأشعة', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillSky')")}
       ${opt(st.stillAll, '6 · إيقاف جميع الحركات الزخرفية (تشخيص)', 'كل ما يتحرك في الرئيسية يثبت ويبقى ظاهرًا', "perfLab.flip('stillAll')")}
       ${opt(st.plainDigits, '7 · أرقام رمضان دون التدرج والظل (تشخيص)', 'لون ذهبي واحد بدل التدرج والظل', "perfLab.flip('plainDigits')")}
-      <div class="pl-btns"><button type="button" onclick="perfLab.reset()">8 · إعادة كل الخيارات إلى الافتراضي</button></div>
+      ${opt(st.stillStars, '8 · إيقاف وميض النجوم (تشخيص)', 'نجوم سماء الليل الستون تبقى ظاهرة دون وميض', "perfLab.flip('stillStars')")}
+      ${opt(st.starsScrollPause, '9 · النجوم تثبت أثناء التمرير فقط (تجربة)', 'تتوقف عن الوميض ما دامت الصفحة تتحرك، وتعود بعد ربع ثانية من توقفها', "perfLab.flip('starsScrollPause')")}
+      <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
       <h3>تبديل الوضع الداكن والفاتح</h3>
       ${opt(st.theme === 'ease', 'A · الأصلي (234)', 'تدرّج ألوان كل العناصر', "perfLab.set('theme','ease')")}
       ${opt(st.theme === 'veil', `B · طبقة التغطية${DEF.theme === 'veil' ? ' (الافتراضي)' : ' (البديل عند عدم دعم C)'}`, 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
