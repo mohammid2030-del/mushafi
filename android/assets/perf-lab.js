@@ -142,8 +142,9 @@
   // ---- the 30 s measurement: the page's own frames (requestAnimationFrame), long tasks and long animation frames where
   // the engine reports them, and the native frames of the window (Android FrameMetrics / iOS CADisplayLink). It exists
   // only while it runs; afterwards nothing is left listening.
+  const HIST = 30;
   let run = null, last = null, hist = [];
-  try { hist = JSON.parse(localStorage.perfLabHistory || '[]'); if (!Array.isArray(hist)) hist = [] } catch (e) { hist = [] }
+  try { hist = JSON.parse(localStorage.perfLabHistory || '[]'); if (!Array.isArray(hist)) hist = []; hist = hist.slice(0, HIST) } catch (e) { hist = [] }
   try { last = JSON.parse(localStorage.perfLabLast || 'null') } catch (e) {}
   const local = d => { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}` };
   // the device and system: from the native shell when it answers, else what the browser's own string says
@@ -163,15 +164,17 @@
     m.onHide = () => { if (document.hidden) m.hidden = true };
     document.addEventListener('visibilitychange', m.onHide);
     // how much was scrolled, and for how long, so runs scrolled by hand differently can be read side by side
-    m.sc = { px: 0, ms: 0, y: scrollY, t: 0 };
-    m.onScroll = () => { const t = performance.now(), y = scrollY; m.sc.px += Math.abs(y - m.sc.y); m.sc.y = y; if (m.sc.t && t - m.sc.t < 120) m.sc.ms += t - m.sc.t; m.sc.t = t };
+    m.sc = { px: 0, ms: 0, y: scrollY, t: 0, min: scrollY, max: scrollY, legs: 0 };
+    m.onScroll = () => { const t = performance.now(), y = scrollY; m.sc.px += Math.abs(y - m.sc.y); m.sc.y = y; if (y < m.sc.min) m.sc.min = y; if (y > m.sc.max) m.sc.max = y; if (m.sc.t && t - m.sc.t < 120) m.sc.ms += t - m.sc.t; m.sc.t = t };
+    // where the parts that matter sit on the page (read once now, not while scrolling): prayer times, lanterns and Ramadan card
+    m.parts = [['المواقيت', '#app .hl-sky'], ['الفوانيس وبطاقة رمضان', '#sh-season']].map(([name, sel]) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { name, top: r.top + scrollY, bottom: r.bottom + scrollY } }).filter(Boolean);
     addEventListener('scroll', m.onScroll, { passive: true });
     // the same scrolling every run: smooth scrolls (drawn by the compositor) to the end of Home and back until the time is up
     if (m.auto) {
       let lastY = -1, legs = 0;
       const step = () => {
         if (run !== m) return;
-        if (Math.abs(scrollY - lastY) < 1) { const end = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: legs % 2 ? 0 : end, behavior: 'smooth' }); legs++ }
+        if (Math.abs(scrollY - lastY) < 1) { const end = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: legs % 2 ? 0 : end, behavior: 'smooth' }); legs++; m.sc.legs = legs }
         lastY = scrollY; m.autoT = setTimeout(step, 250);
       };
       scrollTo(0, 0); m.autoT = setTimeout(step, 300);
@@ -185,7 +188,7 @@
     run = m; m.raf = requestAnimationFrame(tick);
     return true;
   }
-  window.onPerfMeter = json => { if (run) { run.native = json; return } if (last && last.pending) { last.native = json; delete last.pending; keep(last); if (typeof view !== 'undefined' && view === 'perf-lab') render() } };
+  window.onPerfMeter = json => { if (run) { run.native = json; return } if (last && last.pending) { last.native = json; delete last.pending; if (last.rejected) { try { localStorage.perfLabLast = JSON.stringify(last) } catch (e) {} } else keep(last); if (typeof view !== 'undefined' && view === 'perf-lab') render() } };
   function meterEnd() {
     const m = run; if (!m) return; run = null; cancelAnimationFrame(m.raf); clearTimeout(m.guard); clearTimeout(m.autoT); document.removeEventListener('visibilitychange', m.onHide);
     removeEventListener('scroll', m.onScroll);
@@ -195,7 +198,8 @@
     let slow = 0, missed = 0; for (const x of m.d) if (x > budget * 1.5) { slow++; missed += Math.max(0, Math.round(x / budget) - 1) }
     const res = {
       id: m.id, at: m.at, seconds: m.seconds, mode: m.mode, themeRuns: m.themeRuns, hidden: m.hidden, auto: m.auto,
-      scroll: { px: Math.round(m.sc.px), seconds: r2(m.sc.ms / 1000) },
+      scroll: { px: Math.round(m.sc.px), seconds: r2(m.sc.ms / 1000), from: Math.round(m.sc.min), to: Math.round(m.sc.max), legs: m.sc.legs,
+        passed: m.parts.map(q => ({ name: q.name, seen: q.bottom > m.sc.min && q.top < m.sc.max + innerHeight && m.sc.px > 0, across: m.sc.max - m.sc.min >= Math.min(innerHeight, q.bottom - q.top) })) },
       page: { frames: m.d.length + 1, fps: r2(m.d.length / (m.seconds || 1)), cadenceHz: r2(hz), p50: r2(pct(d, .5)), p95: r2(pct(d, .95)), p99: r2(pct(d, .99)), worst: r2(d[d.length - 1] || 0), slow, missed },
       longTasks: m.hasLong ? { n: m.long.length, totalMs: r2(m.long.reduce((s, x) => s + x[1], 0)), maxMs: r2(Math.max(0, ...m.long.map(x => x[1]))) } : null,
       loaf: m.hasLoaf ? { n: m.loaf.length, maxMs: r2(Math.max(0, ...m.loaf.map(x => x[1]))), blockingMs: r2(m.loaf.reduce((s, x) => s + x[2], 0)) } : null,
@@ -205,12 +209,21 @@
       theme: document.body.classList.contains('dark') ? 'dark' : 'light', textSize: (() => { try { return localStorage.uiTextSize || 'm' } catch (e) { return 'm' } })(),
     };
     if (m.nativeAsked && !m.native) res.pending = true;     // the native summary comes a moment later, through onPerfMeter
-    keep(res); try { typeof showSmallNotice === 'function' && showSmallNotice('انتهى القياس · افتح «اختبار سلاسة الواجهة» لعرض النتائج') } catch (e) {}
+    // a run that did not do what it was for is shown with its reason and is not kept in the history
+    const sc = res.scroll, needs = [];
+    if (m.hidden) needs.push('انتقل التطبيق إلى الخلفية أثناء القياس');
+    if (m.auto) {
+      if (sc.px < 2 * innerHeight) needs.push(`مسافة التمرير ${sc.px} بكسل أقل من المطلوب (${2 * innerHeight})`);
+      if (sc.legs < 2) needs.push('لم يكتمل ذهاب وإياب واحد على الأقل');
+      sc.passed.filter(q => !q.seen || !q.across).forEach(q => needs.push(`لم يمر التمرير عبر ${q.name}`));
+    } else if (sc.px < innerHeight && !m.themeRuns.length) needs.push('لم يحدث تمرير كافٍ (أقل من شاشة واحدة) ولا تبديل للثيم');
+    if (needs.length) res.rejected = needs;
+    if (res.rejected) { last = res; try { localStorage.perfLabLast = JSON.stringify(res) } catch (e) {} } else keep(res); try { typeof showSmallNotice === 'function' && showSmallNotice('انتهى القياس · افتح «اختبار سلاسة الواجهة» لعرض النتائج') } catch (e) {}
     if (view === 'perf-lab') render();
   }
-  // the last report, and the last 10 in a local history (this device only)
+  // the last report, and the last 30 in a local history (this device only)
   function keep(res) {
-    last = res; hist = [res].concat(hist.filter(h => h && h.id !== res.id)).slice(0, 10);
+    last = res; hist = [res].concat(hist.filter(h => h && h.id !== res.id)).slice(0, HIST);
     try { localStorage.perfLabLast = JSON.stringify(res); localStorage.perfLabHistory = JSON.stringify(hist) } catch (e) {}
   }
 
@@ -225,7 +238,12 @@
     L.push(`الشاشة: ${x.screen} @${x.dpr} · الثيم: ${x.theme} · حجم الخط: ${x.textSize}`);
     L.push(`التمرير: ${x.mode.sc}${x.mode.extra.length ? ' + ' + x.mode.extra.join(' + ') : ''}`);
     L.push(`تبديل الثيم: ${x.mode.th}`);
-    if (x.scroll) L.push(`حركة التمرير: ${x.auto ? 'تلقائي موحّد' : 'يدوي'} · المسافة ${x.scroll.px} بكسل · وقت التمرير الفعلي ${x.scroll.seconds} ث`);
+    if (x.rejected) L.splice(1, 0, '⚠️ قياس مرفوض، لم يُحفظ في السجل: ' + x.rejected.join('، '));
+    if (x.scroll) {
+      L.push(`حركة التمرير: ${x.auto ? 'تلقائي موحّد' : 'يدوي (بالإصبع)'} · المسافة ${x.scroll.px} بكسل · وقت التمرير الفعلي ${x.scroll.seconds} ث${x.scroll.to != null ? ` · من ${x.scroll.from} إلى ${x.scroll.to}` : ''}${x.auto && x.scroll.legs ? ` · ${x.scroll.legs} مقاطع` : ''}`);
+      if (x.scroll.passed && x.scroll.passed.length) L.push('  مرّ عبر: ' + x.scroll.passed.map(q => q.name + (q.seen && q.across ? ' ✓' : ' ✗')).join(' · '));
+      if (x.auto) L.push('  ملاحظة: التمرير التلقائي سلس يرسمه المُركِّب ولا يمر بأحداث اللمس؛ يقيس كلفة الرسم نفسها بثبات، وأي تقطيع في الصفحة يظهر فيه، لكن احكم على الإحساس النهائي بقياس يدوي أيضًا.');
+    }
     const runs = x.themeRuns || []; if (runs.length) { const c = {}; runs.forEach(u => c[u] = (c[u] || 0) + 1); L.push(`تبديلات الثيم أثناء القياس: ${runs.length} · نُفّذ فعليًا: ${Object.entries(c).map(([k, v]) => (TH[k] || k) + ' ×' + v).join('، ')}`) }
     if (x.hidden) L.push('تنبيه: انتقل التطبيق إلى الخلفية أثناء القياس، فالأرقام ناقصة.');
     if (n) {
@@ -282,7 +300,7 @@
       <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت. في القياس التلقائي يمرّر التطبيق بنفسه بنفس الطريقة كل مرة، فلا تلمس الشاشة. للمقارنة: كرر كل خيار 3 مرات بالتناوب (1، 3، 1، 3…) والجهاز غير ساخن وغير موصول بالشاحن.</p>
       <div class="pl-btns"><button type="button" onclick="perfLab.measure()">${run ? 'القياس جارٍ…' : 'بدء القياس (تمرير يدوي)'}</button><button type="button" onclick="perfLab.measure(true)">قياس بتمرير تلقائي موحّد</button><button type="button" onclick="perfLab.show()">عرض النتائج</button><button type="button" onclick="perfLab.copy()">نسخ التقرير</button></div>
       <pre id="pl-out">${E(report(last))}</pre>
-      <h3>سجل القياسات (${hist.length} من 10 · على هذا الجهاز فقط)</h3>
+      <h3>سجل القياسات (${hist.length} من ${HIST} · على هذا الجهاز فقط)</h3>
       ${hist.length ? hist.map((h, i) => `<div class="pl-hist"><b>${i + 1} · ${E(h.at || '')}</b><br>${E(histLine(h))}</div>`).join('') : '<p style="margin:0 4px;font-size:13px;opacity:.7">لا توجد قياسات محفوظة بعد.</p>'}
       <div class="pl-btns"><button type="button" onclick="perfLab.copyAll()">نسخ كل القياسات (${hist.length})</button><button type="button" onclick="perfLab.clearHistory()">مسح السجل</button></div></div>`;
   }
