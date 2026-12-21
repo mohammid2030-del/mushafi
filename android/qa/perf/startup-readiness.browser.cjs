@@ -51,10 +51,25 @@ const rec = (name, ok, info) => { results.push([name, ok]); console.log(ok ? 'PA
   { const { ctx, p } = await page(b, { init: `setTimeout(()=>{throw new Error('secondary feature broke')},300);`, route: { match: u => /\.(png|jpe?g|webp|svg)$/.test(u.pathname), handle: r => r.abort() } });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
     const s = await state(p); rec('images fail + non-critical error', s.boot.phase === 'ready' && s.boot.errors >= 1, s); await ctx.close(); }
-  // 6b. a start-up script Home needs is broken (home-weather.js): reported as failed (start) instead of a hidden app
-  { const { ctx, p } = await page(b, { route: { match: /home-weather\.js$/, handle: r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'throw new Error("broken")' }) } });
+  // 6b. the weather (a secondary feature) is broken or missing: start-up still ends ready, every tab opens, the Mushaf opens a page,
+  //     the weather-source page still opens (without data); only the weather's own error is counted
+  for (const [kind, handle] of [['throws', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'throw new Error("weather broken")' })], ['missing', r => r.fulfill({ status: 404, body: '' })]]) {
+    const { ctx, p, errs } = await page(b, { route: { match: /home-weather\.js$/, handle } });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
-    const s = await state(p); rec('broken script Home depends on', s.boot.phase === 'failed', s); await ctx.close(); }
+    const s = await state(p), opened = {};
+    for (const [id, want] of [['n-quran', 'mushaf'], ['n-dua', 'duas'], ['n-player', 'recitation'], ['n-more', 'more'], ['n-home', 'home']]) {
+      await p.click('#' + id); await p.waitForTimeout(500); const v = await p.evaluate(() => view); opened[id] = v === want ? v : v + ' (want ' + want + ')'; }
+    await p.evaluate(() => showPage(3)); await p.waitForTimeout(1500);
+    const reader = await p.evaluate(() => ({ view, page: +localStorage.lastPage || null, reader: !!document.querySelector('#app .mushaf-reader, #reader, .reader') }));
+    await p.evaluate(() => { home(); openWeatherCredits() }); await p.waitForTimeout(500);
+    const wx = await p.evaluate(() => ({ view, card: !!document.querySelector('.ms2-wx') }));
+    const others = errs.filter(e => !/weather broken/.test(e));
+    rec('weather ' + kind + ': app opens, tabs, Mushaf page, weather page', s.boot.phase === 'ready' && s.calls[0][0] === 'ready' && Object.values(opened).every(v => !v.includes('want')) && reader.page === 3 && wx.view === 'weather-source' && wx.card && !others.length,
+      { boot: s.boot, opened, reader, wx, others }); await ctx.close(); }
+  // 6c. the Mushaf's own page data is broken: never a quiet "ready" (core content is not treated as secondary)
+  { const { ctx, p } = await page(b, { route: { match: /\/pages\.js$/, handle: r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'throw new Error("pages broken")' }) } });
+    await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
+    const s = await state(p); rec('Mushaf page data broken: failed, not ready', s.boot.phase === 'failed' && s.calls[0][0] === 'failed', s); await ctx.close(); }
   // 7. something see-through stays over the bottom bar: ready after 3 s, marked delayed
   { const { ctx, p } = await page(b, { init: `document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='veil';d.style.cssText='position:fixed;inset:0;z-index:2147483647;opacity:0';document.body.append(d)},{once:true});` });
     await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__calls.length, null, { timeout: 60000 });
