@@ -108,8 +108,10 @@ async function prepare(c, kind) {
   if (kind === 'offline') { sh('svc wifi disable; svc data disable'); } else { sh('svc wifi enable; svc data enable'); }
   if (kind === 'warm' || kind === 'resume') {
     // the process is alive: open the app once, wait until it settles, then leave it (Home key)
-    sh('am force-stop ' + c.pkg); await sleep(1500);
-    sh(`am start -n ${c.pkg}/${ACT} --el launchMinimumMs ${c.min}`); await sleep(c.min + 6000);
+    sh('am force-stop ' + c.pkg); await sleep(1500); adb(['logcat', '-c'], 10000);
+    sh(`am start -n ${c.pkg}/${ACT} --el launchMinimumMs ${c.min}`);
+    const until = Date.now() + 100000; while (Date.now() < until && !('splash-hidden' in marks().m)) await sleep(1000);
+    await sleep(3000);
     sh('input keyevent KEYCODE_HOME'); await sleep(2500);
   } else {
     if (kind === 'new') sh('pm clear ' + c.pkg); else sh('am force-stop ' + c.pkg);
@@ -170,15 +172,21 @@ async function run(c, kind, round, opts = {}) {
 
 // ---- memory and CPU after the launch screen has gone, and what the launch WebView still holds ----
 async function memory(c) {
-  sh('settings put global always_finish_activities 0; svc wifi enable; svc data enable'); sh('am force-stop ' + c.pkg); await sleep(2500);
-  sh(`am start -n ${c.pkg}/${ACT} --el launchMinimumMs ${c.min}`); await sleep(c.min + 9000);
+  sh('settings put global always_finish_activities 0; svc wifi enable; svc data enable');
+  for (const p of new Set(PLAN.configs.map(x => x.pkg))) sh('am force-stop ' + p); await sleep(2500); adb(['logcat', '-c'], 10000);
+  // after the launch screen has really gone (its mark in the log), not after a fixed time: slow devices take far longer
+  sh(`am start -n ${c.pkg}/${ACT} --el launchMinimumMs ${c.min}`);
+  const until = Date.now() + 100000; let hidden = false;
+  while (Date.now() < until && !(hidden = 'splash-hidden' in marks().m)) await sleep(1000);
+  await sleep(5000);
   const pid = sh('pidof ' + c.pkg).trim();
   const pss = s => { const x = /TOTAL PSS:\s+(\d+)/.exec(s) || /TOTAL\s+(\d+)/.exec(s); return x ? +x[1] : null; };
   const app = pss(sh('dumpsys meminfo ' + c.pkg, 30000));
-  const renderers = sh('ps -A -o PID,NAME').split('\n').filter(l => /sandboxed_process|privileged_process/.test(l)).map(l => l.trim().split(/\s+/)[0]);
-  const rend = renderers.map(p => pss(sh('dumpsys meminfo ' + p, 30000))).filter(Boolean);
+  // WebView renderers are isolated processes: read them from the system-wide list (only this app runs a WebView now)
+  const all = sh('dumpsys meminfo', 60000), byProc = all.slice(all.indexOf('Total PSS by process'), all.indexOf('Total PSS by OOM'));
+  const rend = byProc.split('\n').filter(l => /sandboxed_process|privileged_process/.test(l)).map(l => { const x = /([\d,]+)K:\s+(\S+)/.exec(l); return x ? +x[1].replace(/,/g, '') : null; }).filter(Boolean);
   const ticks = p => { const s = sh('cat /proc/' + p + '/stat').split(' '); return +s[13] + +s[14]; };
-  const procs = [pid, ...renderers].filter(Boolean), before = procs.map(ticks); await sleep(10000); const after = procs.map(ticks);
+  const procs = [pid].filter(Boolean), before = procs.map(ticks); await sleep(10000); const after = procs.map(ticks);
   const cpu = procs.map((p, i) => after[i] - before[i]);
   const splash = await devtools(c.pkg, u => /startup-loading\.html/.test(u), 4000);
   let launchPage = null;
@@ -188,7 +196,7 @@ async function memory(c) {
     const heap = await splash.call('Runtime.getHeapUsage'); if (heap.result) launchPage.heapUsedMB = +(heap.result.usedSize / 1048576).toFixed(1);
     splash.close();
   }
-  return { config: c.name, appPssKB: app, rendererPssKB: rend, cpuTicks10s: cpu, procs: procs.length, launchPage };
+  return { config: c.name, hidden, appPssKB: app, rendererPssKB: rend, cpuTicks10s: cpu, launchPage };
 }
 
 (async () => {
@@ -206,7 +214,7 @@ async function memory(c) {
   sh('svc wifi enable; svc data enable; settings put global always_finish_activities 0');
   if (PLAN.memory) for (const pkg of new Set(PLAN.configs.map(c => c.pkg))) await seed(PLAN.configs.find(c => c.pkg === pkg));
   if (PLAN.memory) for (let i = 0; i < (PLAN.memoryRounds || 3); i++) for (const c of PLAN.configs.filter(c => !c.cases || c.cases.includes('cold'))) {
-    const m = await Promise.race([memory(c).catch(e => ({ config: c.name, error: e.message })), sleep(90000).then(() => ({ config: c.name, error: 'timeout' }))]);
+    const m = await Promise.race([memory(c).catch(e => ({ config: c.name, error: e.message })), sleep(170000).then(() => ({ config: c.name, error: 'timeout' }))]);
     mem.push(m); log(JSON.stringify(m)); fs.writeFileSync(path.join(OUT, 'memory.json'), JSON.stringify(mem, null, 1));
   }
   for (const name of PLAN.frames || []) {
