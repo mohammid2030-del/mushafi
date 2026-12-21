@@ -16,7 +16,17 @@ concurrency:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 95
+    # one emulator per group of cases, side by side: a lost runner loses only its own group
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - { name: cold, cases: '["cold"]', extra: 'false' }
+          - { name: warm, cases: '["warm"]', extra: 'false' }
+          - { name: resume-offline-widget-notify, cases: '["resume","offline","widget","notify"]', extra: 'false' }
+          - { name: rotate-background-new, cases: '["rotate","background","new"]', extra: 'false' }
+          - { name: memory-frames, cases: '[]', extra: 'true' }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}
@@ -71,8 +81,8 @@ jobs:
               { "name": "A-1500", "pkg": "com.mushafi.app.test3", "min": 1500, "cases": ["cold"] },
               { "name": "C-1500", "pkg": "com.mushafi.app.test4", "min": 1500, "cases": ["cold", "warm", "resume"] }
             ],
-            "cases": ["cold", "warm", "resume", "offline", "widget", "notify", "rotate", "background", "new"],
-            "memory": true, "memoryRounds": 3, "frames": ["A-5000", "B-1500"] }
+            "cases": ${{ matrix.part.cases }},
+            "memory": ${{ matrix.part.extra }}, "memoryRounds": 3, "frames": ${{ matrix.part.extra == 'true' && '["A-5000", "B-1500"]' || '[]' }} }
           JSON
       - name: Enable KVM
         run: |
@@ -87,13 +97,13 @@ jobs:
           target: google_apis
           profile: pixel_4
           cores: 4
-          ram-size: 4096M
+          ram-size: 3072M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb install -r -g "${{ runner.temp }}/A.apk" && adb install -r -g "${{ runner.temp }}/B.apk" && adb install -r -g "${{ runner.temp }}/C.apk"
             adb shell wm size; adb shell wm density; adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
-            timeout 120m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
+            timeout 80m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
       # The results again in this log, for readers who cannot fetch the artifact: every run, memory, and small contact sheets
       - name: Results in the log
         if: always()
@@ -108,6 +118,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: startup-emulator-results
+          name: startup-emulator-results-${{ matrix.part.name }}
           path: ${{ runner.temp }}/results
           retention-days: 14
