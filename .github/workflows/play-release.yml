@@ -62,7 +62,7 @@ jobs:
           set -o pipefail
           chmod +x gradlew
           bash ../ios/scripts/sync-version.sh
-          ./gradlew --no-daemon --stacktrace -Pplay bundleRelease 2>&1 | tail -30
+          ./gradlew --no-daemon --stacktrace -Pplay -PmushafiInternal bundleRelease 2>&1 | tail -30
           ls -la gradle-build/outputs/bundle/release/
       - name: Check the bundle (not debuggable, no install-packages permission, signed)
         run: |
@@ -117,7 +117,7 @@ jobs:
           adb install -r "$T/new.apk" | tail -1
           after=$(adb shell dumpsys package $P | grep -E "versionCode|firstInstallTime" | tr -s ' ' | tr '\n' ' ')
           echo "after: $after"
-          echo "$after" | grep -q "versionCode=233" || { echo "::error::not versionCode 233 after the update"; exit 1; }
+          echo "$after" | grep -q "versionCode=234" || { echo "::error::not versionCode 234 after the update"; exit 1; }
           [ "$(echo "$before" | grep -o 'firstInstallTime=[^ ]*')" = "$(echo "$after" | grep -o 'firstInstallTime=[^ ]*')" ] || { echo "::error::reinstalled instead of updated"; exit 1; }
           adb shell cat /data/data/$P/files/qa-upgrade-marker | grep -q upgrade-marker || { echo "::error::app data lost"; exit 1; }
           adb shell ls /data/data/$P | grep -q app_webview || { echo "::error::WebView storage lost"; exit 1; }
@@ -147,7 +147,7 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
           gh release create google-play-test-hardening-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play-test-hardening" \
-            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 233). The -play-test.apk is the same build, signed with the upload key, for installing by hand on test phones. Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
+            --notes "INTERNAL TEST ONLY — Google Play bundle $PLAY_VERSION from branch play-test-hardening (versionCode 234, internal test options on). The -play-test.apk is the same build, signed with the upload key, for installing by hand on test phones. Private draft; nothing is uploaded to Play automatically. The production draft «google-play» is not touched."
       - name: Clean up the key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp" "$RUNNER_TEMP/previous.apk" "$RUNNER_TEMP/new.apk"
