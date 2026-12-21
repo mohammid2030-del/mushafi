@@ -115,6 +115,8 @@
   let themeLast = '';
   window.perfLabThemeRan = used => { themeLast = used; if (run) run.themeRuns.push(used) };
   const SC = { js: 'التلاشي الأصلي (234)', sda: 'التلاشي بـ CSS المرتبط بالتمرير', off: 'بلا تلاشي (الافتراضي)' };
+  const ST = { delay: 'قبل البدء', ui: 'خيط الواجهة (يشمل تجهيز WebView)', sync: 'المزامنة', command: 'أوامر الرسم', swap: 'تبديل الإطار', gpu: 'المعالج الرسومي' };
+  const TS = ['طبيعية', 'خفيفة', 'متوسطة', 'شديدة', 'حرجة', 'طارئة', 'إيقاف'];
   const TH = { veil: 'B الإصلاح الجديد (طبقة التغطية)', ease: 'A الأصلي (234)', vt: 'C تلاشٍ متزامن (View Transitions)', instant: 'فوري (تقليل الحركة مفعّل في النظام)' };
   const label = () => {
     const e = eff();
@@ -142,11 +144,25 @@
   const devInfo = () => { let n = null; try { const v = R && typeof R.perfDeviceInfo === 'function' ? R.perfDeviceInfo() : ''; n = v ? JSON.parse(v) : null } catch (e) {} return Object.assign(uaInfo(), n || {}) };
   const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0;
   const r2 = v => Math.round(v * 100) / 100;
-  function meterStart(seconds) {
+  function meterStart(seconds, auto) {
     if (run) return false;
-    const m = { id: Date.now(), at: local(new Date()), t0: performance.now(), d: [], long: [], loaf: [], native: null, obs: [], mode: label(), seconds, themeRuns: [], hidden: false };
+    const m = { id: Date.now(), at: local(new Date()), t0: performance.now(), d: [], long: [], loaf: [], native: null, obs: [], mode: label(), seconds, themeRuns: [], hidden: false, auto: !!auto };
     m.onHide = () => { if (document.hidden) m.hidden = true };
     document.addEventListener('visibilitychange', m.onHide);
+    // how much was scrolled, and for how long, so runs scrolled by hand differently can be read side by side
+    m.sc = { px: 0, ms: 0, y: scrollY, t: 0 };
+    m.onScroll = () => { const t = performance.now(), y = scrollY; m.sc.px += Math.abs(y - m.sc.y); m.sc.y = y; if (m.sc.t && t - m.sc.t < 120) m.sc.ms += t - m.sc.t; m.sc.t = t };
+    addEventListener('scroll', m.onScroll, { passive: true });
+    // the same scrolling every run: smooth scrolls (drawn by the compositor) to the end of Home and back until the time is up
+    if (m.auto) {
+      let lastY = -1, legs = 0;
+      const step = () => {
+        if (run !== m) return;
+        if (Math.abs(scrollY - lastY) < 1) { const end = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: legs % 2 ? 0 : end, behavior: 'smooth' }); legs++ }
+        lastY = scrollY; m.autoT = setTimeout(step, 250);
+      };
+      scrollTo(0, 0); m.autoT = setTimeout(step, 300);
+    }
     m.guard = setTimeout(meterEnd, seconds * 1000 + 1500);   // ends even if no frame comes (the app in the background)
     let prev = 0;
     const tick = t => { if (!run) return; if (prev) m.d.push(t - prev); prev = t; if (t - m.t0 < seconds * 1000) m.raf = requestAnimationFrame(tick); else meterEnd() };
@@ -158,13 +174,15 @@
   }
   window.onPerfMeter = json => { if (run) { run.native = json; return } if (last && last.pending) { last.native = json; delete last.pending; keep(last); if (typeof view !== 'undefined' && view === 'perf-lab') render() } };
   function meterEnd() {
-    const m = run; if (!m) return; run = null; cancelAnimationFrame(m.raf); clearTimeout(m.guard); document.removeEventListener('visibilitychange', m.onHide);
+    const m = run; if (!m) return; run = null; cancelAnimationFrame(m.raf); clearTimeout(m.guard); clearTimeout(m.autoT); document.removeEventListener('visibilitychange', m.onHide);
+    removeEventListener('scroll', m.onScroll);
     m.obs.forEach(o => { try { o.disconnect() } catch (e) {} });     // from here nothing of the measurement is left running
     const d = m.d.slice().sort((a, b) => a - b), med = pct(d, .5) || 16.67;
     const hz = med > 0 ? 1000 / med : 60, budget = 1000 / Math.round(hz);  // the page's own cadence; the native report gives the screen's
     let slow = 0, missed = 0; for (const x of m.d) if (x > budget * 1.5) { slow++; missed += Math.max(0, Math.round(x / budget) - 1) }
     const res = {
-      id: m.id, at: m.at, seconds: m.seconds, mode: m.mode, themeRuns: m.themeRuns, hidden: m.hidden,
+      id: m.id, at: m.at, seconds: m.seconds, mode: m.mode, themeRuns: m.themeRuns, hidden: m.hidden, auto: m.auto,
+      scroll: { px: Math.round(m.sc.px), seconds: r2(m.sc.ms / 1000) },
       page: { frames: m.d.length + 1, fps: r2(m.d.length / (m.seconds || 1)), cadenceHz: r2(hz), p50: r2(pct(d, .5)), p95: r2(pct(d, .95)), p99: r2(pct(d, .99)), worst: r2(d[d.length - 1] || 0), slow, missed },
       longTasks: m.hasLong ? { n: m.long.length, totalMs: r2(m.long.reduce((s, x) => s + x[1], 0)), maxMs: r2(Math.max(0, ...m.long.map(x => x[1]))) } : null,
       loaf: m.hasLoaf ? { n: m.loaf.length, maxMs: r2(Math.max(0, ...m.loaf.map(x => x[1]))), blockingMs: r2(m.loaf.reduce((s, x) => s + x[2], 0)) } : null,
@@ -194,13 +212,18 @@
     L.push(`الشاشة: ${x.screen} @${x.dpr} · الثيم: ${x.theme} · حجم الخط: ${x.textSize}`);
     L.push(`التمرير: ${x.mode.sc}${x.mode.extra.length ? ' + ' + x.mode.extra.join(' + ') : ''}`);
     L.push(`تبديل الثيم: ${x.mode.th}`);
+    if (x.scroll) L.push(`حركة التمرير: ${x.auto ? 'تلقائي موحّد' : 'يدوي'} · المسافة ${x.scroll.px} بكسل · وقت التمرير الفعلي ${x.scroll.seconds} ث`);
     const runs = x.themeRuns || []; if (runs.length) { const c = {}; runs.forEach(u => c[u] = (c[u] || 0) + 1); L.push(`تبديلات الثيم أثناء القياس: ${runs.length} · نُفّذ فعليًا: ${Object.entries(c).map(([k, v]) => (TH[k] || k) + ' ×' + v).join('، ')}`) }
     if (x.hidden) L.push('تنبيه: انتقل التطبيق إلى الخلفية أثناء القياس، فالأرقام ناقصة.');
     if (n) {
       L.push(`— إطارات النظام (${n.source}${n.source === 'CADisplayLink' ? '، إطارات التطبيق لا محتوى الويب' : ''}):`);
       L.push(`  الإطارات ${n.frames} · ${n.fps} إطار/ث · معدل التحديث ${n.refreshHz}Hz (الميزانية ${n.budgetMs} ms)`);
       L.push(`  ${n.source === 'FrameMetrics' ? 'زمن الإطار' : 'الفاصل بين الإطارات'} P50 ${n.p50} · P95 ${n.p95} · P99 ${n.p99} · الأسوأ ${n.worst} ms`);
-      L.push(`  إطارات بطيئة ${n.slow}${n.frozen != null ? ' · متجمدة (>700ms) ' + n.frozen : ''} · تحديثات فائتة ${n.missedVsyncs}${n.longestGapMs != null ? ' · أطول فجوة ' + n.longestGapMs + ' ms' : ''}`);
+      L.push(`  إطارات بطيئة ${n.slow}${n.slowPct != null ? ' (' + n.slowPct + '%)' : ''}${n.frozen != null ? ' · متجمدة (>700ms) ' + n.frozen : ''} · تحديثات فائتة ${n.missedVsyncs}${n.longestGapMs != null ? ' · أطول فجوة ' + n.longestGapMs + ' ms' : ''}`);
+      if (x.scroll && x.scroll.seconds > 0) L.push(`  بطيئة لكل ثانية تمرير: ${r2(n.slow / x.scroll.seconds)}`);
+      if (n.stages) L.push('  المراحل (P95 · عدد الإطارات البطيئة التي كانت أطول مراحلها): ' + Object.entries(n.stages).map(([k, v]) => `${ST[k] || k} ${v.p95} ms · ${v.slowMost}`).join(' | '));
+      if (n.thermalStart != null && n.thermalStart >= 0) L.push(`  حرارة الجهاز: عند البدء ${TS[n.thermalStart] || n.thermalStart} · عند الانتهاء ${TS[n.thermalEnd] || n.thermalEnd}`);
+      if (n.refreshHzStart) L.push(`  معدل الشاشة: عند البدء ${n.refreshHzStart}Hz · عند الانتهاء ${n.refreshHz}Hz`);
     } else L.push(x.nativeAsked ? '— إطارات النظام: لم تصل بعد' : '— إطارات النظام: غير متاحة على هذا الجهاز');
     L.push('— إطارات الصفحة (requestAnimationFrame):');
     L.push(`  ${p.frames} إطار · ${p.fps} إطار/ث · إيقاع الصفحة ${p.cadenceHz}Hz`);
@@ -214,7 +237,7 @@
   function histLine(x) {
     const n = x.native, p = x.page || {}, dv = Object.assign({}, x.device || {}, (n && n.device) || {});
     return `${dv.model || '?'} · ${dv.os || ''} · التمرير: ${x.mode ? x.mode.sc : '?'}${x.mode && x.mode.extra.length ? ' + ' + x.mode.extra.join(' + ') : ''} · الثيم: ${x.mode ? x.mode.th : '?'}`
-      + (n ? ` · ${n.source} P95 ${n.p95} ms · بطيئة ${n.slow}` : '') + ` · الصفحة P95 ${p.p95} ms · فائتة ${p.missed}` + (x.hidden ? ' · (انتقل للخلفية)' : '');
+      + (n ? ` · ${n.source} P95 ${n.p95} ms · بطيئة ${n.slow}` : '') + ` · الصفحة P95 ${p.p95} ms · فائتة ${p.missed}` + (x.scroll ? ` · ${x.auto ? 'تلقائي' : 'يدوي'} ${x.scroll.seconds} ث تمرير` : '') + (x.hidden ? ' · (انتقل للخلفية)' : '');
   }
   // ---- the page
   const E = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -241,8 +264,8 @@
       ${opt(st.theme === 'veil', `B · طبقة التغطية${DEF.theme === 'veil' ? ' (الافتراضي)' : ' (البديل عند عدم دعم C)'}`, 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
       ${opt(st.theme === 'vt', `C · تلاشٍ متزامن دون شاشة فارغة${DEF.theme === 'vt' ? ' (الافتراضي)' : ''}`, typeof document.startViewTransition === 'function' ? 'View Transitions: صورة الثيم القديم تتلاشى فوق الجديد' : 'غير مدعوم هنا: يُستخدم الإصلاح الجديد', "perfLab.set('theme','vt')")}
       <h3>قياس الأداء (30 ثانية)</h3>
-      <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت.</p>
-      <div class="pl-btns"><button type="button" onclick="perfLab.measure()">${run ? 'القياس جارٍ…' : 'بدء القياس'}</button><button type="button" onclick="perfLab.show()">عرض النتائج</button><button type="button" onclick="perfLab.copy()">نسخ التقرير</button></div>
+      <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت. في القياس التلقائي يمرّر التطبيق بنفسه بنفس الطريقة كل مرة، فلا تلمس الشاشة. للمقارنة: كرر كل خيار 3 مرات بالتناوب (1، 3، 1، 3…) والجهاز غير ساخن وغير موصول بالشاحن.</p>
+      <div class="pl-btns"><button type="button" onclick="perfLab.measure()">${run ? 'القياس جارٍ…' : 'بدء القياس (تمرير يدوي)'}</button><button type="button" onclick="perfLab.measure(true)">قياس بتمرير تلقائي موحّد</button><button type="button" onclick="perfLab.show()">عرض النتائج</button><button type="button" onclick="perfLab.copy()">نسخ التقرير</button></div>
       <pre id="pl-out">${E(report(last))}</pre>
       <h3>سجل القياسات (${hist.length} من 10 · على هذا الجهاز فقط)</h3>
       ${hist.length ? hist.map((h, i) => `<div class="pl-hist"><b>${i + 1} · ${E(h.at || '')}</b><br>${E(histLine(h))}</div>`).join('') : '<p style="margin:0 4px;font-size:13px;opacity:.7">لا توجد قياسات محفوظة بعد.</p>'}
@@ -253,11 +276,11 @@
     set(k, v) { st[k] = v; save(); apply(); render() },
     flip(k) { st[k] = !st[k]; save(); apply(); render() },
     reset() { st = Object.assign({}, DEF); save(); apply(); render() },
-    measure() {
+    measure(auto) {
       if (run) return;
-      try { typeof showSmallNotice === 'function' && showSmallNotice('يبدأ القياس بعد 3 ثوانٍ · 30 ثانية') } catch (e) {}
+      try { typeof showSmallNotice === 'function' && showSmallNotice(auto ? 'يبدأ القياس بعد 3 ثوانٍ · 30 ثانية من التمرير التلقائي، لا تلمس الشاشة' : 'يبدأ القياس بعد 3 ثوانٍ · 30 ثانية') } catch (e) {}
       try { typeof home === 'function' && home() } catch (e) {}
-      setTimeout(() => meterStart(30), 3000);
+      setTimeout(() => meterStart(30, auto), 3000);
     },
     show() { render(); const o = document.getElementById('pl-out'); if (o) o.scrollIntoView({ block: 'center' }) },
     copy() {

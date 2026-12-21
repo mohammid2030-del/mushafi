@@ -22,7 +22,12 @@ final class PerfMeter {
  private static PerfMeter running;
  private final Window window; private final Done done; private final Display display;
  private final long[] total = new long[MAX], deadline = new long[MAX], intended = new long[MAX];
- private int n, dropped; private long startNs;
+ // where each frame's time went, in microseconds: before the frame started (UNKNOWN_DELAY), the UI thread (input,
+ // animation, layout, draw), SYNC (the web view's draw is prepared here), COMMAND_ISSUE, SWAP_BUFFERS, GPU (12+)
+ private static final int D = 0, UI = 1, SYNC = 2, CMD = 3, SWAP = 4, GPU = 5, STAGES = 6;
+ private static final String[] STAGE = { "delay", "ui", "sync", "command", "swap", "gpu" };
+ private final int[][] stage = new int[STAGES][MAX];
+ private int n, dropped; private long startNs; private int thermalStart = -1; private float hzStart;
  private HandlerThread thread; private Window.OnFrameMetricsAvailableListener listener;
  private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -42,7 +47,7 @@ final class PerfMeter {
  private void begin(int seconds) {
   if (Build.VERSION.SDK_INT < 24) return;
   thread = new HandlerThread("perf-meter"); thread.start();
-  startNs = System.nanoTime();
+  startNs = System.nanoTime(); thermalStart = thermal(); hzStart = display != null ? display.getRefreshRate() : 0;
   listener = (w, fm, dropCount) -> {
    dropped += dropCount;                               // reports the system could not deliver to us (not frames dropped on screen)
    if (n >= MAX) return;
@@ -50,6 +55,13 @@ final class PerfMeter {
    total[n] = fm.getMetric(FrameMetrics.TOTAL_DURATION);
    if (Build.VERSION.SDK_INT >= 26) intended[n] = fm.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP);
    if (Build.VERSION.SDK_INT >= 31) deadline[n] = fm.getMetric(FrameMetrics.DEADLINE);
+   stage[D][n] = us(fm.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION));
+   stage[UI][n] = us(fm.getMetric(FrameMetrics.INPUT_HANDLING_DURATION) + fm.getMetric(FrameMetrics.ANIMATION_DURATION)
+     + fm.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION) + fm.getMetric(FrameMetrics.DRAW_DURATION));
+   stage[SYNC][n] = us(fm.getMetric(FrameMetrics.SYNC_DURATION));
+   stage[CMD][n] = us(fm.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION));
+   stage[SWAP][n] = us(fm.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION));
+   if (Build.VERSION.SDK_INT >= 31) stage[GPU][n] = us(fm.getMetric(FrameMetrics.GPU_DURATION));
    n++;
   };
   window.addOnFrameMetricsAvailableListener(listener, new Handler(thread.getLooper()));
@@ -66,16 +78,26 @@ final class PerfMeter {
  }
 
  private static double ms(long ns) { return ns / 1e6; }
+ private static int us(long ns) { return ns <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE, ns / 1000); }
+ /** PowerManager thermal status (Android 10+): 0 none, 1 light, 2 moderate, 3 severe, 4 critical...; -1 unknown */
+ private int thermal() {
+  if (Build.VERSION.SDK_INT < 29) return -1;
+  try { android.os.PowerManager pm = (android.os.PowerManager) window.getContext().getSystemService(android.content.Context.POWER_SERVICE); return pm == null ? -1 : pm.getCurrentThermalStatus(); } catch (Exception e) { return -1; }
+ }
  private static String f(double v) { return String.format(Locale.US, "%.2f", v); }
 
  private String summary(long elapsedNs) {
   int c = n; float hz = display != null ? display.getRefreshRate() : 60f; if (!(hz > 1)) hz = 60f;
   long period = (long) (1e9 / hz);
   long[] t = Arrays.copyOf(total, c); Arrays.sort(t);
-  int slow = 0, frozen = 0; long worst = 0; double sum = 0;
+  int slow = 0, frozen = 0; long worst = 0; double sum = 0; int[] slowBy = new int[STAGES];
   for (int i = 0; i < c; i++) {
    long d = Build.VERSION.SDK_INT >= 31 && deadline[i] > 0 ? deadline[i] : period;
-   if (total[i] > d) slow++;
+   if (total[i] > d) {
+    slow++;
+    int big = 0; for (int k = 1; k < STAGES; k++) if (stage[k][i] > stage[big][i]) big = k;   // the stage that took longest
+    slowBy[big]++;
+   }
    if (total[i] > 700_000_000L) frozen++;
    worst = Math.max(worst, total[i]); sum += total[i];
   }
@@ -101,17 +123,28 @@ final class PerfMeter {
    s.append(",\"worst\":").append(f(ms(worst)));
    s.append(",\"mean\":").append(f(ms((long) (sum / c))));
   }
-  s.append(",\"slow\":").append(slow).append(",\"frozen\":").append(frozen);
+  s.append(",\"slow\":").append(slow).append(",\"slowPct\":").append(f(c > 0 ? 100.0 * slow / c : 0)).append(",\"frozen\":").append(frozen);
+  // per stage: P95 over all frames (ms) and how many slow frames it was the longest part of
+  s.append(",\"stages\":{");
+  for (int k = 0; k < STAGES; k++) {
+   if (k == GPU && Build.VERSION.SDK_INT < 31) continue;
+   int[] v = Arrays.copyOf(stage[k], c); Arrays.sort(v);
+   if (k > 0) s.append(',');
+   s.append('"').append(STAGE[k]).append("\":{\"p95\":").append(f(c > 0 ? v[Math.min(c - 1, (int) Math.floor(c * .95))] / 1000.0 : 0)).append(",\"slowMost\":").append(slowBy[k]).append('}');
+  }
+  s.append('}');
+  s.append(",\"thermalStart\":").append(thermalStart).append(",\"thermalEnd\":").append(thermal());
+  s.append(",\"refreshHzStart\":").append(f(hzStart));
   s.append(",\"missedVsyncs\":").append(missed).append(",\"longestGapMs\":").append(f(ms(longestGap)));
   s.append(",\"deadlineFromSystem\":").append(Build.VERSION.SDK_INT >= 31);
   s.append(",\"lostReports\":").append(dropped);
-  s.append(",\"device\":").append(deviceInfo()).append('}');
+  s.append(",\"device\":").append(deviceInfo(display)).append('}');
   return s.toString();
  }
 
  /** What the device is, for reading the numbers: Android and web view versions, model, refresh rates. No identifiers. */
- static String deviceInfo(Activity a) { PerfMeter m = new PerfMeter(a, j -> {}); return m.deviceInfo(); }
- private String deviceInfo() {
+ static String deviceInfo(Activity a) { return deviceInfo(a == null ? null : a.getWindowManager().getDefaultDisplay()); }
+ private static String deviceInfo(Display display) {
   StringBuilder s = new StringBuilder("{\"os\":\"Android ").append(esc(Build.VERSION.RELEASE)).append("\",\"sdk\":").append(Build.VERSION.SDK_INT);
   s.append(",\"model\":\"").append(esc(Build.MANUFACTURER + " " + Build.MODEL)).append('"');
   String wv = "";
