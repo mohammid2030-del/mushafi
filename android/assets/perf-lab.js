@@ -255,6 +255,9 @@
       if (n.stages) L.push('  المراحل (P95 · عدد الإطارات البطيئة التي كانت أطول مراحلها): ' + Object.entries(n.stages).map(([k, v]) => `${ST[k] || k} ${v.p95} ms · ${v.slowMost}`).join(' | '));
       if (n.thermalStart != null && n.thermalStart >= 0) L.push(`  حرارة الجهاز: عند البدء ${TS[n.thermalStart] || n.thermalStart} · عند الانتهاء ${TS[n.thermalEnd] || n.thermalEnd}`);
       if (n.refreshHzStart) L.push(`  معدل الشاشة: عند البدء ${n.refreshHzStart}Hz · عند الانتهاء ${n.refreshHz}Hz`);
+      if (n.measuredHz) L.push(`  معدل التحديث الفعلي المقيس من الإطارات: ${n.measuredHz}Hz`);
+      if (n.headroomStart != null || n.headroomEnd != null) L.push(`  هامش الحرارة (1.0 = بداية الخنق): عند البدء ${n.headroomStart ?? '—'} · عند الانتهاء ${n.headroomEnd ?? '—'}`);
+      if (n.lostReports > 0) L.push(`  ⚠️ تقارير إطارات لم تصل للقياس: ${n.lostReports} (الأرقام أقل دقة)`);
     } else L.push(x.nativeAsked ? '— إطارات النظام: لم تصل بعد' : '— إطارات النظام: غير متاحة على هذا الجهاز');
     L.push('— إطارات الصفحة (requestAnimationFrame):');
     L.push(`  ${p.frames} إطار · ${p.fps} إطار/ث · إيقاع الصفحة ${p.cadenceHz}Hz`);

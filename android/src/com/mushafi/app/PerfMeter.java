@@ -27,7 +27,7 @@ final class PerfMeter {
  private static final int D = 0, UI = 1, SYNC = 2, CMD = 3, SWAP = 4, GPU = 5, STAGES = 6;
  private static final String[] STAGE = { "delay", "ui", "sync", "command", "swap", "gpu" };
  private final int[][] stage = new int[STAGES][MAX];
- private int n, dropped; private long startNs; private int thermalStart = -1; private float hzStart;
+ private int n, dropped; private long startNs; private int thermalStart = -1; private float hzStart, headroomStart = Float.NaN;
  private HandlerThread thread; private Window.OnFrameMetricsAvailableListener listener;
  private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -47,7 +47,7 @@ final class PerfMeter {
  private void begin(int seconds) {
   if (Build.VERSION.SDK_INT < 24) return;
   thread = new HandlerThread("perf-meter"); thread.start();
-  startNs = System.nanoTime(); thermalStart = thermal(); hzStart = display != null ? display.getRefreshRate() : 0;
+  startNs = System.nanoTime(); thermalStart = thermal(); headroomStart = headroom(); hzStart = display != null ? display.getRefreshRate() : 0;
   listener = (w, fm, dropCount) -> {
    dropped += dropCount;                               // reports the system could not deliver to us (not frames dropped on screen)
    if (n >= MAX) return;
@@ -79,6 +79,11 @@ final class PerfMeter {
 
  private static double ms(long ns) { return ns / 1e6; }
  private static int us(long ns) { return ns <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE, ns / 1000); }
+ /** Thermal headroom (Android 11+): 1.0 means the device is about to throttle; NaN when unknown. */
+ private float headroom() {
+  if (Build.VERSION.SDK_INT < 30) return Float.NaN;
+  try { android.os.PowerManager pm = (android.os.PowerManager) window.getContext().getSystemService(android.content.Context.POWER_SERVICE); return pm == null ? Float.NaN : pm.getThermalHeadroom(0); } catch (Exception e) { return Float.NaN; }
+ }
  /** PowerManager thermal status (Android 10+): 0 none, 1 light, 2 moderate, 3 severe, 4 critical...; -1 unknown */
  private int thermal() {
   if (Build.VERSION.SDK_INT < 29) return -1;
@@ -89,6 +94,15 @@ final class PerfMeter {
  private String summary(long elapsedNs) {
   int c = n; float hz = display != null ? display.getRefreshRate() : 60f; if (!(hz > 1)) hz = 60f;
   long period = (long) (1e9 / hz);
+  // the screen's actual vsync period, from the frames themselves (Android 8+): the shortest regular gap between two
+  // frames' intended vsyncs (10th percentile of the gaps under 50 ms). An adaptive panel may report one rate and run
+  // another; missed vsyncs are counted against the measured period when there is one.
+  double measuredHz = 0;
+  if (Build.VERSION.SDK_INT >= 26 && c > 20) {
+   long[] g = new long[c - 1]; int k = 0;
+   for (int i = 1; i < c; i++) { long d = intended[i] - intended[i - 1]; if (d > 2_000_000L && d < 50_000_000L) g[k++] = d; }
+   if (k > 10) { g = Arrays.copyOf(g, k); Arrays.sort(g); long p10 = g[(int) (k * .1)]; if (p10 > 0) { measuredHz = 1e9 / p10; period = p10; } }
+  }
   long[] t = Arrays.copyOf(total, c); Arrays.sort(t);
   int slow = 0, frozen = 0; long worst = 0; double sum = 0; int[] slowBy = new int[STAGES];
   for (int i = 0; i < c; i++) {
@@ -135,6 +149,10 @@ final class PerfMeter {
   s.append('}');
   s.append(",\"thermalStart\":").append(thermalStart).append(",\"thermalEnd\":").append(thermal());
   s.append(",\"refreshHzStart\":").append(f(hzStart));
+  if (measuredHz > 0) s.append(",\"measuredHz\":").append(f(measuredHz));
+  float hrEnd = headroom();
+  if (!Float.isNaN(headroomStart)) s.append(",\"headroomStart\":").append(f(headroomStart));
+  if (!Float.isNaN(hrEnd)) s.append(",\"headroomEnd\":").append(f(hrEnd));
   s.append(",\"missedVsyncs\":").append(missed).append(",\"longestGapMs\":").append(f(ms(longestGap)));
   s.append(",\"deadlineFromSystem\":").append(Build.VERSION.SDK_INT >= 31);
   s.append(",\"lostReports\":").append(dropped);
