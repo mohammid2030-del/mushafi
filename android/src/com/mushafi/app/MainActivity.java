@@ -141,6 +141,10 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
  private void radioAttach(){RadioPlaybackService.listener=json->runOnUiThread(()->{if(web!=null)web.evaluateJavascript("window.onNativeRadio&&window.onNativeRadio("+json+")",null);});}
  @JavascriptInterface public String radioSnapshot(){return RadioPlaybackService.snapshot;}
  @JavascriptInterface public void setLaunchWelcomed(boolean value){LaunchScreen.setWelcomed(this,value);}
+ /** Internal test builds only (StartupTrace.internal): the page shows a «تجربة داخلية» choice of the launch screen's minimum. */
+ @JavascriptInterface public boolean internalBuild(){return StartupTrace.internal(this);}
+ @JavascriptInterface public long launchMinimum(){return StartupTrace.launchMinimum(this,null);}
+ @JavascriptInterface public void setLaunchMinimum(long ms){StartupTrace.saveLaunchMinimum(this,ms);}
  /** The page's start-up failed (start-up threw, or a bottom-bar destination never arrived): the launch screen says so and offers a retry. */
  /** The page could not start ("core", "start", "language"; ":compat" when its errors show this WebView lacks what it needs).
   * Asking to update Android System WebView is kept for that case, or a WebView older than the page's syntax (Chrome 80). */

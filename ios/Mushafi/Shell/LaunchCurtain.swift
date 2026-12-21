@@ -14,13 +14,22 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
                        stallAfter: TimeInterval = 20, lastLimit: TimeInterval = 120
     /// Shortest time on screen: `duration`. Only an internal test build (-DMUSHAFI_INTERNAL; App Store builds do not
     /// contain this code) takes a shorter one, 1 to 5 s, from the launch argument `-MushafiLaunchMinimum 1.5`, for measurement.
-    static let minimum: TimeInterval = {
+    /// The tester's choice is saved by the in-app «تجربة داخلية» option (seconds, the same key) and read at the next start.
+    static let minimum: TimeInterval = savedMinimum ?? duration
+    static var savedMinimum: TimeInterval? {
         #if MUSHAFI_INTERNAL
         let value = UserDefaults.standard.double(forKey: "MushafiLaunchMinimum")
         if value >= 1 && value <= LaunchCurtain.duration { return value }
         #endif
-        return duration
-    }()
+        return nil
+    }
+    #if MUSHAFI_INTERNAL
+    /// The minimums a tester may choose (1.5, 2, 2.5, 3 or 5 s); applied from the next start.
+    static func saveMinimum(milliseconds: Double) {
+        guard [1500.0, 2000, 2500, 3000, 5000].contains(milliseconds) else { return }
+        UserDefaults.standard.set(milliseconds / 1000, forKey: "MushafiLaunchMinimum")
+    }
+    #endif
 
     private let presentation: WKWebView
     private var presentationReady = false
