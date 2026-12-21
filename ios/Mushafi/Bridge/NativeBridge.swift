@@ -26,6 +26,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         if LiveActivityCenter.available { list += ["liveActivityStatus", "liveSetPrayer", "liveSetIftar", "liveTasbeehConsume"] }
         #if MUSHAFI_INTERNAL
         list += ["launchMinimum"]   // internal test builds only: the launch curtain's minimum, in ms
+        list += ["perfDeviceInfo"]  // internal test builds only: More › «اختبار سلاسة الواجهة»
         #endif
         return list
     }
@@ -51,7 +52,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         ]
         if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
         #if MUSHAFI_INTERNAL
-        list += ["setLaunchMinimum"]
+        list += ["setLaunchMinimum", "perfMeterStart", "perfMeterStop"]
         #endif
         if CloudSync.isAvailable {
             list += ["cloudSignIn", "cloudSignInApple", "cloudSignOut", "cloudPush", "cloudRetry", "cloudResolve",
@@ -158,6 +159,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "liveTasbeehConsume": value = LiveActivityCenter.shared.tasbeehConsume()
         #if MUSHAFI_INTERNAL
         case "launchMinimum": value = Int((LaunchCurtain.savedMinimum ?? LaunchCurtain.duration) * 1000)
+        case "perfDeviceInfo": value = PerfMeter.deviceInfoJSON()
         #endif
         default: return nil
         }
@@ -178,6 +180,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "startupFailed": shell?.startupFailed(a.string(0) ?? "")
         #if MUSHAFI_INTERNAL
         case "setLaunchMinimum": LaunchCurtain.saveMinimum(milliseconds: a.double(0) ?? 0)
+        case "perfMeterStart":
+            PerfMeter.shared.onResult = { [weak self] json in self?.shell?.callbackRaw("onPerfMeter", json) }
+            PerfMeter.shared.start(seconds: a.double(0) ?? 30)
+        case "perfMeterStop": PerfMeter.shared.stop()
         #endif
         case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
         case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
