@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+// Start-up checks on an Android emulator, test builds only (debuggable: start-up marks in the log, WebView DevTools).
+// Every step has its own time limit; each result is written as one JSON line at once (log.txt + stdout).
+//
+//   node android/qa/perf/emulator-verify.cjs --steps tap,renderer,script,stall --out DIR
+//
+// tap       Where the bottom bar's «المصحف» is, found independently of the page (UI Automator's accessibility tree),
+//           compared with the page's own box (with and without the CSS zoom); one real tap there: did it reach the
+//           app, the right element, and open the final Mushaf screen? Where the touch landed in the page's coordinates
+//           against the element's box (the same check the page turn, the tasbeeh and the adhkar cards rely on),
+//           and one page-turn swipe in the reader. B, launch screen minimum 1500 ms.
+// renderer  The page renderer killed during start-up, twice within 30 s: rebuilt once by itself, then held with the
+//           renderer message and a retry; the retry tapped: the app starts. Needs adb root (emulator images have it).
+// script    A build whose start-up throws (D): the launch screen says so at once, no 30 s wait.
+// stall     A build whose page hangs 3 s in (E): the launch screen reports a stall, not before 30 s.
+const { execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), http = require('http');
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const OUT = opt('out', 'verify-results'), STEPS = opt('steps', 'tap').split(',');
+fs.mkdirSync(OUT, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const adb = (a, timeout = 60000) => { try { return execFileSync('adb', a, { encoding: 'utf8', timeout, maxBuffer: 64 << 20 }); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
+const sh = (cmd, timeout) => adb(['shell', cmd], timeout);
+const log = (...a) => { const line = a.join(' '); console.log(line); fs.appendFileSync(path.join(OUT, 'log.txt'), line + '\n'); };
+const result = r => log(JSON.stringify(r));
+const shot = name => { try { fs.writeFileSync(path.join(OUT, name + '.png'), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20000, maxBuffer: 64 << 20 })); } catch (e) {} };
+const ACT = 'com.mushafi.app.MainActivity';
+const PKG = { B: 'com.mushafi.app.test2', D: 'com.mushafi.app.test5', E: 'com.mushafi.app.test6' };
+
+let port = 9400;
+function getJSON(url, timeout = 3000) {
+  return new Promise(res => { const q = http.get(url, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { res(null); } }); }); q.on('error', () => res(null)); q.setTimeout(timeout, () => { q.destroy(); res(null); }); });
+}
+async function devtools(pkg, until = 20000) {
+  const end = Date.now() + until;
+  while (Date.now() < end) {
+    const pid = sh('pidof ' + pkg, 5000).trim().split(/\s+/)[0];
+    if (pid) { const p = ++port; adb(['forward', 'tcp:' + p, 'localabstract:webview_devtools_remote_' + pid], 5000);
+      const list = await getJSON('http://127.0.0.1:' + p + '/json/list'), t = list && list.find(x => x.type === 'page' && /\/assets\/index\.html/.test(x.url || ''));
+      if (t) return await cdp(t.webSocketDebuggerUrl); adb(['forward', '--remove', 'tcp:' + p], 5000); }
+    await sleep(100);
+  }
+  return null;
+}
+function cdp(url) {
+  return new Promise(res => {
+    const ws = new WebSocket(url); let id = 0; const wait = new Map();
+    const call = (method, params = {}, timeout = 8000) => new Promise(r => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); setTimeout(() => { if (wait.has(i)) { wait.delete(i); r({ error: 'timeout' }); } }, timeout); });
+    const evaluate = async (expression, timeout) => { const r = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeout); return r.result && r.result.result ? r.result.result.value : undefined; };
+    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } };
+    ws.onopen = () => res({ evaluate, close: () => { try { ws.close(); } catch (e) {} } });
+    ws.onerror = () => res(null); setTimeout(() => res(null), 5000);
+  });
+}
+function marks() {
+  const out = adb(['logcat', '-d', '-v', 'brief', '-s', 'MushafiStartup:I'], 15000), m = {}, all = [];
+  for (const line of out.split('\n')) { const x = /MushafiStartup\(\s*\d+\):\s+(\S+) at=(\d+)/.exec(line); if (!x) continue; all.push(x[1]); if (!(x[1] in m)) m[x[1]] = +x[2]; }
+  return { m, all };
+}
+async function until(test, ms, every = 1000) { const end = Date.now() + ms; while (Date.now() < end) { const v = await test(); if (v) return v; await sleep(every); } return null; }
+async function seed(pkg) {
+  sh('pm clear ' + pkg); sh(`am start -n ${pkg}/${ACT}`); const page = await devtools(pkg, 30000);
+  if (!page) { log('seed: no devtools', pkg); return false; }
+  await sleep(3000);
+  const ok = await page.evaluate(`(() => { Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ar', pageTurnChosen: '1', mushafZoomTip: '1', tkSettings: JSON.stringify({ setup: true, auto: false }) });
+    try { AndroidReader.setLaunchWelcomed(true) } catch (e) {} return localStorage.mushafiWelcomeCompleted; })()`);
+  page.close(); await sleep(1500); sh('am force-stop ' + pkg); await sleep(1500); log('seeded', pkg, ok); return ok === '1';
+}
+async function cold(pkg, min = 1500) {
+  sh('am force-stop ' + pkg); await sleep(2000); adb(['logcat', '-c'], 10000);
+  const t0 = Date.now(); sh(`am start -n ${pkg}/${ACT} --el launchMinimumMs ${min}`); return t0;
+}
+// UI Automator: the accessibility tree of the whole screen, the WebView's page included
+function uiNodes() {
+  sh('uiautomator dump /sdcard/ui.xml', 60000); const xml = sh('cat /sdcard/ui.xml', 20000); fs.writeFileSync(path.join(OUT, 'ui-' + Date.now() + '.xml'), xml);
+  return [...xml.matchAll(/<node [^>]*?text="([^"]*)"[^>]*?class="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)]
+    .map(m => ({ text: m[1], cls: m[2], desc: m[3], x0: +m[4], y0: +m[5], x1: +m[6], y1: +m[7] }));
+}
+
+async function stepTap() {
+  const pkg = PKG.B; if (!await seed(pkg)) return result({ step: 'tap', error: 'seed failed' });
+  const t0 = await cold(pkg); const hidden = await until(() => marks().m['splash-hidden'], 150000);
+  const mk = marks(); result({ step: 'tap', part: 'start', hidden: !!hidden, failures: mk.all.filter(n => /failed/.test(n)), marks: Object.keys(mk.m) });
+  const page = await devtools(pkg, 20000); if (!page) return result({ step: 'tap', error: 'no devtools' });
+  await sleep(3000);
+  // 1. where is «المصحف»: UI Automator, and the page's own box (raw, and times the CSS zoom of its ancestors)
+  const nodes = uiNodes(), cand = nodes.filter(n => /المصحف/.test(n.text + ' ' + n.desc)).sort((a, b) => b.y0 - a.y0);
+  const pageBox = await page.evaluate(`(() => { const e = document.getElementById('n-quran'), r = e.getBoundingClientRect(); let z = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+    return { dpr: devicePixelRatio, inner: [innerWidth, innerHeight], chrome: (/Chrome\\/(\\d+)/.exec(navigator.userAgent) || [])[1], rect: [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10), zoomProduct: z, navZoom: getComputedStyle(document.querySelector('nav')).zoom, buttonZoom: getComputedStyle(e).zoom, view, label: e.textContent.trim() }; })()`);
+  result({ step: 'tap', part: 'where', uiautomator: cand.slice(0, 3), uiCount: nodes.length, page: pageBox });
+  if (!cand.length) { shot('tap-no-node'); return result({ step: 'tap', error: 'UI Automator found no «المصحف» node' }); }
+  const n = cand[0], x = Math.round((n.x0 + n.x1) / 2), y = Math.round((n.y0 + n.y1) / 2);
+  // 2. the tap: did it reach the page, which element, where in the page's coordinates, inside that element's box?
+  await page.evaluate(`(() => { window.__hits = []; const hubAt = typeof mushafHub === 'function' ? mushafHub : null; window.__hubAt = hubAt;
+    for (const type of ['pointerdown', 'click']) addEventListener(type, e => { const t = e.target, el = t.closest && (t.closest('button,[onclick]') || t), r = el.getBoundingClientRect();
+      __hits.push({ type, id: el.id || el.className || el.tagName, x: Math.round(e.clientX * 10) / 10, y: Math.round(e.clientY * 10) / 10, box: [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10), inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }); }, true); return true; })()`);
+  sh(`input tap ${x} ${y}`); await sleep(4000);
+  const after = await page.evaluate(`({ hits: window.__hits, view, mushafEls: !!document.querySelector('#app .mushaf-hub, #app [class*=mushaf-hub]'), hubSame: typeof mushafHub === 'function' && mushafHub === window.__hubAt })`);
+  shot('tap-after');
+  result({ step: 'tap', part: 'tap', at: [x, y], reached: !!(after && after.hits && after.hits.length), right: !!(after && after.hits && after.hits.some(h => h.type === 'click' && h.id === 'n-quran')), view: after && after.view, finalMushaf: !!after && after.view === 'mushaf', hubSame: after && after.hubSame, hits: after && after.hits });
+  // 3. one swipe in the reader: does the page turn?
+  await page.evaluate(`(() => { window.__hits = []; showPage(3); return true; })()`); await sleep(6000);
+  const before = await page.evaluate(`({ page: typeof currentPage !== 'undefined' ? currentPage : null, last: localStorage.lastPage, reader: !!document.querySelector('#app .mushaf-reader'), view })`);
+  const [W, H] = (sh('wm size', 5000).match(/(\d+)x(\d+)/) || [0, 1080, 2280]).slice(1).map(Number);
+  sh(`input swipe ${Math.round(W * .2)} ${Math.round(H * .5)} ${Math.round(W * .85)} ${Math.round(H * .5)} 250`); await sleep(3000);
+  const turned = await page.evaluate(`({ page: typeof currentPage !== 'undefined' ? currentPage : null, last: localStorage.lastPage, view, hits: window.__hits.slice(0, 2) })`);
+  shot('tap-swipe');
+  result({ step: 'tap', part: 'swipe', before, after: turned, turned: !!before && !!turned && (before.page !== turned.page || before.last !== turned.last) });
+  page.close();
+}
+
+async function rendererPids() { return sh("ps -A -o PID,NAME | grep -E 'sandboxed_process|privileged_process' | grep -v grep", 10000).trim().split('\n').map(l => l.trim().split(/\s+/)[0]).filter(Boolean); }
+async function stepRenderer() {
+  const pkg = PKG.B; adb(['root'], 30000); await sleep(4000); adb(['wait-for-device'], 60000);
+  if (!await seed(pkg)) return result({ step: 'renderer', error: 'seed failed' });
+  await cold(pkg, 5000); await sleep(8000);
+  const k1 = await rendererPids(); sh('kill -9 ' + k1.join(' '), 10000); await sleep(9000);
+  const alive1 = sh('pidof ' + pkg, 5000).trim();
+  const k2 = await rendererPids(); sh('kill -9 ' + k2.join(' '), 10000); await sleep(6000);
+  const mk = marks(), alive2 = sh('pidof ' + pkg, 5000).trim(); shot('renderer-held');
+  const retryNode = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text) || /^(Retry|إعادة المحاولة)$/i.test(n.desc));
+  result({ step: 'renderer', part: 'held', killed: [k1, k2], aliveAfterFirst: !!alive1, aliveAfterSecond: !!alive2, held: mk.all.includes('splash-failed-4'), marks: mk.all, retryShown: !!retryNode });
+  if (!retryNode) return;
+  adb(['logcat', '-c'], 10000); sh(`input tap ${Math.round((retryNode.x0 + retryNode.x1) / 2)} ${Math.round((retryNode.y0 + retryNode.y1) / 2)}`);
+  const hidden = await until(() => marks().m['splash-hidden'], 150000); shot('renderer-retried');
+  result({ step: 'renderer', part: 'retry', started: !!hidden, marks: marks().all });
+  adb(['unroot'], 30000); await sleep(4000); adb(['wait-for-device'], 60000);
+}
+
+async function stepFailure(step, pkg, want, limit) {
+  if (!await seed(pkg)) return result({ step, error: 'seed failed' });
+  const t0 = await cold(pkg, 1500);
+  const got = await until(() => { const m = marks().m; return m['splash-failed-' + want] ? m : null; }, limit);
+  const mk = marks(); shot(step + '-message');
+  const node = uiNodes().find(n => /^(Retry|إعادة المحاولة)$/i.test(n.text));
+  result({ step, failedAs: want, reported: !!got, afterMs: got ? got['splash-failed-' + want] - (got['splash-shown'] || got['activity-create'] || 0) : null, retryShown: !!node, otherFailures: mk.all.filter(n => /splash-failed/.test(n)), marks: mk.all });
+  sh('am force-stop ' + pkg);
+}
+
+(async () => {
+  log('steps', STEPS.join(','), 'webview', (sh('dumpsys package com.google.android.webview | grep -m1 versionName', 10000) || '').trim());
+  // each step has its own limit; past it the step is recorded as unfinished and the next one starts
+  const run = async (name, f, ms) => { log('step', name); let t; const limit = new Promise(r => { t = setTimeout(() => r('limit'), ms); });
+    const r = await Promise.race([f().then(() => 'ok', e => { result({ step: name, error: String(e && e.message || e) }); return 'error'; }), limit]); clearTimeout(t);
+    if (r === 'limit') { result({ step: name, error: 'time limit ' + ms / 60000 + ' min' }); sh('am force-stop ' + PKG.B + '; am force-stop ' + PKG.D + '; am force-stop ' + PKG.E, 20000); } };
+  for (const s of STEPS) {
+    if (s === 'tap') await run('tap', stepTap, 8 * 60000);
+    if (s === 'renderer') await run('renderer', stepRenderer, 8 * 60000);
+    if (s === 'script') await run('script', () => stepFailure('script', PKG.D, 5, 120000), 5 * 60000);
+    if (s === 'stall') await run('stall', () => stepFailure('stall', PKG.E, 1, 150000), 6 * 60000);
+  }
+  log('done'); process.exit(0);
+})();

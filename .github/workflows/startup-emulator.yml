@@ -1,9 +1,9 @@
 name: Start-up measurement (emulator, test only)
-# Measures start-up on an Android emulator: two debuggable test builds side by side, nothing else.
-# A = the current start-up (early ready signal, 5 s launch screen); B = this branch (ready once the final screen
-# is drawn), with the launch screen's minimum passed per run (5000 / 2500 / 2000 / 1500 ms; test builds only);
-# C = B plus a candidate that lets the launch screen's page go once it has gone (android/qa/perf/candidates).
-# No release build, no signing key, no secret, no upload anywhere but this run's own artifact (results only, no APK).
+# Start-up checks on an Android emulator: debuggable test builds side by side, nothing else.
+# B = this branch. A = the same with index.html from before the new ready signal (dd82d9c), app id .test3.
+# D = B whose start-up throws (.test5), E = B whose page hangs 3 s in (.test6): only to see the launch screen's failure states.
+# The launch screen's minimum is passed per run (test builds only). No release build, no signing key, no secret,
+# no upload anywhere but this run's own artifact (results only, no APK). The parts below are kept short on purpose.
 on:
   push:
     branches: [perf/startup-emulator]
@@ -16,17 +16,13 @@ concurrency:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 95
-    # one emulator per group of cases, side by side: a lost runner loses only its own group
+    timeout-minutes: ${{ matrix.part.minutes }}
     strategy:
       fail-fast: false
       matrix:
         part:
-          - { name: cold, cases: '["cold"]', extra: 'false' }
-          - { name: warm, cases: '["warm"]', extra: 'false' }
-          - { name: resume-offline-widget-notify, cases: '["resume","offline","widget","notify"]', extra: 'false' }
-          - { name: rotate-background-new, cases: '["rotate","background","new"]', extra: 'false' }
-          - { name: memory-frames, cases: '[]', extra: 'true' }
+          # first a single diagnostic pass: is the tap method sound (UI Automator, a real tap, the right element, the final screen)?
+          - { name: diag, builds: 'B', verify: 'tap', cases: '[]', minutes: 35 }
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 20}
@@ -45,44 +41,38 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-perf-${{ hashFiles('android/build.gradle', 'android/settings.gradle') }}
-      - name: Build B (this branch) and A (start-up page as it was), debuggable test builds
+      - name: Build the test apps (${{ matrix.part.builds }})
         working-directory: android
+        env: { BUILDS: "${{ matrix.part.builds }}" }
         run: |
           set -eo pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
-          cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/B.apk"
-          # A: the same build with index.html from before the new ready signal, as a separate app id (.test3)
-          git show dd82d9c:android/assets/index.html > assets/index.html
-          grep -q "requestAnimationFrame(()=>requestAnimationFrame(()=>window.AndroidReader?.startupReady?.()))" assets/index.html
-          sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test3'/" build.gradle
-          ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
-          cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/A.apk"
-          git checkout -- assets/index.html build.gradle
-          # C: B with the launch-page release candidate, app id .test4
-          git apply qa/perf/candidates/splash-release.patch
-          sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test4'/" build.gradle
-          ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -20
-          cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/C.apk"
-          git checkout -- src build.gradle
-          git status --short
+          build() { ./gradlew --no-daemon -q assembleDebug 2>&1 | tail -30; cp gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/$1.apk"; git checkout -- assets build.gradle; }
+          build B
+          if [[ "$BUILDS" == *A* ]]; then
+            git show dd82d9c:android/assets/index.html > assets/index.html
+            grep -q "requestAnimationFrame(()=>requestAnimationFrame(()=>window.AndroidReader?.startupReady?.()))" assets/index.html
+            sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test3'/" build.gradle; build A; fi
+          if [[ "$BUILDS" == *D* ]]; then
+            printf '\nstartMushafi=function(){throw new Error("test build D: start-up throws")};\n' >> assets/onboarding.js
+            sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test5'/" build.gradle; build D; fi
+          if [[ "$BUILDS" == *E* ]]; then
+            printf '\nsetTimeout(function(){for(;;){}},3000);\n' >> assets/window-insets.js
+            sed -i "s/applicationIdSuffix '.test2'/applicationIdSuffix '.test6'/" build.gradle; build E; fi
+          git status --short | grep -v '^??' || true
           ls -la "$RUNNER_TEMP"/*.apk
       - name: Plan
         run: |
           cat > "$RUNNER_TEMP/plan.json" <<'JSON'
-          { "rounds": ${{ matrix.part.rounds || 5 }},
-            "roundsFor": { "offline": 3, "widget": 3, "notify": 3, "rotate": 2, "background": 3, "new": 3 },
+          { "rounds": ${{ matrix.part.rounds || 3 }},
+            "roundsFor": { "widget": 2, "notify": 2, "new": 2 },
             "configs": [
-              { "name": "A-5000", "pkg": "com.mushafi.app.test3", "min": 5000 },
-              { "name": "B-5000", "pkg": "com.mushafi.app.test2", "min": 5000, "cases": ["cold", "warm"] },
-              { "name": "B-2500", "pkg": "com.mushafi.app.test2", "min": 2500, "cases": ["cold", "warm"] },
-              { "name": "B-2000", "pkg": "com.mushafi.app.test2", "min": 2000, "cases": ["cold", "warm"] },
-              { "name": "B-1500", "pkg": "com.mushafi.app.test2", "min": 1500 },
-              { "name": "A-1500", "pkg": "com.mushafi.app.test3", "min": 1500, "cases": ["cold"] },
-              { "name": "C-1500", "pkg": "com.mushafi.app.test4", "min": 1500, "cases": ["cold", "warm", "resume"] }
+              { "name": "A-5000", "pkg": "com.mushafi.app.test3", "min": 5000, "cases": ["cold"] },
+              { "name": "B-5000", "pkg": "com.mushafi.app.test2", "min": 5000, "cases": ["cold"] },
+              { "name": "B-1500", "pkg": "com.mushafi.app.test2", "min": 1500 }
             ],
             "cases": ${{ matrix.part.cases }},
-            "memory": ${{ matrix.part.extra }}, "memoryRounds": ${{ matrix.part.memrounds || 3 }}, "frames": ${{ matrix.part.extra == 'true' && '["A-5000", "B-1500"]' || '[]' }} }
+            "memory": false, "frames": [] }
           JSON
       - name: Enable KVM
         run: |
@@ -101,9 +91,10 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb install -r -g "${{ runner.temp }}/A.apk" && adb install -r -g "${{ runner.temp }}/B.apk" && adb install -r -g "${{ runner.temp }}/C.apk"
+            for f in "${{ runner.temp }}"/*.apk; do adb install -r -g "$f"; done
             adb shell wm size; adb shell wm density; adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
-            STARTUP_DIAG=${{ matrix.part.diag || '' }} timeout 80m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
+            [ -z "${{ matrix.part.verify }}" ] || timeout 30m node android/qa/perf/emulator-verify.cjs --steps "${{ matrix.part.verify }}" --out "${{ runner.temp }}/results" || true
+            [ "${{ matrix.part.cases }}" = "[]" ] || STARTUP_TAP_XY="${{ matrix.part.tapxy }}" timeout 40m node android/qa/perf/emulator-startup.cjs --plan "${{ runner.temp }}/plan.json" --out "${{ runner.temp }}/results" || true
       # The results again in this log, for readers who cannot fetch the artifact: every run, memory, and small contact sheets
       - name: Results in the log
         if: always()
@@ -124,6 +115,7 @@ jobs:
               if os.path.isdir(d): sheet(sorted(glob.glob(d + '/f*.png')), d + '-sheet.jpg', 150, 10)
           sheet(sorted(glob.glob('diag-*.png')), 'diag-sheet.jpg', 220, 7)
           sheet(sorted(glob.glob('rotate-*.png')), 'rotate-sheet.jpg', 300, 4)
+          sheet(sorted(f for f in glob.glob('*.png') if not f.startswith(('diag-', 'rotate-'))), 'verify-sheet.jpg', 300, 4)
           PY
           for f in *-sheet.jpg; do [ -f "$f" ] || continue; echo "=== IMAGE $f"; base64 -w 0 "$f"; echo; echo "=== END $f"; done
           ls -la
