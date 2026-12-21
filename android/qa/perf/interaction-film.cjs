@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Filmstrip of an interaction, every frame the compositor sends (CDP screencast), for a before/after look:
 //   theme   More › Appearance: light -> dark (or the reverse with --theme dark), 1.3 s from the tap
-//   season  the Home season card (countdown) scrolled slowly through the bottom fade zone and out at the top,
+//   season  the Home season card (countdown) scrolled slowly up from the bottom of the screen and out at the top,
 //           with the countdown's area measured in every frame (gold pixels: digits drawn or not)
 //   node android/qa/perf/interaction-film.cjs --root DIR --what theme|season --out DIR [--cpu 4] [--theme light] [--init FILE]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http');
@@ -37,7 +37,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(() => moreHome()); await sleep(2500);
     t0 = Date.now(); rec = true; await p.click(`[data-theme="${THEME === 'dark' ? 'light' : 'dark'}"]`); await sleep(1300); rec = false;
   } else {
-    // the season card from below the screen, slowly up through the fade zone and out at the top
+    // the season card from below the screen, slowly up the screen and out at the top
     const y = await p.evaluate(() => { const c = document.getElementById('sh-season'); return c ? c.getBoundingClientRect().top + scrollY : -1 });
     log.cardTop = y; if (y < 0) throw new Error('no season card');
     await p.evaluate(y => scrollTo(0, Math.max(0, y - innerHeight + 40)), y); await sleep(800);

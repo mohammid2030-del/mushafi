@@ -2,8 +2,8 @@
    internal test build: Android StartupTrace.internal, iOS -DMUSHAFI_INTERNAL from TestFlight; production builds never
    load it). It lets the tester compare, on the real device, the Home scroll and the change of look in several ways, and
    measure 30 s of frames there:
-   - scroll fade: none (the app's default since the S25 Ultra measurements), build 234's (home-scroll-fade.js, which the
-     app no longer loads: loaded here on demand), or the CSS scroll-driven version (below);
+   - scroll fade: none (the app's default since the S25 Ultra measurements; build 234's JS fade was removed after them),
+     or the CSS scroll-driven version (below);
    - diagnosis toggles, each on its own: lanterns still, sun and rays still, every Home animation still (all stay
      visible, only their movement stops), the Ramadan countdown digits drawn plain (no gradient, no shadow);
    - change of look: the original easing (build 234), the veil (default on iPhone and iPad, and Android's fallback), or a
@@ -25,6 +25,8 @@
     let saved = {}; try { saved = JSON.parse(localStorage.perfLab || '{}') || {} } catch (e) {}
     const o = Object.assign({}, DEF);
     for (const k of Object.keys(DEF)) if (saved && typeof saved[k] === typeof DEF[k]) o[k] = saved[k];
+    if (!['off', 'sda'].includes(o.scroll)) o.scroll = DEF.scroll;
+    if (!['ease', 'veil', 'vt'].includes(o.theme)) o.theme = DEF.theme;
     return o;
   };
   let st = load();
@@ -100,17 +102,9 @@
   const vtOK = typeof document.startViewTransition === 'function';
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } };
   const eff = () => ({ scroll: st.scroll === 'sda' && !sda.ok ? 'off' : st.scroll, theme: reduced() ? 'instant' : st.theme === 'vt' && !vtOK ? 'veil' : st.theme });
-  // option 1, build 234's fade (home-scroll-fade.js): the app no longer loads it; loaded here on demand, once
-  function fadeJS() {
-    if (typeof window.homeScrollFadeKick === 'function') return window.homeScrollFadeKick();
-    if (document.getElementById('pl-hsf')) return;
-    const s = document.createElement('script'); s.id = 'pl-hsf'; s.src = 'home-scroll-fade.js'; document.head.appendChild(s);
-  }
   function apply() {
     const e = eff();
-    root.classList.toggle('hsf-off', e.scroll !== 'js');
     if (e.scroll === 'sda') sda.start(); else sda.stop();
-    if (e.scroll === 'js') fadeJS();
     root.classList.toggle('pl-still-lanterns', !!st.stillLanterns);
     root.classList.toggle('pl-still-sky', !!st.stillSky);
     root.classList.toggle('pl-still-all', !!st.stillAll);
@@ -120,7 +114,7 @@
   // more-v2.js themeFade reports the way it actually changed the look: 'ease' | 'veil' | 'vt' | 'instant'
   let themeLast = '';
   window.perfLabThemeRan = used => { themeLast = used; if (run) run.themeRuns.push(used) };
-  const SC = { js: 'التلاشي الأصلي (234)', sda: 'التلاشي بـ CSS المرتبط بالتمرير', off: 'بلا تلاشي (الافتراضي)' };
+  const SC = { sda: 'التلاشي بـ CSS المرتبط بالتمرير', off: 'بلا تلاشي (الافتراضي)' };
   const ST = { delay: 'قبل البدء', ui: 'خيط الواجهة (يشمل تجهيز WebView)', sync: 'المزامنة', command: 'أوامر الرسم', swap: 'تبديل الإطار', gpu: 'المعالج الرسومي' };
   const TS = ['طبيعية', 'خفيفة', 'متوسطة', 'شديدة', 'حرجة', 'طارئة', 'إيقاف'];
   const TH = { veil: 'B الإصلاح الجديد (طبقة التغطية)', ease: 'A الأصلي (234)', vt: 'C تلاشٍ متزامن (View Transitions)', instant: 'فوري (تقليل الحركة مفعّل في النظام)' };
@@ -276,15 +270,14 @@
     app.innerHTML = `<div class="pl">${heading}
       <style>.pl{padding:0 16px calc(170px + env(safe-area-inset-bottom,0px))}.pl .pl-hist{margin:6px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1);font-size:12px;line-height:1.6}.pl .pl-hist b{font-size:13px}.pl h3{margin:18px 4px 8px;font-size:15px}.pl .pl-row{width:100%;display:flex;align-items:center;gap:10px;text-align:start}.pl .pl-row small{display:block;opacity:.7;font-size:12px;margin-top:2px}.pl .pl-row.on{outline:2px solid #c99d52;outline-offset:-2px}.pl .pl-mark{margin-inline-start:auto;color:#c99d52}.pl-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pl-btns button{flex:1 1 30%;padding:12px 8px;border-radius:14px;border:1px solid rgba(201,157,82,.5);background:rgba(201,157,82,.12);color:inherit;font:inherit}.pl pre{font-family:inherit;white-space:pre-wrap;direction:rtl;font-size:12px;line-height:1.6;background:rgba(127,127,127,.1);border-radius:14px;padding:12px}</style>
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
-      <p style="margin:0 4px;font-size:12px;opacity:.75">الافتراضي: بلا تلاشي التمرير (3)، وللثيم ${DEF.theme === 'vt' ? 'C (وB إن لم يُدعم)' : 'B'}. ${vtOK ? 'هذا الجهاز يدعم View Transitions.' : 'هذا الجهاز لا يدعم View Transitions: خيار التلاشي المتزامن يعمل بالإصلاح الجديد.'}</p>
+      <p style="margin:0 4px;font-size:12px;opacity:.75">الافتراضي: بلا تلاشي التمرير (2)، وللثيم ${DEF.theme === 'vt' ? 'C (وB إن لم يُدعم)' : 'B'}. ${vtOK ? 'هذا الجهاز يدعم View Transitions.' : 'هذا الجهاز لا يدعم View Transitions: خيار التلاشي المتزامن يعمل بالإصلاح الجديد.'}</p>
       <h3>تمرير الرئيسية</h3>
-      ${opt(st.scroll === 'js', '1 · التلاشي الأصلي (234)', 'التلاشي بجافاسكربت كما في 234، للمقارنة فقط', "perfLab.set('scroll','js')")}
-      ${opt(st.scroll === 'sda', '2 · الوضع المحسّن (CSS مرتبط بالتمرير)', sda.ok ? 'نفس المنحنى، يعمل على المُركِّب' : 'غير مدعوم على هذا المحرك: يبقى بلا تلاشٍ', "perfLab.set('scroll','sda')")}
-      ${opt(st.scroll === 'off', '3 · بلا تلاشي التمرير (الافتراضي)', 'الكتل تظهر كاملة، مع حركة دخولها الأولى فقط', "perfLab.set('scroll','off')")}
-      ${opt(st.stillLanterns, '4 · إيقاف حركة الفوانيس', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillLanterns')")}
-      ${opt(st.stillSky, '5 · إيقاف حركة الشمس والأشعة', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillSky')")}
-      ${opt(st.stillAll, '6 · إيقاف جميع الحركات الزخرفية (تشخيص)', 'كل ما يتحرك في الرئيسية يثبت ويبقى ظاهرًا', "perfLab.flip('stillAll')")}
-      ${opt(st.plainDigits, '7 · أرقام رمضان دون التدرج والظل (تشخيص)', 'لون ذهبي واحد بدل التدرج والظل', "perfLab.flip('plainDigits')")}
+      ${opt(st.scroll === 'sda', '1 · الوضع المحسّن (CSS مرتبط بالتمرير)', sda.ok ? 'نفس المنحنى، يعمل على المُركِّب' : 'غير مدعوم على هذا المحرك: يبقى بلا تلاشٍ', "perfLab.set('scroll','sda')")}
+      ${opt(st.scroll === 'off', '2 · بلا تلاشي التمرير (الافتراضي)', 'الكتل تظهر كاملة، مع حركة دخولها الأولى فقط', "perfLab.set('scroll','off')")}
+      ${opt(st.stillLanterns, '3 · إيقاف حركة الفوانيس', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillLanterns')")}
+      ${opt(st.stillSky, '4 · إيقاف حركة الشمس والأشعة', 'تبقى ظاهرة في مكانها', "perfLab.flip('stillSky')")}
+      ${opt(st.stillAll, '5 · إيقاف جميع الحركات الزخرفية (تشخيص)', 'كل ما يتحرك في الرئيسية يثبت ويبقى ظاهرًا', "perfLab.flip('stillAll')")}
+      ${opt(st.plainDigits, '6 · أرقام رمضان دون التدرج والظل (تشخيص)', 'لون ذهبي واحد بدل التدرج والظل', "perfLab.flip('plainDigits')")}
       <div class="pl-btns"><button type="button" onclick="perfLab.reset()">إعادة كل الخيارات إلى الافتراضي</button></div>
       <h3>تبديل الوضع الداكن والفاتح</h3>
       ${opt(st.theme === 'ease', 'A · الأصلي (234)', 'تدرّج ألوان كل العناصر', "perfLab.set('theme','ease')")}
