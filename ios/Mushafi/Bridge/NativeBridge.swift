@@ -24,6 +24,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         ]
         if CloudSync.isAvailable { list += ["cloudSnapshot", "cloudMatchesAck"] }
         if LiveActivityCenter.available { list += ["liveActivityStatus", "liveSetPrayer", "liveSetIftar", "liveTasbeehConsume"] }
+        #if MUSHAFI_INTERNAL
+        list += ["launchMinimum"]   // internal test builds only: the launch curtain's minimum, in ms
+        #endif
         return list
     }
 
@@ -47,6 +50,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "ayahFinderStart", "ayahFinderDownload", "ayahFinderStop", "ayahFinderCancel",
         ]
         if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
+        #if MUSHAFI_INTERNAL
+        list += ["setLaunchMinimum"]
+        #endif
         if CloudSync.isAvailable {
             list += ["cloudSignIn", "cloudSignInApple", "cloudSignOut", "cloudPush", "cloudRetry", "cloudResolve",
                      "cloudDeleteAccount", "cloudDeletionAcknowledged", "challengeRequest"]
@@ -150,6 +156,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "liveSetPrayer": value = LiveActivityCenter.shared.setPrayer(a.bool(0))
         case "liveSetIftar": value = LiveActivityCenter.shared.setIftar(a.bool(0))
         case "liveTasbeehConsume": value = LiveActivityCenter.shared.tasbeehConsume()
+        #if MUSHAFI_INTERNAL
+        case "launchMinimum": value = Int((LaunchCurtain.savedMinimum ?? LaunchCurtain.duration) * 1000)
+        #endif
         default: return nil
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["v": value]) else { return nil }
@@ -167,6 +176,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         // Shell
         case "startupReady": shell?.pageReady()
         case "startupFailed": shell?.startupFailed(a.string(0) ?? "")
+        #if MUSHAFI_INTERNAL
+        case "setLaunchMinimum": LaunchCurtain.saveMinimum(milliseconds: a.double(0) ?? 0)
+        #endif
         case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
         case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
         case "setLaunchWelcomed": LaunchCurtain.setWelcomed(a.bool(0))
