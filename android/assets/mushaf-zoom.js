@@ -244,14 +244,26 @@
     h.className = 'mz-hint-fx'; h.style.left = r.left + r.width / 2 + 'px'; h.style.top = r.top + r.height / 2 + 'px';
     h.innerHTML = '<i></i><i></i>'; document.body.append(h); setTimeout(() => h.remove(), 2300);
   }
+  // The tip is a dialog and takes the focus: it waits while the reader is touching or using a control (dragging the
+  // page slider, typing), so it never ends a gesture half way; it comes once they have let go for a moment.
+  let pressed = false, lastInput = 0;
+  const note = () => { lastInput = performance.now() };
+  addEventListener('pointerdown', () => { pressed = true; note() }, true);
+  addEventListener('pointerup', () => { pressed = false; note() }, true);
+  addEventListener('pointercancel', () => { pressed = false; note() }, true);
+  addEventListener('input', note, true);
+  addEventListener('keydown', note, true);
+  const interacting = () => pressed || performance.now() - lastInput < 1200 || !!document.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
   function maybeTip() {
     if (localStorage[TIP] === '1' || !chosenAtLoad || view !== 'reader') return;
     if (z > 1.001) { localStorage[TIP] = '1'; return }
-    setTimeout(() => {
-      if (localStorage[TIP] === '1' || !isQuranPage()) return;
-      if (document.querySelector('.feature-sheet,.mtc-bg,.tk-ov,.ht2-root,.verse-sheet,.verse-toolbar') || root.classList.contains('welcome-pending')) return;
+    const attempt = () => {
+      if (localStorage[TIP] === '1' || view !== 'reader' || !isQuranPage()) return;
+      if (document.querySelector('.feature-sheet,.mtc-bg,.tk-ov,.ht2-root,.verse-sheet,.verse-toolbar,.quran-translation-guide') || root.classList.contains('welcome-pending')) return;
+      if (interacting()) { setTimeout(attempt, 600); return }
       tip();
-    }, 900);
+    };
+    setTimeout(attempt, 900);
   }
 
   window.mushafZoom = { get: () => z, set: v => set(v, false), max: MAX, showTip: tip };
