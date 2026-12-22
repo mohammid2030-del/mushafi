@@ -1,12 +1,43 @@
 name: Challenge worker
-# «تحدي مصحفي» API: tests on every change, deploys to Cloudflare Workers (D1) from main.
+# «تحدي مصحفي» API on Cloudflare Workers (D1 + Durable Objects).
+# - A push or merge to main only runs the tests. Nothing is deployed and no migration runs.
+# - Deploying to production is a separate, manual run (Actions → Challenge worker → Run workflow, on main) and needs:
+#   confirm = deploy-production, expected_d1_id = the id of the production database (Cloudflare → D1 → mushafi-challenge).
+#   It stops if that database is missing, duplicated or has another id; it never creates a database.
+#   Pending D1 migrations stop it unless apply_migrations is ticked (take a backup first: challenge-d1-backup.yml).
+#   Before deploying it records the current worker version and a D1 restore bookmark in the run log, for a rollback.
+# - Rollback without losing new rounds: run again with active_bank = retired (rounds picked from the earlier bank;
+#   ids from both banks still resolve). See android/services/challenge/ops/RUNBOOK-ar.md.
 on:
   push:
     branches: [main]
     paths: ['android/services/challenge/**', '.github/workflows/challenge-worker.yml']
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type deploy-production to deploy to the live service (anything else: tests only)"
+        required: true
+        default: "tests-only"
+      expected_d1_id:
+        description: "Production D1 id of mushafi-challenge (Cloudflare → D1). Deploy stops if it does not match."
+        required: false
+        default: ""
+      active_bank:
+        description: "Which bank new rounds are picked from (retired = rollback to the earlier questions)"
+        type: choice
+        options: [current, retired]
+        default: current
+      apply_migrations:
+        description: "Apply pending D1 migrations (take and verify a backup first)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: challenge-worker-production
+  cancel-in-progress: false
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -15,26 +46,67 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs && node test-majlis.mjs
-      - run: node cf-build.mjs
+      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs && node test-majlis.mjs && node --no-warnings test-retired-bank.mjs
+      - run: CHALLENGE_ACTIVE_BANK=current node cf-build.mjs && CHALLENGE_ACTIVE_BANK=retired node cf-build.mjs
+  deploy:
+    needs: test
+    # Only by hand, only from main, only with the typed confirmation.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm == 'deploy-production'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android/services/challenge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check Cloudflare credentials (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node ../../../wake-worker/check-cloudflare.mjs
+      - name: Find the production database (stops if missing, duplicated or another id; never creates one)
+        id: d1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_D1_ID: ${{ inputs.expected_d1_id }}
+        run: node ops/d1-guard.mjs
+      - name: Bundle (rounds from the ${{ inputs.active_bank }} bank)
+        env:
+          CHALLENGE_ACTIVE_BANK: ${{ inputs.active_bank }}
+        run: |
+          node cf-build.mjs
+          sed -i "s/__D1_ID__/${{ steps.d1.outputs.id }}/" wrangler.toml
+          grep -q "${{ steps.d1.outputs.id }}" wrangler.toml
+      - name: Record the rollback points (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          echo "--- current worker versions (rollback: npx wrangler@4 rollback <version-id>)"
+          npx --yes wrangler@4 deployments list | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "--- D1 restore bookmark for now (restore: npx wrangler@4 d1 time-travel restore mushafi-challenge --bookmark=<bookmark>)"
+          npx --yes wrangler@4 d1 time-travel info mushafi-challenge | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pending D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APPLY: ${{ inputs.apply_migrations }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4 d1 migrations list mushafi-challenge --remote | tee "$RUNNER_TEMP/migrations.txt"
+          if grep -q "No migrations to apply" "$RUNNER_TEMP/migrations.txt"; then echo "No pending migrations."; exit 0; fi
+          if [ "$APPLY" != "true" ]; then echo "::error::There are pending D1 migrations. Take and verify a backup (challenge-d1-backup.yml), then run again with apply_migrations ticked."; exit 1; fi
+          npx --yes wrangler@4 d1 migrations apply mushafi-challenge --remote
       - name: Deploy to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -o pipefail
-          node ../../../wake-worker/check-cloudflare.mjs
-          d1() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database$1" "${@:2}"; }
-          LIST=$(d1 "?name=mushafi-challenge") || { echo "::error::The Cloudflare token cannot use D1. Edit the token and add: Account → D1 → Edit"; exit 1; }
-          ID=$(printf '%s' "$LIST" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=(JSON.parse(s).result||[]).find(x=>x.name==='mushafi-challenge');process.stdout.write(r?r.uuid:'')})")
-          if [ -z "$ID" ]; then
-            ID=$(d1 "" -X POST -H 'content-type: application/json' --data '{"name":"mushafi-challenge"}' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).result.uuid))")
-            echo "Created D1 database"
-          fi
-          sed -i "s/__D1_ID__/$ID/" wrangler.toml
-          npx --yes wrangler@4 d1 migrations apply mushafi-challenge --remote
           npx --yes wrangler@4 deploy | tee "$RUNNER_TEMP/deploy.log"
           URL=$(grep -oE 'https://challenge\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
           echo "Worker: $URL"
           for i in 1 2 3 4 5 6; do H=$(curl -fsS "$URL/health" || true); echo "$H"; case "$H" in *'"ok":true'*) exit 0;; esac; sleep 5; done
-          echo "::error::health check failed"; exit 1
+          echo "::error::health check failed: roll back with npx wrangler@4 rollback (see the recorded versions above)"; exit 1
