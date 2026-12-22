@@ -69,6 +69,88 @@
     return out;
   }
 
+  // ---- opening the Mushaf, turning its pages, and the response to a touch
+  // «النص النهائي»: the page's words are in place (no «جارٍ تجهيز الصفحة…»), the page's own font has loaded, and one more
+  // frame has been asked for. That is when WebKit has the page ready, not the instant the screen shows it.
+  const RD = { on: false, mode: '', list: [], taps: [], timer: 0, started: 0 };
+  let lastInput = null;
+  const hr = (ts, now) => ts > 0 && ts <= now + 5 && now - ts < 10000;   // a high-resolution event time on the page's clock
+  const frame = () => new Promise(r => requestAnimationFrame(() => r(performance.now())));
+  function onInput(e) {
+    const now = performance.now(), ok = hr(e.timeStamp, now);
+    lastInput = { at: now, ts: ok ? e.timeStamp : now };
+    if (!RD.on || e.type !== 'pointerdown') return;
+    requestAnimationFrame(() => RD.taps.push({ delay: ok ? r1(now - e.timeStamp) : null, frame: r1(performance.now() - (ok ? e.timeStamp : now)) }));
+  }
+  addEventListener('pointerdown', onInput, { capture: true, passive: true });
+  addEventListener('click', onInput, { capture: true, passive: true });
+  function pageFontReady(n) {
+    let face = null; try { for (const f of document.fonts) if (f.family.replace(/["']/g, '') === 'Page' + n) { face = f; break } } catch (e) {}
+    return face ? face.status === 'loaded' : document.fonts.status === 'loaded';
+  }
+  async function finalText(asked) {
+    const until = performance.now() + 6000;
+    while (performance.now() < until) {
+      await frame();
+      const n = typeof pageNumber === 'number' ? pageNumber : asked;
+      if (!document.querySelector('.reader-loading') && document.querySelector('.mushaf-reader .qword') && pageFontReady(n)) return { t: await frame(), page: n };
+    }
+    return null;
+  }
+  const origShow = window.showPage;
+  if (typeof origShow === 'function') {
+    window.showPage = function (...args) {
+      if (!RD.on) return origShow.apply(this, args);
+      const t = performance.now(), touch = !!lastInput && t - lastInput.at < 800, t0 = touch ? lastInput.ts : t;
+      const kind = typeof view !== 'undefined' && view === 'reader' ? 'turn' : 'open', asked = +args[0] || 0;
+      const res = origShow.apply(this, args);
+      Promise.resolve(res).then(async () => {
+        const t1 = performance.now(), f = await finalText(asked);
+        RD.list.push({ kind, page: asked, touch, callMs: r1(t1 - t), finalMs: f ? r1(f.t - t0) : null, other: !!f && f.page !== asked });
+      }).catch(() => {});
+      return res;
+    };
+  }
+  const stat = a => { const v = a.filter(x => x != null).sort((p, q) => p - q); if (!v.length) return '—'; const q = k => v[Math.min(v.length - 1, Math.floor(v.length * k))]; return `الوسيط ${q(.5)} · P95 ${q(.95)} · الأسوأ ${v[v.length - 1]} ms` };
+  function readerText(o) {
+    if (!o) return 'لا يوجد قياس للمصحف بعد.';
+    const L = [`قياس المصحف واللمس · ${o.mode === 'auto' ? 'آلي (دون لمس)' : 'يدوي (باللمس)'} · ${o.at}`];
+    for (const [k, name] of [['open', 'فتح المصحف'], ['turn', 'تقليب الصفحات']]) {
+      const a = o.list.filter(x => x.kind === k); if (!a.length) continue;
+      L.push(`${name} (${a.length}${o.mode === 'auto' ? '' : ' · منها من لمسة ' + a.filter(x => x.touch).length}): حتى النص النهائي ${stat(a.map(x => x.finalMs))}`);
+      L.push(`  تنفيذ showPage وحده: ${stat(a.map(x => x.callMs))}${a.some(x => x.finalMs == null) ? ' · ⚠️ ' + a.filter(x => x.finalMs == null).length + ' لم يكتمل نصها خلال 6 ث' : ''}`);
+    }
+    if (o.taps.length) L.push(`الاستجابة للمس (${o.taps.length} لمسة): تأخر بدء المعالجة ${stat(o.taps.map(x => x.delay))} · حتى الإطار التالي ${stat(o.taps.map(x => x.frame))}`);
+    L.push('  ⓘ «النص النهائي» = كلمات الصفحة في مكانها وخطها محمّل ثم إطار: وقت تجهيز WebKit للصفحة لا لحظة ظهورها على الشاشة (قد يتأخر العرض إطارًا). «الإطار التالي» = استدعاء requestAnimationFrame بعد اللمس، لا لحظة العرض. القياس الآلي لا يمر باللمس فيقيس كلفة الصفحة وحدها.');
+    return L.join('\n');
+  }
+  let readerLast = (() => { try { return JSON.parse(localStorage.perfLabIOSReader || 'null') } catch (e) { return null } })();
+  function readerDone() {
+    RD.on = false; clearTimeout(RD.timer);
+    readerLast = { mode: RD.mode, at: new Date().toLocaleString('ar-SA-u-nu-latn'), list: RD.list.slice(), taps: RD.taps.slice() };
+    try { localStorage.perfLabIOSReader = JSON.stringify(readerLast) } catch (e) {}
+    try { typeof showSmallNotice === 'function' && showSmallNotice('انتهى قياس المصحف · افتح «اختبار سلاسة الواجهة» لعرض النتائج') } catch (e) {}
+    if (typeof view !== 'undefined' && view === 'perf-lab') window.perfLab.open();
+  }
+  function readerStart(mode) { RD.on = true; RD.mode = mode; RD.list = []; RD.taps = []; RD.started = performance.now() }
+  async function readerAuto() {
+    if (RD.on || typeof home !== 'function') return;
+    readerStart('auto');
+    const wait = ms => new Promise(r => setTimeout(r, ms)), p0 = 50;
+    try {
+      for (let i = 0; i < 3; i++) { home(); await wait(1200); await window.showPage(p0 + i * 100); await wait(1200) }
+      for (let i = 1; i <= 10; i++) { await window.showPage(p0 + 200 + i); await wait(700) }
+    } catch (e) {}
+    await wait(500); readerDone(); try { home() } catch (e) {}
+  }
+  function readerManual() {
+    if (RD.on) return;
+    readerStart('manual');
+    try { typeof showSmallNotice === 'function' && showSmallNotice('60 ثانية: افتح المصحف وقلّب الصفحات بإصبعك والمس الأزرار كالمعتاد') } catch (e) {}
+    try { home() } catch (e) {}
+    RD.timer = setTimeout(readerDone, 60000);
+  }
+
   // ---- trials: native ones live in Diagnostics.swift (UserDefaults); all off unless switched on here
   const TN = { linkHighRate: 'طلب أعلى معدل لـ CADisplayLink' };
   const webTrials = () => ({});
@@ -92,7 +174,11 @@
       <p style="margin:0 4px;font-size:12px;opacity:.75">كل تجربة تُشغَّل وحدها ثم تُقاس مقابل الوضع الافتراضي. لا تغيّر الصوت أو الإشعارات أو شاشة القفل أو Live Activities أو المزامنة.${nat ? '' : ' هذه النسخة لا تحتوي الجزء الأصلي من التشخيص.'}</p>
       ${row(t.linkHighRate, 'طلب أعلى معدل لـ CADisplayLink أثناء القياس (ProMotion)', 'واجهة Apple الموثقة preferredFrameRateRange؛ على iPhone يبقى 60 دون مفتاح Info.plist', "perfLabIOS.flip('linkHighRate')", nat)}
       <div class="pl-btns"><button type="button" onclick="perfLabIOS.refresh()">قراءة الذاكرة والشاشة الآن</button><button type="button" onclick="perfLabIOS.reset()">تصفير العدادات</button><button type="button" onclick="perfLabIOS.copy()">نسخ تقرير التشخيص</button></div>
-      <pre id="pli-out">${E(diagText())}</pre>`;
+      <pre id="pli-out">${E(diagText())}</pre>
+      <h3>قياس فتح المصحف والتقليب واللمس</h3>
+      <p style="margin:0 4px;font-size:12px;opacity:.75">الآلي: يفتح المصحف 3 مرات من الرئيسية ثم يقلّب 10 صفحات، دون لمس. اليدوي: 60 ثانية تستخدم فيها المصحف بإصبعك. النتائج على هذا الجهاز فقط.</p>
+      <div class="pl-btns"><button type="button" onclick="perfLabIOS.readerAuto()">${RD.on ? 'القياس جارٍ…' : 'قياس آلي'}</button><button type="button" onclick="perfLabIOS.readerManual()">تسجيل يدوي (60 ث)</button><button type="button" onclick="perfLabIOS.copyReader()">نسخ نتائج المصحف</button></div>
+      <pre id="pli-reader">${E(readerText(readerLast))}</pre>`;
   }
   const copy = t => { try { if (has('copyText')) { R.copyText(t); return } } catch (e) {} try { navigator.clipboard.writeText(t) } catch (e) {} };
   window.perfLabIOS = {
@@ -101,6 +187,9 @@
     reset() { try { has('diagReset') && R.diagReset() } catch (e) {} qiblaCalls = 0; window.perfLab.open() },
     refresh() { const o = document.getElementById('pli-out'); if (o) o.textContent = diagText() },
     copy() { copy(diagText()) },
+    readerAuto, readerManual,
+    copyReader() { copy(readerText(readerLast)) },
+    readerResult: () => readerLast,
   };
   if (typeof view !== 'undefined' && view === 'perf-lab') window.perfLab.open();
 })();
