@@ -2,6 +2,7 @@
 // The host sets up named teams; players join from the app or from a plain browser page (/m/CODE),
 // and a phone can carry extra "pass-the-phone" players who have no phone of their own.
 import bank from './bank.json' with {type:'json'};
+import bankRetired from './bank-retired.json' with {type:'json'}; // earlier bank: looked up by id only (stored days, rooms, reviews), never picked
 import {cleanName, newCode, validCode, countryOf, AVATARS, playerId, json} from './live.js';
 import {majlisPage, MAJLIS_PAGE_JS} from './majlis-web.js';
 
@@ -12,7 +13,7 @@ const BLOCKED_TEXT = ['كلب', 'حمار', 'خنزير', 'شرموط', 'قحب'
 
 const rand = n => { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const byId = new Map(bank.map(q => [q.id, q]));
+const byId = new Map([...bankRetired, ...bank].map(q => [q.id, q]));
 
 /** Free text for the optional prize line: no control/bidi characters, at most 60 characters, no rude words. */
 export function cleanPrize(raw) {

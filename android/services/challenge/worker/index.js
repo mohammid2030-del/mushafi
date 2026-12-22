@@ -1,10 +1,11 @@
 import bank from './bank.json' with {type:'json'};
+import bankRetired from './bank-retired.json' with {type:'json'}; // earlier bank: looked up by id only (stored days, rooms, reviews), never picked
 import {handleLive} from './live.js';
 export {LiveRoom,Matchmaker} from './live.js';
 export {MajlisRoom} from './majlis.js';
 const PROJECT='mushafiapp-1b3d7',TTL=4*60*60*1000,STEP=23000,ANSWER=20000;
 const cats=['all','quran','prophets','sira','sahaba','history','hadith','fiqh','general','scholars'];
-const byId=new Map(bank.map(q=>[q.id,q]));
+const byId=new Map([...bankRetired,...bank].map(q=>[q.id,q]));
 const err=(status,message)=>Object.assign(new Error(message),{status});
 const randomId=()=>crypto.randomUUID();
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const b=new Uint32Array(1);crypto.getRandomValues(b);const j=b[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}

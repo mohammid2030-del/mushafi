@@ -2,6 +2,8 @@
 // one Durable Object per room keeps the state and talks to players over hibernating WebSockets.
 // No account needed: a random device key (kept on the phone) identifies a player inside a room.
 import bank from './bank.json' with {type:'json'};
+import bankRetired from './bank-retired.json' with {type:'json'}; // earlier bank: looked up by id only (stored days, rooms, reviews), never picked
+const qById = new Map([...bankRetired, ...bank].map(q => [q.id, q]));
 import {handleDaily} from './daily.js';
 import {handleMajlis} from './majlis.js';
 
@@ -269,7 +271,7 @@ export class LiveRoom {
   }
 
   reveal(now) {
-    const s = this.s, q = bank.find(x => x.id === s.qs[s.qi].id), before = this.ranking().map(r => r.id), counts = [0, 0, 0, 0], gains = {};
+    const s = this.s, q = qById.get(s.qs[s.qi].id), before = this.ranking().map(r => r.id), counts = [0, 0, 0, 0], gains = {};
     for (const id of s.order) {
       const p = s.players[id], a = s.answers[id];
       if (a) counts[a.option]++;
@@ -294,20 +296,20 @@ export class LiveRoom {
     const v = {t: 'state', now, code: s.code, quick: s.quick, phase: s.phase, host: s.host, me: pid, players, startAt: s.startAt || 0, total: LIVE.QUESTIONS, questionMs: LIVE.QUESTION, readMs: LIVE.READ};
     if (s.phase === 'countdown') v.countdownTo = s.at - LIVE.READ;
     if (s.qi >= 0 && (s.phase === 'question' || s.phase === 'reveal')) {
-      const item = s.qs[s.qi], q = bank.find(x => x.id === item.id);
+      const item = s.qs[s.qi], q = qById.get(item.id);
       v.q = {index: s.qi, category: q.category, difficulty: q.difficulty, text: q.question, options: item.order.map(i => q.options[i]), at: s.at, end: s.end};
       const mine = s.answers[pid]; if (mine) v.q.mine = item.order.indexOf(mine.option);
       v.q.answeredCount = Object.keys(s.answers).length;
     }
     if (s.phase === 'reveal') {
-      const h = s.history.at(-1), item = s.qs[s.qi], q = bank.find(x => x.id === item.id);
+      const h = s.history.at(-1), item = s.qs[s.qi], q = qById.get(item.id);
       v.reveal = {correct: item.order.indexOf(q.correct), counts: item.order.map(i => h.counts[i]), gain: h.gains[pid] || 0, explanation: q.explanation, source: q.source?.proofs?.[0]?.label || '', before: h.before.indexOf(pid) + 1, next: s.next};
     }
     if (s.phase === 'final') {
       const me = s.players[pid];
       v.final = {
         stats: me ? {correct: me.correct, score: me.score, avgMs: me.answered ? Math.round(me.ms / me.answered) : 0, bestMs: me.best ?? null} : null,
-        review: s.history.map((h, i) => { const q = bank.find(x => x.id === h.id); return {i, text: q.question, options: q.options, correct: q.correct, mine: h.answers[pid] ?? -1, explanation: q.explanation, source: q.source?.proofs?.[0]?.label || ''}; }),
+        review: s.history.map((h, i) => { const q = qById.get(h.id); return {i, text: q.question, options: q.options, correct: q.correct, mine: h.answers[pid] ?? -1, explanation: q.explanation, source: q.source?.proofs?.[0]?.label || ''}; }),
       };
     }
     return v;
