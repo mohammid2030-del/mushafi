@@ -57,7 +57,7 @@
     const p = prog(id), f = p.total ? p.done / p.total : 0, done = p.total && p.done >= p.total, live = P.id === id;
     const ph = mePhase(id, P.T), title = id === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
     return { ph, html: `<div class="az2-wx">${skyLayer(ph)}</div>
-      <div class="az2-sw" role="tablist"><i class="az2-sw-pill ${id}"></i><button data-me="morning" class="${id === 'morning' ? 'on' : ''}">${ic('sunrise')} الصباح</button><button data-me="evening" class="${id === 'evening' ? 'on' : ''}">${ic('moon')} المساء</button></div>
+      <div class="az2-sw" role="group"><i class="az2-sw-pill ${id}"></i><button data-me="morning" aria-pressed="${id === 'morning'}" class="${id === 'morning' ? 'on' : ''}">${ic('sunrise')} الصباح</button><button data-me="evening" aria-pressed="${id === 'evening'}" class="${id === 'evening' ? 'on' : ''}">${ic('moon')} المساء</button></div>
       <div class="az2-hero-in">
         <div class="az2-hero-tx"><span class="az2-kicker">${live ? '<b class="az2-live"></b>الآن · ' : 'وقتها '}${id === 'morning' ? 'بعد صلاة الفجر' : 'بعد صلاة العصر'}</span>
           <h2>${title}</h2>
@@ -121,7 +121,7 @@
         <button class="az2-round" data-cat="favorites" aria-label="المفضلة">${ic('heart')}</button></div>
       <button class="az2-search" data-search>${ic('search')}<span>ابحث عن ذكر أو دعاء</span><small>${devotions.length} نصًا</small></button>
       ${hero(P)}${ctxRow(P)}${tapCard()}
-      <div class="az2-seg" role="tablist"><i class="az2-seg-pill ${tab}"></i><button data-tab="azkar" class="${tab === 'azkar' ? 'on' : ''}">${ic('moon')} الأذكار</button><button data-tab="duas" class="${tab === 'duas' ? 'on' : ''}">${ic('duaHands') || ic('heart')} الأدعية</button></div>
+      <div class="az2-seg" role="group"><i class="az2-seg-pill ${tab}"></i><button data-tab="azkar" aria-pressed="${tab === 'azkar'}" class="${tab === 'azkar' ? 'on' : ''}">${ic('moon')} الأذكار</button><button data-tab="duas" aria-pressed="${tab === 'duas'}" class="${tab === 'duas' ? 'on' : ''}">${ic('duaHands') || ic('heart')} الأدعية</button></div>
       <div class="az2-panel">${grid(tab)}</div>
       <p class="az2-foot">مختارات من القرآن والسنة بمراجعها · تعمل دون إنترنت</p></div>`;
     bind(); safe(() => uiLocalize(app)); safe(revealSection);
@@ -136,7 +136,7 @@
     app.querySelector('[data-sebha]').onclick = () => safe(() => sebhaHome());
     app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
       if (tab === b.dataset.tab) return; tab = b.dataset.tab;
-      app.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+      app.querySelectorAll('[data-tab]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)) });
       app.querySelector('.az2-seg-pill').className = 'az2-seg-pill ' + tab;
       const panel = app.querySelector('.az2-panel'); panel.classList.add('out');
       setTimeout(() => { panel.innerHTML = grid(tab); panel.classList.remove('out'); app.querySelectorAll('.az2-panel [data-cat]').forEach(x => x.onclick = () => duaHome(x.dataset.cat)); }, 160);
