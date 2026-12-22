@@ -151,9 +151,50 @@
     RD.timer = setTimeout(readerDone, 60000);
   }
 
-  // ---- trials: native ones live in Diagnostics.swift (UserDefaults); all off unless switched on here
-  const TN = { linkHighRate: 'طلب أعلى معدل لـ CADisplayLink' };
-  const webTrials = () => ({});
+  // ---- trials: native ones live in Diagnostics.swift (UserDefaults), page ones here (localStorage.perfLabIOS);
+  // all off unless switched on in this lab
+  const TN = { linkHighRate: 'طلب أعلى معدل لـ CADisplayLink', compassOffscreen: 'إيقاف البوصلة خارج الشاشة', playerBackground: 'تخفيف حالة المشغّل في الخلفية', releaseSplash: 'تحرير WebView المقدمة' };
+  const WT = (() => { try { const v = JSON.parse(localStorage.perfLabIOS || '{}'); return { compassOffscreen: v.compassOffscreen === true } } catch (e) { return { compassOffscreen: false } } })();
+  const webTrials = () => Object.assign({}, WT);
+  const wc = {};                                   // the page's own counters, this run of the app
+  const wcount = k => { wc[k] = (wc[k] || 0) + 1 };
+  // Trial: Home's qibla compass (qibla-home.js) runs while Home is shown, also when its button has been scrolled out of
+  // sight. Here it stops when the button leaves the screen and starts again when it comes back. qibla-home.js itself is
+  // not changed: its hqStart/hqStop are used as they are.
+  // It stops only once the button has stayed out of sight for 400 ms (no stop and start while Home settles or a fling
+  // passes the edge), and starts again as soon as it is back.
+  let qio = null, qEl = null, qOut = false, qWait = 0;
+  function compassWatch() {
+    if (!WT.compassOffscreen || typeof IntersectionObserver !== 'function') return;
+    const el = document.getElementById('hl-qibla'); if (!el || el === qEl) return;
+    if (qio) qio.disconnect();
+    clearTimeout(qWait); qEl = el; qOut = false;
+    qio = new IntersectionObserver(list => {
+      const e = list[list.length - 1]; if (!e || !WT.compassOffscreen || !e.target.isConnected || e.target !== qEl) return;
+      clearTimeout(qWait);
+      if (!e.isIntersecting && !qOut) qWait = setTimeout(() => {
+        if (qOut || !WT.compassOffscreen || !qEl || !qEl.isConnected) return;
+        qOut = true; wcount('compass.offscreenStop'); try { hqStop() } catch (x) {}
+      }, 400);
+      else if (e.isIntersecting && qOut) { qOut = false; wcount('compass.onscreenStart'); try { if (typeof view !== 'undefined' && view === 'home') hqStart() } catch (x) {} }
+    });
+    qio.observe(el);
+  }
+  function compassUnwatch() { clearTimeout(qWait); if (qio) qio.disconnect(); qio = null; qEl = null; if (qOut) { qOut = false; try { if (typeof view !== 'undefined' && view === 'home') hqStart() } catch (x) {} } }
+  if (typeof window.hqStart === 'function') {
+    const origHq = window.hqStart;
+    window.hqStart = function () {
+      const r = origHq.apply(this, arguments);
+      if (WT.compassOffscreen) { compassWatch(); if (qOut) { try { hqStop() } catch (x) {} } }
+      return r;
+    };
+    if (WT.compassOffscreen && typeof view !== 'undefined' && view === 'home') compassWatch();
+  }
+  function flipWeb(k) {
+    WT[k] = !WT[k];
+    try { localStorage.perfLabIOS = JSON.stringify(WT) } catch (e) {}
+    if (k === 'compassOffscreen') { if (WT[k]) compassWatch(); else compassUnwatch() }
+  }
   const row = (on, title, sub, action, avail) => `<button type="button" class="menu-row pl-row${on ? ' on' : ''}" role="switch" aria-checked="${!!on}" ${avail === false ? 'disabled style="opacity:.5"' : ''} onclick="${action}"><span class="menu-label"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="pl-mark">${on ? '●' : '○'}</span></button>`;
   function diagText() {
     const d = diag(), L = [];
@@ -165,13 +206,16 @@
     L.push(MEM_NOTE);
     const c = Object.entries(d.counters || {});
     L.push(`العدادات منذ آخر تصفير (${d.counterSeconds} ث): ` + (c.length ? c.map(([k, v]) => `${CN[k] || k} ${v}`).join(' · ') : 'لا شيء بعد'));
-    L.push(`تحديثات البوصلة التي وصلت للصفحة منذ فتح التطبيق: ${qiblaCalls}`);
+    L.push(`تحديثات البوصلة التي وصلت للصفحة منذ فتح التطبيق: ${qiblaCalls}${wc['compass.offscreenStop'] ? ` · أُوقفت خارج الشاشة ${wc['compass.offscreenStop']} مرة وعادت ${wc['compass.onscreenStart'] || 0}` : ''}`);
+    const on = Object.entries(Object.assign({}, d.trials, webTrials())).filter(([, v]) => v).map(([k]) => TN[k] || k);
+    L.push('التجارب المفعّلة الآن: ' + (on.length ? on.join(' · ') : 'لا شيء (الوضع الافتراضي)'));
     return L.join('\n');
   }
   function section() {
     const d = diag(), t = (d && d.trials) || {}, nat = !!d;
     return `<h3>تشخيص iOS (تجارب، كلها معطلة افتراضيًا)</h3>
       <p style="margin:0 4px;font-size:12px;opacity:.75">كل تجربة تُشغَّل وحدها ثم تُقاس مقابل الوضع الافتراضي. لا تغيّر الصوت أو الإشعارات أو شاشة القفل أو Live Activities أو المزامنة.${nat ? '' : ' هذه النسخة لا تحتوي الجزء الأصلي من التشخيص.'}</p>
+      ${row(WT.compassOffscreen, 'إيقاف بوصلة القبلة عند خروج زرها من الشاشة', 'تعود عند ظهور الزر؛ الشكل والسلوك داخل الشاشة كما هما', "perfLabIOS.flipWeb('compassOffscreen')")}
       ${row(t.linkHighRate, 'طلب أعلى معدل لـ CADisplayLink أثناء القياس (ProMotion)', 'واجهة Apple الموثقة preferredFrameRateRange؛ على iPhone يبقى 60 دون مفتاح Info.plist', "perfLabIOS.flip('linkHighRate')", nat)}
       <div class="pl-btns"><button type="button" onclick="perfLabIOS.refresh()">قراءة الذاكرة والشاشة الآن</button><button type="button" onclick="perfLabIOS.reset()">تصفير العدادات</button><button type="button" onclick="perfLabIOS.copy()">نسخ تقرير التشخيص</button></div>
       <pre id="pli-out">${E(diagText())}</pre>
@@ -184,7 +228,9 @@
   window.perfLabIOS = {
     section, nativeLines, pageHeading, reportLines, runStart, runEnd, diagText,
     flip(name) { const d = diag(); if (!d || !has('diagSet')) return; try { R.diagSet(name, !(d.trials || {})[name]) } catch (e) {} window.perfLab.open() },
-    reset() { try { has('diagReset') && R.diagReset() } catch (e) {} qiblaCalls = 0; window.perfLab.open() },
+    reset() { try { has('diagReset') && R.diagReset() } catch (e) {} qiblaCalls = 0; for (const k in wc) delete wc[k]; window.perfLab.open() },
+    flipWeb(k) { if (!(k in WT)) return; flipWeb(k); window.perfLab.open() },
+    compass: () => ({ on: WT.compassOffscreen, out: qOut, watching: !!qio, counters: Object.assign({}, wc) }),
     refresh() { const o = document.getElementById('pli-out'); if (o) o.textContent = diagText() },
     copy() { copy(diagText()) },
     readerAuto, readerManual,
