@@ -135,3 +135,7 @@ html.theme-fading::view-transition-group(root){animation-duration:.5s}
 .theme-veil.to-dark{background:#101013}
 html.theme-swap *,html.theme-swap *::before,html.theme-swap *::after{transition:none!important}
 .mo-in-done{animation:none!important}
+/* Large text (200%): a long word («Your travel companion») may not widen its column past the screen; the two columns
+   keep their share and the words wrap inside the tile. At the usual sizes nothing changes. */
+.mo-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mo-tile .mo-tt,.mo-tile b,.mo-tile small{min-width:0;max-width:100%;overflow-wrap:anywhere}
