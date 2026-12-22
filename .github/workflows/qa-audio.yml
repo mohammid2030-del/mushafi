@@ -1,0 +1,61 @@
+# Test only: the audio tests that need the real recordings (android/qa/audio/README.md).
+# This session's network cannot reach the recording servers, so the tests run here: the very recordings the app plays
+# (their URLs in android/assets/surah-audio.json) are downloaded, checked to be MPEG audio, and given to the tests,
+# which serve them in place of those URLs. Nothing is built, signed, uploaded or published.
+name: QA audio (authentic recordings, test only)
+on:
+  push:
+    branches: ["release/3.1.75-rc"]
+    paths:
+      - ".github/workflows/qa-audio.yml"
+      - "android/assets/**"
+      - "android/qa/audio/**"
+permissions:
+  contents: read
+concurrency:
+  group: qa-audio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Playwright and Chromium (the tests launch /usr/bin/chromium)
+        working-directory: android
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.63.0 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          sudo ln -sf "$(node -e "console.log(require('playwright').chromium.executablePath())")" /usr/bin/chromium
+          /usr/bin/chromium --version || true
+      - name: Download the authentic recordings
+        working-directory: android
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/mushafi-audio-audit /tmp/primary-rebuild/fixtures
+          node -e '
+            const c=require("./assets/surah-audio.json"),out=[];
+            for(const r of Object.keys(c)){const u=c[r].chapters["1"].url;out.push([u,"/tmp/mushafi-audio-audit/"+r+"-001.mp3"]);
+              if([133,1001,1002,1003,1004].includes(+r))out.push([u,"/tmp/primary-rebuild/fixtures/"+r+"-1.mp3"])}
+            for(const ch of [19,36,93])out.push([c[1004].chapters[ch].url,"/tmp/primary-rebuild/akhdar-"+ch+".mp3"]);
+            console.log(out.map(x=>x.join(" ")).join("\n"))' > "$RUNNER_TEMP/list.txt"
+          while read -r url file; do
+            curl -fsSL --retry 4 --retry-delay 3 -o "$file" "$url"
+            head -c 3 "$file" | grep -q "ID3" || [ "$(head -c 2 "$file" | od -An -tx1 | tr -d ' ' | cut -c1-3)" = "fff" ] || { echo "::error::$url is not MPEG audio"; exit 1; }
+            echo "$(stat -c %s "$file") bytes  $(sha256sum "$file" | cut -c1-16)  $file  <- $url"
+          done < "$RUNNER_TEMP/list.txt"
+      - name: Audio tests
+        working-directory: android
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 -d assets > /dev/null 2>&1 &
+          sleep 2
+          fail=0
+          for t in qa/audio/primary.browser.cjs qa/audio/media.browser.cjs qa/audio/full-continuous.browser.cjs qa/audio/flows.browser.cjs; do
+            echo "::group::$t"
+            if timeout 900 node "$t"; then r=PASS; else r=FAIL; fail=1; fi
+            echo "::endgroup::"
+            echo "$r $t" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          exit $fail
