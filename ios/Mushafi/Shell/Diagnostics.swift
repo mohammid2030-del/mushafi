@@ -13,6 +13,10 @@ final class Diagnostics: NSObject {
     // MARK: - Trials (all off by default)
 
     enum Trial: String, CaseIterable {
+        /// SurahPlayer: while the app is in the background, a periodic tick that changes nothing but the playing position
+        /// reaches the page at most every 5 s. Status, track and verse changes still go at once, and the latest state
+        /// goes at once on return to the foreground. Audio, the lock screen, Now Playing and Live Activities are untouched.
+        case playerBackground = "MushafiDiagPlayerBackground"
         /// PerfMeter: ask the measuring CADisplayLink for the screen's top rate (preferredFrameRateRange). On iPhone
         /// the system keeps apps at 60 Hz unless Info.plist has CADisableMinimumFrameDurationOnPhone (it does not).
         case linkHighRate = "MushafiDiagLinkHighRate"
@@ -29,12 +33,48 @@ final class Diagnostics: NSObject {
 
     private var counts: [String: Int] = [:]
     private var since = Date()
+    private var heldPlayerSnapshot = false
+    private var lastPlayerDelivery = Date.distantPast
+    private var lastPlayerKey = "", lastPlayerStatus = ""
 
     func count(_ name: String) { counts[name, default: 0] += 1 }
 
     func resetCounters() {
         counts = [:]
         since = Date()
+    }
+
+    private override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// Called by SurahPlayer.publish for every snapshot. Returns false when the snapshot is held back from the page
+    /// (only with the trial on, only for a periodic tick in the background that changes nothing but the position).
+    func playerShouldDeliver(fromTick: Bool, key: String, status: String) -> Bool {
+        let background = UIApplication.shared.applicationState == .background
+        let changed = key != lastPlayerKey || status != lastPlayerStatus
+        if fromTick && background && !changed && isOn(.playerBackground) && Date().timeIntervalSince(lastPlayerDelivery) < 5 {
+            heldPlayerSnapshot = true
+            count("player.bg.held")
+            return false
+        }
+        count(background ? (fromTick ? "player.bg.tick" : "player.bg.other") : (fromTick ? "player.fg.tick" : "player.fg.other"))
+        lastPlayerDelivery = Date()
+        lastPlayerKey = key
+        lastPlayerStatus = status
+        heldPlayerSnapshot = false
+        return true
+    }
+
+    /// Back in the foreground the page gets the latest state at once, if one was held back.
+    @objc private func becameActive() {
+        guard heldPlayerSnapshot else { return }
+        heldPlayerSnapshot = false
+        count("player.resumeDelivery")
+        let player = SurahPlayer.shared
+        player.onState?(player.snapshot)
+        lastPlayerDelivery = Date()
     }
 
     // MARK: - Readings
@@ -107,6 +147,7 @@ extension Diagnostics.Trial {
     var name: String {
         switch self {
         case .linkHighRate: return "linkHighRate"
+        case .playerBackground: return "playerBackground"
         }
     }
 }

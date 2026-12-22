@@ -216,6 +216,7 @@
     return `<h3>تشخيص iOS (تجارب، كلها معطلة افتراضيًا)</h3>
       <p style="margin:0 4px;font-size:12px;opacity:.75">كل تجربة تُشغَّل وحدها ثم تُقاس مقابل الوضع الافتراضي. لا تغيّر الصوت أو الإشعارات أو شاشة القفل أو Live Activities أو المزامنة.${nat ? '' : ' هذه النسخة لا تحتوي الجزء الأصلي من التشخيص.'}</p>
       ${row(WT.compassOffscreen, 'إيقاف بوصلة القبلة عند خروج زرها من الشاشة', 'تعود عند ظهور الزر؛ الشكل والسلوك داخل الشاشة كما هما', "perfLabIOS.flipWeb('compassOffscreen')")}
+      ${row(t.playerBackground, 'تخفيف تحديثات حالة المشغّل للصفحة أثناء الخلفية', 'موضع التشغيل كل 5 ث بدل 4 مرات في الثانية؛ تغيّر الآية أو الحالة يصل فورًا، والصوت وشاشة القفل كما هما', "perfLabIOS.flip('playerBackground')", nat)}
       ${row(t.linkHighRate, 'طلب أعلى معدل لـ CADisplayLink أثناء القياس (ProMotion)', 'واجهة Apple الموثقة preferredFrameRateRange؛ على iPhone يبقى 60 دون مفتاح Info.plist', "perfLabIOS.flip('linkHighRate')", nat)}
       <div class="pl-btns"><button type="button" onclick="perfLabIOS.refresh()">قراءة الذاكرة والشاشة الآن</button><button type="button" onclick="perfLabIOS.reset()">تصفير العدادات</button><button type="button" onclick="perfLabIOS.copy()">نسخ تقرير التشخيص</button></div>
       <pre id="pli-out">${E(diagText())}</pre>

@@ -438,7 +438,7 @@ final class SurahPlayer: NSObject {
         }
         let previousKey = key
         updateKey()
-        publish()
+        publish(fromTick: true)
         if key != previousKey { updateNowPlaying() }
         if Date().timeIntervalSince(lastSaved) > 5 { persist() }
     }
@@ -453,7 +453,8 @@ final class SurahPlayer: NSObject {
         defaults.set(playbackMode, forKey: "surah.mode")
     }
 
-    private func publish() {
+    /// `fromTick`: the periodic position update (an internal test build's trial may hold it back in the background).
+    private func publish(fromTick: Bool = false) {
         eventOrder = max(eventOrder + 1, Int64(Date().timeIntervalSince1970 * 1_000_000))
         let state: [String: Any] = [
             "timingAvailable": !timings.isEmpty, "playbackMode": playbackMode, "eventOrder": eventOrder,
@@ -462,6 +463,9 @@ final class SurahPlayer: NSObject {
             "status": status, "key": key, "message": message,
         ]
         snapshot = PrayerSettings.serialize(state)
+        #if MUSHAFI_INTERNAL
+        guard Diagnostics.shared.playerShouldDeliver(fromTick: fromTick, key: key, status: status) else { return }
+        #endif
         onState?(snapshot)
     }
 
