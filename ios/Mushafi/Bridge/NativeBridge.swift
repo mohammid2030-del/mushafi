@@ -27,6 +27,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         #if MUSHAFI_INTERNAL
         list += ["launchMinimum"]   // internal test builds only: the launch curtain's minimum, in ms
         list += ["perfDeviceInfo"]  // internal test builds only: More › «اختبار سلاسة الواجهة»
+        list += ["diagState", "perfMemory"]  // internal test builds only: «تشخيص iOS» (Diagnostics.swift)
         #endif
         return list
     }
@@ -52,7 +53,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         ]
         if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
         #if MUSHAFI_INTERNAL
-        list += ["setLaunchMinimum", "perfMeterStart", "perfMeterStop"]
+        list += ["setLaunchMinimum", "perfMeterStart", "perfMeterStop", "diagSet", "diagReset"]
         #endif
         if CloudSync.isAvailable {
             list += ["cloudSignIn", "cloudSignInApple", "cloudSignOut", "cloudPush", "cloudRetry", "cloudResolve",
@@ -80,7 +81,12 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             self?.shell?.callback(forQibla ? "onQiblaLocation" : "onPrayerLocation", payload)
         }
         AutomaticLocation.shared.onChange = { [weak self] in self?.shell?.callback("onAutomaticLocationChanged") }
-        compass.onUpdate = { [weak self] payload in self?.shell?.callback("onNativeQibla", payload) }
+        compass.onUpdate = { [weak self] payload in
+            #if MUSHAFI_INTERNAL
+            Diagnostics.shared.count("compass.update")
+            #endif
+            self?.shell?.callback("onNativeQibla", payload)
+        }
         backups.onMessage = { [weak self] ok, message in self?.fileMessage(ok, message) }
         backups.onLoaded = { [weak self] text in self?.shell?.callback("onMushafiBackupLoaded", text) }
         prayer.onChange = { [weak self] in self?.shell?.callback("onPrayerNativeChanged") }
@@ -160,6 +166,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         #if MUSHAFI_INTERNAL
         case "launchMinimum": value = Int((LaunchCurtain.savedMinimum ?? LaunchCurtain.duration) * 1000)
         case "perfDeviceInfo": value = PerfMeter.deviceInfoJSON()
+        case "diagState": value = Diagnostics.shared.stateJSON()
+        case "perfMemory": value = Diagnostics.memoryJSON()
         #endif
         default: return nil
         }
@@ -184,6 +192,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             PerfMeter.shared.onResult = { [weak self] json in self?.shell?.callbackRaw("onPerfMeter", json) }
             PerfMeter.shared.start(seconds: a.double(0) ?? 30)
         case "perfMeterStop": PerfMeter.shared.stop()
+        case "diagSet": Diagnostics.shared.set(a.string(0) ?? "", a.bool(1))
+        case "diagReset": Diagnostics.shared.resetCounters()
         #endif
         case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
         case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()

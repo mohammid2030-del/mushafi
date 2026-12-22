@@ -19,6 +19,8 @@
   // defaults = what the app does without the lab: the change of look by View Transition on Android
   // (the veil where unsupported), the veil on iPhone and iPad (more-v2.js themeFade)
   const IOS = window.MushafiPlatform === 'ios' || document.documentElement.classList.contains('platform-ios');
+  // iOS only: perf-lab-ios.js adds the «تشخيص iOS» part (loaded below on iOS; Android never loads it and is not changed)
+  const IX = () => (IOS && window.perfLabIOS) || null;
   const DEF = { stillLanterns: false, stillSky: false, stillAll: false, plainDigits: false, theme: IOS ? 'veil' : 'vt' };
   // settings saved by an earlier test build: keys it no longer has are dropped, a value of the wrong kind is the default
   const load = () => {
@@ -117,6 +119,7 @@
     m.hasLong = watch('longtask', m.long); m.hasLoaf = watch('long-animation-frame', m.loaf);
     try { m.nativeAsked = !!(R && typeof R.perfMeterStart === 'function') && R.perfMeterStart(seconds) !== false } catch (e) { m.nativeAsked = false }
     run = m; m.raf = requestAnimationFrame(tick);
+    try { IX() && IX().runStart(m) } catch (e) {}
     return true;
   }
   window.onPerfMeter = json => { if (run) { run.native = json; return } if (last && last.pending) { last.native = json; delete last.pending; if (last.rejected) { try { localStorage.perfLabLast = JSON.stringify(last) } catch (e) {} } else keep(last); if (typeof view !== 'undefined' && view === 'perf-lab') render() } };
@@ -139,6 +142,7 @@
       ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)'), dpr: devicePixelRatio, screen: innerWidth + '×' + innerHeight,
       theme: document.body.classList.contains('dark') ? 'dark' : 'light', textSize: (() => { try { return localStorage.uiTextSize || 'm' } catch (e) { return 'm' } })(),
     };
+    try { if (IX()) res.ios = IX().runEnd(m) } catch (e) {}
     if (m.nativeAsked && !m.native) res.pending = true;     // the native summary comes a moment later, through onPerfMeter
     // a run that did not do what it was for is shown with its reason and is not kept in the history
     const sc = res.scroll, needs = [];
@@ -177,7 +181,8 @@
     }
     const runs = x.themeRuns || []; if (runs.length) { const c = {}; runs.forEach(u => c[u] = (c[u] || 0) + 1); L.push(`تبديلات الثيم أثناء القياس: ${runs.length} · نُفّذ فعليًا: ${Object.entries(c).map(([k, v]) => (TH[k] || k) + ' ×' + v).join('، ')}`) }
     if (x.hidden) L.push('تنبيه: انتقل التطبيق إلى الخلفية أثناء القياس، فالأرقام ناقصة.');
-    if (n) {
+    if (n && n.source === 'CADisplayLink' && IX()) L.push(...IX().nativeLines(n, x));
+    else if (n) {
       L.push(`— إطارات النظام (${n.source}${n.source === 'CADisplayLink' ? '، إطارات التطبيق لا محتوى الويب' : ''}):`);
       L.push(`  الإطارات ${n.frames} · ${n.fps} إطار/ث · معدل التحديث ${n.refreshHz}Hz (الميزانية ${n.budgetMs} ms)`);
       L.push(`  ${n.source === 'FrameMetrics' ? 'زمن الإطار' : 'الفاصل بين الإطارات'} P50 ${n.p50} · P95 ${n.p95} · P99 ${n.p99} · الأسوأ ${n.worst} ms`);
@@ -190,10 +195,11 @@
       if (n.headroomStart != null || n.headroomEnd != null) L.push(`  هامش الحرارة (1.0 = بداية الخنق): عند البدء ${n.headroomStart ?? '—'} · عند الانتهاء ${n.headroomEnd ?? '—'}`);
       if (n.lostReports > 0) L.push(`  ⚠️ تقارير إطارات لم تصل للقياس: ${n.lostReports} (الأرقام أقل دقة)`);
     } else L.push(x.nativeAsked ? '— إطارات النظام: لم تصل بعد' : '— إطارات النظام: غير متاحة على هذا الجهاز');
-    L.push('— إطارات الصفحة (requestAnimationFrame):');
+    L.push(IX() ? IX().pageHeading(x) : '— إطارات الصفحة (requestAnimationFrame):');
     L.push(`  ${p.frames} إطار · ${p.fps} إطار/ث · إيقاع الصفحة ${p.cadenceHz}Hz`);
     L.push(`  الفاصل P50 ${p.p50} · P95 ${p.p95} · P99 ${p.p99} · الأسوأ (أطول تجمد) ${p.worst} ms · بطيئة ${p.slow} · فائتة ${p.missed}`);
     L.push(x.longTasks ? `— المهام الطويلة (>50ms): ${x.longTasks.n} · المجموع ${x.longTasks.totalMs} ms · الأطول ${x.longTasks.maxMs} ms` : '— المهام الطويلة: لا يدعمها هذا المحرك');
+    if (IX()) L.push(...IX().reportLines(x));
     if (x.loaf) L.push(`— إطارات الحركة الطويلة: ${x.loaf.n} · الأطول ${x.loaf.maxMs} ms · زمن الحجب ${x.loaf.blockingMs} ms`);
     return L.join('\n');
   }
@@ -224,6 +230,7 @@
       <h3>تبديل الوضع الداكن والفاتح</h3>
       ${opt(st.theme === 'veil', `B · طبقة التغطية${DEF.theme === 'veil' ? ' (الافتراضي)' : ' (البديل عند عدم دعم C)'}`, 'طبقة بلون الثيم الجديد تغطي ثم تنكشف', "perfLab.set('theme','veil')")}
       ${opt(st.theme === 'vt', `C · تلاشٍ متزامن دون شاشة فارغة${DEF.theme === 'vt' ? ' (الافتراضي)' : ''}`, typeof document.startViewTransition === 'function' ? 'View Transitions: صورة الثيم القديم تتلاشى فوق الجديد' : 'غير مدعوم هنا: يُستخدم الإصلاح الجديد', "perfLab.set('theme','vt')")}
+      ${IX() ? IX().section() : ''}
       <h3>قياس الأداء (30 ثانية)</h3>
       <p style="margin:0 4px;font-size:13px;opacity:.8">بعد البدء تنتقل إلى الرئيسية؛ مرّر للأعلى والأسفل أو بدّل الثيم من «المزيد» حتى ينتهي الوقت. في القياس التلقائي يمرّر التطبيق بنفسه بنفس الطريقة كل مرة، فلا تلمس الشاشة. للمقارنة: كرر كل خيار 3 مرات بالتناوب والجهاز غير ساخن وغير موصول بالشاحن.</p>
       <div class="pl-btns"><button type="button" onclick="perfLab.measure()">${run ? 'القياس جارٍ…' : 'بدء القياس (تمرير يدوي)'}</button><button type="button" onclick="perfLab.measure(true)">قياس بتمرير تلقائي موحّد</button><button type="button" onclick="perfLab.show()">عرض النتائج</button><button type="button" onclick="perfLab.copy()">نسخ التقرير</button></div>
@@ -264,4 +271,5 @@
     report: () => report(last),
   };
   apply();
+  if (IOS) { try { const s = document.createElement('script'); s.src = 'perf-lab-ios.js'; document.head.appendChild(s) } catch (e) {} }
 })();

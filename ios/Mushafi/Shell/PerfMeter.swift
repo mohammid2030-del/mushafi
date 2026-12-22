@@ -6,7 +6,12 @@ import UIKit
 /// refresh it is given and how late it came. Limit: WKWebView draws in its own processes, so a page that stalls does not
 /// show here as a late app frame (only a busy app main thread does, e.g. a synchronous bridge call); the page measures its
 /// own frames with requestAnimationFrame next to this. The link exists only while a measurement runs, asks for no frame
-/// rate of its own (so it does not change the screen's rate), and nothing is kept or sent anywhere.
+/// rate of its own (so it does not change the screen's rate) unless the tester switches on the trial «طلب أعلى معدل»
+/// (Diagnostics.Trial.linkHighRate), and nothing is kept or sent anywhere.
+/// What it reports is the cadence of callbacks the app was given, not frames the screen displayed: iOS gives an iPhone app
+/// at most 60 Hz unless Info.plist has CADisableMinimumFrameDurationOnPhone, so a 120 Hz iPhone can show 60 here
+/// while the system itself scrolls at 120. It also records the device's heat (ProcessInfo.thermalState) and Low Power
+/// Mode at the start and end, and the app process's memory (not the web content's: WebKit runs pages in its own processes).
 final class PerfMeter: NSObject {
     static let shared = PerfMeter()
     var onResult: ((String) -> Void)?
@@ -17,12 +22,25 @@ final class PerfMeter: NSObject {
     private var last: CFTimeInterval = 0
     private var started: CFTimeInterval = 0
     private var stopWork: DispatchWorkItem?
+    private var startInfo: [String: Any] = [:]
+    private var requested: [String: Int]?
+    private var thermalChanges = 0
 
     func start(seconds: Double) {
         guard link == nil else { return }
         deltas.removeAll(keepingCapacity: true); periods.removeAll(keepingCapacity: true)
         last = 0; started = CACurrentMediaTime()
         let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        requested = nil
+        if Diagnostics.shared.isOn(.linkHighRate) {
+            // the documented request (iOS 15+): the system may still give less (Low Power Mode, heat, the iPhone limit above)
+            let top = Float(UIScreen.main.maximumFramesPerSecond)
+            l.preferredFrameRateRange = CAFrameRateRange(minimum: min(80, top), maximum: top, preferred: top)
+            requested = ["min": Int(min(80, top)), "max": Int(top), "preferred": Int(top)]
+        }
+        thermalChanges = 0
+        startInfo = ["thermal": Diagnostics.thermal(), "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled, "memory": Diagnostics.memory()]
+        NotificationCenter.default.addObserver(self, selector: #selector(thermalChanged), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
         l.add(to: .main, forMode: .common); link = l
         let work = DispatchWorkItem { [weak self] in self?.finish() }
         stopWork = work
@@ -30,6 +48,8 @@ final class PerfMeter: NSObject {
     }
 
     func stop() { if link != nil { finish() } }
+
+    @objc private func thermalChanged() { DispatchQueue.main.async { self.thermalChanges += 1 } }
 
     @objc private func tick(_ l: CADisplayLink) {
         if last > 0, deltas.count < 30 * 130 { deltas.append((l.timestamp - last) * 1000); periods.append((l.targetTimestamp - l.timestamp) * 1000) }
@@ -39,6 +59,7 @@ final class PerfMeter: NSObject {
     private func finish() {
         stopWork?.cancel(); stopWork = nil
         link?.invalidate(); link = nil
+        NotificationCenter.default.removeObserver(self, name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
         let elapsed = CACurrentMediaTime() - started
         onResult?(summary(elapsed))
     }
@@ -64,6 +85,13 @@ final class PerfMeter: NSObject {
             "worst": r(sorted.last ?? 0),
             "slow": slow, "missedVsyncs": missed,
             "device": Self.deviceInfo(),
+            // the cadence of the callbacks themselves (median gap): what the app was given, not what the screen showed
+            "linkCadenceHz": r(sorted.isEmpty ? 0 : 1000 / max(0.001, pct(sorted, 0.5))),
+            "linkRequested": requested ?? NSNull(),
+            "display": Diagnostics.display(),
+            "thermalStateStart": startInfo["thermal"] ?? -1, "thermalStateEnd": Diagnostics.thermal(), "thermalChanges": thermalChanges,
+            "lowPowerStart": startInfo["lowPower"] ?? false, "lowPowerEnd": ProcessInfo.processInfo.isLowPowerModeEnabled,
+            "memoryStart": startInfo["memory"] ?? NSNull(), "memoryEnd": Diagnostics.memory(),
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: out), let text = String(data: data, encoding: .utf8) else { return "{}" }
         return text
