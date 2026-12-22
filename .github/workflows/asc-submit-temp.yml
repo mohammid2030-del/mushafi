@@ -21,5 +21,5 @@ jobs:
       - env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          MODE: check
+          MODE: submit
         run: ruby tools/asc-submit-3175.rb

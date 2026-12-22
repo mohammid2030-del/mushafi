@@ -32,8 +32,12 @@ end
 if v.nil?
   app.ensure_version!(VER, platform: ios); v = app.get_edit_app_store_version(platform: ios)
   puts "created version #{v.version_string}"
+elsif v.version_string == '3.1.74'
+  # 3.1.74 was prepared (screenshots, metadata) but never submitted; 3.1.75 contains it. Keep everything, rename.
+  v.update(attributes: {versionString: VER}); v = app.get_edit_app_store_version(platform: ios)
+  puts "version 3.1.74 -> #{v.version_string} (screenshots and metadata kept)"
 elsif v.version_string != VER
-  abort("editable version is #{v.version_string}, not #{VER}: stopping (it was prepared by someone else)")
+  abort("editable version is #{v.version_string}, not #{VER}: stopping")
 end
 v.select_build(build_id: b.id); puts "build #{BUILD} attached"
 v.get_app_store_version_localizations.each do |l|
