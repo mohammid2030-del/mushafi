@@ -1,0 +1,25 @@
+# TEMPORARY (release/3.1.75-rc only, removed after use): App Store review submission of 3.1.75 (237.149).
+name: App Store submission 3.1.75 (temp)
+on:
+  push:
+    branches: ["release/3.1.75-rc"]
+    paths: [".github/workflows/asc-submit-temp.yml"]
+concurrency: {group: asc-submit-3175, cancel-in-progress: false}
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3'}
+      - run: gem install fastlane --no-document >/dev/null
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: ios/scripts/install-asc-key.sh
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MODE: check
+        run: ruby tools/asc-submit-3175.rb
