@@ -1,0 +1,7 @@
+Mise à jour de stabilité et de rapidité :
+• Démarrage plus rapide, écran clair en cas de retard
+• Animations plus fluides sur l'accueil et entre thème clair et sombre
+• Langue du texte du Mushaf (arabe ou traduction des sens) au choix dans la lecture
+• Mushaf : une fenêtre à la fois ; l'astuce de zoom n'interrompt plus le curseur des pages
+• Accessibilité : boutons plus faciles à toucher, textes plus lisibles, meilleures étiquettes
+• Corrections diverses, moins de batterie et de mémoire

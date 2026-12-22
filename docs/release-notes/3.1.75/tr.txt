@@ -1,0 +1,7 @@
+Kararlılık ve hız güncellemesi:
+• Daha hızlı açılış; gecikmede anlaşılır bir ekran
+• Ana sayfada ve açık/koyu tema geçişinde daha akıcı hareket
+• Okurken Mushaf metninin dilini seçme (Arapça veya meal)
+• Mushaf: aynı anda tek pencere; yakınlaştırma ipucu sayfa kaydırıcısını kesmiyor
+• Erişilebilirlik: kolay dokunulan düğmeler, daha net metin, ekran okuyucu için net adlar
+• Çeşitli düzeltmeler, daha az pil ve bellek kullanımı

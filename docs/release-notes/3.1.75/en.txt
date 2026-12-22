@@ -1,0 +1,7 @@
+A stability and speed update:
+• Faster start-up, with a clear screen if it is delayed
+• Smoother motion on Home and when switching light and dark
+• Choose the Mushaf text language (Arabic or a translation of the meanings) in the reader
+• Mushaf: one window at a time; the zoom tip no longer interrupts the page slider
+• Accessibility: easier-to-tap buttons, clearer text, better screen reader labels
+• Various fixes, lower battery and memory use
