@@ -26,8 +26,9 @@ if v
 end
 subs = (app.get_review_submissions(filter: {platform: ios}) rescue [])
 subs.first(3).each { |s| puts "review submission: #{s.id} state=#{s.state} submitted=#{s.submitted_date}" }
-app.get_app_infos.each do |ai|
-  puts "appInfo #{ai.id[0,8]} state=#{ai.app_store_state}"
+[['live', (app.fetch_live_app_info rescue nil)], ['edit', (app.fetch_edit_app_info rescue nil)]].each do |tag, ai|
+  next puts("appInfo #{tag}: none") unless ai
+  puts "appInfo #{tag} #{ai.id[0,8]} state=#{ai.app_store_state}"
   ai.get_app_info_localizations.each { |l| puts "  #{l.locale}: privacyPolicyUrl=#{l.privacy_policy_url.inspect} privacyChoicesUrl=#{l.privacy_choices_url.inspect} privacyPolicyText=#{l.privacy_policy_text.to_s[0,30].inspect}" }
 end
 if mode != 'submit'
