@@ -31,7 +31,7 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
     }
     #endif
 
-    private let presentation: WKWebView
+    private var presentation: WKWebView   // replaced only by an internal test build's trial (below)
     private var presentationReady = false
     private var pageReady = false
     private var started = Date()
@@ -91,6 +91,49 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    #if MUSHAFI_INTERNAL
+    // Trial «تحرير WebView المقدمة» (Diagnostics.Trial.releaseSplash), internal test builds only and off by default:
+    // once the opening has faded out, its web view (and with it the page in WebKit's own process) is let go, and the
+    // next opening (after 10 minutes away) makes and loads a new one. Off, the curtain keeps its one web view as before.
+    private var presentationReleased = false
+    private var rebuildStarted: Date?
+
+    private func releasePresentation() {
+        guard !presentationReleased else { return }
+        presentation.stopLoading()
+        presentation.navigationDelegate = nil
+        presentation.removeFromSuperview()
+        presentation = WKWebView(frame: .zero)   // a stand-in that loads nothing; the real one is made again by show()
+        presentationReady = false
+        presentationReleased = true
+        Diagnostics.shared.count("splash.released")
+    }
+
+    /// The same web view as init makes (keep the two in step).
+    private func rebuildPresentation() {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(AssetSchemeHandler(root: AssetSchemeHandler.bundledRoot()), forURLScheme: AssetSchemeHandler.scheme)
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
+        config.dataDetectorTypes = []
+        let web = WKWebView(frame: bounds, configuration: config)
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.backgroundColor = .clear
+        web.scrollView.isScrollEnabled = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.isUserInteractionEnabled = false
+        web.alpha = 0
+        web.navigationDelegate = self
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        insertSubview(web, at: 0)   // under the error panel, as in init
+        presentation = web
+        presentationReleased = false
+        rebuildStarted = Date()
+        Diagnostics.shared.count("splash.rebuilt")
+        load()
+    }
+    #endif
 
     /// Logo, a short gold rule, a title, what happened in plain words, one gold button. Dynamic Type sizes (the
     /// panel scrolls when they are very large); the button is at least 52 pt tall.
@@ -231,6 +274,9 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 guard let self else { return }
                 self.presentationReady = true
+                #if MUSHAFI_INTERNAL
+                if let at = self.rebuildStarted { Diagnostics.shared.lastSplashRebuildMs = Int(Date().timeIntervalSince(at) * 1000); self.rebuildStarted = nil }
+                #endif
                 UIView.animate(withDuration: 0.15) { self.presentation.alpha = 1 }
             }
         }
@@ -244,11 +290,17 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
         if firstRun && isShowing { return }
         self.dark = dark
         backgroundColor = background
+        #if MUSHAFI_INTERNAL
+        if presentationReleased { return }   // no page now; the next one is loaded in the new theme
+        #endif
         presentation.evaluateJavaScript("typeof launchTheme==='function'&&launchTheme(\(dark))", completionHandler: nil)
     }
 
     /// Starts (or restarts) the curtain. `ready` says whether the app page is already loaded.
     func show(ready: Bool = false) {
+        #if MUSHAFI_INTERNAL
+        if presentationReleased { rebuildPresentation() }
+        #endif
         if UiLanguage.current != language { load() }
         pageReady = ready
         started = Date()
@@ -287,6 +339,9 @@ final class LaunchCurtain: UIView, WKNavigationDelegate {
                 self.isHidden = true
                 self.isShowing = false
                 self.onDismissed?()
+                #if MUSHAFI_INTERNAL
+                if Diagnostics.shared.isOn(.releaseSplash), !self.isShowing { self.releasePresentation() }
+                #endif
             }
             return
         }

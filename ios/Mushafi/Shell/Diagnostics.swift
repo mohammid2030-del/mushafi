@@ -13,6 +13,9 @@ final class Diagnostics: NSObject {
     // MARK: - Trials (all off by default)
 
     enum Trial: String, CaseIterable {
+        /// LaunchCurtain: once the opening has faded out, its WKWebView (and so its page in WebKit's process) is let go;
+        /// the next opening (after 10 minutes away) makes a new one.
+        case releaseSplash = "MushafiDiagReleaseSplash"
         /// SurahPlayer: while the app is in the background, a periodic tick that changes nothing but the playing position
         /// reaches the page at most every 5 s. Status, track and verse changes still go at once, and the latest state
         /// goes at once on return to the foreground. Audio, the lock screen, Now Playing and Live Activities are untouched.
@@ -36,12 +39,15 @@ final class Diagnostics: NSObject {
     private var heldPlayerSnapshot = false
     private var lastPlayerDelivery = Date.distantPast
     private var lastPlayerKey = "", lastPlayerStatus = ""
+    /// How long the last rebuilt opening took from being made to its drawing being ready (trial releaseSplash).
+    var lastSplashRebuildMs: Int?
 
     func count(_ name: String) { counts[name, default: 0] += 1 }
 
     func resetCounters() {
         counts = [:]
         since = Date()
+        lastSplashRebuildMs = nil
     }
 
     private override init() {
@@ -132,6 +138,7 @@ final class Diagnostics: NSObject {
             "memory": Self.memory(),
             "display": Self.display(),
         ]
+        if let ms = lastSplashRebuildMs { out["splashRebuildMs"] = ms }
         guard let data = try? JSONSerialization.data(withJSONObject: out), let text = String(data: data, encoding: .utf8) else { return "{}" }
         return text
     }
@@ -148,6 +155,7 @@ extension Diagnostics.Trial {
         switch self {
         case .linkHighRate: return "linkHighRate"
         case .playerBackground: return "playerBackground"
+        case .releaseSplash: return "releaseSplash"
         }
     }
 }

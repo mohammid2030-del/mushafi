@@ -206,6 +206,7 @@
     L.push(MEM_NOTE);
     const c = Object.entries(d.counters || {});
     L.push(`العدادات منذ آخر تصفير (${d.counterSeconds} ث): ` + (c.length ? c.map(([k, v]) => `${CN[k] || k} ${v}`).join(' · ') : 'لا شيء بعد'));
+    if (d.splashRebuildMs != null) L.push(`آخر إعادة إنشاء للمقدمة: ${d.splashRebuildMs} ms حتى جاهزية رسمها`);
     L.push(`تحديثات البوصلة التي وصلت للصفحة منذ فتح التطبيق: ${qiblaCalls}${wc['compass.offscreenStop'] ? ` · أُوقفت خارج الشاشة ${wc['compass.offscreenStop']} مرة وعادت ${wc['compass.onscreenStart'] || 0}` : ''}`);
     const on = Object.entries(Object.assign({}, d.trials, webTrials())).filter(([, v]) => v).map(([k]) => TN[k] || k);
     L.push('التجارب المفعّلة الآن: ' + (on.length ? on.join(' · ') : 'لا شيء (الوضع الافتراضي)'));
@@ -217,6 +218,7 @@
       <p style="margin:0 4px;font-size:12px;opacity:.75">كل تجربة تُشغَّل وحدها ثم تُقاس مقابل الوضع الافتراضي. لا تغيّر الصوت أو الإشعارات أو شاشة القفل أو Live Activities أو المزامنة.${nat ? '' : ' هذه النسخة لا تحتوي الجزء الأصلي من التشخيص.'}</p>
       ${row(WT.compassOffscreen, 'إيقاف بوصلة القبلة عند خروج زرها من الشاشة', 'تعود عند ظهور الزر؛ الشكل والسلوك داخل الشاشة كما هما', "perfLabIOS.flipWeb('compassOffscreen')")}
       ${row(t.playerBackground, 'تخفيف تحديثات حالة المشغّل للصفحة أثناء الخلفية', 'موضع التشغيل كل 5 ث بدل 4 مرات في الثانية؛ تغيّر الآية أو الحالة يصل فورًا، والصوت وشاشة القفل كما هما', "perfLabIOS.flip('playerBackground')", nat)}
+      ${row(t.releaseSplash, 'تحرير WebView المقدمة بعد انتهائها وإعادة إنشائه عند الحاجة', 'يوفّر ذاكرة عملية WebKit الثانية؛ عند العودة بعد 10 دقائق تُنشأ المقدمة من جديد (قد يظهر لونها قبل رسمها بلحظة)', "perfLabIOS.flip('releaseSplash')", nat)}
       ${row(t.linkHighRate, 'طلب أعلى معدل لـ CADisplayLink أثناء القياس (ProMotion)', 'واجهة Apple الموثقة preferredFrameRateRange؛ على iPhone يبقى 60 دون مفتاح Info.plist', "perfLabIOS.flip('linkHighRate')", nat)}
       <div class="pl-btns"><button type="button" onclick="perfLabIOS.refresh()">قراءة الذاكرة والشاشة الآن</button><button type="button" onclick="perfLabIOS.reset()">تصفير العدادات</button><button type="button" onclick="perfLabIOS.copy()">نسخ تقرير التشخيص</button></div>
       <pre id="pli-out">${E(diagText())}</pre>
