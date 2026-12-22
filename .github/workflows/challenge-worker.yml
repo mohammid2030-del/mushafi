@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs && node test-majlis.mjs && node --no-warnings test-retired-bank.mjs
+      - run: node test.mjs && node test-live.mjs && node --no-warnings test-daily.mjs && node test-majlis.mjs && node --no-warnings test-retired-bank.mjs && node test-ops.mjs
       - run: CHALLENGE_ACTIVE_BANK=current node cf-build.mjs && CHALLENGE_ACTIVE_BANK=retired node cf-build.mjs
   deploy:
     needs: test
