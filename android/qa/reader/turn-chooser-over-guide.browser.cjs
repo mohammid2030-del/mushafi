@@ -1,8 +1,8 @@
-// Known app defect, reported 2026-12-22 and NOT yet fixed (this test fails until it is):
-// on the first opening of the Mushaf the page-turn chooser (mushaf-turn.js, 700 ms after showPage) skips
-// .feature-sheet, .tk-ov and .ht2-root but not the translation guide, so a reader who opens the translation guide
-// within that time gets the chooser on top of the guide. Expected: one sheet at a time (the chooser waits or does not
-// open while the guide is open).
+// App defect reported 2026-12-22, fixed in mushaf-turn.js the same day; this test keeps it fixed:
+// on the first opening of the Mushaf the page-turn chooser (700 ms after showPage) used to skip .feature-sheet,
+// .tk-ov and .ht2-root but not the translation guide, so a reader who opened the translation guide within that time
+// got the chooser on top of the guide. Expected: one sheet at a time (the chooser does not open while the guide is
+// open, checked again when the delay ends).
 const{chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
 const p=await b.newPage({viewport:{width:393,height:851}});
 await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='en';localStorage.tkSettings='{"auto":false}'});

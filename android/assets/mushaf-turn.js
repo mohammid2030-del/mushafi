@@ -283,8 +283,11 @@
   function maybe() {
     if (localStorage[KEY] === '1' || view !== 'reader' || document.querySelector('.mtc-bg')) return;
     if (typeof systemReducedMotion !== 'undefined' && systemReducedMotion.matches) return;
-    if (document.querySelector('.feature-sheet,.tk-ov,.ht2-root') || document.documentElement.classList.contains('welcome-pending')) return;
-    setTimeout(() => { if (view === 'reader' && localStorage[KEY] !== '1') sheet() }, 700);
+    // One sheet at a time: not over another sheet, the translation guide included, now or when the delay ends
+    // (the reader may open one in between); it then waits for a later page.
+    const busy = () => !!document.querySelector('.feature-sheet,.tk-ov,.ht2-root,.quran-translation-guide') || document.documentElement.classList.contains('welcome-pending');
+    if (busy()) return;
+    setTimeout(() => { if (view === 'reader' && localStorage[KEY] !== '1' && !busy()) sheet() }, 700);
   }
   const prev = showPage; showPage = function (...a) { const r = prev.apply(this, a); Promise.resolve(r).then(maybe, () => {}); return r };
   window.showPageTurnChooser = sheet;
