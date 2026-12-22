@@ -1,7 +1,14 @@
 /* UI targets and contrast; fixed page typography belongs to each reader. */
 body:not(.dark){--muted:#59685d;--gold:#806126}
-button,input:not([type=range]):not([type=checkbox]):not([type=radio]),select{min-height:44px!important;box-sizing:border-box}
-button{min-width:44px!important;min-height:44px!important}
+/* The 44 px minimum is the size a finger meets on the screen. On Android phones the interface is drawn at 0.9
+   (--ui-scale, text-size.js and large-screens.css), which made this minimum 40 px there; --tap undoes that drawing
+   scale so it stays 44 on every device. iOS draws at 1, so nothing changes there. */
+:root{--tap:44px}
+body:not(.reading):not(.story-reading) :is(.app-header,main#app,.glass-nav){--tap:calc(44px / var(--ui-scale,1))}
+body:not(.reading):not(.story-reading) .feature-sheet>:is(.sheet-title,#sheet-content){--tap:calc(44px / var(--ui-text,1))}
+html.no-ui-zoom body :is(.app-header,main#app,.glass-nav),html.no-ui-zoom body .feature-sheet>:is(.sheet-title,#sheet-content){--tap:44px}
+button,input:not([type=range]):not([type=checkbox]):not([type=radio]),select{min-height:var(--tap,44px)!important;box-sizing:border-box}
+button{min-width:var(--tap,44px)!important;min-height:var(--tap,44px)!important}
 button.round-action,button.ch-back{width:44px;height:44px}
 .welcome-mode-options button{min-width:44px;min-height:44px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -10,3 +17,17 @@ button,input,select,textarea{max-width:100%}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .challenge-shell{overflow-wrap:anywhere}
 .challenge-shell>*{min-width:0}
+
+/* Controls drawn smaller than the minimum keep their look; only the area that takes the touch grows. */
+/* Settings › back: the round button follows the minimum (it was 38 px on Android phones). */
+main#app .ms2-bk{width:max(42px,var(--tap))!important;height:max(42px,var(--tap))!important;min-width:max(42px,var(--tap))!important;min-height:max(42px,var(--tap))!important}
+/* Adhkar › morning / evening: the buttons reach 44 px, the pill around them stays 32 px tall (the extra height
+   overlaps the space around it, so nothing moves). */
+main#app .az2-sw>button{height:var(--tap);margin-block:calc((32px - var(--tap)) / 2)}
+/* Ramadan lanterns on Home: the lantern stays where it hangs, its touch area is 44 px wide. */
+main#app .sh-ln{width:var(--tap);margin-left:calc(var(--tap) / -2)}
+/* Welcome switches: the switch is drawn as before (52 × 32), on a 44 px tall touch area. */
+#wv2 .wv-opt .wv-sw{height:44px!important;min-height:44px!important;max-height:44px!important;margin:-6px 0!important;background:none!important;box-shadow:none!important}
+#wv2 .wv-opt .wv-sw::before{content:'';position:absolute;inset:6px 0;border-radius:32px;background:var(--wsw);box-shadow:inset 0 0 0 1px var(--wline);transition:background .3s}
+#wv2 .wv-opt .wv-sw[aria-checked=true]::before{background:linear-gradient(180deg,#e9cf95,#c69c55);box-shadow:none}
+#wv2 .wv-opt .wv-sw::after{top:10px}
