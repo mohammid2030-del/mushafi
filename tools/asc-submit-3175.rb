@@ -2,6 +2,7 @@
 # MODE=check reads only. MODE=submit creates/uses the 3.1.75 version, sets What's New from
 # docs/release-notes/3.1.75, attaches build 237.149 and submits it for review. Nothing else changes.
 require 'spaceship'; require 'json'
+$stdout.sync = true
 mode = ENV['MODE'] || 'check'
 VER = '3.1.75'; BUILD = '237.149'
 Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(key_id: ENV['ASC_KEY_ID'], issuer_id: ENV['ASC_ISSUER_ID'], key: File.read(ENV['ASC_KEY_PATH']))
@@ -45,8 +46,15 @@ v.get_app_store_version_localizations.each do |l|
   l.update(attributes: {whatsNew: text}); puts "whatsNew #{l.locale} <- #{notes.key?(LANG.(l.locale)) ? LANG.(l.locale) : 'en'} (#{text.size} chars)"
 end
 s = app.get_ready_review_submission(platform: ios) || app.create_review_submission(platform: ios)
-s.add_app_store_version_to_review_items(app_store_version_id: v.id)
-s = s.submit_for_review
+begin
+  s.add_app_store_version_to_review_items(app_store_version_id: v.id)
+  s = s.submit_for_review
+rescue Spaceship::UnexpectedResponse => e
+  puts "NOT SUBMITTED: #{e.message}"
+  info = (e.respond_to?(:error_info) ? e.error_info : nil)
+  puts JSON.pretty_generate(info) rescue puts(info.inspect)
+  exit 1
+end
 puts "SUBMITTED: review submission #{s.id} state=#{s.state}"
 v = app.get_edit_app_store_version(platform: ios) || v
 puts "version #{v.version_string} state=#{v.app_store_state} release=#{v.release_type}"
