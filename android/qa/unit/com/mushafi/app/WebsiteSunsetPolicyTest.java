@@ -45,7 +45,12 @@ public final class WebsiteSunsetPolicyTest {
   need(!s.getBoolean("block"),"ended without Play Store = notice, never blocked");
   s=new JSONObject(p.toJson(srv,30,true,true));
   need("countdown".equals(s.getString("phase"))&&s.getInt("daysLeft")==30&&s.getBoolean("playInstalled")&&!s.getBoolean("block"),"countdown json");
+  need(!p.stopsReminders(end-1,30,true),"reminders kept during the countdown");
+  need(p.stopsReminders(end,30,true),"reminders stop at the end on a phone that can move");
+  need(!p.stopsReminders(end+D,23,true)&&!p.stopsReminders(end+D,30,false),"Android 6 / no Play Store keep their reminders");
+  need(!ext.stopsReminders(end+D,30,true),"extended date: reminders back");
+  need(!WebsiteSunsetPolicy.OFF.stopsReminders(end+D,30,true),"off: reminders never stopped");
   need("none".equals(new JSONObject(WebsiteSunsetPolicy.OFF.toJson(end+D,30,true,true)).getString("phase")),"off json");
-  System.out.println("PASS website sunset policy ("+n+" checks): off by default, strict dates, 400-day cap, phases, days left, extend/cancel, clock changes, Android 6/no Play Store never blocked.");
+  System.out.println("PASS website sunset policy ("+n+" checks): off by default, strict dates, 400-day cap, phases, days left, extend/cancel, clock changes, Android 6/no Play Store never blocked, reminders stop only after the end.");
  }
 }

@@ -42,6 +42,9 @@ final class WebsiteSunsetPolicy {
  static int daysLeft(long endsAt,long now){if(now>=endsAt)return 0;return (int)Math.min(Integer.MAX_VALUE,(endsAt-now+DAY-1)/DAY);}
  /** The Google Play version needs Android 7 (API 24) and the Play Store. Devices without them are told, never blocked. */
  static boolean canMove(int sdk,boolean playStoreInstalled){return sdk>=24&&playStoreInstalled;}
+ /** After the end, on phones that can move: this version stops its adhan, Fajr and adhkar alerts, so people who
+  *  installed the Google Play version are not alerted twice. Phones that cannot move keep everything. */
+ boolean stopsReminders(long now,int sdk,boolean playStoreInstalled){return phase(now)==ENDED&&canMove(sdk,playStoreInstalled);}
  String toJson(long now,int sdk,boolean playStoreInstalled,boolean playAppInstalled){
   try{
    int p=phase(now);boolean move=canMove(sdk,playStoreInstalled);

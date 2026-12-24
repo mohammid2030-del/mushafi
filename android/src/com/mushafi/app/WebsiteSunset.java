@@ -42,6 +42,14 @@ final class WebsiteSunset {
   SharedPreferences p=prefs(c);WebsiteSunsetPolicy policy=WebsiteSunsetPolicy.parse(p.getString("config",""),p.getLong("serverTime",0));
   return policy.toJson(trustedNow(c),Build.VERSION.SDK_INT,installed(c,"com.android.vending"),installed(c,WebsiteSunsetPolicy.PLAY_PACKAGE));
  }
+ /** True after the end on a phone that can install the Google Play version: adhan, Fajr and adhkar alarms of this
+  *  version are then neither shown nor scheduled again. Never in the Google Play build. Nothing is deleted: settings
+  *  stay, and alarms come back when the date is extended or cancelled and the app is opened. */
+ static boolean remindersStopped(Context c){
+  if(BuildConfig.PLAY_STORE)return false;
+  try{SharedPreferences p=prefs(c);WebsiteSunsetPolicy policy=WebsiteSunsetPolicy.parse(p.getString("config",""),p.getLong("serverTime",0));
+   return policy.enabled&&policy.stopsReminders(trustedNow(c),Build.VERSION.SDK_INT,installed(c,"com.android.vending"));}catch(Exception e){return false;}
+ }
  /** Reads the manifest from mushafiapp.com at most every 3 hours (forced: on the end screen), then calls done. */
  static void refresh(Context c,boolean force,Runnable done){
   if(BuildConfig.PLAY_STORE||fetching)return;
