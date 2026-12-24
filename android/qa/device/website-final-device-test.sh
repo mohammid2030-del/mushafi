@@ -193,8 +193,12 @@ refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 3-ended
 [[ "$ov" == *ws-end*visible ]] && ok "end screen shown on the device ($ov)" || { bad "end screen not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran, overlay now: "+((document.getElementById("website-sunset")||{}).className||"none")}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
 sh_ logcat -c 2>/dev/null
 js 'document.querySelector("#website-sunset [data-act=play]").click(),"ok"' > /dev/null; sleep 4
-start=$(sh_ logcat -d | grep -E "START .*(market://details\?id=com\.mohammedasif\.mushafi|play\.google\.com/store/apps/details\?id=com\.mohammedasif\.mushafi)" | head -1)
-[ -n "$start" ] && ok "Google Play button opens Mushafi's Play page: $(echo "$start" | grep -o -E '(market|https)://[^ }]*' | head -1)" || bad "Play button: no Play intent seen"
+# Android 13+ shortens intent data in the log (market://details/...): then the package that opened must be Google Play's.
+start=$(sh_ logcat -d | grep -E "START .*(market://details\?id=com\.mohammedasif\.mushafi|play\.google\.com/store/apps/details\?id=com\.mohammedasif\.mushafi|market://details/\.\.\..*(cmp|pkg)=com\.android\.vending)" | head -1)
+top=$(sh_ dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity')
+if [ -n "$start" ] && [[ "$top" == *com.android.vending* ]]; then ok "Google Play button opens Mushafi's Play page in Google Play: $(echo "$start" | grep -o -E '(market|https)://[^ }]*' | head -1)"
+else bad "Play button: start '${start:0:200}', on screen '$top'"; fi
+sh_ am force-stop com.android.vending
 app_start 8; devtools > /dev/null
 sh_ am force-stop $PKG; app_start 12; devtools || die "DevTools after restart in the ended state"
 [[ "$(overlay)" == *ws-end*visible ]] && ok "end screen still shown after a restart (offline value kept)" || bad "end screen gone after restart"
