@@ -241,9 +241,11 @@ N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\
 # Extended while the app is closed: the hourly background job reads it and schedules the alerts again by itself.
 sh_ input keyevent KEYCODE_HOME; sleep 2; sh_ am kill $PKG; sh_ logcat -c 2>/dev/null
 sh_ cmd jobscheduler run -f $PKG 8032 > "$T/job-$API.txt" 2>&1
+# Android 7-8 refuse this to root (adbd runs as root on these images): ask again as the shell user.
+grep -q "not permitted" "$T/job-$API.txt" && sh_ su 2000 cmd jobscheduler run -f $PKG 8032 > "$T/job-$API.txt" 2>&1
 seen=""; for i in $(seq 1 30); do sh_ logcat -d -s MushafiSunset:I | grep -q "alerts scheduled again" && { seen=1; break; }; sleep 1; done
 if [ -n "$seen" ]; then ok "extended with the app closed: background job scheduled the alerts again"
-elif grep -qi "unknown\|error\|usage" "$T/job-$API.txt"; then note "could not start the background job on API $API ($(head -c 120 "$T/job-$API.txt")), checked through the app instead"
+elif grep -qi "unknown\|error\|usage\|exception\|not permitted" "$T/job-$API.txt"; then note "could not start the background job on API $API ($(head -c 120 "$T/job-$API.txt")), checked through the app instead"
 else bad "extended with the app closed: alerts not scheduled again ($(head -c 120 "$T/job-$API.txt"))"; fi
 app_start 12; devtools > /dev/null
 js 'var b=document.querySelector("#website-sunset [data-act=retry]");b&&b.click(),"ok"' > /dev/null; sleep 8
