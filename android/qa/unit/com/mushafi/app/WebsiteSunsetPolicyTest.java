@@ -31,7 +31,9 @@ public final class WebsiteSunsetPolicyTest {
   // Clock: device time moved back cannot undo the end; forward only shows it early
   need(WebsiteSunsetPolicy.trustedNow(end-20*D,end+D,0)==end+D,"clock moved back: server-anchored time wins");
   need(WebsiteSunsetPolicy.trustedNow(end-20*D,0,end+2*D)==end+2*D,"clock moved back after reboot: highest server time seen wins");
-  need(WebsiteSunsetPolicy.trustedNow(end+40*D,srv,srv)==end+40*D,"clock moved forward: device time used (shows the end early)");
+  need(WebsiteSunsetPolicy.trustedNow(end+40*D,srv,srv)==srv,"clock moved forward, server time known this boot: the device clock is ignored (no early end)");
+  need(WebsiteSunsetPolicy.trustedNow(end+40*D,0,srv)==end+40*D,"clock moved forward after a reboot, offline: device time used (end shown early until the next online read)");
+  need(WebsiteSunsetPolicy.trustedNow(srv-3*D,srv,srv)==srv,"clock a few days slow, server time known: server time");
   need(WebsiteSunsetPolicy.trustedNow(srv+D,0,0)==srv+D,"no server time: device clock");
   // Who can move
   need(!WebsiteSunsetPolicy.canMove(23,true),"Android 6 cannot install the Play version");

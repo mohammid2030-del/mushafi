@@ -33,11 +33,12 @@ final class WebsiteSunsetPolicy {
   SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.US);f.setTimeZone(TimeZone.getTimeZone("UTC"));f.setLenient(false);
   try{Date d=f.parse(s);return d==null?0:d.getTime();}catch(ParseException e){return 0;}
  }
- /** "Now" for the decision. The device clock, but never earlier than what the server last confirmed: anchored = the
-  *  server time plus the time elapsed since (same boot only), floor = the highest server-based time seen before.
-  *  Turning the clock back therefore does not undo the end; turning it forward can only show the end early, and the
-  *  normal countdown returns when the clock is corrected (nothing is stored from the device clock). */
- static long trustedNow(long deviceNow,long anchored,long floor){return Math.max(deviceNow,Math.max(anchored,floor));}
+ /** "Now" for the decision. anchored = the server time plus the time elapsed since (same boot only), floor = the highest
+  *  server-based time seen before. With an anchor the device clock is not used at all, so moving it either way changes
+  *  nothing. Without one (rebooted and offline since) the device clock is used, but never earlier than the floor:
+  *  turning it back does not undo the end; turning it forward can show the end early until the next online read
+  *  (nothing is stored from the device clock, so correcting it brings the countdown back). */
+ static long trustedNow(long deviceNow,long anchored,long floor){return anchored>0?Math.max(anchored,floor):Math.max(deviceNow,floor);}
  int phase(long now){if(!enabled)return NONE;return now>=endsAt?ENDED:COUNTDOWN;}
  static int daysLeft(long endsAt,long now){if(now>=endsAt)return 0;return (int)Math.min(Integer.MAX_VALUE,(endsAt-now+DAY-1)/DAY);}
  /** The Google Play version needs Android 7 (API 24) and the Play Store. Devices without them are told, never blocked. */
