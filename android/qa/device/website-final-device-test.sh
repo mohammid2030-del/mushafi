@@ -196,6 +196,11 @@ echo "=== end date from the manifest (Play Store stand-in installed so the phone
 sh_ pm list packages | grep -q '^package:com.android.vending$' || adb install "$T/stub-vending.apk" | tail -1
 CUR=$(code); CURN=$([ "$CUR" = 239 ] && echo 3.1.77 || echo 3.1.76); CURAPK=$([ "$CUR" = 239 ] && echo "$T/final239.apk" || echo "$T/final238.apk")
 app_start 10; devtools || die "DevTools before the end-date tests"
+# Before the end date is switched on (the manifest as published today: no "sunset" entry) nothing may show.
+serve "$CURAPK" "$CUR" "$CURN" ""
+refresh_sunset; st=$(sunset_state); ov=$(overlay); txt=$(js 'document.body?document.body.innerText:""')
+[[ "$st" == *'"phase":"none"'* && "$ov" == none && "$txt" != *"ستتوقف هذه النسخة"* && "$txt" != *"الأيام المتبقية"* ]] \
+  && ok "no end date in the manifest: no notice, no date, no countdown" || bad "shown before the end date was switched on: $st / $ov"
 sh_ logcat -c 2>/dev/null; base=$(held_back)
 
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N + 30*86400000 - 3600000)))\"}"
@@ -233,7 +238,15 @@ done
 data_kept "after the end date"
 
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N + 10*86400000 - 3600000)))\"}"
-js 'document.querySelector("#website-sunset [data-act=retry]").click(),"ok"' > /dev/null; sleep 8
+# Extended while the app is closed: the hourly background job reads it and schedules the alerts again by itself.
+sh_ input keyevent KEYCODE_HOME; sleep 2; sh_ am kill $PKG; sh_ logcat -c 2>/dev/null
+sh_ cmd jobscheduler run -f $PKG 8032 > "$T/job-$API.txt" 2>&1
+seen=""; for i in $(seq 1 30); do sh_ logcat -d -s MushafiSunset:I | grep -q "alerts scheduled again" && { seen=1; break; }; sleep 1; done
+if [ -n "$seen" ]; then ok "extended with the app closed: background job scheduled the alerts again"
+elif grep -qi "unknown\|error\|usage" "$T/job-$API.txt"; then note "could not start the background job on API $API ($(head -c 120 "$T/job-$API.txt")), checked through the app instead"
+else bad "extended with the app closed: alerts not scheduled again ($(head -c 120 "$T/job-$API.txt"))"; fi
+app_start 12; devtools > /dev/null
+js 'var b=document.querySelector("#website-sunset [data-act=retry]");b&&b.click(),"ok"' > /dev/null; sleep 8
 st=$(sunset_state); ov=$(overlay); shot 4-extended
 [[ "$st" == *'"phase":"countdown"'* && "$st" == *'"daysLeft":10'* && "$ov" != *ws-end* ]] && ok "extended from the manifest: end screen removed, 10 days left" || bad "extend: $st / $ov"
 base=$(held_back); fire_alarms; [ "$(held_back)" = "$base" ] && ok "after extending, alerts run again" || bad "alerts still held back after extending"
