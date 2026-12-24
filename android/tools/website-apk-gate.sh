@@ -35,5 +35,11 @@ for sdk in 23 24 26 28 30 33 34 35 36; do
 done
 [ $rotated = 1 ] && echo "Signer: test key → release key with a proof of rotation on Android 9+; the test key on Android 6–8, as planned" \
                  || echo "Signer matches today's APK on Android API 23–36"
+# A rotated APK is offered to Android 9+ only (the updater skips an update whose minSdk is above the phone's): on
+# Android 6-8 it would still carry the public test key, so those phones stay on the previous version and are sent
+# to Google Play instead.
+cur_lineage=$("$APKSIGNER" lineage --in "$CUR" --print-certs 2>/dev/null | sed -n 's/.*certificate SHA-256 digest: //p' | tr '\n' ' ' || true)
+# …and so is every later version once the move has happened (today's APK already carries the proof of rotation).
+[ $rotated = 1 ] || [ -n "$cur_lineage" ] && echo "OFFER_MIN_SDK=28" || echo "OFFER_MIN_SDK=23"
 echo "VERSION_CODE=$code"
 echo "VERSION_NAME=$name"

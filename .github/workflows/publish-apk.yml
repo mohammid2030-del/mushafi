@@ -38,8 +38,8 @@ jobs:
           CUR_CODE=$(python3 -c "import json;print(int(json.load(open('current-update.json')).get('versionCode') or 0))")
           APKSIGNER="$BT/apksigner" AAPT2="$BT/aapt2" bash android/tools/website-apk-gate.sh current.apk Mushafi.apk "$CUR_CODE" > gate.txt || { cat gate.txt; exit 1; }
           cat gate.txt
-          export $(grep '^VERSION_' gate.txt)
-          [ -n "$VERSION_CODE" ] && [ -n "$VERSION_NAME" ] || { echo "::error::No version read from the APK. Nothing was published."; exit 1; }
+          export $(grep '^VERSION_\|^OFFER_MIN_SDK=' gate.txt)
+          [ -n "$VERSION_CODE" ] && [ -n "$VERSION_NAME" ] && [ -n "$OFFER_MIN_SDK" ] || { echo "::error::No version read from the APK. Nothing was published."; exit 1; }
           # Keep today's download as its own release (android-website-<name>-<code>) instead of deleting it.
           OLD=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/android-latest" -q .id)
           OLD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/android-latest" -q .object.sha)
@@ -55,7 +55,7 @@ jobs:
           data = open('Mushafi.apk', 'rb').read()
           try: notes = json.load(open('notes.json'))
           except Exception: notes = {}
-          m = {'packageName': 'com.mushafi.app', 'available': True, 'versionCode': code, 'versionName': name, 'minSdk': 23,
+          m = {'packageName': 'com.mushafi.app', 'available': True, 'versionCode': code, 'versionName': name, 'minSdk': int(os.environ['OFFER_MIN_SDK']),
                'url': f'https://mushafiapp.com/download/Mushafi-{name}.apk', 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
           m.update({k: v for k, v in notes.items() if k.startswith('notes') and isinstance(v, list)})
           # Keep the end of the website version as it was set (android/tools/website-sunset.py); a new upload never starts it.
