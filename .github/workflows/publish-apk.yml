@@ -19,6 +19,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: android/tools/website-apk-gate.sh, sparse-checkout-cone-mode: false }
       - name: Copy draft APK to the public download
         run: |
           set -e
@@ -27,26 +29,29 @@ jobs:
           [ -n "$ID" ] && [ "$ID" != "null" ] || { echo "::error::No $DRAFT draft APK found"; exit 1; }
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > Mushafi.apk
           ls -la Mushafi.apk
-          # Phones update in the app only when the new file's current signer is the installed one, on every Android
-          # version (AppUpdateController.verifyArchive). Compare with the file people have today before replacing it.
           gh release download android-latest --repo "$GITHUB_REPOSITORY" -p Mushafi.apk -O current.apk
           gh release download android-latest --repo "$GITHUB_REPOSITORY" -p app-update.json -O current-update.json || echo '{}' > current-update.json
           BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
-          for sdk in 23 24 26 28 30 33 34 35; do
-            a=$("$BT/apksigner" verify --print-certs --min-sdk-version $sdk --max-sdk-version $sdk current.apk | grep 'certificate SHA-256' | awk '{print $NF}' | sort -u)
-            b=$("$BT/apksigner" verify --print-certs --min-sdk-version $sdk --max-sdk-version $sdk Mushafi.apk | grep 'certificate SHA-256' | awk '{print $NF}' | sort -u)
-            [ -n "$b" ] && [ "$a" = "$b" ] || { echo "::error::Android API $sdk: the new APK's signer differs from today's APK, so the in-app updater would refuse it. Nothing was published."; exit 1; }
-          done
-          echo "Signer matches today's APK on Android API 23-35"
-          gh release delete android-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          # Phones update in the app only when they can install the file (AppUpdateController + AppUpdateSigners): the
+          # website package, a higher versionCode, today's signer (or the one planned move to the release key with a
+          # proof of rotation, Android 9+). The version written below is read from the APK itself, never from a branch.
+          CUR_CODE=$(python3 -c "import json;print(int(json.load(open('current-update.json')).get('versionCode') or 0))")
+          APKSIGNER="$BT/apksigner" AAPT2="$BT/aapt2" bash android/tools/website-apk-gate.sh current.apk Mushafi.apk "$CUR_CODE" > gate.txt || { cat gate.txt; exit 1; }
+          cat gate.txt
+          export $(grep '^VERSION_' gate.txt)
+          [ -n "$VERSION_CODE" ] && [ -n "$VERSION_NAME" ] || { echo "::error::No version read from the APK. Nothing was published."; exit 1; }
+          # Keep today's download as its own release (android-website-<name>-<code>) instead of deleting it.
+          OLD=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/android-latest" -q .id)
+          OLD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/android-latest" -q .object.sha)
+          OLD_TAG=$(python3 -c "import json;m=json.load(open('current-update.json'));print('android-website-%s-%s'%(m.get('versionName','old'),m.get('versionCode','0')))")
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$OLD" -f tag_name="$OLD_TAG" -f target_commitish="$OLD_SHA" -f name="Mushafi Android (${OLD_TAG#android-website-}, kept)" -f make_latest=false >/dev/null
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/android-latest" 2>/dev/null || true
           # Update manifest read by the in-app updater through mushafiapp.com/api/app-update.
-          SHA=${{ github.event.workflow_run.head_sha || github.sha }}
-          gh api "repos/$GITHUB_REPOSITORY/contents/android/build.gradle?ref=$SHA" -q .content | base64 -d > build.gradle
+          SHA=${{ github.sha }}
           gh api "repos/$GITHUB_REPOSITORY/contents/android/update-notes.json?ref=$SHA" -q .content 2>/dev/null | base64 -d > notes.json || echo '{}' > notes.json
           python3 - <<'PY'
           import json, re, hashlib, os
-          g = open('build.gradle').read()
-          code = int(re.search(r"versionCode\s+(\d+)", g).group(1)); name = re.search(r"versionName\s+'([^']+)'", g).group(1)
+          code = int(os.environ['VERSION_CODE']); name = os.environ['VERSION_NAME']  # from the APK (website-apk-gate.sh)
           data = open('Mushafi.apk', 'rb').read()
           try: notes = json.load(open('notes.json'))
           except Exception: notes = {}
