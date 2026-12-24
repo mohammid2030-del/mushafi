@@ -50,7 +50,11 @@ jobs:
       - name: Unit test (end date logic)
         run: |
           set -e
-          curl -sSfL -o "$RUNNER_TEMP/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          J=org/json/json/20240303/json-20240303.jar
+          for u in https://repo1.maven.org/maven2/$J https://repo.maven.apache.org/maven2/$J https://maven-central.storage-download.googleapis.com/maven2/$J; do
+            curl -sSfL --retry 4 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/json.jar" "$u" && break
+          done
+          [ -s "$RUNNER_TEMP/json.jar" ]
           mkdir -p "$RUNNER_TEMP/u"
           javac -d "$RUNNER_TEMP/u" -cp "$RUNNER_TEMP/json.jar" android/src/com/mushafi/app/WebsiteSunsetPolicy.java android/qa/unit/com/mushafi/app/WebsiteSunsetPolicyTest.java
           java -cp "$RUNNER_TEMP/u:$RUNNER_TEMP/json.jar" com.mushafi.app.WebsiteSunsetPolicyTest
