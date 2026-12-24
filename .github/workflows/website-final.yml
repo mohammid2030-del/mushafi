@@ -172,7 +172,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
+        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu guest -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
       - name: Device test results
         if: always()
         run: |
