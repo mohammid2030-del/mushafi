@@ -35,7 +35,7 @@ PY
 
 app_start(){ sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-12}"; }
 redirect(){ # all HTTPS of the app -> the local server (10.0.2.2 is the host)
-  local uid; uid=$(sh_ dumpsys package $PKG | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2)
+  local uid; uid=$(sh_ stat -c %u $P); [ -n "$uid" ] || die "no app uid"
   sh_ iptables -t nat -D OUTPUT -p tcp --dport 443 -m owner --uid-owner "$uid" -j DNAT --to-destination 10.0.2.2:8443 2>/dev/null
   sh_ iptables -t nat -A OUTPUT -p tcp --dport 443 -m owner --uid-owner "$uid" -j DNAT --to-destination 10.0.2.2:8443
 }
@@ -122,12 +122,14 @@ redirect; if [ "$API" -ge 26 ]; then sh_ appops set $PKG REQUEST_INSTALL_PACKAGE
 [ "$API" -ge 33 ] && sh_ pm grant $PKG android.permission.POST_NOTIFICATIONS
 app_start 15
 devtools || die "WebView DevTools socket not found (needs a userdebug image)"
-js 'Object.assign(localStorage,{appLanguage:"ar",mushafiWelcomeCompleted:"1",mushafiFirstTourPending:"0",pageTurnChosen:"1",mushafZoomTip:"1",updateTestMarker:"keep-me"}),"ok"' > /dev/null
+echo "  page: $(js 'location.href')"
+js 'Object.assign(localStorage,{appLanguage:"ar",mushafiWelcomeCompleted:"1",mushafiFirstTourPending:"0",pageTurnChosen:"1",mushafZoomTip:"1",updateTestMarker:"keep-me"}),localStorage.getItem("updateTestMarker")'
+sleep 8  # Chromium writes page storage to disk a few seconds later
 sh_ am force-stop $PKG
 sh_ "o=\$(stat -c %u:%g $P); mkdir -p $P/files && echo keep-me > $P/files/update-test-marker.txt && chown -R \$o $P/files"
 files > "$T/before.txt"
 app_start 12; devtools || die "DevTools after restart"
-[ "$(js 'localStorage.getItem("updateTestMarker")')" = "keep-me" ] || die "could not seed page storage"
+m=$(js 'localStorage.getItem("updateTestMarker")'); [ "$m" = "keep-me" ] || die "could not seed page storage (read back: '$m', page $(js 'location.href'))"
 
 echo "=== 3.1.72 -> 238 through the app's updater"
 inapp_update "$T/final238.apk" 238 3.1.76 "3.1.72 -> 3.1.76 (238, test key)" || die "first in-app update failed"
