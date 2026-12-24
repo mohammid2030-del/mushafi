@@ -5,7 +5,7 @@ name: Website final version
 # signer is the installed one on every Android version (AppUpdateController.verifyArchive). A rotated APK shows the
 # release key on Android 9+ and would be refused there.
 # 239 (3.1.77) moves to the release key: rotated from the test key, accepted by 238's updater (AppUpdateSigners).
-# On a push to this branch: build, signer checks, and on emulators (Android 7, 8, 11, 14) the app's own updater
+# On a push to this branch: build, signer checks, and on emulators (Android 7, 8, 11, 14, 15, 16; one runner each) the app's own updater
 # against a local stand-in for mushafiapp.com: 3.1.72 -> 238 -> 239, attacker APKs, data kept, notice, end screen,
 # extend / cancel, alerts held back. Publishes nothing; APKs are never uploaded as artifacts.
 # By hand with "draft": also a PRIVATE draft release "android-website-final". Nothing reaches people until the owner
@@ -29,8 +29,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    # One runner per Android version: with all emulators on one runner, Android 14 ran out of resources and crashed.
+    # Each runner builds and signs the same APKs (nothing is passed between runners: the repository is public).
+    name: build + device test (API ${{ matrix.api }})
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 26, 30, 34, 35, 36]
     env:
       GH_TOKEN: ${{ github.token }}
       HAS_KEY: ${{ secrets.MUSHAFI_RELEASE_KEYSTORE_BASE64 != '' }}
@@ -149,48 +156,31 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Device test - Android 7 (API 24)
-        id: api24
+      - name: Device test - API ${{ matrix.api }}
+        id: dev
+        continue-on-error: true
+        timeout-minutes: 45
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: "${{ matrix.api >= 34 && '4096M' || '2048M' }}", disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
+      - name: Device test - end-date screens only, fresh emulator (API ${{ matrix.api }})
+        id: short
+        if: always() && matrix.api >= 34
         continue-on-error: true
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 24, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 24"}
-      - name: Device test - Android 8 (API 26)
-        id: api26
-        continue-on-error: true
-        timeout-minutes: 30
-        uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 26, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 26"}
-      - name: Device test - Android 11 (API 30)
-        id: api30
-        continue-on-error: true
-        timeout-minutes: 30
-        uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 30, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 30"}
-      - name: Device test - Android 14 (API 34)
-        id: api34
-        continue-on-error: true
-        timeout-minutes: 30
-        uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
-      - name: Device test - Android 14, end-date screens only (API 34)
-        id: api34short
-        continue-on-error: true
-        timeout-minutes: 30
-        uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
+        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
       - name: Device test results
         if: always()
         run: |
           cat "$RUNNER_TEMP"/results-*.txt 2>/dev/null || true
-          echo "Android 7: ${{ steps.api24.outcome }}  Android 8: ${{ steps.api26.outcome }}  Android 11: ${{ steps.api30.outcome }}  Android 14: ${{ steps.api34.outcome }}  Android 14 short: ${{ steps.api34short.outcome }}"
-          [ "${{ steps.api24.outcome }}${{ steps.api26.outcome }}${{ steps.api30.outcome }}${{ steps.api34.outcome }}${{ steps.api34short.outcome }}" = "successsuccesssuccesssuccesssuccess" ]
+          echo "API ${{ matrix.api }}: full ${{ steps.dev.outcome }}, end-date pass ${{ steps.short.outcome }}"
+          [ "${{ steps.dev.outcome }}" = success ] && [ "${{ steps.short.outcome }}" != failure ]
       # Screenshots and text results only: the repository is public, so no APK is ever uploaded as an artifact.
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: website-final-device-test, path: "${{ runner.temp }}/api*.png\n${{ runner.temp }}/results-*.txt\n${{ runner.temp }}/server.log", if-no-files-found: ignore, retention-days: 7}
+        with: {name: "website-final-device-test-api${{ matrix.api }}", path: "${{ runner.temp }}/api*.png\n${{ runner.temp }}/results-*.txt\n${{ runner.temp }}/server.log", if-no-files-found: ignore, retention-days: 7}
       - name: Private draft (by hand only)
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.draft
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.draft && matrix.api == 30
         run: |
           set -e
           for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "android-website-final") | .id'); do
