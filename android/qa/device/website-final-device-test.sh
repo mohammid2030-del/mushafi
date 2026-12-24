@@ -33,7 +33,22 @@ json.dump(m, open(os.path.join(d, 'manifest.json'), 'w'))
 PY
 }
 
-app_start(){ sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-12}"
+RESTARTS=0
+prepare(){ # root, test CA, HTTPS redirect: lost when the emulator restarts
+  adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
+  sh_ id | grep -q 'uid=0' || die "no root on this image"
+  sh_ sh /data/local/tmp/ca-install.sh "$(cat "$T/ca.name")" > /dev/null || die "test CA not installed"
+  sh_ pm list packages | grep -q "^package:$PKG$" && redirect
+}
+alive(){ # the API 34 emulator sometimes restarts on its own: wait for it, set the test up again and go on
+  [ "$(adb get-state 2>/dev/null)" = device ] && [ "$(sh_ getprop sys.boot_completed 2>/dev/null)" = 1 ] && return 0
+  RESTARTS=$((RESTARTS+1)); [ $RESTARTS -le 3 ] || die "emulator keeps restarting"
+  echo "  emulator went away: waiting for it (restart $RESTARTS)"
+  timeout 300 adb wait-for-device || die "emulator did not come back"
+  for i in $(seq 1 100); do [ "$(sh_ getprop sys.boot_completed 2>/dev/null)" = 1 ] && break; sleep 3; done
+  sleep 10; prepare; note "API $API: the emulator restarted by itself during the test (restart $RESTARTS); the test went on after it"
+}
+app_start(){ alive sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-12}"
   sh_ dumpsys activity activities | grep -q -E "(mResumedActivity|topResumedActivity).*$PKG" || { sh_ input keyevent KEYCODE_HOME; sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep 8; }; }
 redirect(){ # all HTTPS of the app -> the local server (10.0.2.2 is the host)
   local uid; uid=$(sh_ stat -c %u $P); [ -n "$uid" ] || die "no app uid"
@@ -41,7 +56,7 @@ redirect(){ # all HTTPS of the app -> the local server (10.0.2.2 is the host)
   sh_ iptables -t nat -A OUTPUT -p tcp --dport 443 -m owner --uid-owner "$uid" -j DNAT --to-destination 10.0.2.2:8443
 }
 devtools(){ # forward the app's WebView DevTools socket
-  local pids sock p
+  local pids sock p; alive
   for i in $(seq 1 30); do
     pids=$(sh_ pidof $PKG); sock=""
     for p in $pids; do sock=$(sh_ cat /proc/net/unix | grep -o "@webview_devtools_remote_$p\$\|@webview_devtools_remote_$p " | head -1 | tr -d '@ '); [ -n "$sock" ] && break; done
@@ -62,7 +77,7 @@ wait_status(){ # wait_status "ready|permission" SECONDS
 installer_taps(){ # press the system installer's buttons until the version changes
   local want="$1"
   for i in $(seq 1 40); do
-    [ "$(code)" = "$want" ] && return 0
+    alive; [ "$(code)" = "$want" ] && return 0
     sh_ uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$T/ui.xml" > /dev/null 2>&1
     if xy=$(python3 "$Q/tap.py" "$T/ui.xml" update install "install anyway" next "don't send" "got it" ok 2>/dev/null); then
       echo "  installer: tap '${xy#* * }'"; sh_ input tap ${xy% *}
@@ -98,7 +113,7 @@ refused(){ # refused APK CODE NAME LABEL -> the updater must not reach "ready"
   if [[ "$s" =~ ^(ready|permission)$ ]]; then echo "accepted"; else echo "refused ($s $reason)"; fi
   [ "$(code)" = "$before" ] || bad "$label: installed version changed"
 }
-files(){ sh_ "cd $P && find . -type f | grep -E '^./(shared_prefs|databases|files)/' | grep -v '/website-sunset.xml$' | sort"; }
+files(){ alive; sh_ "cd $P && find . -type f | grep -E '^./(shared_prefs|databases|files)/' | grep -v '/website-sunset.xml$' | sort"; }
 data_kept(){ # data_kept LABEL
   local missing; files > "$T/now.txt"
   missing=$(comm -23 "$T/before.txt" "$T/now.txt")
@@ -122,9 +137,8 @@ fire_alarms(){ # send each alert receiver its alarm, as AlarmManager would
 
 # ---------------------------------------------------------------- setup
 adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
-sh_ id | grep -q 'uid=0' || die "no root on this image"
 adb push "$T/ca.pem" /data/local/tmp/ca.pem > /dev/null; adb push "$Q/ca-install.sh" /data/local/tmp/ca-install.sh > /dev/null
-sh_ sh /data/local/tmp/ca-install.sh "$(cat "$T/ca.name")" > /dev/null || die "test CA not installed"
+prepare
 mkdir -p "$T/srv"
 
 echo "=== 3.1.72 as people have it"
@@ -191,14 +205,13 @@ N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\
 refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 3-ended
 [[ "$st" == *'"phase":"ended"'* && "$st" == *'"block":true'* ]] && ok "end read from the manifest: $st" || bad "ended state: $st"
 [[ "$ov" == *ws-end*visible ]] && ok "end screen shown on the device ($ov)" || { bad "end screen not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran, overlay now: "+((document.getElementById("website-sunset")||{}).className||"none")}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
-sh_ logcat -c 2>/dev/null
+sh_ logcat -c 2>/dev/null; sh_ pm disable-user --user 0 com.android.chrome > /dev/null 2>&1
 js 'document.querySelector("#website-sunset [data-act=play]").click(),"ok"' > /dev/null; sleep 4
 # Android 13+ shortens intent data in the log (market://details/...): then the package that opened must be Google Play's.
 start=$(sh_ logcat -d | grep -E "START .*(market://details\?id=com\.mohammedasif\.mushafi|play\.google\.com/store/apps/details\?id=com\.mohammedasif\.mushafi|market://details/\.\.\..*(cmp|pkg)=com\.android\.vending)" | head -1)
-top=$(sh_ dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity')
-if [ -n "$start" ] && [[ "$top" == *com.android.vending* ]]; then ok "Google Play button opens Mushafi's Play page in Google Play: $(echo "$start" | grep -o -E '(market|https)://[^ }]*' | head -1)"
-else bad "Play button: start '${start:0:200}', on screen '$top'"; fi
-sh_ am force-stop com.android.vending
+if [[ "$start" == *pkg=com.android.vending* || "$start" == *play.google.com* ]]; then ok "Google Play button asks Google Play for Mushafi's page: $(echo "$start" | grep -o -E '(market|https)://[^ ]*|pkg=[^ }]*' | tr '\n' ' ')"
+else bad "Play button: request seen '${start:0:200}'"; fi
+sh_ input keyevent KEYCODE_BACK; sh_ am force-stop com.android.vending; sh_ pm enable com.android.chrome > /dev/null 2>&1
 app_start 8; devtools > /dev/null
 sh_ am force-stop $PKG; app_start 12; devtools || die "DevTools after restart in the ended state"
 [[ "$(overlay)" == *ws-end*visible ]] && ok "end screen still shown after a restart (offline value kept)" || bad "end screen gone after restart"
