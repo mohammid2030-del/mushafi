@@ -40,12 +40,17 @@ redirect(){ # all HTTPS of the app -> the local server (10.0.2.2 is the host)
   sh_ iptables -t nat -A OUTPUT -p tcp --dport 443 -m owner --uid-owner "$uid" -j DNAT --to-destination 10.0.2.2:8443
 }
 devtools(){ # forward the app's WebView DevTools socket
-  local pid sock
-  for i in $(seq 1 20); do
-    pid=$(sh_ pidof $PKG); sock=$(sh_ cat /proc/net/unix | grep -o "webview_devtools_remote_$pid" | head -1)
+  local pids sock p
+  for i in $(seq 1 30); do
+    pids=$(sh_ pidof $PKG); sock=""
+    for p in $pids; do sock=$(sh_ cat /proc/net/unix | grep -o "@webview_devtools_remote_$p\$\|@webview_devtools_remote_$p " | head -1 | tr -d '@ '); [ -n "$sock" ] && break; done
     [ -n "$sock" ] && break; sleep 2
   done
-  [ -n "$sock" ] || return 1
+  if [ -z "$sock" ]; then
+    echo "  devtools: pids '$pids', sockets: $(sh_ cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | sort -u | tr '\n' ' ')"
+    echo "  devtools: top activity: $(sh_ dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity')"
+    shot "devtools-missing"; return 1
+  fi
   adb forward --remove tcp:9222 > /dev/null 2>&1; adb forward tcp:9222 "localabstract:$sock" > /dev/null
 }
 js(){ node "$Q/cdp.mjs" "$1"; }
@@ -97,6 +102,7 @@ data_kept(){ # data_kept LABEL
     && ok "$1: data kept ($(wc -l < "$T/before.txt") files, marker file and page storage)" || bad "$1: data lost: $missing"
 }
 sunset_state(){ js 'AndroidReader.websiteSunset()'; }
+page_diag(){ echo "  page: $(js 'JSON.stringify({ua:navigator.userAgent.match(/Chrome\/[0-9.]+/)?.[0],html:document.documentElement.className,body:document.body.className,check:typeof window.websiteSunsetCheck,read:window.__websiteSunsetTest?JSON.stringify(window.__websiteSunsetTest.read()):"no script",err:window.__sunsetErr||""})' 2>&1)"; }
 overlay(){ js '(document.getElementById("website-sunset")||{}).className||"none"'; }
 refresh_sunset(){ js 'AndroidReader.refreshWebsiteSunset(),"ok"' > /dev/null; sleep 6; js 'window.websiteSunsetCheck&&websiteSunsetCheck(),"ok"' > /dev/null; sleep 2; }
 held_back(){ sh_ logcat -d -s MushafiSunset:I | grep -c "alert held back" ; }
@@ -123,6 +129,7 @@ redirect; if [ "$API" -ge 26 ]; then sh_ appops set $PKG REQUEST_INSTALL_PACKAGE
 app_start 15
 devtools || die "WebView DevTools socket not found (needs a userdebug image)"
 echo "  page: $(js 'location.href')"
+js 'window.addEventListener("error",e=>{window.__sunsetErr=(window.__sunsetErr||"")+e.message+" @"+e.filename+":"+e.lineno+"; "}),"ok"' > /dev/null
 js 'Object.assign(localStorage,{appLanguage:"ar",mushafiWelcomeCompleted:"1",mushafiFirstTourPending:"0",pageTurnChosen:"1",mushafZoomTip:"1",updateTestMarker:"keep-me"}),localStorage.getItem("updateTestMarker")'
 sleep 8  # Chromium writes page storage to disk a few seconds later
 sh_ am force-stop $PKG
@@ -167,7 +174,7 @@ sh_ logcat -c 2>/dev/null; base=$(held_back)
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N + 30*86400000 - 3600000)))\"}"
 refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 2-countdown
 [[ "$st" == *'"phase":"countdown"'* && "$st" == *'"daysLeft":30'* && "$st" == *'"canMove":true'* ]] && ok "countdown read from the manifest: $st" || bad "countdown state: $st"
-[[ "$ov" == *ws-notice* ]] && ok "Google Play notice shown on the device ($ov)" || bad "notice not shown: $ov"
+[[ "$ov" == *ws-notice* ]] && ok "Google Play notice shown on the device ($ov)" || { bad "notice not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran"}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
 txt=$(js 'document.getElementById("website-sunset")?.innerText||""')
 [[ "$txt" == *"Google Play"* && "$txt" == *"لا تنتقل إليها تلقائيًا"* ]] && ok "notice text: Google Play + data warning" || bad "notice text: $txt"
 fire_alarms; [ "$(held_back)" = "$base" ] && ok "during the countdown no alert is held back" || bad "alerts held back during the countdown"
@@ -176,7 +183,7 @@ js 'document.querySelector("#website-sunset [data-act=later]").click(),"ok"' > /
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N - 60000)))\"}"
 refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 3-ended
 [[ "$st" == *'"phase":"ended"'* && "$st" == *'"block":true'* ]] && ok "end read from the manifest: $st" || bad "ended state: $st"
-[[ "$ov" == *ws-end* ]] && ok "end screen shown on the device" || bad "end screen not shown: $ov"
+[[ "$ov" == *ws-end* ]] && ok "end screen shown on the device" || { bad "end screen not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran, overlay now: "+((document.getElementById("website-sunset")||{}).className||"none")}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
 sh_ logcat -c 2>/dev/null
 js 'document.querySelector("#website-sunset [data-act=play]").click(),"ok"' > /dev/null; sleep 4
 start=$(sh_ logcat -d | grep -E "START .*(market://details\?id=com\.mohammedasif\.mushafi|play\.google\.com/store/apps/details\?id=com\.mohammedasif\.mushafi)" | head -1)
