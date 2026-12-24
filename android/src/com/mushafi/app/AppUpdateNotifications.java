@@ -22,7 +22,7 @@ public final class AppUpdateNotifications {
   if(immediate&&!queued)jobs.schedule(new JobInfo.Builder(IMMEDIATE,service).setPersisted(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(1000).setBackoffCriteria(60*1000L,JobInfo.BACKOFF_POLICY_EXPONENTIAL).build());
  }catch(Exception ignored){}}
  static void clearInstalled(Context c){try{if(prefs(c).getLong("notifiedCode",0)<=installed(c))((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTICE);}catch(Exception ignored){}}
- static synchronized void deliver(Context c,AppUpdatePolicy release,boolean available)throws Exception{if(WebsiteSunset.remindersStopped(c))return;
+ static synchronized void deliver(Context c,AppUpdatePolicy release,boolean available)throws Exception{if(WebsiteSunset.remindersStopped(c,"update notice"))return;
   if(BuildConfig.PLAY_STORE)return;
   channel(c);long installed=installed(c);NotificationManager manager=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
   if(!available||!release.newerThan(installed,Build.VERSION.SDK_INT)){manager.cancel(NOTICE);return;}

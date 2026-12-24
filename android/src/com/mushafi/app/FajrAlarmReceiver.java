@@ -10,7 +10,7 @@ public class FajrAlarmReceiver extends BroadcastReceiver {
    try {
     String action = intent.getAction();
     if (FajrCompanion.DISMISS.equals(action)) FajrCompanion.dismiss(app);
-    else if (WebsiteSunset.remindersStopped(app)) return; // website version after its end date
+    else if (WebsiteSunset.remindersStopped(app, "fajr")) return; // website version after its end date
     else if (FajrCompanion.ACTION.equals(action)) FajrCompanion.deliver(app, intent);
     FajrCompanion.schedule(app);
    } finally { result.finish(); }

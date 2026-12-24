@@ -46,6 +46,8 @@ final class WebsiteSunset {
   *  Fajr, adhkar, khatma, seasons, update notices and pushes); alarms are neither shown nor scheduled again. Never in
   *  the Google Play build. Nothing is deleted: settings and data stay, and alerts come back when the date is extended
   *  or cancelled and the app is opened. */
+ /** remindersStopped for one kind of alert, logged when it is held back (checked by the emulator test). */
+ static boolean remindersStopped(Context c,String what){boolean stop=remindersStopped(c);if(stop)android.util.Log.i("MushafiSunset","alert held back after the end date: "+what);return stop;}
  static boolean remindersStopped(Context c){
   if(BuildConfig.PLAY_STORE)return false;
   try{SharedPreferences p=prefs(c);WebsiteSunsetPolicy policy=WebsiteSunsetPolicy.parse(p.getString("config",""),p.getLong("serverTime",0));
