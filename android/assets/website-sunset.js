@@ -38,7 +38,14 @@ function remindDue(s,rec,today){
  return Math.abs(daysBetween(rec.day,today))>=3;
 }
 function readSeen(){try{return JSON.parse(localStorage.getItem(SEEN)||'null')}catch(e){return null}}
-function close(){const o=document.getElementById('website-sunset');if(!o)return;o.remove();Array.prototype.forEach.call(document.querySelectorAll('[data-sunset-inert]'),el=>{el.inert=false;if(el.getAttribute('data-sunset-inert')==='aria')el.removeAttribute('aria-hidden');el.removeAttribute('data-sunset-inert')});document.documentElement.classList.remove('website-sunset-open')}
+let guard=null; // while the notice is open, sheets the app opens later (e.g. the Friday guide) must not cover it
+function shield(el,o){if(el===o||el.nodeType!==1||el.inert)return;el.inert=true;const own=!el.hasAttribute('aria-hidden');if(own)el.setAttribute('aria-hidden','true');el.setAttribute('data-sunset-inert',own?'aria':'')}
+function guardOpen(o){if(guard)guard.disconnect();if(typeof MutationObserver!=='function')return;
+ guard=new MutationObserver(()=>{if(!o.isConnected)return;Array.prototype.forEach.call(document.body.children,el=>shield(el,o));
+  if(o.inert||o.hasAttribute('aria-hidden')){o.inert=false;o.removeAttribute('aria-hidden')}
+  if(o!==document.body.lastElementChild)document.body.appendChild(o)});
+ guard.observe(document.body,{childList:true});guard.observe(o,{attributes:true,attributeFilter:['inert','aria-hidden']})}
+function close(){if(guard){guard.disconnect();guard=null}const o=document.getElementById('website-sunset');if(!o)return;o.remove();Array.prototype.forEach.call(document.querySelectorAll('[data-sunset-inert]'),el=>{el.inert=false;if(el.getAttribute('data-sunset-inert')==='aria')el.removeAttribute('aria-hidden');el.removeAttribute('data-sunset-inert')});document.documentElement.classList.remove('website-sunset-open')}
 function openPlay(installed){
  let ok=false;try{ok=installed?!!AndroidReader.openGooglePlayVersion():!!AndroidReader.openGooglePlayListing()}catch(e){ok=false}
  const box=document.querySelector('#website-sunset .ws-fallback');if(box)box.hidden=ok;
@@ -73,8 +80,8 @@ function render(s,mode){
   if(a==='play')openPlay(!!s.playInstalled);else if(a==='copy')copyLink(b);else if(a==='later')close();
   else if(a==='backup'){try{window.exportAppBackup()}catch(err){}}
   else if(a==='retry'){b.disabled=true;try{AndroidReader.refreshWebsiteSunset()}catch(err){}setTimeout(()=>{b.disabled=false},4000)}});
- Array.prototype.forEach.call(document.body.children,el=>{if(el!==o&&!el.inert){el.inert=true;const own=!el.hasAttribute('aria-hidden');if(own)el.setAttribute('aria-hidden','true');el.setAttribute('data-sunset-inert',own?'aria':'')}}) // aria-hidden too: older WebViews have no inert
- document.body.appendChild(o);document.documentElement.classList.add('website-sunset-open');
+ Array.prototype.forEach.call(document.body.children,el=>shield(el,o)) // aria-hidden too: older WebViews have no inert
+ document.body.appendChild(o);guardOpen(o);document.documentElement.classList.add('website-sunset-open');
  requestAnimationFrame(()=>{const h=o.querySelector('#ws-title');if(h)h.focus({preventScroll:true})});
 }
 let bootGaveUp=false; // the app never finished starting (seen with very old WebViews): show the notice anyway
