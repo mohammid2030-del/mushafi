@@ -38,6 +38,7 @@ async function open(browser, base, o) {
     r.openGooglePlayListing = () => { window.__calls.push('listing'); return o.playOpens !== false };
     r.exportAppBackup = text => { try { JSON.parse(text); window.__calls.push('backup') } catch (e) { window.__calls.push('bad-backup') } };
     r.openGooglePlayVersion = () => { window.__calls.push('app'); return o.playOpens !== false };
+    if (o.friday) r.consumeFridayReminder = () => true; // a Friday reminder was tapped: the app opens its Friday guide
     window.AndroidReader = r;
   }, o);
   await p.goto(base + '/index.html');
@@ -139,6 +140,18 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
     await c.close();
   }
 
+  // Another sheet opened by the app (the Friday guide, Friday 09:00) must not cover the notice or take its taps.
+  {
+    const { c, p } = await open(browser, base, { now: today, state: countdown(30), friday: true, wait: 6000 });
+    const st = await p.evaluate(() => { const o = document.getElementById('website-sunset'), b = o && o.querySelector('[data-act=play]'); if (!b) return {}; const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { sheet: !!document.querySelector('.feature-sheet'), inert: o.inert || o.hasAttribute('aria-hidden'), hit: !!(at && at.closest('#website-sunset')) } });
+    check(st.sheet, 'Friday guide opened while the notice is up (test set-up)');
+    check(!st.inert && st.hit, 'the notice stays on top and its buttons still take taps');
+    await p.click('[data-act=play]', { timeout: 5000 }).catch(() => {}); check((await p.evaluate(() => __calls)).includes('listing'), 'Play button works with the Friday guide open');
+    await p.click('[data-act=later]', { timeout: 5000 }).catch(() => {});
+    check(!(await shown(p)) && await p.evaluate(() => { const s = document.querySelector('.feature-sheet'); return !!s && !s.inert }), 'after «تذكيري لاحقًا» the Friday guide is there and usable');
+    await c.close();
+  }
   // Large system text (Android WebView textZoom, up to 200% here): every font scaled, small 360 px phone.
   for (const lang of ['ar', 'am', 'ru']) for (const [mode, state] of [['notice', countdown(30)], ['end', ended()]]) {
     const { c, p } = await open(browser, base, { now: mode === 'end' ? END + DAY : today, state, lang });
