@@ -22,11 +22,15 @@ final class WebsiteSunset {
  static void remember(Context c,JSONObject manifest,long serverDate){
   if(BuildConfig.PLAY_STORE||manifest==null)return;
   try{
+   boolean wasStopped=remindersStopped(c);
    SharedPreferences p=prefs(c);JSONObject s=manifest.optJSONObject("sunset");
    SharedPreferences.Editor e=p.edit().putString("config",s==null?"":s.toString()).putLong("readAt",System.currentTimeMillis());
    long now=System.currentTimeMillis();
    if(serverDate>0&&serverDate<now+WebsiteSunsetPolicy.MAX_AHEAD){e.putLong("serverTime",serverDate).putLong("serverElapsed",SystemClock.elapsedRealtime()).putInt("serverBoot",bootCount(c));if(serverDate>p.getLong("floor",0))e.putLong("floor",serverDate);}
-   e.apply();
+   e.commit();
+   // Held-back alarms were not rescheduled (each receiver returns early). After an extension or a cancel, start them
+   // again now, also when this read came from the background job and the app is never opened.
+   if(wasStopped&&!remindersStopped(c)){android.util.Log.i("MushafiSunset","end date moved or cancelled: alerts scheduled again");try{PrayerScheduler.schedule(c.getApplicationContext());}catch(Throwable ignored){}}
   }catch(Exception ignored){}
  }
  static long trustedNow(Context c){
