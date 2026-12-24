@@ -7,7 +7,7 @@
 # Usage: website-final-device-test.sh TMPDIR API     (files listed in .github/workflows/website-final.yml)
 set -uo pipefail
 T="$1"; API="$2"; Q="$(cd "$(dirname "$0")" && pwd)"; P=/data/data/com.mushafi.app; PKG=com.mushafi.app
-FAILS=0; RESULTS="$T/results-$API.txt"; : > "$RESULTS"
+TAG="$API${SUNSET_ONLY:+-short}"; FAILS=0; RESULTS="$T/results-$TAG.txt"; : > "$RESULTS"
 ok(){ echo "PASS $*" | tee -a "$RESULTS"; }
 bad(){ echo "FAIL $*" | tee -a "$RESULTS"; echo "::error::API $API: $*"; FAILS=$((FAILS+1)); }
 note(){ echo "NOTE $*" | tee -a "$RESULTS"; }
@@ -16,7 +16,7 @@ sh_(){ adb shell "$@" | tr -d '\r'; }
 code(){ sh_ dumpsys package $PKG | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2; }
 now_ms(){ echo $(( $(sh_ date +%s) * 1000 )); }
 iso(){ date -u -d "@$(( $1 / 1000 ))" +%Y-%m-%dT%H:%M:%SZ; }
-shot(){ adb exec-out screencap -p > "$T/api$API-$1.png" 2>/dev/null || true; }
+shot(){ adb exec-out screencap -p > "$T/api$TAG-$1.png" 2>/dev/null || true; }
 
 serve(){ # serve APK CODE NAME [SUNSET_JSON]
   local apk="$1" c="$2" n="$3" sunset="${4:-}"
@@ -158,6 +158,11 @@ files > "$T/before.txt"
 app_start 12; devtools || die "DevTools after restart"
 m=$(js 'localStorage.getItem("updateTestMarker")'); [ "$m" = "keep-me" ] || die "could not seed page storage (read back: '$m', page $(js 'location.href'))"
 
+if [ "${SUNSET_ONLY:-}" = 1 ]; then
+echo "=== short pass: 238 installed over 3.1.72 with adb, then the end-date checks only"
+adb install -r "$T/final238.apk" | tail -1; [ "$(code)" = 238 ] || die "238 not installed"
+app_start 12; devtools || die "DevTools after 238"; data_kept "after 238 (adb)"
+else
 echo "=== 3.1.72 -> 238 through the app's updater"
 inapp_update "$T/final238.apk" 238 3.1.76 "3.1.72 -> 3.1.76 (238, test key)" || die "first in-app update failed"
 app_start 12; devtools || die "DevTools after 238"
@@ -186,6 +191,7 @@ else
   note "239 not built: no release key in this run's secrets, so 238 -> 239 was not tested"
 fi
 
+fi # SUNSET_ONLY
 echo "=== end date from the manifest (Play Store stand-in installed so the phone counts as able to move)"
 sh_ pm list packages | grep -q '^package:com.android.vending$' || adb install "$T/stub-vending.apk" | tail -1
 CUR=$(code); CURN=$([ "$CUR" = 239 ] && echo 3.1.77 || echo 3.1.76); CURAPK=$([ "$CUR" = 239 ] && echo "$T/final239.apk" || echo "$T/final238.apk")
@@ -220,7 +226,10 @@ app_start 8; devtools > /dev/null
 sh_ am force-stop $PKG; app_start 12; devtools || die "DevTools after restart in the ended state"
 [[ "$(overlay)" == *ws-end*visible ]] && ok "end screen still shown after a restart (offline value kept)" || bad "end screen gone after restart"
 base=$(held_back); fire_alarms; n=$(( $(held_back) - base ))
-for k in prayer fajr adhkar khatma season; do sh_ logcat -d -s MushafiSunset:I | grep -q "held back after the end date: $k" && ok "after the end: $k alert held back" || bad "after the end: $k alert NOT held back"; done
+for k in prayer fajr adhkar khatma season; do
+  seen=""; for i in $(seq 1 15); do sh_ logcat -d -s MushafiSunset:I | grep -q "held back after the end date: $k" && { seen=1; break; }; sleep 1; done
+  [ -n "$seen" ] && ok "after the end: $k alert held back" || bad "after the end: $k alert NOT held back"
+done
 data_kept "after the end date"
 
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N + 10*86400000 - 3600000)))\"}"
@@ -235,5 +244,5 @@ refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 5-cancelled
 data_kept "end of test"
 
 if sh_ logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: Process: com.mushafi.app" > "$T/crash-$API.txt"; then bad "crash: $(head -3 "$T/crash-$API.txt")"; fi
-echo "=== API $API: $(grep -c ^PASS "$RESULTS") passed, $FAILS failed, $(grep -c ^NOTE "$RESULTS") notes"
+echo "=== API $TAG: $(grep -c ^PASS "$RESULTS") passed, $FAILS failed, $(grep -c ^NOTE "$RESULTS") notes"
 [ "$FAILS" = 0 ]
