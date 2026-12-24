@@ -139,6 +139,26 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
     await c.close();
   }
 
+  // Large system text (Android WebView textZoom, up to 200% here): every font scaled, small 360 px phone.
+  for (const lang of ['ar', 'am', 'ru']) for (const [mode, state] of [['notice', countdown(30)], ['end', ended()]]) {
+    const { c, p } = await open(browser, base, { now: mode === 'end' ? END + DAY : today, state, lang });
+    await p.setViewportSize({ width: 360, height: 640 });
+    const res = await p.evaluate(() => { const all = [...document.querySelectorAll('#website-sunset, #website-sunset *')]; const sizes = all.map(e => parseFloat(getComputedStyle(e).fontSize)); all.forEach((e, i) => e.style.setProperty('font-size', sizes[i] * 2 + 'px', 'important'));
+      const card = document.querySelector('.ws-card'); if (!card) return { missing: true };
+      const wide = [...card.querySelectorAll('*')].filter(e => e.tagName !== 'svg' && e.tagName !== 'path' && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible').map(e => e.className);
+      const b = document.querySelector('#website-sunset [data-act=play]'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect();
+      return { wide, reach: r.top >= 0 && r.bottom <= innerHeight, min: Math.min(...[...card.querySelectorAll('p,span,b,button,h2')].map(e => parseFloat(getComputedStyle(e).fontSize))) } });
+    check(!res.missing && !res.wide.length && res.reach, `${lang} ${mode} at 200% text, 360 px: no sideways overflow, Play button reachable by scrolling${res.wide && res.wide.length ? ' ' + res.wide : ''}`);
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => document.querySelector('#website-sunset').scrollTop = 0); await p.screenshot({ path: path.join(SHOTS, `zoom200-${mode}-${lang}.png`) }) }
+    await c.close();
+  }
+  // Smallest text on the card at normal size: nothing under 14 px.
+  {
+    const { c, p } = await open(browser, base, { now: today, state: countdown(30) });
+    const min = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.ws-card p,.ws-card span,.ws-card b,.ws-card button,.ws-card h2,.ws-badge')].filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize))));
+    check(min >= 14, `smallest visible text on the notice is ${min} px (>= 14)`); await c.close();
+  }
+
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     for (const lang of ['ar', 'en', 'ur', 'bn', 'tr', 'fr', 'am', 'ru']) for (const dark of [false, true]) for (const [mode, state] of [['notice', countdown(30)], ['end', ended()]]) {
