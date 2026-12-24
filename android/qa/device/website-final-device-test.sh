@@ -33,7 +33,8 @@ json.dump(m, open(os.path.join(d, 'manifest.json'), 'w'))
 PY
 }
 
-app_start(){ sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-12}"; }
+app_start(){ sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-12}"
+  sh_ dumpsys activity activities | grep -q -E "(mResumedActivity|topResumedActivity).*$PKG" || { sh_ input keyevent KEYCODE_HOME; sh_ am start -W -n $PKG/.MainActivity > /dev/null; sleep 8; }; }
 redirect(){ # all HTTPS of the app -> the local server (10.0.2.2 is the host)
   local uid; uid=$(sh_ stat -c %u $P); [ -n "$uid" ] || die "no app uid"
   sh_ iptables -t nat -D OUTPUT -p tcp --dport 443 -m owner --uid-owner "$uid" -j DNAT --to-destination 10.0.2.2:8443 2>/dev/null
@@ -80,6 +81,10 @@ inapp_update(){ # inapp_update APK CODE NAME LABEL -> 0 when installed through t
   js 'AndroidReader.installAppUpdate(),"ok"' > /dev/null
   installer_taps "$c" || { shot "installer-$c"; bad "$label: not installed through the system installer (version $(code))"; return 1; }
   ok "$label: installed by the app's own updater (versionCode $(code))"
+  # Android 10+ leaves the installer's "App installed" screen on top: close it the way a person would.
+  sh_ uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$T/ui.xml" > /dev/null 2>&1
+  if xy=$(python3 "$Q/tap.py" "$T/ui.xml" done 2>/dev/null); then sh_ input tap ${xy% *}; sleep 2; fi
+  sh_ am force-stop com.google.android.packageinstaller; sh_ am force-stop com.android.packageinstaller
 }
 refused(){ # refused APK CODE NAME LABEL -> the updater must not reach "ready"
   local apk="$1" c="$2" n="$3" label="$4" s before; before=$(code)
@@ -102,7 +107,7 @@ data_kept(){ # data_kept LABEL
     && ok "$1: data kept ($(wc -l < "$T/before.txt") files, marker file and page storage)" || bad "$1: data lost: $missing"
 }
 sunset_state(){ js 'AndroidReader.websiteSunset()'; }
-page_diag(){ echo "  page: $(js 'JSON.stringify({ua:navigator.userAgent.match(/Chrome\/[0-9.]+/)?.[0],html:document.documentElement.className,body:document.body.className,check:typeof window.websiteSunsetCheck,read:window.__websiteSunsetTest?JSON.stringify(window.__websiteSunsetTest.read()):"no script",err:window.__sunsetErr||""})' 2>&1)"; }
+page_diag(){ echo "  page: $(js 'JSON.stringify({ua:(navigator.userAgent.match(/Chrome\/[0-9.]+/)||[])[0],html:document.documentElement.className,body:document.body.className,check:typeof window.websiteSunsetCheck,read:window.__websiteSunsetTest?JSON.stringify(window.__websiteSunsetTest.read()):"no script",err:window.__sunsetErr||""})' 2>&1)"; }
 overlay(){ js '(document.getElementById("website-sunset")||{}).className||"none"'; }
 refresh_sunset(){ js 'AndroidReader.refreshWebsiteSunset(),"ok"' > /dev/null; sleep 6; js 'window.websiteSunsetCheck&&websiteSunsetCheck(),"ok"' > /dev/null; sleep 2; }
 held_back(){ sh_ logcat -d -s MushafiSunset:I | grep -c "alert held back" ; }
@@ -175,7 +180,7 @@ N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\
 refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 2-countdown
 [[ "$st" == *'"phase":"countdown"'* && "$st" == *'"daysLeft":30'* && "$st" == *'"canMove":true'* ]] && ok "countdown read from the manifest: $st" || bad "countdown state: $st"
 [[ "$ov" == *ws-notice* ]] && ok "Google Play notice shown on the device ($ov)" || { bad "notice not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran"}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
-txt=$(js 'document.getElementById("website-sunset")?.innerText||""')
+txt=$(js '(document.getElementById("website-sunset")||{}).innerText||""')
 [[ "$txt" == *"Google Play"* && "$txt" == *"لا تنتقل إليها تلقائيًا"* ]] && ok "notice text: Google Play + data warning" || bad "notice text: $txt"
 fire_alarms; [ "$(held_back)" = "$base" ] && ok "during the countdown no alert is held back" || bad "alerts held back during the countdown"
 js 'document.querySelector("#website-sunset [data-act=later]").click(),"ok"' > /dev/null
