@@ -63,6 +63,8 @@ jobs:
           javac -d "$RUNNER_TEMP/u" -cp "$RUNNER_TEMP/json.jar" android/src/com/mushafi/app/WebsiteSunsetPolicy.java android/qa/unit/com/mushafi/app/WebsiteSunsetPolicyTest.java android/src/com/mushafi/app/AppUpdateSigners.java android/qa/unit/com/mushafi/app/AppUpdateSignersTest.java
           java -cp "$RUNNER_TEMP/u:$RUNNER_TEMP/json.jar" com.mushafi.app.WebsiteSunsetPolicyTest
           java -cp "$RUNNER_TEMP/u" com.mushafi.app.AppUpdateSignersTest
+      - name: Sunset screen loads on old Android WebViews (ES2015 syntax only)
+        run: npx -y acorn@8.14.0 --ecma2015 --silent android/assets/website-sunset.js && echo "website-sunset.js parses as ES2015"
       - name: Build release APKs (unsigned) - 238, and 239 / 240 for the key-move and attack tests
         working-directory: android
         run: |
