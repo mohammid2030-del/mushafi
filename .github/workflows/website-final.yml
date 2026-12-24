@@ -125,7 +125,7 @@ jobs:
             "<long name=\"serverTime\" value=\"$now\" />" "<long name=\"floor\" value=\"$now\" />" "<long name=\"readAt\" value=\"$now\" />" "</map>" > "$T/ws.xml"
           adb push "$T/ws.xml" /data/local/tmp/ws.xml > /dev/null
           adb shell 'o=$(stat -c %u:%g /data/data/com.mushafi.app); cp /data/local/tmp/ws.xml /data/data/com.mushafi.app/shared_prefs/website-sunset.xml && chown $o /data/data/com.mushafi.app/shared_prefs/website-sunset.xml && chmod 660 /data/data/com.mushafi.app/shared_prefs/website-sunset.xml'
-          adb logcat -c
+          since=$(adb shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')   # logcat -c fails on some images
           adb shell am start -W -n com.mushafi.app/.MainActivity | tail -1; sleep 15
           adb shell pidof com.mushafi.app > /dev/null || { echo "::error::app not running with an end date"; exit 1; }
           adb exec-out screencap -p > "$T/api$API-2-ended.png" || true
@@ -133,7 +133,7 @@ jobs:
           echo "    so the phone cannot move and keeps its alerts: checked that the receiver runs without crashing)"
           adb shell am broadcast -a com.mushafi.app.DAILY_REMINDER -n com.mushafi.app/.DailyReminderReceiver > /dev/null || true
           sleep 3
-          if adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: Process: com.mushafi.app"; then echo "::error::crash"; exit 1; fi
+          if adb logcat -d -T "$since" | grep -E "FATAL EXCEPTION|AndroidRuntime: Process: com.mushafi.app"; then echo "::error::crash"; exit 1; fi
           [ "$(adb shell cat $P/files/update-test-marker.txt | tr -d '\r')" = "keep-me" ] || { echo "::error::data changed after the end date"; exit 1; }
           echo "ALL CHECKS PASSED (API $API)"
           SH
@@ -142,23 +142,35 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Update test - Android 7 (API 24)
+        id: api24
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with: {api-level: 24, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 24"}
       - name: Update test - Android 8 (API 26)
+        id: api26
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with: {api-level: 26, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 26"}
       - name: Update test - Android 11 (API 30)
+        id: api30
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with: {api-level: 30, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 30"}
       - name: Update test - Android 14 (API 34)
+        id: api34
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with: {api-level: 34, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 34"}
+      - name: Update test results
+        run: |
+          echo "Android 7: ${{ steps.api24.outcome }}  Android 8: ${{ steps.api26.outcome }}  Android 11: ${{ steps.api30.outcome }}  Android 14: ${{ steps.api34.outcome }}"
+          [ "${{ steps.api24.outcome }}${{ steps.api26.outcome }}${{ steps.api30.outcome }}${{ steps.api34.outcome }}" = "successsuccesssuccesssuccess" ]
       # Screenshots only: the repository is public, so the APK itself is never uploaded as an artifact.
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: website-final-screens, path: "${{ runner.temp }}/api*.png", if-no-files-found: ignore, retention-days: 7}
       - name: Private draft (by hand only)
-        if: github.event_name == 'workflow_dispatch' && inputs.draft
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.draft
         run: |
           set -e
           for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "android-website-final") | .id'); do
