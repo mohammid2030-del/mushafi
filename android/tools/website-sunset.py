@@ -73,11 +73,16 @@ def apply(manifest: dict, action: str, date: str | None, now: dt.datetime, allow
     return m
 
 
+def is_official_listing(status: int, html: str) -> bool:
+    """The public Google Play page of Mushafi itself: the package the app opens, and Mushafi's name on the page."""
+    return status == 200 and 'id=com.mohammedasif.mushafi' in html and ('Mushafi' in html or 'مصحفي' in html)
+
+
 def play_is_public() -> bool:
     req = urllib.request.Request(PLAY_URL, headers={'User-Agent': 'Mozilla/5.0'})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status == 200 and 'com.mohammedasif.mushafi' in r.read().decode('utf-8', 'replace')
+            return is_official_listing(r.status, r.read().decode('utf-8', 'replace'))
     except Exception:
         return False
 
