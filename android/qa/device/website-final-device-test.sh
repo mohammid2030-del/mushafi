@@ -102,7 +102,7 @@ inapp_update(){ # inapp_update APK CODE NAME LABEL -> 0 when installed through t
   sh_ am force-stop com.google.android.packageinstaller; sh_ am force-stop com.android.packageinstaller
 }
 refused(){ # refused APK CODE NAME LABEL -> the updater must not reach "ready"
-  local apk="$1" c="$2" n="$3" label="$4" s before; before=$(code)
+  local apk="$1" c="$2" n="$3" label="$4" s before; alive; before=$(code); [ -n "$before" ] || die "$label: no installed version to compare"
   serve "$apk" "$c" "$n"
   js 'AndroidReader.checkAppUpdate(true),"ok"' > /dev/null
   s=$(wait_status 'available' 60) || { bad "$label: not offered, cannot test (status '$s')"; return 1; }
@@ -110,7 +110,8 @@ refused(){ # refused APK CODE NAME LABEL -> the updater must not reach "ready"
   s=$(wait_status 'ready|permission' 240)
   local reason; reason=$(js 'JSON.parse(AndroidReader.appUpdateSnapshot()).error||""' 2>/dev/null)
   js 'AndroidReader.cancelAppUpdate(),"ok"' > /dev/null 2>&1
-  if [[ "$s" =~ ^(ready|permission)$ ]]; then echo "accepted"; else echo "refused ($s $reason)"; fi
+  alive
+  if [[ "$s" =~ ^(ready|permission)$ ]]; then echo "accepted"; elif [[ "$s" == error* ]]; then echo "refused ($s $reason)"; else echo "unclear (status '$s')"; fi
   [ "$(code)" = "$before" ] || bad "$label: installed version changed"
 }
 files(){ alive; sh_ "cd $P && find . -type f | grep -E '^./(shared_prefs|databases|files)/' | grep -v '/website-sunset.xml$' | sort"; }
@@ -177,7 +178,8 @@ if [ -s "$T/final239.apk" ]; then
     r=$(refused "$T/attack-test240.apk" 240 3.1.78 "test key over 239")
     if [ "$API" -ge 28 ]; then
       [[ "$r" == refused* ]] && ok "test-key APK over 239 refused by the updater: $r" || bad "test-key APK over 239 ACCEPTED by the updater"
-      if adb install -r "$T/attack-test240.apk" > "$T/adb240.txt" 2>&1; then bad "test-key APK over 239 accepted by Android itself"; else ok "test-key APK over 239 refused by Android: $(tail -1 "$T/adb240.txt" | tr -d '\r')"; fi
+      adb install -r "$T/attack-test240.apk" > "$T/adb240.txt" 2>&1; alive
+      if grep -q "INSTALL_FAILED" "$T/adb240.txt" && [ "$(code)" = 239 ]; then ok "test-key APK over 239 refused by Android: $(grep -o 'INSTALL_FAILED[A-Z_]*' "$T/adb240.txt" | head -1)"; else bad "test-key APK over 239 not refused by Android: $(tail -1 "$T/adb240.txt" | tr -d '\r') (version $(code))"; fi
     else note "test-key APK over 239 on API $API: $r (expected: no key rotation before Android 9)"; fi
   }
 else
@@ -205,13 +207,15 @@ N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\
 refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 3-ended
 [[ "$st" == *'"phase":"ended"'* && "$st" == *'"block":true'* ]] && ok "end read from the manifest: $st" || bad "ended state: $st"
 [[ "$ov" == *ws-end*visible ]] && ok "end screen shown on the device ($ov)" || { bad "end screen not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran, overlay now: "+((document.getElementById("website-sunset")||{}).className||"none")}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
-sh_ logcat -c 2>/dev/null; sh_ pm disable-user --user 0 com.android.chrome > /dev/null 2>&1
+sh_ logcat -c 2>/dev/null
+# Keep a browser from starting (Android 10+ only: on 7-9 Chrome is the WebView itself)
+[ "$API" -ge 30 ] && sh_ pm disable-user --user 0 com.android.chrome > /dev/null 2>&1
 js 'document.querySelector("#website-sunset [data-act=play]").click(),"ok"' > /dev/null; sleep 4
 # Android 13+ shortens intent data in the log (market://details/...): then the package that opened must be Google Play's.
 start=$(sh_ logcat -d | grep -E "START .*(market://details\?id=com\.mohammedasif\.mushafi|play\.google\.com/store/apps/details\?id=com\.mohammedasif\.mushafi|market://details/\.\.\..*(cmp|pkg)=com\.android\.vending)" | head -1)
 if [[ "$start" == *pkg=com.android.vending* || "$start" == *play.google.com* ]]; then ok "Google Play button asks Google Play for Mushafi's page: $(echo "$start" | grep -o -E '(market|https)://[^ ]*|pkg=[^ }]*' | tr '\n' ' ')"
 else bad "Play button: request seen '${start:0:200}'"; fi
-sh_ input keyevent KEYCODE_BACK; sh_ am force-stop com.android.vending; sh_ pm enable com.android.chrome > /dev/null 2>&1
+sh_ input keyevent KEYCODE_BACK; sh_ am force-stop com.android.vending; { [ "$API" -ge 30 ] && sh_ pm enable com.android.chrome > /dev/null 2>&1; }
 app_start 8; devtools > /dev/null
 sh_ am force-stop $PKG; app_start 12; devtools || die "DevTools after restart in the ended state"
 [[ "$(overlay)" == *ws-end*visible ]] && ok "end screen still shown after a restart (offline value kept)" || bad "end screen gone after restart"
