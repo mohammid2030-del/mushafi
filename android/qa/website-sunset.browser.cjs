@@ -88,7 +88,7 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
     check((await shown(p)).includes('ws-end'), 'end screen shown');
     check(!(await p.locator('#website-sunset [data-act=later]').count()), 'no way to dismiss it');
     await p.keyboard.press('Escape'); await p.mouse.click(10, 10); check((await shown(p)).includes('ws-end'), 'Escape / tap outside keep it');
-    const txt = await p.locator('#website-sunset').innerText(); check(txt.includes('لم نحذف هذا التطبيق ولا بياناته') && txt.includes('توقفت تنبيهات الأذان والأذكار'), 'says nothing was deleted and that adhan/adhkar alerts stopped');
+    const txt = await p.locator('#website-sunset').innerText(); check(txt.includes('لم نحذف هذا التطبيق ولا بياناته') && txt.includes('توقفت جميع تنبيهات هذه النسخة'), 'says nothing was deleted and that all alerts of this version stopped');
     await p.click('[data-act=backup]'); check((await p.evaluate(() => __calls)).includes('backup'), 'existing backup export works from the end screen (valid JSON)');
     await p.click('[data-act=play]'); check(await p.locator('.ws-fallback').isVisible(), 'Play cannot open: link + copy shown');
     await p.click('[data-act=copy]'); check((await p.evaluate(() => navigator.clipboard.readText())) === 'https://play.google.com/store/apps/details?id=com.mohammedasif.mushafi', 'link copied');
