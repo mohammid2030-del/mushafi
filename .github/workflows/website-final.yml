@@ -131,6 +131,22 @@ jobs:
             echo "API $sdk: same signer (${b:0:8}…)"
           done
           "$BT/aapt2" dump badging "$RUNNER_TEMP/current.apk" | head -1
+      - name: Publish gate (website-apk-gate.sh) on the real files - read only, publishes nothing
+        run: |
+          set -e
+          export APKSIGNER="$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" AAPT2="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
+          G=android/tools/website-apk-gate.sh; R="$RUNNER_TEMP"
+          must_pass(){ out=$(bash $G "$@") || { echo "$out"; echo "::error::gate refused $2"; exit 1; }; echo "$out" | sed 's/^/  /'; }
+          must_refuse(){ if out=$(bash $G "$@"); then echo "$out"; echo "::error::gate accepted $2"; exit 1; fi; echo "  refused as expected: $(echo "$out" | grep -o '::error::.*' | cut -c9-140)"; }
+          echo "3.1.72 -> 238:"; must_pass "$R/current.apk" "$R/final238.apk" 222
+          echo "$out" | grep -qx OFFER_MIN_SDK=23 || { echo "::error::238 must be offered to every Android version"; exit 1; }
+          must_refuse "$R/current.apk" "$R/final238.apk" 238
+          for f in attack-random239 attack-rot239; do echo "238 -> $f:"; must_refuse "$R/final238.apk" "$R/$f.apk" 238; done
+          if [ -f "$R/final239.apk" ]; then
+            echo "238 -> 239:"; must_pass "$R/final238.apk" "$R/final239.apk" 238
+            echo "$out" | grep -qx OFFER_MIN_SDK=28 || { echo "::error::239 must be offered to Android 9+ only"; exit 1; }
+            echo "239 -> test key again:"; must_refuse "$R/final239.apk" "$R/attack-test240.apk" 239
+          fi
       - name: Play Store stand-in, test CA and the stand-in for mushafiapp.com
         run: |
           set -e
