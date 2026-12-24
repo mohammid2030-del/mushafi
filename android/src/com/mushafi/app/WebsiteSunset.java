@@ -21,6 +21,7 @@ final class WebsiteSunset {
   *  turns the end off; a failed read keeps what was known. serverDate: the response's Date header (0 if missing). */
  static void remember(Context c,JSONObject manifest,long serverDate){
   if(BuildConfig.PLAY_STORE||manifest==null)return;
+  if(BuildConfig.SUNSET_LAB&&!manifest.optBoolean("sunsetLab"))return; // lab build: only its own panel sets the date
   try{
    boolean wasStopped=remindersStopped(c);
    SharedPreferences p=prefs(c);JSONObject s=manifest.optJSONObject("sunset");
@@ -60,6 +61,7 @@ final class WebsiteSunset {
  /** Reads the manifest from mushafiapp.com at most every 3 hours (forced: on the end screen), then calls done. */
  static void refresh(Context c,boolean force,Runnable done){
   if(BuildConfig.PLAY_STORE||fetching)return;
+  if(BuildConfig.SUNSET_LAB){if(done!=null)done.run();return;} // lab build: never reads mushafiapp.com (as if offline)
   if(!force&&System.currentTimeMillis()-prefs(c).getLong("readAt",0)<REFRESH&&System.currentTimeMillis()>=prefs(c).getLong("readAt",0))return;
   fetching=true;final Context app=c.getApplicationContext();
   new Thread(()->{HttpURLConnection h=null;try{

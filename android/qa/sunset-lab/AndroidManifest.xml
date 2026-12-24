@@ -1,0 +1,11 @@
+<!-- Sunset lab only (assembleSunsetLab): its own name and icon entry, the lab panel and its background job.
+     The package (com.mushafi.app.sunsetlab) keeps it apart from the installed Mushafi and its data. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+ <application tools:replace="android:label" android:label="مختبر الإيقاف">
+  <activity android:name="com.mushafi.app.SunsetLabActivity" android:exported="true" android:label="لوحة مختبر الإيقاف" android:theme="@android:style/Theme.Material.Light" android:taskAffinity="com.mushafi.app.sunsetlab.panel">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>
+  <service android:name="com.mushafi.app.SunsetLabJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+ </application>
+</manifest>

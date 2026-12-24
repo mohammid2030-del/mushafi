@@ -15,13 +15,17 @@ android {
  def playBuild = project.hasProperty('play')
  buildFeatures { buildConfig true }
  defaultConfig { buildConfigField 'boolean', 'PLAY_STORE', playBuild ? 'true' : 'false' }
+ // Sunset lab (assembleSunsetLab, never published): own package and data, Firebase switched off, end date set from its own panel.
+ defaultConfig { buildConfigField 'boolean', 'SUNSET_LAB', 'false' }
  // com.mushafi.app is taken on Google Play by another developer: the Play app is com.mohammedasif.mushafi (same id as on the App Store).
  if (playBuild) { defaultConfig { applicationId 'com.mohammedasif.mushafi'; minSdk 24 }; sourceSets { release { manifest.srcFile 'play/AndroidManifest.xml'; res.srcDirs += ['play/res'] } } }
  def releaseProperties = new Properties()
  def releasePropertiesFile = file(System.getenv('MUSHAFI_SIGNING_PROPERTIES') ?: 'signing/upload.properties')
  if (releasePropertiesFile.exists()) releasePropertiesFile.withInputStream { releaseProperties.load(it) }
  signingConfigs { test { storeFile file('signing/test-debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }; release { if (releasePropertiesFile.exists()) { storeFile file(releaseProperties.getProperty('storeFile')); storePassword releaseProperties.getProperty('storePassword'); keyAlias releaseProperties.getProperty('keyAlias'); keyPassword releaseProperties.getProperty('keyPassword') } } }
- buildTypes { release { if (releasePropertiesFile.exists()) signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test; applicationIdSuffix '.test2'; versionNameSuffix '-test' } }
+ buildTypes { release { if (releasePropertiesFile.exists()) signingConfig signingConfigs.release; minifyEnabled false }; debug { signingConfig signingConfigs.test; applicationIdSuffix '.test2'; versionNameSuffix '-test' }
+  sunsetLab { initWith release; signingConfig signingConfigs.test; applicationIdSuffix '.sunsetlab'; versionNameSuffix '-lab'; debuggable true; buildConfigField 'boolean', 'SUNSET_LAB', 'true' } }
+ sourceSets { sunsetLab { java.srcDirs=['qa/sunset-lab/java']; manifest.srcFile 'qa/sunset-lab/AndroidManifest.xml'; res.srcDirs=['qa/sunset-lab/res'] } }
  // «اكتشف الآية»: on-phone speech model (whisper.cpp fetched by the build workflow; the model downloads on first use)
  if (file('ayah/whisper.cpp/CMakeLists.txt').exists()) {
   def ndkHome = System.getenv('ANDROID_NDK_LATEST_HOME'); if (ndkHome) { ndkVersion new File(ndkHome).name; ndkPath ndkHome }
@@ -32,6 +36,8 @@ android {
 
  packaging { resources.excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*'] }
 }
+// The lab's version is above every real one, so the website updater never offers it anything.
+androidComponents { onVariants(selector().withBuildType('sunsetLab')) { v -> v.outputs.each { it.versionCode.set(990000) } } }
 dependencies {
  implementation 'androidx.core:core:1.9.0'
  implementation 'androidx.media3:media3-exoplayer:1.5.1'

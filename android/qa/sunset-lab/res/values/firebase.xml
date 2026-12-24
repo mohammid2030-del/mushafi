@@ -1,0 +1,10 @@
+<!-- Sunset lab only: replaces the app's Firebase settings with values no Firebase project has, so sign-in, sync,
+     the Fajr companion and update pushes cannot reach any real data from this build. Never in a published build. -->
+<resources>
+ <string name="google_app_id" translatable="false">1:000000000000:android:0000000000000000</string>
+ <string name="google_api_key" translatable="false">ASunset-Lab-Firebase-Off-Not-A-Real-Key</string><!-- right shape (Firebase checks it), no project behind it -->
+ <string name="default_web_client_id" translatable="false">sunset-lab-firebase-off</string>
+ <string name="project_id" translatable="false">sunset-lab-firebase-off</string>
+ <string name="google_storage_bucket" translatable="false">sunset-lab-firebase-off</string>
+ <string name="gcm_defaultSenderId" translatable="false">000000000000</string>
+</resources>
