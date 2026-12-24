@@ -20,7 +20,7 @@ function mushafiReportReady(){const b=window.__mushafiBoot||(window.__mushafiBoo
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',check,{once:true}):check()}
 initUiLanguage().then(()=>{const b=window.__mushafiBoot||(window.__mushafiBoot={});try{startMushafi();uiLocalize()}catch(e){mushafiStartupFailed('start',e);return}document.documentElement.classList.remove('app-booting','boot-dark');b.phase='started';mushafiReportReady()},e=>mushafiStartupFailed('language',e));</script></html>
 
-<script src="app-updates.js"></script>
+<script src="app-updates.js"></script><link rel="stylesheet" href="website-sunset.css"><script src="website-sunset.js" defer></script>
 
 
 
