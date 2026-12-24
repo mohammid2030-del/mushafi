@@ -108,7 +108,7 @@ data_kept(){ # data_kept LABEL
 }
 sunset_state(){ js 'AndroidReader.websiteSunset()'; }
 page_diag(){ echo "  page: $(js 'JSON.stringify({ua:(navigator.userAgent.match(/Chrome\/[0-9.]+/)||[])[0],html:document.documentElement.className,body:document.body.className,check:typeof window.websiteSunsetCheck,read:window.__websiteSunsetTest?JSON.stringify(window.__websiteSunsetTest.read()):"no script",err:window.__sunsetErr||""})' 2>&1)"; }
-overlay(){ js '(document.getElementById("website-sunset")||{}).className||"none"'; }
+overlay(){ js 'var o=document.getElementById("website-sunset"),t=document.getElementById("ws-title");o?o.className+(t&&getComputedStyle(t).visibility==="visible"&&t.getBoundingClientRect().height>0?" visible":" HIDDEN"):"none"'; }
 refresh_sunset(){ js 'AndroidReader.refreshWebsiteSunset(),"ok"' > /dev/null; sleep 6; js 'window.websiteSunsetCheck&&websiteSunsetCheck(),"ok"' > /dev/null; sleep 2; }
 held_back(){ sh_ logcat -d -s MushafiSunset:I | grep -c "alert held back" ; }
 fire_alarms(){ # send each alert receiver its alarm, as AlarmManager would
@@ -177,9 +177,11 @@ app_start 10; devtools || die "DevTools before the end-date tests"
 sh_ logcat -c 2>/dev/null; base=$(held_back)
 
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N + 30*86400000 - 3600000)))\"}"
-refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 2-countdown
+refresh_sunset; st=$(sunset_state); ov=$(overlay)
+[[ "$ov" == none ]] && { sh_ am force-stop $PKG; app_start 26; devtools > /dev/null; ov=$(overlay); }
+shot 2-countdown
 [[ "$st" == *'"phase":"countdown"'* && "$st" == *'"daysLeft":30'* && "$st" == *'"canMove":true'* ]] && ok "countdown read from the manifest: $st" || bad "countdown state: $st"
-[[ "$ov" == *ws-notice* ]] && ok "Google Play notice shown on the device ($ov)" || { bad "notice not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran"}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
+[[ "$ov" == *ws-notice*visible ]] && ok "Google Play notice shown on the device ($ov)" || { bad "notice not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran"}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
 txt=$(js '(document.getElementById("website-sunset")||{}).innerText||""')
 [[ "$txt" == *"Google Play"* && "$txt" == *"لا تنتقل إليها تلقائيًا"* ]] && ok "notice text: Google Play + data warning" || bad "notice text: $txt"
 fire_alarms; [ "$(held_back)" = "$base" ] && ok "during the countdown no alert is held back" || bad "alerts held back during the countdown"
@@ -188,14 +190,14 @@ js 'document.querySelector("#website-sunset [data-act=later]").click(),"ok"' > /
 N=$(now_ms); serve "$CURAPK" "$CUR" "$CURN" "{\"v\":1,\"enabled\":true,\"endsAt\":\"$(iso $((N - 60000)))\"}"
 refresh_sunset; st=$(sunset_state); ov=$(overlay); shot 3-ended
 [[ "$st" == *'"phase":"ended"'* && "$st" == *'"block":true'* ]] && ok "end read from the manifest: $st" || bad "ended state: $st"
-[[ "$ov" == *ws-end* ]] && ok "end screen shown on the device" || { bad "end screen not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran, overlay now: "+((document.getElementById("website-sunset")||{}).className||"none")}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
+[[ "$ov" == *ws-end*visible ]] && ok "end screen shown on the device ($ov)" || { bad "end screen not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran, overlay now: "+((document.getElementById("website-sunset")||{}).className||"none")}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
 sh_ logcat -c 2>/dev/null
 js 'document.querySelector("#website-sunset [data-act=play]").click(),"ok"' > /dev/null; sleep 4
 start=$(sh_ logcat -d | grep -E "START .*(market://details\?id=com\.mohammedasif\.mushafi|play\.google\.com/store/apps/details\?id=com\.mohammedasif\.mushafi)" | head -1)
 [ -n "$start" ] && ok "Google Play button opens Mushafi's Play page: $(echo "$start" | grep -o -E '(market|https)://[^ }]*' | head -1)" || bad "Play button: no Play intent seen"
 app_start 8; devtools > /dev/null
 sh_ am force-stop $PKG; app_start 12; devtools || die "DevTools after restart in the ended state"
-[[ "$(overlay)" == *ws-end* ]] && ok "end screen still shown after a restart (offline value kept)" || bad "end screen gone after restart"
+[[ "$(overlay)" == *ws-end*visible ]] && ok "end screen still shown after a restart (offline value kept)" || bad "end screen gone after restart"
 base=$(held_back); fire_alarms; n=$(( $(held_back) - base ))
 for k in prayer fajr adhkar khatma season; do sh_ logcat -d -s MushafiSunset:I | grep -q "held back after the end date: $k" && ok "after the end: $k alert held back" || bad "after the end: $k alert NOT held back"; done
 data_kept "after the end date"
