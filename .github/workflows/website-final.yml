@@ -152,21 +152,25 @@ jobs:
       - name: Device test - Android 7 (API 24)
         id: api24
         continue-on-error: true
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 24, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 24"}
+        with: {api-level: 24, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 24"}
       - name: Device test - Android 8 (API 26)
         id: api26
         continue-on-error: true
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 26, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 26"}
+        with: {api-level: 26, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 26"}
       - name: Device test - Android 11 (API 30)
         id: api30
         continue-on-error: true
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 30, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 30"}
+        with: {api-level: 30, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 30"}
       - name: Device test - Android 14 (API 34)
         id: api34
         continue-on-error: true
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
       - name: Device test results
