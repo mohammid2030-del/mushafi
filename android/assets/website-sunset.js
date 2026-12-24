@@ -75,7 +75,8 @@ function render(s,mode){
  document.body.appendChild(o);document.documentElement.classList.add('website-sunset-open');
  requestAnimationFrame(()=>{const h=o.querySelector('#ws-title');if(h)h.focus({preventScroll:true})});
 }
-function ready(){const h=document.documentElement,b=document.body;return !h.classList.contains('app-booting')&&!h.classList.contains('welcome-pending')&&!(b&&b.classList.contains('welcome-pending'))}
+let bootGaveUp=false; // the app never finished starting (seen with very old WebViews): show the notice anyway
+function ready(){const h=document.documentElement,b=document.body;return (bootGaveUp||!h.classList.contains('app-booting'))&&!h.classList.contains('welcome-pending')&&!(b&&b.classList.contains('welcome-pending'))}
 function evaluate(){
  const s=read(),open=document.getElementById('website-sunset');
  if(!s){if(open)close();return}
@@ -89,7 +90,7 @@ function evaluate(){
 window.websiteSunsetCheck=evaluate;
 window.onWebsiteSunset=()=>evaluate();
 window.__websiteSunsetTest={remindDue,read,T};
-const start=()=>{evaluate();let tries=0;const iv=setInterval(()=>{tries++;if(ready()||tries>40){clearInterval(iv);evaluate()}},500)};
+const start=()=>{evaluate();let tries=0;const iv=setInterval(()=>{tries++;if(ready()||tries>40){clearInterval(iv);if(!ready())bootGaveUp=true;evaluate()}},500)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(evaluate,400)});
 })();

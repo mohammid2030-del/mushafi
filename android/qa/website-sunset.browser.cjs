@@ -25,6 +25,10 @@ async function open(browser, base, o) {
       localStorage.prayerSettings = JSON.stringify(s);
     }
     window.__calls = [];
+    if (o.stuckBooting) { // keeps html.app-booting on, as when the app's own scripts cannot run
+      const keep = () => { const h = document.documentElement; h.classList.add('app-booting'); new MutationObserver(() => { if (!h.classList.contains('app-booting')) h.classList.add('app-booting') }).observe(h, { attributes: true, attributeFilter: ['class'] }) };
+      if (document.documentElement) keep(); else new MutationObserver((m, ob) => { if (document.documentElement) { ob.disconnect(); keep() } }).observe(document, { childList: true });
+    }
     if (o.bridge === false) return;
     window.__state = o.state;
     const r = window.AndroidReader || {};
@@ -79,6 +83,21 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
   {
     const { c, p } = await open(browser, base, { now: today, state: countdown(30), storage: { mushafiWelcomeCompleted: '0' }, wait: 5000 });
     check(!(await shown(p)) || !(await p.evaluate(() => document.documentElement.classList.contains('welcome-pending'))), 'not drawn over the welcome screen');
+    await c.close();
+  }
+
+  {
+    const { c, p } = await open(browser, base, { now: today, state: countdown(30), stuckBooting: true, wait: 8000 });
+    check(!(await shown(p)), 'app still starting: not shown at once');
+    await p.waitForTimeout(16000);
+    check(!!(await shown(p)), 'app never finishes starting (very old WebView): notice shown after about 20 s');
+    check(await p.evaluate(() => { const t = document.getElementById('ws-title'); return !!t && getComputedStyle(t).visibility === 'visible' && t.getBoundingClientRect().height > 0 }), 'and it is visible although the app is still hidden');
+    await c.close();
+  }
+
+  {
+    const { c, p } = await open(browser, base, { now: END + DAY, state: ended(), stuckBooting: true, wait: 6000 });
+    check(await p.evaluate(() => { const t = document.getElementById('ws-title'); return !!t && document.getElementById('website-sunset').classList.contains('ws-end') && getComputedStyle(t).visibility === 'visible' }), 'app never finishes starting: end screen shown and visible at once');
     await c.close();
   }
 

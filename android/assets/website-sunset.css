@@ -26,3 +26,5 @@ body.dark .ws-primary{background:var(--gold,#d2b67d);color:#121b17}
 .ws-fallback p{font-size:13.5px!important}
 .ws-link{font-size:12.5px;word-break:break-all;padding:8px 10px;border-radius:10px;background:rgba(172,136,76,.12);background:color-mix(in srgb,var(--ink,#213c31) 6%,transparent);user-select:all;-webkit-user-select:all}
 .ws-primary:focus-visible,.ws-secondary:focus-visible,.ws-link-btn:focus-visible{outline:3px solid var(--gold,#ac884c);outline-offset:2px}
+/* Visible even when the app never finished starting (html.app-booting hides the body until then). */
+html.app-booting #website-sunset,html.app-booting #website-sunset *{visibility:visible!important}
