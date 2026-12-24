@@ -128,8 +128,9 @@ jobs:
         run: |
           set -e
           R="$RUNNER_TEMP"; BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
-          # An empty package named com.android.vending, so the phone counts as able to install the Play version.
-          mkdir -p "$R/stub" && printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.android.vending" android:versionCode="1" android:versionName="stub"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/><application android:label="Stub" android:hasCode="false"/></manifest>' > "$R/stub/AndroidManifest.xml"
+          # A package named com.android.vending with one empty screen for market:// links (no code), so the phone counts as
+          # able to install the Play version and the Play button lands there instead of starting a browser.
+          mkdir -p "$R/stub" && printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.android.vending" android:versionCode="1" android:versionName="stub"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/><application android:label="Stub" android:hasCode="false"><activity android:name="android.app.Activity" android:exported="true" android:excludeFromRecents="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="market" android:host="details"/></intent-filter></activity></application></manifest>' > "$R/stub/AndroidManifest.xml"
           "$BT/aapt2" link -o "$R/stub-u.apk" -I "$ANDROID_SDK_ROOT/platforms/android-36/android.jar" --manifest "$R/stub/AndroidManifest.xml"
           keytool -genkeypair -keystore "$R/stub.jks" -storepass stubstub -keypass stubstub -alias stub -keyalg RSA -keysize 2048 -validity 1000 -dname "CN=Stub" > /dev/null 2>&1
           "$BT/apksigner" sign --ks "$R/stub.jks" --ks-key-alias stub --ks-pass pass:stubstub --key-pass pass:stubstub --out "$R/stub-vending.apk" "$R/stub-u.apk"
@@ -152,22 +153,22 @@ jobs:
         id: api24
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 24, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 24"}
+        with: {api-level: 24, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 24"}
       - name: Device test - Android 8 (API 26)
         id: api26
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 26, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 26"}
+        with: {api-level: 26, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 26"}
       - name: Device test - Android 11 (API 30)
         id: api30
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 30, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 30"}
+        with: {api-level: 30, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 30"}
       - name: Device test - Android 14 (API 34)
         id: api34
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 34, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
+        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
       - name: Device test results
         if: always()
         run: |
