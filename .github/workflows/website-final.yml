@@ -1,0 +1,133 @@
+name: Website final version
+# The last website version of Mushafi (com.mushafi.app): it tells people about Google Play and the end date of this
+# version (WebsiteSunset). Built and signed like 3.1.72, the APK people have today: the public test key alone
+# (v1 + v2, no v3 rotation), because the in-app updater of 3.1.34-3.1.72 accepts an update only when its current
+# signer is the installed one on every Android version (AppUpdateController.verifyArchive). A rotated APK shows the
+# release key on Android 9+ and would be refused there.
+# On a push to this branch: build, signer check, update test on emulators. Publishes nothing.
+# By hand with "draft": also a PRIVATE draft release "android-website-final". Nothing reaches people until the owner
+# runs Publish APK with that draft, and the end date is set separately (android/tools/website-sunset.py).
+on:
+  push:
+    branches: [feature/website-final-sunset]
+    paths:
+      - "android/**"
+      - ".github/workflows/website-final.yml"
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Also make a private draft release (android-website-final)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: website-final-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - name: Android SDK 36
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
+      - name: whisper.cpp for «اكتشف الآية» (pinned)
+        run: git clone -q --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp android/ayah/whisper.cpp
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-release-${{ hashFiles('android/build.gradle', 'android/settings.gradle') }}
+      - name: Unit test (end date logic)
+        run: |
+          set -e
+          curl -sSfL -o "$RUNNER_TEMP/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          mkdir -p "$RUNNER_TEMP/u"
+          javac -d "$RUNNER_TEMP/u" -cp "$RUNNER_TEMP/json.jar" android/src/com/mushafi/app/WebsiteSunsetPolicy.java android/qa/unit/com/mushafi/app/WebsiteSunsetPolicyTest.java
+          java -cp "$RUNNER_TEMP/u:$RUNNER_TEMP/json.jar" com.mushafi.app.WebsiteSunsetPolicyTest
+      - name: Build release APK (unsigned)
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease 2>&1 | tail -20
+          ls gradle-build/outputs/apk/release/
+      - name: Sign with the key of today's APK only (no rotation)
+        run: |
+          set -e
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          IN=$(ls android/gradle-build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -f -p 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks android/signing/test-debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false \
+            --out "$RUNNER_TEMP/Mushafi.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/aapt2" dump badging "$RUNNER_TEMP/Mushafi.apk" | head -1
+      - name: Same signer as today's APK on every Android version
+        run: |
+          set -e
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          gh release download android-latest --repo "$GITHUB_REPOSITORY" -p Mushafi.apk -O "$RUNNER_TEMP/current.apk"
+          for sdk in 23 24 26 27 28 29 30 31 33 34 35 36; do
+            a=$("$BT/apksigner" verify --print-certs --min-sdk-version $sdk --max-sdk-version $sdk "$RUNNER_TEMP/current.apk" | grep 'certificate SHA-256' | awk '{print $NF}' | sort -u)
+            b=$("$BT/apksigner" verify --print-certs --min-sdk-version $sdk --max-sdk-version $sdk "$RUNNER_TEMP/Mushafi.apk" | grep 'certificate SHA-256' | awk '{print $NF}' | sort -u)
+            [ -n "$b" ] && [ "$a" = "$b" ] || { echo "::error::Android API $sdk: signer differs from today's APK"; exit 1; }
+            echo "API $sdk: same signer (${b:0:8}…)"
+          done
+          "$BT/aapt2" dump badging "$RUNNER_TEMP/current.apk" | head -1
+      - name: Emulator test script
+        run: |
+          cat > "$RUNNER_TEMP/emu-test.sh" <<'SH'
+          set -e
+          T="$1"; API="$2"
+          adb install "$T/current.apk" | tail -1
+          adb shell am start -W -n com.mushafi.app/.MainActivity | tail -1; sleep 12
+          first=$(adb shell dumpsys package com.mushafi.app | grep -m1 firstInstallTime)
+          adb shell am force-stop com.mushafi.app
+          echo "--- update in place to the final website version (API $API)"
+          adb install -r "$T/Mushafi.apk" | tail -1
+          adb shell dumpsys package com.mushafi.app | grep -m1 -E "versionCode=" ; adb shell dumpsys package com.mushafi.app | grep -m1 versionName
+          adb shell dumpsys package com.mushafi.app | grep -q "versionCode=238" || { echo "::error::not updated to 238"; exit 1; }
+          [ "$first" = "$(adb shell dumpsys package com.mushafi.app | grep -m1 firstInstallTime)" ] || { echo "::error::reinstalled, not updated (data lost)"; exit 1; }
+          adb shell am start -W -n com.mushafi.app/.MainActivity | tail -2; sleep 15
+          adb shell pidof com.mushafi.app > /dev/null || { echo "::error::app not running after update"; exit 1; }
+          adb exec-out screencap -p > "$T/api$API-after-update.png" || true
+          if adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: Process: com.mushafi.app" ; then echo "::error::crash after update"; exit 1; fi
+          echo "ALL CHECKS PASSED (API $API)"
+          SH
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Update test - Android 7 (API 24)
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 24, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 24"}
+      - name: Update test - Android 8 (API 26)
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 26, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 26"}
+      - name: Update test - Android 11 (API 30)
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 30, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 30"}
+      - name: Update test - Android 14 (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 34, arch: x86_64, target: google_apis, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash ${{ runner.temp }}/emu-test.sh ${{ runner.temp }} 34"}
+      # Screenshots only: the repository is public, so the APK itself is never uploaded as an artifact.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: website-final-screens, path: "${{ runner.temp }}/api*.png", if-no-files-found: ignore, retention-days: 7}
+      - name: Private draft (by hand only)
+        if: github.event_name == 'workflow_dispatch' && inputs.draft
+        run: |
+          set -e
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "android-website-final") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create android-website-final-draft "$RUNNER_TEMP/Mushafi.apk" --draft --title "android-website-final" \
+            --notes "Last website version (com.mushafi.app 3.1.76, 238). Private draft: published only by Publish APK, by hand." --repo "$GITHUB_REPOSITORY"
