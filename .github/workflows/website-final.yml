@@ -177,14 +177,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 45
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: "${{ matrix.api >= 34 && '4096M' || '2048M' }}", disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
+        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: "${{ matrix.api >= 34 && '4096M' || '2048M' }}", disk-size: "${{ matrix.api >= 34 && '8G' || '' }}", disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
       - name: Device test - end-date screens only, fresh emulator (API ${{ matrix.api }})
         id: short
         if: always() && matrix.api >= 34
         continue-on-error: true
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
+        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disk-size: 8G, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
       - name: Device test results
         if: always()
         run: |
