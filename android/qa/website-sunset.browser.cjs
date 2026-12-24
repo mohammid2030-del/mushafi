@@ -32,6 +32,7 @@ async function open(browser, base, o) {
     r.websiteSunset = () => { if (window.__state === 'throw') throw new Error('bridge'); return JSON.stringify(window.__state || { phase: 'none' }) };
     r.refreshWebsiteSunset = () => window.__calls.push('refresh');
     r.openGooglePlayListing = () => { window.__calls.push('listing'); return o.playOpens !== false };
+    r.exportAppBackup = text => { try { JSON.parse(text); window.__calls.push('backup') } catch (e) { window.__calls.push('bad-backup') } };
     r.openGooglePlayVersion = () => { window.__calls.push('app'); return o.playOpens !== false };
     window.AndroidReader = r;
   }, o);
@@ -57,7 +58,8 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
     const { c, p } = await open(browser, base, { now: today, state: countdown(30) });
     check((await shown(p)).includes('ws-notice'), 'first launch: notice shown');
     const txt = await p.locator('#website-sunset').innerText();
-    check(txt.includes('Google Play') && txt.includes('٣٠') && txt.includes('فبراير'), 'shows Google Play, 30 days (Arabic digits) and the date');
+    const appDigits = await p.evaluate(() => (30).toLocaleString(uiLocale()));
+    check(txt.includes('Google Play') && txt.includes(appDigits) && txt.includes('فبراير'), 'shows Google Play, 30 days (digits as elsewhere in the app: ' + appDigits + ') and the date');
     check(txt.includes('لا تنتقل إليها تلقائيًا'), 'separate app / data warning');
     check(await p.evaluate(() => [...document.body.children].filter(e => e.id !== 'website-sunset').every(e => e.inert)), 'app behind is inert while open');
     check(await p.evaluate(() => document.activeElement?.id === 'ws-title'), 'focus moves to the title');
@@ -86,7 +88,8 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
     check((await shown(p)).includes('ws-end'), 'end screen shown');
     check(!(await p.locator('#website-sunset [data-act=later]').count()), 'no way to dismiss it');
     await p.keyboard.press('Escape'); await p.mouse.click(10, 10); check((await shown(p)).includes('ws-end'), 'Escape / tap outside keep it');
-    const txt = await p.locator('#website-sunset').innerText(); check(txt.includes('لم نحذف هذا التطبيق ولا بياناته'), 'says nothing was deleted');
+    const txt = await p.locator('#website-sunset').innerText(); check(txt.includes('لم نحذف هذا التطبيق ولا بياناته') && txt.includes('توقفت تنبيهات الأذان والأذكار'), 'says nothing was deleted and that adhan/adhkar alerts stopped');
+    await p.click('[data-act=backup]'); check((await p.evaluate(() => __calls)).includes('backup'), 'existing backup export works from the end screen (valid JSON)');
     await p.click('[data-act=play]'); check(await p.locator('.ws-fallback').isVisible(), 'Play cannot open: link + copy shown');
     await p.click('[data-act=copy]'); check((await p.evaluate(() => navigator.clipboard.readText())) === 'https://play.google.com/store/apps/details?id=com.mohammedasif.mushafi', 'link copied');
     await p.click('[data-act=retry]'); check((await p.evaluate(() => __calls)).includes('refresh'), '«تحقق من الحالة» asks native to read the date again');
