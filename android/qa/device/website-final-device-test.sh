@@ -205,7 +205,7 @@ shot 2-countdown
 [[ "$st" == *'"phase":"countdown"'* && "$st" == *'"daysLeft":30'* && "$st" == *'"canMove":true'* ]] && ok "countdown read from the manifest: $st" || bad "countdown state: $st"
 [[ "$ov" == *ws-notice*visible ]] && ok "Google Play notice shown on the device ($ov)" || { bad "notice not shown: $ov"; page_diag; js 'try{websiteSunsetCheck();"ran"}catch(e){"threw: "+e.message+" "+(e.stack||"").slice(0,300)}'; }
 txt=$(js '(document.getElementById("website-sunset")||{}).innerText||""')
-[[ "$txt" == *"Google Play"* && "$txt" == *"لا تنتقل إليها تلقائيًا"* ]] && ok "notice text: Google Play + data warning" || bad "notice text: $txt"
+[[ "$txt" == *"Google Play"* && "$txt" == *"لا تنتقل بياناتك المحلية تلقائيًا"* ]] && ok "notice text: Google Play + data warning" || bad "notice text: $txt"
 fire_alarms; [ "$(held_back)" = "$base" ] && ok "during the countdown no alert is held back" || bad "alerts held back during the countdown"
 js 'document.querySelector("#website-sunset [data-act=later]").click(),"ok"' > /dev/null
 

@@ -64,11 +64,14 @@ const ended = extra => ({ phase: 'ended', endsAt: END, daysLeft: 0, canMove: tru
     const txt = await p.locator('#website-sunset').innerText();
     const appDigits = await p.evaluate(() => (30).toLocaleString(uiLocale()));
     check(txt.includes('Google Play') && txt.includes(appDigits) && txt.includes('فبراير'), 'shows Google Play, 30 days (digits as elsewhere in the app: ' + appDigits + ') and the date');
-    check(txt.includes('لا تنتقل إليها تلقائيًا'), 'separate app / data warning');
+    check(txt.includes('النسختان تطبيقان منفصلان، ولا تنتقل بياناتك المحلية تلقائيًا'), 'separate app / data warning');
+    check(txt.includes('ستتوقف هذه النسخة بتاريخ') && txt.includes('يمكنك حذف النسخة القديمة بنفسك'), 'stop date line and «delete the old one yourself»');
+    check(txt.includes('تحميل من Google Play') && txt.includes('تذكيري لاحقًا'), 'buttons: «تحميل من Google Play» and «تذكيري لاحقًا»');
+    check(!/سيُحذف|سيتم حذف|will be (deleted|removed)/.test(txt), 'never says the old app will be deleted');
     check(await p.evaluate(() => [...document.body.children].filter(e => e.id !== 'website-sunset').every(e => e.inert)), 'app behind is inert while open');
     check(await p.evaluate(() => document.activeElement?.id === 'ws-title'), 'focus moves to the title');
     await p.click('[data-act=play]'); check((await p.evaluate(() => __calls)).includes('listing'), 'Play button opens the listing');
-    await p.click('[data-act=later]'); check(!(await shown(p)), '«متابعة استخدام هذه النسخة» closes it');
+    await p.click('[data-act=later]'); check(!(await shown(p)), '«تذكيري لاحقًا» closes it');
     // 2027-01-15 is a Friday: the app's own Friday sheet may open at the same time and keep the page inert itself.
     check(await p.evaluate(() => !document.querySelector('[data-sunset-inert]') && (!document.getElementById('app')?.inert || !!document.querySelector('.feature-sheet'))), 'app usable again (only what the notice made inert is restored)');
     await p.reload(); await p.waitForTimeout(3000); check(!(await shown(p)), 'same day: not shown again');
