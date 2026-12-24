@@ -4,6 +4,12 @@ on:
   # By hand only (Actions → Publish APK → Run workflow). It no longer runs by itself after a main build, whatever the commit
   # message says: publishing to the website download and the in-app updater always needs a person.
   workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Private draft to publish: android-release (main builds) or android-website-final (the last website version)'
+        type: choice
+        options: [android-release, android-website-final]
+        default: android-release
 permissions:
   contents: write
 jobs:
@@ -16,10 +22,22 @@ jobs:
       - name: Copy draft APK to the public download
         run: |
           set -e
-          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[] | select(.draft and .name == "android-release")][0].assets[0].id')
-          [ -n "$ID" ] || { echo "::error::No android-release draft APK found"; exit 1; }
+          DRAFT="${{ inputs.draft || 'android-release' }}"
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q "[.[] | select(.draft and .name == \"$DRAFT\")][0].assets | map(select(.name | endswith(\".apk\")))[0].id")
+          [ -n "$ID" ] && [ "$ID" != "null" ] || { echo "::error::No $DRAFT draft APK found"; exit 1; }
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > Mushafi.apk
           ls -la Mushafi.apk
+          # Phones update in the app only when the new file's current signer is the installed one, on every Android
+          # version (AppUpdateController.verifyArchive). Compare with the file people have today before replacing it.
+          gh release download android-latest --repo "$GITHUB_REPOSITORY" -p Mushafi.apk -O current.apk
+          gh release download android-latest --repo "$GITHUB_REPOSITORY" -p app-update.json -O current-update.json || echo '{}' > current-update.json
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          for sdk in 23 24 26 28 30 33 34 35; do
+            a=$("$BT/apksigner" verify --print-certs --min-sdk-version $sdk --max-sdk-version $sdk current.apk | grep 'certificate SHA-256' | awk '{print $NF}' | sort -u)
+            b=$("$BT/apksigner" verify --print-certs --min-sdk-version $sdk --max-sdk-version $sdk Mushafi.apk | grep 'certificate SHA-256' | awk '{print $NF}' | sort -u)
+            [ -n "$b" ] && [ "$a" = "$b" ] || { echo "::error::Android API $sdk: the new APK's signer differs from today's APK, so the in-app updater would refuse it. Nothing was published."; exit 1; }
+          done
+          echo "Signer matches today's APK on Android API 23-35"
           gh release delete android-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
           # Update manifest read by the in-app updater through mushafiapp.com/api/app-update.
           SHA=${{ github.event.workflow_run.head_sha || github.sha }}
@@ -35,6 +53,10 @@ jobs:
           m = {'packageName': 'com.mushafi.app', 'available': True, 'versionCode': code, 'versionName': name, 'minSdk': 23,
                'url': f'https://mushafiapp.com/download/Mushafi-{name}.apk', 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
           m.update({k: v for k, v in notes.items() if k.startswith('notes') and isinstance(v, list)})
+          # Keep the end of the website version as it was set (android/tools/website-sunset.py); a new upload never starts it.
+          try: old = json.load(open('current-update.json'))
+          except Exception: old = {}
+          if isinstance(old.get('sunset'), dict): m['sunset'] = old['sunset']
           json.dump(m, open('app-update.json', 'w'), ensure_ascii=False)
           print(json.dumps({k: m[k] for k in ('versionCode', 'versionName', 'size', 'sha256', 'url')}))
           PY
