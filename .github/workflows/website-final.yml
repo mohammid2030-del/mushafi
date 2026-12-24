@@ -172,13 +172,19 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: 34, arch: x86_64, target: default, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
+        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
+      - name: Device test - Android 14, end-date screens only (API 34)
+        id: api34short
+        continue-on-error: true
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 34, arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} 34"}
       - name: Device test results
         if: always()
         run: |
           cat "$RUNNER_TEMP"/results-*.txt 2>/dev/null || true
-          echo "Android 7: ${{ steps.api24.outcome }}  Android 8: ${{ steps.api26.outcome }}  Android 11: ${{ steps.api30.outcome }}  Android 14: ${{ steps.api34.outcome }}"
-          [ "${{ steps.api24.outcome }}${{ steps.api26.outcome }}${{ steps.api30.outcome }}${{ steps.api34.outcome }}" = "successsuccesssuccesssuccess" ]
+          echo "Android 7: ${{ steps.api24.outcome }}  Android 8: ${{ steps.api26.outcome }}  Android 11: ${{ steps.api30.outcome }}  Android 14: ${{ steps.api34.outcome }}  Android 14 short: ${{ steps.api34short.outcome }}"
+          [ "${{ steps.api24.outcome }}${{ steps.api26.outcome }}${{ steps.api30.outcome }}${{ steps.api34.outcome }}${{ steps.api34short.outcome }}" = "successsuccesssuccesssuccesssuccess" ]
       # Screenshots and text results only: the repository is public, so no APK is ever uploaded as an artifact.
       - uses: actions/upload-artifact@v4
         if: always()
