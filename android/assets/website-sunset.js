@@ -1,3 +1,4 @@
+// Written for old Android WebViews too (ES2015, no optional chaining): checked in CI (website-final.yml, acorn --ecma2015).
 // Website version only (com.mushafi.app): the official move to Google Play and the end of this version.
 // Native (WebsiteSunset) decides from a date set remotely in the update manifest; until that date is published nothing
 // shows. Never shown in the Google Play build or on iOS (no AndroidReader.websiteSunset there). Nothing is deleted.
@@ -15,16 +16,17 @@ ru:{badge:'Официальное объявление',title:'Мушафи оф
 am:{badge:'ይፋዊ ማስታወቂያ',title:'Mushafi በይፋ ወደ Google Play ይዛወራል',body:'ከአሁን ጀምሮ የMushafi ዝመናዎች በGoogle Play ላይ ብቻ ይወጣሉ። ይህ የድር ጣቢያ ስሪት በ{date} መሥራት ያቆማል።',days:'የቀሩ ቀናት',separate:'የGoogle Play ስሪት የተለየ መተግበሪያ ነው። በዚህ ስልክ ላይ የተቀመጠው ውሂብዎ በራሱ ወደዚያ አይዛወርም።',play:'Mushafiን ከGoogle Play ያውርዱ',open:'የGoogle Playን Mushafi ክፈት',later:'ይህን ስሪት መጠቀም ቀጥል',endTitle:'የድር ጣቢያው ስሪት አብቅቷል',endBody:'ይህ የMushafi ስሪት በ{date} ቆሟል። ንባብዎን፣ ዚክርዎንና ማሳወቂያዎችዎን ለመቀጠል Mushafiን ከGoogle Play ያውርዱ።',endNote:'ይህን መተግበሪያም ሆነ ውሂቡን አልሰረዝንም። ከGoogle Play ስሪት ጋር እንዳይደጋገሙ አዛንና ዚክሮችን ጨምሮ የዚህ ስሪት ማሳወቂያዎች በሙሉ ቆመዋል።',retry:'እንደገና አረጋግጥ',noPlay:'ስልክዎ የGoogle Play ስሪትን ማስኬድ አይችልም (Android 7 እና Play መደብር ያስፈልጋሉ)፤ ስለዚህ ይህ ስሪት አዲስ ዝመና ሳይኖረው እዚህ መሥራቱን ይቀጥላል።',noPlayTitle:'ይህ ስሪት ከእንግዲህ አይደገፍም',ok:'እሺ',fail:'Google Play መክፈት አልተቻለም። Play መደብርን ከፍተው «Mushafi» ብለው ይፈልጉ፣ ወይም አገናኙን ይቅዱ፦',copy:'አገናኙን ቅዳ',copied:'አገናኙ ተቀድቷል',backup:'የውሂቤን የመጠባበቂያ ቅጂ አስቀምጥ'}};
 const LOCALE=l=>l+'-u-ca-gregory'; // same locale as the rest of the app (uiLocale()), always the Gregorian calendar
 function lang(){try{const l=typeof uiLocale==='function'?uiLocale():'ar';return T[l]?l:'en'}catch(e){return 'ar'}}
-function t(k){return T[lang()][k]??T.en[k]}
+function t(k){const v=T[lang()][k];return v==null?T.en[k]:v}
 function dir(){return ['ar','ur'].includes(lang())?'rtl':'ltr'}
 function fmtDate(ms){try{return new Intl.DateTimeFormat(LOCALE(lang()),{day:'numeric',month:'long',year:'numeric',calendar:'gregory'}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
 function fmtNum(n){try{return new Intl.NumberFormat(LOCALE(lang())).format(n)}catch(e){return String(n)}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function localDay(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pad2(n){return n<10?'0'+n:String(n)}
+function localDay(d){d=d||new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
 function daysBetween(a,b){return Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5)}
 /** The native decision, or null when nothing applies (Play build, iOS, browser, not announced, malformed). */
 function read(){
- try{const r=window.AndroidReader;if(!r||typeof r.websiteSunset!=='function'||r.isPlayStoreBuild?.()===true)return null;
+ try{const r=window.AndroidReader;if(!r||typeof r.websiteSunset!=='function'||(typeof r.isPlayStoreBuild==='function'&&r.isPlayStoreBuild()===true))return null;
   const s=JSON.parse(r.websiteSunset()||'{}');if(!s||!['countdown','ended'].includes(s.phase)||!Number.isFinite(s.endsAt))return null;
   s.daysLeft=Math.max(0,Math.floor(+s.daysLeft||0));return s}catch(e){return null}
 }
@@ -36,14 +38,14 @@ function remindDue(s,rec,today){
  return Math.abs(daysBetween(rec.day,today))>=3;
 }
 function readSeen(){try{return JSON.parse(localStorage.getItem(SEEN)||'null')}catch(e){return null}}
-function close(){const o=document.getElementById('website-sunset');if(!o)return;o.remove();for(const el of document.querySelectorAll('[data-sunset-inert]')){el.inert=false;el.removeAttribute('data-sunset-inert')}document.documentElement.classList.remove('website-sunset-open')}
+function close(){const o=document.getElementById('website-sunset');if(!o)return;o.remove();Array.prototype.forEach.call(document.querySelectorAll('[data-sunset-inert]'),el=>{el.inert=false;if(el.getAttribute('data-sunset-inert')==='aria')el.removeAttribute('aria-hidden');el.removeAttribute('data-sunset-inert')});document.documentElement.classList.remove('website-sunset-open')}
 function openPlay(installed){
  let ok=false;try{ok=installed?!!AndroidReader.openGooglePlayVersion():!!AndroidReader.openGooglePlayListing()}catch(e){ok=false}
  const box=document.querySelector('#website-sunset .ws-fallback');if(box)box.hidden=ok;
 }
 function copyLink(btn){
  const done=()=>{btn.textContent=t('copied')};
- try{if(navigator.clipboard?.writeText){navigator.clipboard.writeText(PLAY_WEB).then(done,fallback);return}}catch(e){}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(PLAY_WEB).then(done,fallback);return}}catch(e){}
  fallback();
  function fallback(){try{const a=document.createElement('textarea');a.value=PLAY_WEB;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}catch(e){}}
 }
@@ -69,16 +71,16 @@ function render(s,mode){
   if(a==='play')openPlay(!!s.playInstalled);else if(a==='copy')copyLink(b);else if(a==='later')close();
   else if(a==='backup'){try{window.exportAppBackup()}catch(err){}}
   else if(a==='retry'){b.disabled=true;try{AndroidReader.refreshWebsiteSunset()}catch(err){}setTimeout(()=>{b.disabled=false},4000)}});
- for(const el of document.body.children){if(el!==o&&!el.inert){el.inert=true;el.setAttribute('data-sunset-inert','')}}
+ Array.prototype.forEach.call(document.body.children,el=>{if(el!==o&&!el.inert){el.inert=true;const own=!el.hasAttribute('aria-hidden');if(own)el.setAttribute('aria-hidden','true');el.setAttribute('data-sunset-inert',own?'aria':'')}}) // aria-hidden too: older WebViews have no inert
  document.body.appendChild(o);document.documentElement.classList.add('website-sunset-open');
- requestAnimationFrame(()=>o.querySelector('#ws-title')?.focus({preventScroll:true}));
+ requestAnimationFrame(()=>{const h=o.querySelector('#ws-title');if(h)h.focus({preventScroll:true})});
 }
 function ready(){const h=document.documentElement,b=document.body;return !h.classList.contains('app-booting')&&!h.classList.contains('welcome-pending')&&!(b&&b.classList.contains('welcome-pending'))}
 function evaluate(){
  const s=read(),open=document.getElementById('website-sunset');
  if(!s){if(open)close();return}
  if(s.phase==='ended'&&s.block){if(!open||!open.classList.contains('ws-end'))render(s,'end');return}
- if(open?.classList.contains('ws-end'))close(); // the date was extended or the end cancelled
+ if(open&&open.classList.contains('ws-end'))close(); // the date was extended or the end cancelled
  if(!ready()||open)return;
  const today=localDay(),rec=readSeen();
  if(s.phase==='ended'){if(!rec||rec.endsAt!==s.endsAt||rec.day!==today||rec.mode!=='ended'){localStorage.setItem(SEEN,JSON.stringify({endsAt:s.endsAt,day:today,mode:'ended'}));render(s,'notice-ended')}return}
