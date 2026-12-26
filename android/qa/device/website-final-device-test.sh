@@ -114,9 +114,13 @@ refused(){ # refused APK CODE NAME LABEL -> the updater must not reach "ready"
   if [[ "$s" =~ ^(ready|permission)$ ]]; then echo "accepted"; elif [[ "$s" == error* ]]; then echo "refused ($s $reason)"; else echo "unclear (status '$s')"; fi
   [ "$(code)" = "$before" ] || bad "$label: installed version changed"
 }
+verdict(){ # verdict RESULT "what passed" "what failed": only "accepted" counts as accepted; no answer proves nothing
+  case "$1" in refused*) ok "$2: $1";; accepted) bad "$3";; *) bad "$2: NOT PROVEN, the phone gave no answer ($1)";; esac
+}
 files(){ alive; sh_ "cd $P && find . -type f | grep -E '^./(shared_prefs|databases|files)/' | grep -v '/website-sunset.xml$' | sort"; }
 data_kept(){ # data_kept LABEL
   local missing; files > "$T/now.txt"
+  [ -s "$T/now.txt" ] || { bad "$1: NOT PROVEN, the app's files could not be read (the phone gave no answer)"; return; }
   missing=$(comm -23 "$T/before.txt" "$T/now.txt")
   [ -z "$missing" ] && [ "$(sh_ cat $P/files/update-test-marker.txt)" = "keep-me" ] \
     && [ "$(js 'localStorage.getItem("updateTestMarker")')" = "keep-me" ] \
@@ -169,9 +173,9 @@ app_start 12; devtools || die "DevTools after 238"
 data_kept "after 238"; shot 1-after-238
 
 echo "=== attacker APKs offered to 238"
-r=$(refused "$T/attack-random239.apk" 239 3.1.77 "unknown key"); [[ "$r" == refused* ]] && ok "unknown key refused by the updater: $r" || bad "unknown key ACCEPTED by the updater"
+r=$(refused "$T/attack-random239.apk" 239 3.1.77 "unknown key"); verdict "$r" "unknown key refused by the updater" "unknown key ACCEPTED by the updater"
 r=$(refused "$T/attack-rot239.apk" 239 3.1.77 "test key rotated to another key")
-if [ "$API" -ge 28 ]; then [[ "$r" == refused* ]] && ok "rotation test key -> other key refused: $r" || bad "rotation to another key ACCEPTED on Android 9+"
+if [ "$API" -ge 28 ]; then verdict "$r" "rotation test key -> other key refused" "rotation to another key ACCEPTED on Android 9+"
 else note "rotation test key -> other key on API $API: $r (expected: Android 7-8 see only the test key, key rotation needs Android 9)"; fi
 
 if [ -s "$T/final239.apk" ]; then
@@ -182,7 +186,7 @@ if [ -s "$T/final239.apk" ]; then
     sh_ dumpsys package $PKG | grep -m3 -i -E "signatures|past" | sed 's/^/  /'
     r=$(refused "$T/attack-test240.apk" 240 3.1.78 "test key over 239")
     if [ "$API" -ge 28 ]; then
-      [[ "$r" == refused* ]] && ok "test-key APK over 239 refused by the updater: $r" || bad "test-key APK over 239 ACCEPTED by the updater"
+      verdict "$r" "test-key APK over 239 refused by the updater" "test-key APK over 239 ACCEPTED by the updater"
       adb install -r "$T/attack-test240.apk" > "$T/adb240.txt" 2>&1; alive
       if grep -q "INSTALL_FAILED" "$T/adb240.txt" && [ "$(code)" = 239 ]; then ok "test-key APK over 239 refused by Android: $(grep -o 'INSTALL_FAILED[A-Z_]*' "$T/adb240.txt" | head -1)"; else bad "test-key APK over 239 not refused by Android: $(tail -1 "$T/adb240.txt" | tr -d '\r') (version $(code))"; fi
     else note "test-key APK over 239 on API $API: $r (expected: no key rotation before Android 9)"; fi
