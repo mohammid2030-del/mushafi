@@ -7,7 +7,7 @@ T="$1"; LAB=com.mushafi.app.sunsetlab; APP=com.mushafi.app; fails=0
 ok(){ echo "PASS $*"; }; bad(){ echo "FAIL $*"; echo "::error::$*"; fails=$((fails+1)); }
 sh_(){ adb shell "$@" | tr -d '\r'; }
 tap(){ # tap the first on-screen element whose text contains $1, scrolling down up to 6 times
-  for i in 1 2 3 4 5 6 7; do
+  for i in $(seq 1 15); do
     sh_ uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull -q /sdcard/ui.xml "$T/ui.xml" > /dev/null 2>&1
     xy=$(python3 - "$T/ui.xml" "$1" <<'EOF'
 import re,sys,xml.etree.ElementTree as E
@@ -17,7 +17,8 @@ for n in E.parse(sys.argv[1]).iter('node'):
 EOF
 )
     [ -n "$xy" ] && { sh_ input tap $xy; sleep 2; return 0; }
-    sh_ input swipe 540 1600 540 700 300; sleep 1
+    read -r W H <<< "$(sh_ wm size | tail -1 | sed 's/.*: //; s/x/ /')"   # the AVD has no hardware profile: its screen is small
+    sh_ input swipe $((W/8)) $((H*3/4)) $((W/8)) $((H/4)) 400; sleep 1
   done
   echo "  on screen when «$1» was not found: $(sh_ dumpsys activity activities | grep -m1 mResumedActivity)"
   python3 -c "import sys,xml.etree.ElementTree as E;print('  texts:',[n.get('text') for n in E.parse(sys.argv[1]).iter('node') if n.get('text')][:25])" "$T/ui.xml" 2>&1 | head -3
