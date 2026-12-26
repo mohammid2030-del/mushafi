@@ -34,3 +34,13 @@ body>nav.glass-nav>button .hx-nav-ic{width:25px!important;height:25px!important;
 body.dark>nav.glass-nav>button .hx-nav-ic{filter:grayscale(.35) opacity(.7)}
 body>nav.glass-nav>button:is(.active,.nav-preview) .hx-nav-ic{filter:drop-shadow(0 2px 3px rgba(140,100,40,.35))}
 body.dark>nav.glass-nav>button:is(.active,.nav-preview) .hx-nav-ic{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+/* Large text (html.ts-l: the phone's size × the app's size ≥ 1.15; set by text-size.js). The bar keeps its five
+   sections. A label follows the text size up to 1.45× (system tab bars stop growing too), and a word longer than its
+   button is fitted to the button (19cqi) instead of running into its neighbour. The bar grows with its labels, and
+   the page gets the same extra room at its end so its last item still clears the bar. The default size is untouched:
+   none of this applies below 1.15. The rule names --uf itself, so text-size.js leaves it as written. */
+html.ts-l body>nav.glass-nav{height:auto!important;max-height:none!important}
+html.ts-l body>nav.glass-nav>button{container-type:inline-size;height:auto!important;min-height:61px}
+html.ts-l body>nav.glass-nav>button>span{font-size:min(calc(11px * var(--uf, 1) * min(var(--sys-up, 1), 1.45)), 19cqi)!important;line-height:1.2!important;max-width:100%}
+@media(max-width:370px){html.ts-l body>nav.glass-nav>button>span{font-size:min(calc(10px * var(--uf, 1) * min(var(--sys-up, 1), 1.45)), 19cqi)!important}}
+html.ts-l main::after{content:'';display:block;height:calc(16px * min(var(--sys-up, 1), 1.45))}
