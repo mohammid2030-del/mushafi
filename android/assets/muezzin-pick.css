@@ -33,3 +33,7 @@
 .mz-choose,.mz-play{-webkit-tap-highlight-color:transparent}.mz-choose:focus,.mz-play:focus{outline:none}
 .mz-check{color:var(--bg)}
 .mz-badge .ui-icon{color:var(--bg)!important}body.dark .mz-badge{background:var(--gold)!important}
+/* Large text (html.ts-l, text-size.js): the muezzin's name under the picture is a single word; it is shown whole and
+   the button grows to it, rather than being cut to «العفا…». */
+html.ts-l .mz-pick{width:auto;max-width:none}
+html.ts-l .mz-short{max-width:none;overflow:visible;text-overflow:clip}
