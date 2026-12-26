@@ -42,7 +42,8 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
         view.backgroundColor = currentBackground
 
         let controller = WKUserContentController()
-        controller.addUserScript(WKUserScript(source: BridgeScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        userScripts = controller
+        installUserScripts()
         controller.add(WeakScriptMessageHandler(bridge), name: BridgeScript.handlerName)
 
         let config = WKWebViewConfiguration()
@@ -148,8 +149,42 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
         bridge.viewDidDisappear()
     }
 
+    // MARK: - Text size (Dynamic Type)
+
+    /// WKWebView does not follow Dynamic Type by itself, so the page never grew with the user's text size.
+    /// The scale (body text at this size over the default 17 pt: 0.82 at xS, 1 at Large, 3.1 at AX5) is handed
+    /// to the page, which applies it with its own text size (text-size.js holds it to 0.85–2 for the interface).
+    private weak var userScripts: WKUserContentController?
+    private var publishedTextScale: CGFloat = 0
+
+    private var systemTextScale: CGFloat {
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traitCollection)
+        let value = scaled / 17
+        return value.isFinite && value > 0 ? value : 1
+    }
+
+    /// Bridge first, then the scale as the page will read it while it starts (kept current for reloads).
+    private func installUserScripts() {
+        guard let controller = userScripts else { return }
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(source: BridgeScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let scale = systemTextScale
+        publishedTextScale = scale
+        controller.addUserScript(WKUserScript(source: "window.MushafiSystemTextScale=\(Double(scale));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    private func publishTextScale() {
+        let scale = systemTextScale
+        guard abs(scale - publishedTextScale) > 0.001 else { return }
+        installUserScripts()
+        webView?.evaluateJavaScript("window.MushafiSystemTextScale=\(Double(scale));window.onMushafiTextScale&&window.onMushafiTextScale(\(Double(scale)))", completionHandler: nil)
+    }
+
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
+        if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            publishTextScale()
+        }
         if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle {
             callback("onNativeSystemThemeChanged", isSystemDark)
         }
