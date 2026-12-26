@@ -139,3 +139,7 @@ body.rc2-on .wx-chipT{bottom:auto;top:calc(82px + var(--app-safe-top,0px))}
 .wx-ib:has(.hx-dsvg){background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(255,250,238,.32));border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff}
 body.dark .wx-ib:has(.hx-dsvg){background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border-color:rgba(255,255,255,.13);box-shadow:0 10px 20px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
 .wx-ib .hx-dsvg{width:28px;height:28px}
+/* Large text (html.ts-l, text-size.js): the seven days take as many columns as fit at their full size and wrap to a
+   second row, instead of a fixed row wider than the phone (33px of sideways scroll at 200%). */
+html.ts-l .wx-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.8em),1fr));gap:12px 4px;justify-items:center}
+html.ts-l .wx-d{text-align:center}
