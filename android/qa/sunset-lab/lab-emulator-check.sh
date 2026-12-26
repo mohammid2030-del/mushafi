@@ -30,7 +30,7 @@ adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
 gh release download android-latest --repo "$GITHUB_REPOSITORY" -p Mushafi.apk -O "$T/current.apk" --clobber
 adb install -r "$T/current.apk" > /dev/null && ok "published 3.1.72 installed" || bad "3.1.72 did not install"
 sh_ monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 20; sh_ input keyevent HOME
-sh_ run-as $APP sh -c 'mkdir -p files && echo keep-me > files/lab-marker.txt'
+sh_ "echo keep-me > /data/data/$APP/files/lab-marker.txt"   # 3.1.72 is a release build: run-as refuses it, adb root does not
 sh_ "cd /data/data/$APP && find . -type f ! -path './cache/*' ! -path './app_webview/*' ! -path './code_cache/*' | sort" > "$T/app-before.txt"
 
 adb install -r "$T/sunset-lab.apk" > /dev/null && ok "lab installed" || bad "lab did not install"
@@ -60,7 +60,7 @@ crash=$(sh_ logcat -d -b crash | grep -A3 "Process: $LAB" | head -8)
 sh_ logcat -d | grep -iE "firebase|FirebaseInstallations|identitytoolkit" | grep -i "$LAB\|error\|fail" | head -5 | sed 's/^/  firebase log: /'
 
 sh_ "cd /data/data/$APP && find . -type f ! -path './cache/*' ! -path './app_webview/*' ! -path './code_cache/*' | sort" > "$T/app-after.txt"
-[ "$(sh_ run-as $APP cat files/lab-marker.txt)" = "keep-me" ] && [ -z "$(comm -23 "$T/app-before.txt" "$T/app-after.txt")" ] \
+[ "$(sh_ cat /data/data/$APP/files/lab-marker.txt)" = "keep-me" ] && [ -z "$(comm -23 "$T/app-before.txt" "$T/app-after.txt")" ] \
   && ok "3.1.72 untouched: marker and all $(wc -l < "$T/app-before.txt") files still there" || bad "3.1.72 data changed: $(comm -23 "$T/app-before.txt" "$T/app-after.txt")"
 sh_ ls /data/data/$APP/shared_prefs/website-sunset.xml > /dev/null 2>&1 && bad "3.1.72 got an end date" || ok "3.1.72 has no end date stored"
 [ "$(sh_ dumpsys package $APP | grep -m1 versionCode | grep -o 'versionCode=[0-9]*')" = "versionCode=222" ] && ok "3.1.72 still version 222" || bad "3.1.72 version changed"
