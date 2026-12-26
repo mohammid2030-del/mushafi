@@ -172,19 +172,42 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # Emulator 37.3.10 crashes on the Android 14-16 images a few minutes into the test (it leaves emu-crash-37.3.10.db;
+      # the runner still had 14 GB free). Those runners use the newest stable emulator of the 36 line instead.
+      - name: Emulator build for Android 14+ (newest stable 36.x)
+        id: emu
+        if: matrix.api >= 34
+        run: |
+          set -e
+          curl -sSfL --retry 4 https://dl.google.com/android/repository/repository2-3.xml -o "$RUNNER_TEMP/repo.xml"
+          build=$(python3 - "$RUNNER_TEMP/repo.xml" <<'PY'
+          import re, sys
+          s = open(sys.argv[1]).read(); best = None
+          for b in re.findall(r'<remotePackage path="emulator">(.*?)</remotePackage>', s, re.S):
+              if 'channel-0' not in b: continue
+              v = re.search(r'<major>(\d+)</major>\s*<minor>(\d+)</minor>\s*<micro>(\d+)</micro>', b)
+              u = re.search(r'emulator-linux_x64-(\d+)\.zip', b)
+              if v and u and v.group(1) == '36':
+                  k = tuple(map(int, v.groups()))
+                  if not best or k > best[0]: best = (k, u.group(1))
+          print(best[1] if best else '')
+          PY
+          )
+          [ -n "$build" ] || { echo "::error::no stable 36.x emulator listed"; exit 1; }
+          echo "build=$build" >> "$GITHUB_OUTPUT"; echo "emulator build $build"
       - name: Device test - API ${{ matrix.api }}
         id: dev
         continue-on-error: true
         timeout-minutes: 45
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: "${{ matrix.api >= 34 && '4096M' || '2048M' }}", disk-size: "${{ matrix.api >= 34 && '8G' || '' }}", disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot${{ matrix.api >= 34 && ' -feature -Vulkan' || '' }}", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
+        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: "${{ matrix.api >= 34 && '4096M' || '2048M' }}", disk-size: "${{ matrix.api >= 34 && '8G' || '' }}", disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot${{ matrix.api >= 34 && ' -feature -Vulkan' || '' }}", emulator-build: "${{ steps.emu.outputs.build }}", script: "bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
       - name: Device test - end-date screens only, fresh emulator (API ${{ matrix.api }})
         id: short
         if: always() && matrix.api >= 34
         continue-on-error: true
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
-        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disk-size: 8G, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -feature -Vulkan", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
+        with: {api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, cores: 3, ram-size: 4096M, disk-size: 8G, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -feature -Vulkan", emulator-build: "${{ steps.emu.outputs.build }}", script: "SUNSET_ONLY=1 bash android/qa/device/website-final-device-test.sh ${{ runner.temp }} ${{ matrix.api }}"}
       - name: Device test results
         if: always()
         run: |
