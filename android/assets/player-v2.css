@@ -141,3 +141,11 @@ body.pv-on .full-surah-mini{display:none!important}
 
 /* a repaint (pause/resume, next surah) changes the card in place without replaying its entrance */
 .pv-hero.pv-still{animation:none!important}
+/* Large text (html.ts-l, text-size.js). The reciters row scrolls sideways, so a reciter takes the room its name needs:
+   the 88px column grows with the phone's scale instead of the name spilling into its neighbours, and «قارئك» sits
+   under the picture, in the column, instead of over the name. The live cards grow with their text: the photo stays
+   behind, «مباشر» keeps the top corner and the title starts below it instead of being drawn over it. */
+html.ts-l .pv-reader{width:calc(88px * var(--sys-up, 1) * var(--uf, 1))}
+html.ts-l .pv-reader em{position:static;margin-top:-14px}
+html.ts-l .pv-lives .rh-live{height:auto;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+html.ts-l .pv-lives .rh-live-text{position:relative;inset:auto;padding:calc(22px + 22px * var(--sys-up, 1)) 12px 11px!important}
