@@ -59,6 +59,10 @@ jobs:
           if "$BT/aapt2" dump strings "$A" | grep -qF "$real"; then echo "::error::the real Firebase key is in the lab APK"; exit 1; fi
           echo "Firebase in the lab: key and project have no project behind them; the real key is not in the APK"
           "$BT/apksigner" verify --print-certs "$A" | grep -m1 "certificate SHA-256"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Isolation check on an emulator (Android 11) - lab next to the published 3.1.72
         uses: reactivecircus/android-emulator-runner@v2
         with:
