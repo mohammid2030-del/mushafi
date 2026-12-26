@@ -578,3 +578,9 @@ html[lang=en] .sec-head h2,html[lang=tr] .sec-head h2,html[lang=fr] .sec-head h2
 .made-av{width:1.75rem;height:1.75rem;border-radius:50%;background:linear-gradient(#f3dfaa,#c9a24a);color:#2a1f08;display:grid;place-items:center;font-weight:800;font-size:.85rem}
 .made-dot{opacity:.5}
 .foot .made-dua{font-size:var(--t-xs);opacity:.6;margin-top:-.4rem}
+
+/* QR code for /get under the store buttons, on computers only (a phone is already where the app goes). */
+.dl-qr{display:none;margin-top:1.4rem;padding:.9rem;border-radius:1.1rem;background:rgba(255,255,255,.06);border:1px solid rgba(232,207,150,.22);text-align:center}
+.dl-qr img{width:8.5rem;height:8.5rem;margin-inline:auto;border-radius:.5rem;background:#fff;image-rendering:pixelated}
+.dl-qr figcaption{margin-top:.55rem;color:rgba(244,236,218,.7);font-size:var(--t-xs);max-width:15rem}
+@media (hover:hover) and (pointer:fine) and (min-width:48rem){.dl-qr{display:block}}

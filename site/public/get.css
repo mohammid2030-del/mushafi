@@ -1,0 +1,60 @@
+/* مصحفي — /get. Same identity as the website (cream and gold by day, night and gold in dark mode). All sizes are in rem
+   or follow the text, so the system font size and display size enlarge the page instead of breaking it. */
+@font-face{font-family:UI;src:url(/fonts/ui.woff) format("woff");font-weight:100 900;font-display:swap}
+@font-face{font-family:Ethiopic;src:url(/fonts/ethiopic.ttf) format("truetype");font-display:swap}
+:root{
+  color-scheme:light dark;
+  --bg:radial-gradient(48rem 28rem at 50% 0%,rgba(214,176,96,.22),transparent 70%),linear-gradient(180deg,#fbf6ea,#f3ead6);
+  --bgc:#f3ead6;--ink:#231a0b;--muted:#6e5f45;--gold:#c9a24a;--gold3:#8a6a2c;--card:#fffdf8;--line:rgba(60,44,18,.14);
+  --chip:rgba(201,162,74,.08);--chipOn:linear-gradient(180deg,#f0d9a2,#c9a24a)
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:radial-gradient(48rem 28rem at 50% 0%,rgba(214,176,96,.16),transparent 70%),linear-gradient(180deg,#0e0b07,#17120a 70%,#21190d);
+  --bgc:#17120a;--ink:#f4ecda;--muted:rgba(244,236,218,.7);--gold3:#e8cf96;--card:rgba(255,255,255,.05);--line:rgba(232,207,150,.22);--chip:rgba(255,255,255,.05)
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;min-height:100%;background:var(--bg);background-color:var(--bgc);background-attachment:fixed}
+body{min-height:100vh;min-height:100svh;font-family:UI,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:1rem;line-height:1.7;
+  color:var(--ink);-webkit-font-smoothing:antialiased}
+html[lang=am] body{font-family:UI,Ethiopic,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:.4rem}
+img{display:block;max-width:100%;height:auto}
+
+.g{width:min(30rem,100% - 2.5rem);margin-inline:auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:max(2.5rem,env(safe-area-inset-top)) 0 max(2.5rem,env(safe-area-inset-bottom))}
+.g-icon{width:5.5rem;height:5.5rem;border-radius:1.3rem;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1rem 2.2rem rgba(80,55,10,.28),0 0 3.5rem rgba(201,162,74,.3)}
+.g-name{margin-top:1.1rem;font-size:clamp(1.75rem,1.4rem + 1.6vw,2.4rem);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.g-name span{font-weight:600}
+.g-name span:first-child{color:var(--gold);font-weight:300;margin-inline:.15em}
+.g-tag{margin-top:.25rem;color:var(--muted);font-size:1.0625rem}
+.g-free{display:inline-flex;align-items:center;gap:.5rem;margin-top:1rem;padding:.3rem 1rem;border-radius:1.2em;font-weight:700;font-size:.9375rem;
+  color:var(--gold3);background:var(--chip);border:1px solid rgba(201,162,74,.4)}
+.g-dot{width:.5rem;height:.5rem;flex:none;border-radius:50%;background:var(--gold)}
+.g-status{min-height:1.7em;margin-top:1.4rem;color:var(--muted);font-size:.9375rem}
+.g-status:empty{min-height:0;margin-top:.6rem}
+
+/* Store badges: the same height, side by side while they fit, one under the other when the text is large. */
+.g-stores{display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem;margin-top:.6rem;width:100%}
+.g-badge{display:block;border-radius:.6rem;transition:transform .2s}
+.g-badge img{height:3.4rem;width:auto;max-width:100%}
+.g-badge:hover{transform:translateY(-2px)}
+.g-badge:active{transform:scale(.97)}
+.g-note{margin-top:1rem;padding:.75rem 1rem;border-radius:1rem;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:.875rem;line-height:1.75}
+
+.g-site{display:inline-flex;align-items:center;justify-content:center;min-height:2.9rem;margin-top:1.4rem;padding:.5rem 1.4rem;border-radius:999px;
+  font-weight:700;font-size:.9375rem;color:#2a1f08;background:var(--chipOn);box-shadow:0 .35rem 1.1rem rgba(201,162,74,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+
+/* QR code: for a computer, to carry the link to the phone. */
+.g-qr{display:none;margin-top:1.6rem;padding:1rem;border-radius:1.2rem;background:var(--card);border:1px solid var(--line)}
+.g-qr img{width:9rem;height:9rem;margin-inline:auto;border-radius:.5rem;image-rendering:pixelated;background:#fff}
+.g-qr figcaption{margin-top:.6rem;color:var(--muted);font-size:.8125rem;max-width:16rem}
+html.is-desktop .g-qr{display:block}
+@media (hover:hover) and (pointer:fine) and (min-width:48rem){.g-qr{display:block}}
+html.is-android .g-qr,html.is-ios .g-qr{display:none}
+
+.g-langs{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin-top:2rem}
+.lang-tile{font:inherit;font-size:.8125rem;line-height:1.5;padding:.3rem .8rem;min-height:2.25rem;border-radius:999px;cursor:pointer;
+  color:var(--muted);background:var(--chip);border:1px solid var(--line)}
+.lang-tile.on{color:#2a1f08;background:var(--chipOn);border-color:transparent;font-weight:700}
+@media (prefers-reduced-motion:reduce){.g-badge{transition:none}}
