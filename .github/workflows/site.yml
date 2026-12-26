@@ -32,4 +32,10 @@ jobs:
           echo "--- api/world"; curl -fsS "$URL/api/world" | head -c 600; echo
           echo "--- api/where"; curl -sS "$URL/api/where" | head -c 300; echo
           curl -sS -o /dev/null -w "appstore %{http_code} -> %{redirect_url}\n" "$URL/go/appstore"
-          curl -sS -I "$URL/download/android" | grep -i "^location"; curl -sS -IL "$URL/download/android" | grep -iE "^HTTP|content-length"
+          curl -sS -o /dev/null -w "play %{http_code} -> %{redirect_url}\n" "$URL/go/play"
+          echo "--- /get"
+          curl -sS -o /dev/null -w "android %{redirect_url}\n" -A "Mozilla/5.0 (Linux; Android 14; SM-S928B) Mobile" "$URL/get"
+          curl -sS -o /dev/null -w "iphone %{redirect_url}\n" -A "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile" "$URL/get"
+          curl -sS -o /dev/null -w "other %{redirect_url}\n" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" "$URL/get"
+          curl -sS -o /dev/null -w "old apk link -> %{redirect_url}\n" "$URL/download/android"
+          curl -fsS -o /dev/null -w "app-update %{http_code}\n" "$URL/api/app-update"

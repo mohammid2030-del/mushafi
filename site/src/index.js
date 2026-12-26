@@ -1,16 +1,8 @@
-// مصحفي — public website on Cloudflare Workers (static assets + the Android download).
+// مصحفي — public website on Cloudflare Workers (static assets, store links, and the APK for the in-app updater of installs from the website).
 import { DurableObject } from 'cloudflare:workers';
 const APK = 'https://github.com/mohammid2030-del/mushafi/releases/download/android-latest/Mushafi.apk';
 // Update manifest for the in-app updater (written by the Publish APK workflow next to the APK).
 const MANIFEST = 'https://github.com/mohammid2030-del/mushafi/releases/download/android-latest/app-update.json';
-
-// /download/android redirects to a URL that names the current build, so phones never reuse an old cached file.
-async function currentBuild() {
-  const head = await fetch(APK, { redirect: 'manual', cf: { cacheTtl: 0 } });
-  const loc = head.headers.get('location') || '';
-  const m = loc.match(/\/(\d{6,})\?|\/(\d{6,})$|releases\/assets\/(\d+)|\/([0-9a-f-]{36})\?/i);
-  return m ? (m[1] || m[2] || m[3] || m[4]) : String(Date.now());
-}
 
 async function serveApk(request) {
   const upstream = await fetch(APK, { redirect: 'follow', cf: { cacheTtl: 0 } });
@@ -48,6 +40,20 @@ export class WorldStats extends DurableObject {
 const WORLD_SINCE = '2026-11-13';
 const APPLE_SINCE = '2026-11-25';
 const APP_STORE = 'https://apps.apple.com/app/id6832528924';
+// Google Play listing of the store build (applicationId com.mohammedasif.mushafi). com.mushafi.app on Play is someone
+// else's app: the website's APK uses that id, the store build does not.
+const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.mohammedasif.mushafi';
+
+// /get: one link to share. Android opens Google Play, an Apple device (iPhone, iPad, Mac) the App Store, anything
+// else the website. iPadOS Safari presents itself as a Mac, so iPads land on the App Store too.
+function storeFor(request) {
+  const ua = request.headers.get('user-agent') || '';
+  const platform = (request.headers.get('sec-ch-ua-platform') || '').replace(/"/g, '');
+  if (/android/i.test(ua) || platform === 'Android') return 'play';
+  if (/iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(ua) || platform === 'iOS' || platform === 'macOS') return 'apple';
+  return '';
+}
+const redirectTo = (location) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store', vary: 'user-agent, sec-ch-ua-platform' } });
 const WORLD_BASE = { US: 6800, SA: 4330, NL: 1800, SG: 1140, GB: 845, DE: 667, BE: 652, AU: 628, HK: 518, CA: 455, FR: 449, QA: 328,
   CH: 321, PS: 320, JP: 295, PL: 291, YE: 285, TH: 251, EG: 232, BR: 213, IQ: 187, TR: 165, BD: 151, DZ: 151, MA: 150, SE: 149,
   CN: 98, KR: 98, FI: 97, IE: 89, SD: 63, ID: 60, IN: 49, LY: 37, AF: 36, TW: 30, SY: 27, RU: 27, OM: 23, UA: 18, RO: 14, LT: 13,
@@ -105,21 +111,26 @@ export default {
         headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }
       });
     }
-    if (url.hostname === 'mushafiapp.com' && url.pathname !== '/api/world' && url.pathname !== '/go/appstore' && !url.pathname.startsWith('/sig/')) worldCount(env, ctx, 'v', request);
+    const isGet = url.pathname === '/get' || url.pathname === '/get/';
+    if (url.hostname === 'mushafiapp.com' && url.pathname !== '/api/world' && url.pathname !== '/go/appstore' && url.pathname !== '/go/play' && !isGet && !url.pathname.startsWith('/sig/')) worldCount(env, ctx, 'v', request);
     if (url.pathname === '/api/world') return worldData(env, ctx);
     // The site's App Store button passes through here once, so each tap is counted for its country.
     if (url.pathname === '/go/appstore') {
       if (request.method === 'GET') worldCount(env, ctx, 'a', request);
       return new Response(null, { status: 302, headers: { location: APP_STORE, 'cache-control': 'no-store' } });
     }
+    if (url.pathname === '/go/play') return redirectTo(PLAY_STORE);
+    if (isGet) {
+      const store = storeFor(request);
+      if (store === 'apple' && request.method === 'GET') worldCount(env, ctx, 'a', request);
+      return redirectTo(store === 'play' ? PLAY_STORE : store === 'apple' ? APP_STORE : 'https://mushafiapp.com/');
+    }
     // One public address: the old workers.dev link and www both move to mushafiapp.com.
     if (url.hostname !== 'mushafiapp.com' && url.hostname !== 'localhost') {
       return Response.redirect('https://mushafiapp.com' + url.pathname + url.search, 301);
     }
-    if (url.pathname === '/download/android' || url.pathname === '/download/android/') {
-      const build = await currentBuild();
-      return new Response(null, { status: 302, headers: { location: `/download/android/${build}/Mushafi.apk`, 'cache-control': 'no-store' } });
-    }
+    // The website no longer hands out the APK: its old download links (shared or bookmarked) open Google Play.
+    if (url.pathname === '/download/android' || url.pathname.startsWith('/download/android/')) return redirectTo(PLAY_STORE);
     // In-app updater: latest release metadata (version, size, sha256, notes).
     if (url.pathname === '/api/app-update') {
       const up = await fetch(MANIFEST, { redirect: 'follow', cf: { cacheTtl: 0 } });
@@ -131,11 +142,6 @@ export default {
       const res = await serveApk(request);
       if (res && request.method === 'GET') worldCount(env, ctx, 'u', request);
       return res || new Response('Not found', { status: 404 });
-    }
-    if (url.pathname.startsWith('/download/android/')) {
-      const res = await serveApk(request);
-      if (res && request.method === 'GET') worldCount(env, ctx, 'd', request);
-      return res || Response.redirect(url.origin + '/#download', 302);
     }
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
