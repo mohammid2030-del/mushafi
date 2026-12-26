@@ -19,6 +19,8 @@ EOF
     [ -n "$xy" ] && { sh_ input tap $xy; sleep 2; return 0; }
     sh_ input swipe 540 1600 540 700 300; sleep 1
   done
+  echo "  on screen when «$1» was not found: $(sh_ dumpsys activity activities | grep -m1 mResumedActivity)"
+  python3 -c "import sys,xml.etree.ElementTree as E;print('  texts:',[n.get('text') for n in E.parse(sys.argv[1]).iter('node') if n.get('text')][:25])" "$T/ui.xml" 2>&1 | head -3
   return 1
 }
 labprefs(){ sh_ cat /data/data/$LAB/shared_prefs/$1.xml 2>/dev/null; }
@@ -27,7 +29,7 @@ adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
 gh release download android-latest --repo "$GITHUB_REPOSITORY" -p Mushafi.apk -O "$T/current.apk" --clobber
 adb install -r "$T/current.apk" > /dev/null && ok "published 3.1.72 installed" || bad "3.1.72 did not install"
 sh_ monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 20; sh_ input keyevent HOME
-sh_ run-as $APP sh -c 'echo keep-me > files/lab-marker.txt'
+sh_ run-as $APP sh -c 'mkdir -p files && echo keep-me > files/lab-marker.txt'
 sh_ "cd /data/data/$APP && find . -type f ! -path './cache/*' ! -path './app_webview/*' ! -path './code_cache/*' | sort" > "$T/app-before.txt"
 
 adb install -r "$T/sunset-lab.apk" > /dev/null && ok "lab installed" || bad "lab did not install"
@@ -36,7 +38,7 @@ sh_ pm list packages | grep -q "^package:$APP$" && sh_ pm list packages | grep -
 sh_ pm grant $LAB android.permission.POST_NOTIFICATIONS > /dev/null 2>&1; true
 
 sh_ logcat -c
-sh_ am start -n $LAB/com.mushafi.app.SunsetLabActivity > /dev/null; sleep 5
+sh_ input keyevent 82; sh_ am start -W -n $LAB/com.mushafi.app.SunsetLabActivity | grep -E 'Status|Activity|Error'; sleep 5
 tap "انتهت المهلة" || bad "button «انتهت المهلة» not found"
 labprefs website-sunset | grep -q '&quot;enabled&quot;:true' && ok "panel set an end date in the lab's own storage" || bad "end date not stored: $(labprefs website-sunset | head -c 300)"
 tap "أطلق التنبيهات" || bad "button for the alerts not found"; sleep 8
