@@ -60,6 +60,23 @@
       st.setProperty(p, form(v, p), pr);
       written.push([st, p, v, pr, false]);
     }
+    if (!st.getPropertyValue('font-size')) fontRule(st);
+  }
+  /* A «font:» shorthand that holds a var() (font: 500 12.5px/1.4 var(--ui-font)) does not expose font-size to the
+     page, so the rule above never sees it: 142 rules in 33 sheets (home quick icons, «كل المواقيت», the dhikr reader's
+     labels…). Under 3.1.75 the WebView's textZoom still enlarged them; now that the page applies the phone's scale
+     itself, they take it here: the size, and a px line height, inside the shorthand. They take the phone's scale
+     only, not the chosen size, exactly as before (they never followed it), so at the phone's normal size they are
+     left untouched and look as they always did. */
+  // the size, then an optional «/ line-height» (px, rem, a plain number or normal); only px and rem are scaled
+  const FONT_SIZE = /(^|\s)((?:\d*\.)?\d+(?:px|rem))(?:\s*\/\s*((?:\d*\.)?\d+(?:px|rem)?|normal))?(?=\s)/;
+  const fontForm = v => v.replace(FONT_SIZE, (m, a, fs, lh) => `${a}calc(${sysOf(fs, 16)})${lh ? ' / ' + (SIZE.test(lh) ? `calc(${sysOf(lh, 24)})` : lh) : ''}`);
+  function fontRule(st) {
+    const v = st.getPropertyValue('font');
+    if (!v || !v.includes('var(') || v.includes('--sys-up') || !FONT_SIZE.test(v)) return;
+    const pr = st.getPropertyPriority('font');
+    if (withSys) st.setProperty('font', fontForm(v), pr);
+    written.push([st, 'font', v, pr, 'font']);
   }
   /* The reader's own sheets (KEEP) also style things seen outside the Mushaf (the reciter picker, the verse sheet):
      they take the phone's scale alone, never the chosen size, and keep their breakpoints. While reading, the
@@ -73,10 +90,11 @@
       if (withSys) st.setProperty(p, keepForm(v, p), pr);
       written.push([st, p, v, pr, true]);
     }
+    if (!st.getPropertyValue('font-size')) fontRule(st);
   }
   function useSys() {
     if (withSys) return; withSys = true;
-    for (const [st, p, v, pr, keep] of written) { try { st.setProperty(p, keep ? keepForm(v, p) : form(v, p), pr); } catch (e) {} }
+    for (const [st, p, v, pr, keep] of written) { try { st.setProperty(p, keep === 'font' ? fontForm(v) : keep ? keepForm(v, p) : form(v, p), pr); } catch (e) {} }
     for (const sh of keepLater) { try { if (sh.cssRules) walkKeep(sh.cssRules); } catch (e) {} }
     keepLater.clear();
   }
@@ -116,6 +134,13 @@
     for (const sh of document.styleSheets) sweepSheet(sh, f);
   }
   const uf = k => +(F[k] / BASE).toFixed(4);
+  /* Text that no rule sizes inherits the browser's 16px from body (no stylesheet gives body a size). textZoom used
+     to enlarge it with everything else; it takes the phone's scale here, on body itself, and only while that scale
+     is not 1, so at the normal size body is exactly as before. */
+  function bodySize() {
+    const b = document.body; if (!b) return;
+    if (sys !== 1) b.style.setProperty('font-size', `calc(${sysOf('16px', 16)})`); else b.style.removeProperty('font-size');
+  }
   function apply(k) {
     root.style.setProperty('--uf', String(uf(k)));
     root.style.setProperty('--sys-up', String(Math.max(1, sys)));
@@ -124,8 +149,10 @@
     const e = sys * F[k];
     root.classList.toggle('ts-l', e >= 1.15); root.classList.toggle('ts-xl', e >= 1.4); root.classList.toggle('ts-xxl', e >= 1.75);
     sweep(F[k] * sys);
+    bodySize();
   }
   apply(get());
+  document.addEventListener('DOMContentLoaded', bodySize);
   // stylesheets further down the page, and those added later, are taken in as they arrive
   document.addEventListener('DOMContentLoaded', () => sweep(F[get()] * sys));
   addEventListener('load', () => sweep(F[get()] * sys));
