@@ -14,285 +14,147 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/ui.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/fonts/Amiri-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="apple-itunes-app" content="app-id=6832528924">
-<link rel="stylesheet" href="/style.css?v=1226a">
+<link rel="stylesheet" href="/home.css?v=1227a">
 </head>
 <body>
+<div id="progress"></div>
+<header id="hdr"><div class="wrap hbar">
+<a class="brand" href="#hero" aria-label="مصحفي"><img src="/img/app-icon.webp" alt="" width="40" height="40"><b>مصحفي</b></a>
+<nav class="main" aria-label="أقسام الصفحة"><a href="#sky">سماء يومك</a><a href="#new">الجديد</a><a href="#mushaf">المصحف</a><a href="#tasbeeh">المسبحة</a><a href="#devices">الأجهزة</a></nav>
+<div class="hend">
+<div class="lang" id="lang">
+<button class="lang-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اللغة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg><span id="langCur">العربية</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+<ul class="lang-menu" id="langMenu" role="listbox" aria-label="اللغة" hidden>
+<li role="option" data-lang="ar" lang="ar" dir="rtl"><b>العربية</b><small>Arabic</small></li>
+<li role="option" data-lang="en" lang="en" dir="ltr"><b>English</b><small>English</small></li>
+<li role="option" data-lang="ur" lang="ur" dir="rtl"><b>اردو</b><small>Urdu</small></li>
+<li role="option" data-lang="bn" lang="bn" dir="ltr"><b>বাংলা</b><small>Bengali</small></li>
+<li role="option" data-lang="tr" lang="tr" dir="ltr"><b>Türkçe</b><small>Turkish</small></li>
+<li role="option" data-lang="fr" lang="fr" dir="ltr"><b>Français</b><small>French</small></li>
+<li role="option" data-lang="ru" lang="ru" dir="ltr"><b>Русский</b><small>Russian</small></li>
+<li role="option" data-lang="am" lang="am" dir="ltr"><b>አማርኛ</b><small>Amharic</small></li>
+</ul></div>
+<a class="cta" href="#download">حمّل مجانًا</a></div>
+</div></header>
 
-<header class="nav" id="nav">
-  <div class="wrap nav-in">
-    <a class="brand" href="#top" aria-label="مصحفي">
-      <img src="/img/icon.webp?v=1121e" alt="" width="40" height="40">
-      <span><b>مصحفي</b><small>قرآن، ذكر، طمأنينة</small></span>
-    </a>
-    <nav class="links" aria-label="أقسام الموقع">
-      <a href="#features">المزايا</a>
-      <a href="#fajr">صحبة الفجر</a>
-      <a href="#sky">السماء</a>
-      <a href="#download">التحميل</a>
-    </nav>
-    <div class="nav-end">
-      <div class="lang" id="lang">
-        <button class="lang-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="اللغة">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
-          <span id="langCur">العربية</span>
-          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-        </button>
-        <ul class="lang-menu" id="langMenu" role="listbox" aria-label="اللغة" hidden>
-          <li role="option" data-lang="ar" lang="ar" dir="rtl"><b>العربية</b><small>Arabic</small></li>
-          <li role="option" data-lang="en" lang="en" dir="ltr"><b>English</b><small>English</small></li>
-          <li role="option" data-lang="ur" lang="ur" dir="rtl"><b>اردو</b><small>Urdu</small></li>
-          <li role="option" data-lang="bn" lang="bn" dir="ltr"><b>বাংলা</b><small>Bengali</small></li>
-          <li role="option" data-lang="tr" lang="tr" dir="ltr"><b>Türkçe</b><small>Turkish</small></li>
-          <li role="option" data-lang="fr" lang="fr" dir="ltr"><b>Français</b><small>French</small></li>
-          <li role="option" data-lang="ru" lang="ru" dir="ltr"><b>Русский</b><small>Russian</small></li>
-          <li role="option" data-lang="am" lang="am" dir="ltr"><b>አማርኛ</b><small>Amharic</small></li>
-        </ul>
-      </div>
-      <a class="btn btn-gold nav-cta" href="#download">حمّل التطبيق</a>
-    </div>
-  </div>
-</header>
-
-<main id="top">
-
-<!-- ═══ HERO: a live sky that follows the visitor's time, like the app ═══ -->
-<section class="hero" id="hero" data-phase="day">
-  <div class="sky" aria-hidden="true">
-    <div class="sky-layer s-night"></div><div class="sky-layer s-dawn"></div><div class="sky-layer s-day"></div><div class="sky-layer s-dusk"></div>
-    <div class="stars"></div>
-    <div class="orb"></div>
-    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
-    <div class="hero-fade"></div>
-  </div>
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      <p class="kicker reveal"><span class="dot"></span><span id="phaseLabel" data-noi18n>السماء الآن كما في التطبيق</span></p>
-      <h1 class="reveal">مصحفي</h1>
-      <p class="tagline reveal">قرآنك، وطمأنينة يومك.</p>
-      <p class="lead reveal">المصحف كاملًا دون إنترنت، ومواقيت الصلاة بأذان تختاره، والأذكار والتلاوات والكتب — في تطبيق واحد هادئ، مجاني، وبدون إعلانات.</p>
-      <div class="stores reveal">
-        <a class="store store-apple" href="/go/appstore" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.2 1.8-3.27 1.88-3.32-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.47-.03-.01-2.3-.88-2.29-3.5ZM14.2 6.13c.6-.74 1.01-1.75.9-2.77-.87.04-1.93.58-2.55 1.31-.56.65-1.05 1.69-.92 2.69.97.07 1.96-.49 2.57-1.23Z"/></svg>
-          <span><small>متوفر الآن على</small><b>App Store</b></span>
-        </a>
-        <a class="store store-play" href="/go/play" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34d399" d="M3.6 2.2 13.3 12l-9.7 9.8c-.36-.2-.6-.6-.6-1.1V3.3c0-.5.24-.9.6-1.1Z"/><path fill="#60a5fa" d="m16.6 8.7-3.3 3.3-9.7-9.8c.27-.15.6-.17.93 0l12.07 6.5Z"/><path fill="#f87171" d="m16.6 15.3-12.07 6.5c-.33.17-.66.15-.93 0l9.7-9.8 3.3 3.3Z"/><path fill="#fbbf24" d="m20.4 10.6-3.8-1.9-3.3 3.3 3.3 3.3 3.8-1.9c.95-.52.95-2.28 0-2.8Z"/></svg>
-          <span><small>متوفر الآن على</small><b>Google Play</b></span>
-        </a>
-      </div>
-    </div>
-    <div class="showcase">
-      <div class="dv-stage" id="dvStage">
-        <div class="dv dv-ipad"><i class="hw tb1" aria-hidden="true"></i><i class="hw tb2" aria-hidden="true"></i><div class="glass"><img data-shot="ipad" data-light="ipad" data-dark="ipad-dark" src="/img/ipad.webp?v=1121e" alt="مصحفي على الآيباد" width="1400" height="1050"><span class="cam" aria-hidden="true"></span></div></div>
-        <div class="dv dv-duo"><i class="hw tb1" aria-hidden="true"></i><i class="hw tb2" aria-hidden="true"></i><div class="glass"><img data-shot="duo" data-light="duo-light" data-dark="duo" src="/img/duo.webp?v=1121e" alt="مصحفي على آيفون Duo" width="1400" height="985"><span class="cam" aria-hidden="true"></span><span class="crease" aria-hidden="true"></span></div></div>
-        <div class="dv dv-ph dv-ph1"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="mushaf-dark" data-light="mushaf" data-dark="mushaf-dark" src="/img/mushaf-dark.webp?v=1121e" alt="المصحف على الآيفون" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-        <div class="dv dv-ph dv-ph2"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="home-morning" data-light="home-morning" data-dark="home-night" src="/img/home-morning.webp?v=1121e" alt="الرئيسية على الآيفون" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-      </div>
-      <div class="dock reveal">
-        <div class="dv-theme" role="group" aria-label="المظهر">
-          <button type="button" class="dv-mode" data-mode="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></svg>فاتح</button>
-          <button type="button" class="dv-mode" data-mode="dark" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/></svg>داكن</button>
-        </div>
-        <span class="dock-sep" aria-hidden="true"></span>
-        <div class="dock-langs"><span class="dv-lh">يدعم ٨ لغات</span>
-          <div class="dv-flags">
-            <button type="button" class="dv-flag" data-lang="ar"><span class="fl" aria-hidden="true">🇸🇦</span><span lang="ar">العربية</span></button>
-            <button type="button" class="dv-flag" data-lang="en"><span class="fl" aria-hidden="true">🇬🇧</span><span lang="en">English</span></button>
-            <button type="button" class="dv-flag" data-lang="ur"><span class="fl" aria-hidden="true">🇵🇰</span><span lang="ur">اردو</span></button>
-            <button type="button" class="dv-flag" data-lang="bn"><span class="fl" aria-hidden="true">🇧🇩</span><span lang="bn">বাংলা</span></button>
-            <button type="button" class="dv-flag" data-lang="tr"><span class="fl" aria-hidden="true">🇹🇷</span><span lang="tr">Türkçe</span></button>
-            <button type="button" class="dv-flag" data-lang="fr"><span class="fl" aria-hidden="true">🇫🇷</span><span lang="fr">Français</span></button>
-            <button type="button" class="dv-flag" data-lang="ru"><span class="fl" aria-hidden="true">🇷🇺</span><span lang="ru">Русский</span></button>
-            <button type="button" class="dv-flag" data-lang="am"><span class="fl" aria-hidden="true">🇪🇹</span><span lang="am">አማርኛ</span></button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <a class="scroll-cue" href="#verse" aria-label="انزل للأسفل"><span></span></a>
-</section>
-
-<!-- ═══ NIGHT VERSE ═══ -->
-<section class="verse" id="verse">
-  <div class="pattern" aria-hidden="true"></div>
-  <div class="wrap narrow">
-    <p class="eyebrow reveal">بعد العاشرة ليلًا، حتى قُبيل الفجر</p>
-    <p class="ayah" id="ayah" aria-label="وقرآن الفجر إن قرآن الفجر كان مشهودا">﴿وَقُرْآنَ الْفَجْرِ إِنَّ قُرْآنَ الْفَجْرِ كَانَ مَشْهُودًا﴾</p>
-    <p class="ayah-ref reveal">الإسراء · ٧٨</p>
-    <p class="ayah-meaning reveal" id="ayahMeaning" hidden></p>
-    <p class="verse-note reveal">تفاصيل صغيرة تصنع الطمأنينة: آية الفجر تستقبلك ليلًا، ودعاءٌ يسبق كل صلاة بنصف ساعة، وسماءٌ تتبدّل مع وقتك وطقسك.</p>
-  </div>
-</section>
-
-<!-- ═══ FEATURES ═══ -->
-<section class="features" id="features">
-  <div class="wrap">
-    <header class="sec-head reveal">
-      <span class="eyebrow">كل ما تحتاجه يوميًا</span>
-      <h2>تطبيق واحد، يرافق يومك كله</h2>
-      <p>صُمّم بعناية ليكون هادئًا وسريعًا وجميلًا، ويعمل معظمه دون اتصال.</p>
-    </header>
-
-    <div class="feat">
-<article class="card card-xl card-mushaf reveal">
-        <div class="card-copy">
-          <span class="chip">المصحف الشريف</span>
-          <h3>المصحف كاملًا، دون إنترنت</h3>
-          <p>قراءة مريحة برسم مجمع الملك فهد، مع التفسير الميسّر، والاستماع لكل آية، والعلامات، ومتابعة الختمة.</p>
-          <ul class="ticks"><li>وضع ليلي مريح للعين</li><li>تفسير واستماع بلمسة</li><li>يحفظ موضعك تلقائيًا</li></ul>
-        </div>
-        <div class="card-shots">
-          <div class="phone phone-sm tilt-r"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="mushaf-dark" loading="lazy" src="/img/mushaf-dark.webp?v=1121e" alt="المصحف بالوضع الليلي" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-          <div class="phone phone-sm tilt-l"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="mushaf" loading="lazy" src="/img/mushaf.webp?v=1121e" alt="صفحة من المصحف" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-        </div>
-      </article>
+<main>
+<section id="hero" class="dark">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="moonglow" aria-hidden="true"></div>
+<div class="wrap hero-text">
+<img class="hero-icon" src="/img/app-icon.webp" alt="أيقونة مصحفي" width="132" height="132">
+<h1>قرآن. ذِكر. <span class="gold">طمأنينة.</span></h1>
+<p class="hero-sub">المصحف كاملًا دون إنترنت، والأذان في وقته بالصوت الذي تحبه، والأذكار والتلاوات… في تطبيق واحد هادئ، مجاني وبلا إعلانات.</p>
+<div class="badges"><a href="/go/appstore"><img src="/badges/app-store.svg" alt="Download on the App Store" height="52"></a><a href="/go/play"><img class="gp" src="/badges/google-play-ar.png" alt="احصل عليه من Google Play" height="52"></a></div>
+<div class="live-chip" aria-live="polite"><i></i><span id="hero-next" data-noi18n>الصلاة القادمة</span> <b id="hero-cd" dir="ltr">--:--:--</b></div>
 </div>
-<div class="feat-row" aria-label="مزايا أخرى">
-<article class="card dark reveal">
-        <span class="chip">مواقيت الصلاة</span>
-        <h3>مواقيت دقيقة وأذان تختاره</h3>
-        <p>عدّاد للإقامة وتنبيه لكل صلاة بصوت مؤذنك المفضّل، وتحديد تلقائي لمدينتك.</p>
-        <div class="phone phone-xs peek"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="prayer" loading="lazy" src="/img/prayer.webp?v=1121e" alt="مواقيت الصلاة" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-      </article>
-<article class="card dark reveal">
-        <span class="chip">الأذكار</span>
-        <h3>أذكارك في كل وقت</h3>
-        <p>الصباح والمساء والنوم وبعد الصلاة، بنصوص كاملة من مصادر موثوقة.</p>
-        <div class="phone phone-xs peek"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="adhkar" loading="lazy" src="/img/adhkar.webp?v=1121e" alt="أذكار الصباح" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-      </article>
-<article class="card dark reveal">
-        <span class="chip">التلاوات</span>
-        <h3>أشهر القرّاء بين يديك</h3>
-        <p>العفاسي والمعيقلي والحصري والسديس وغيرهم، مع متابعة الآيات أثناء التلاوة.</p>
-        <div class="phone phone-xs peek"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="readers" loading="lazy" src="/img/readers.webp?v=1121e" alt="التلاوة الصوتية" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-      </article>
-<article class="card dark reveal">
-        <span class="chip">البث المباشر</span>
-        <h3>من الحرمين الشريفين</h3>
-        <p>بث مكة المكرمة والمدينة المنورة عبر القنوات الرسمية لهيئة الإذاعة والتلفزيون.</p>
-        <div class="phone phone-xs peek"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="live" loading="lazy" src="/img/live.webp?v=1121e" alt="البث المباشر" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-      </article>
-<article class="card dark reveal">
-        <span class="chip">تحدّي مصحفي</span>
-        <h3>تعلّم، واختبر معرفتك</h3>
-        <p>أسئلة في القرآن والسيرة والحديث، تحدٍّ يومي ومنافسات مع أصدقائك.</p>
-        <div class="phone phone-xs peek"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="challenge" loading="lazy" src="/img/challenge.webp?v=1121e" alt="تحدي مصحفي" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-      </article>
+<div class="stage" id="stage">
+<img class="dev ipad" data-d="14" data-shot="t-home" src="/img/t-home.webp?v=1227a" alt="الشاشة الرئيسية لمصحفي على آيباد برو">
+<img class="dev duo" data-d="26" src="/img/d-page.webp" alt="صفحة المصحف على آيفون دو">
+<img class="dev iph" data-d="34" data-shot="p-night" src="/img/p-night.webp?v=1227a" alt="الشاشة الرئيسية ليلًا على آيفون">
 </div>
-<p class="swipe-hint">اسحب لمشاهدة المزيد ←</p>
-<div class="feat-mini">
-<article class="card mini reveal"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0 1 13 7v12.5a2 2 0 0 0-2-2H5Zm14 0h-3.5A2.5 2.5 0 0 0 13 7v12.5a2 2 0 0 1 2-2h4Z"/></svg></span><h3>الكتب</h3><p>مكتبة إسلامية بآلاف الكتب بكل لغات التطبيق، تقرؤها داخل التطبيق.</p></article>
-<article class="card mini reveal"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2.3 5-4.7 2 2.3-5Z"/></svg></span><h3>القبلة</h3><p>بوصلة دقيقة تتجه بك إلى بيت الله الحرام.</p></article>
-<article class="card mini reveal"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2M12 19.5v2"/></svg></span><h3>المسبحة</h3><p>عدّاد أنيق للتسبيح بهدف تحدده بنفسك.</p></article>
-<article class="card mini reveal"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 19.5V9M10 19.5V5M16 19.5v-7M21 19.5H3"/></svg></span><h3>الختمة والورد</h3><p>خطة ختمة تناسبك، ووِرد يومي يذكّرك ويتابع تقدّمك.</p></article>
+<div class="herofade"></div>
+</section>
+
+<div class="wrap" style="padding-bottom:70px"><div class="stats rv">
+<div><b data-n="114" data-noi18n>١١٤</b><span>سورة دون إنترنت</span></div>
+<div><b data-n="8" data-noi18n>٨</b><span>لغات للواجهة</span></div>
+<div><b>مجاني</b><span>بلا إعلانات ولا اشتراكات</span></div>
+<div><b data-n="5" data-noi18n>٥</b><span>أجهزة: جوال، لوحي، دو، ساعة، أندرويد</span></div>
+</div></div>
+
+<section id="sky" aria-label="سماء يومك">
+<div class="sky-pin">
+<div class="sky-bg" id="skybg"></div>
+<div class="sky-sun" id="sun" aria-hidden="true"></div>
+<div class="wrap sky-grid">
+<div class="sky-copy" id="skycopy">
+<span class="eyebrow">سماء يومك</span>
+<h2>شاشتك الرئيسية تعيش يومك معك.</h2>
+<p class="sky-name" id="skyname" data-noi18n>الفجر</p>
+<p class="sky-time" id="skytime" data-noi18n></p>
+<p class="lead" id="skytext" data-noi18n></p>
+<div class="chips" id="chips" role="group" aria-label="اختر وقت الصلاة"></div>
 </div>
-  </div>
+<div class="sky-phone" id="skyphone"></div>
+</div></div>
 </section>
 
-<!-- ═══ FAJR COMPANION ═══ -->
-<section class="fajr" id="fajr">
-  <div class="pattern" aria-hidden="true"></div>
-  <div class="wrap fajr-grid">
-    <div class="fajr-visual reveal">
-      <div class="rings" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="phone phone-md"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="fajr" loading="lazy" src="/img/fajr.webp?v=1121e" alt="صحبة الفجر" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div>
-    </div>
-    <div class="fajr-copy">
-      <span class="eyebrow reveal">صحبة الفجر</span>
-      <h2 class="reveal">صاحبك يوقظك<br>لصلاة الفجر</h2>
-      <p class="reveal">ادعُ من تحب برابط واحد، وحين يحين الفجر يرنّ عليك من داخل التطبيق بشاشة اتصال كاملة: ردّ أو اعتذر، ويصله الخبر فورًا.</p>
-      <ul class="steps reveal">
-        <li><b>١</b><span>أرسل دعوة لصاحبك برابط مختصر</span></li>
-        <li><b>٢</b><span>يقبلها فيظهر عندك مباشرة</span></li>
-        <li><b>٣</b><span>يرنّ أحدكما على الآخر قبل الفجر</span></li>
-      </ul>
-    </div>
-  </div>
+<section id="new" class="dark pad sheet">
+<div class="wrap center rv"><span class="eyebrow">جديد في مصحفي</span><h2>مصحفي معك، <span class="gold">حتى خارج التطبيق.</span></h2>
+<p class="lead">جرّبها هنا: المس الشريط، ودوّر تاج الساعة، وراقب عدّاد الإفطار وهو يعدّ.</p></div>
+<div class="wrap ngrid">
+<article class="ncard w2 rv"><span class="tag">جديد</span><h3>شريط الكاميرا وشاشة القفل</h3><p>عدّاد حيّ للصلاة القادمة حتى الأذان ثم الإقامة، مع «كتم الأذان» و«صلّيت».</p>
+<div class="demo"><button class="island" id="island" aria-expanded="false" aria-label="شريط الصلاة القادمة"><img src="/img/app-icon.webp" alt=""><span class="t"><small>الصلاة القادمة</small><b id="is-name" data-noi18n>الظهر</b></span><span class="cd" id="is-cd" dir="ltr">00:00:00</span></button>
+<div class="island-actions"><button class="pill" id="mute" aria-pressed="false" data-noi18n>كتم الأذان</button><button class="pill" id="prayed" aria-pressed="false" data-noi18n>صلّيت</button></div></div></article>
+<article class="ncard rv"><span class="tag">جديد</span><h3>Apple Watch</h3><p>الصلاة القادمة، والمسبحة بالتاج الرقمي، وأذكار الصباح والمساء.</p>
+<div class="demo"><button class="watch" id="watch" aria-label="سبّح على الساعة"><span class="crown"></span><span class="face"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#2c2416" stroke-width="7"/><circle id="wring" cx="50" cy="50" r="42" fill="none" stroke="#E6C67E" stroke-width="7" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .3s"/><text id="wnum" x="50" y="60" text-anchor="middle" font-size="30" font-weight="800" fill="#fff" font-family="Noto Sans Arabic,system-ui">0</text></svg><span class="wn" lang="ar">سبحان الله</span></span></button><span class="hint">المس الساعة أو مرّر عليها لتسبّح</span></div></article>
+<article class="ncard rv"><span class="tag">جديد</span><h3>عدّاد الإفطار</h3><p>في رمضان من الفجر حتى المغرب، ثم دعاء الإفطار.</p>
+<div class="demo"><div class="iftar"><div style="color:#BFB197;font-size:14px" id="if-l" data-noi18n>باقٍ على الإفطار</div><div class="n" id="if-n" dir="ltr" data-noi18n>00:00:00</div><div class="bar"><i id="if-b" style="width:0"></i></div><div class="row"><span id="if-f" data-noi18n>الفجر ٥:١٢ ص</span><span id="if-m" data-noi18n>المغرب ٥:١٣ م</span></div></div><span class="hint">مثال بمواقيت الرياض</span></div></article>
+<article class="ncard w2 rv"><span class="tag">جديد</span><h3>كبّر المصحف بإصبعين</h3><p>نفس طريقة التطبيق: كل ما قرّبت بإصبعين يكبر خط المصحف وتنساب الآيات على السطور، وترجع صفحة المدينة كما هي إذا صغّرت. هذه لقطات حقيقية من مصحفي.</p>
+<div class="demo"><div class="zphone"><div class="zscreen" id="zs" role="img" aria-label="صفحة سورة آل عمران بالمظهر الليلي وهي تكبر"><img src="/img/zq0.webp" alt="" draggable="false" class=on><img src="/img/zq1.webp" alt="" draggable="false"><img src="/img/zq2.webp" alt="" draggable="false"><img src="/img/zq3.webp" alt="" draggable="false"><img src="/img/zq4.webp" alt="" draggable="false"><img src="/img/zq5.webp" alt="" draggable="false"><img src="/img/zq6.webp" alt="" draggable="false"><img src="/img/zq7.webp" alt="" draggable="false"><img src="/img/zq8.webp" alt="" draggable="false"><img src="/img/zq9.webp" alt="" draggable="false"><img src="/img/zq10.webp" alt="" draggable="false"><img src="/img/zq11.webp" alt="" draggable="false"><img src="/img/zq12.webp" alt="" draggable="false"></div><span class="zbadge" id="zlv" data-noi18n>١٠٠٪</span></div>
+<div class="zctl"><button class="zb" id="zminus" aria-label="تصغير">−</button><input id="zoom" type="range" min="100" max="220" step="10" value="100" aria-label="مستوى التكبير"><button class="zb" id="zplus" aria-label="تكبير">+</button></div>
+<span class="hint">قرّب بإصبعين على الشاشة، أو استخدم المؤشر</span></div></article>
+</div></section>
+
+<section id="mushaf" class="light pad sheet">
+<div class="wrap split">
+<div class="rv"><span class="eyebrow">المصحف الشريف</span><h2>صفحات مصحف المدينة، <span class="gold">بوضوح يليق بها.</span></h2>
+<p class="lead" style="margin-inline:0">الرسم العثماني كاملًا دون إنترنت، وتقليب كالورق، وتفسير ميسّر لكل آية، ومعاني القرآن بسبع لغات. يحفظ موضع قراءتك ويعيدك إليه.</p>
+<ul class="checks"><li>صفحتان متقابلتان على الآيباد وآيفون دو</li><li>بحث بكلمات من الآية، وتصفح بالسور والأجزاء</li><li>تلاوة كبار القرّاء مع التشغيل في الخلفية</li></ul>
+<div class="toggle" role="group" aria-label="مظهر المصحف"><button id="tday" aria-pressed="true">نهاري</button><button id="tnight" aria-pressed="false">ليلي</button></div></div>
+<div class="rv"><div class="mphone" id="mphone"><img id="mday" src="/img/p-page.webp" alt="صفحة المصحف بالمظهر النهاري"><img id="mnight" src="/img/p-pageN.webp" alt="صفحة المصحف بالمظهر الليلي" style="opacity:0"><div class="lens" id="lens"></div></div>
+<p class="center hint" style="margin-top:14px">مرّر على الصفحة لتكبيرها</p></div>
+</div></section>
+
+<section id="tasbeeh" class="light pad">
+<div class="wrap tas">
+<div class="rv"><span class="eyebrow">المسبحة</span><h2>سبّح بلمسة، <span class="gold">جرّبها الآن.</span></h2>
+<p class="lead" style="margin-inline:0">المس الحبة لتعدّ. عند اكتمال ٣٣ ينتقل الذكر تلقائيًا، كما في التطبيق وعلى الساعة.</p>
+<div class="dhikrs" id="dhikrs" role="group" aria-label="اختر الذكر"></div>
+<p class="total" id="total" aria-live="polite" data-noi18n></p></div>
+<div class="ring rv" id="ring"><svg viewBox="0 0 220 220" aria-hidden="true"><defs><linearGradient id="gg"><stop offset="0" stop-color="#A57D2C"/><stop offset="1" stop-color="#E6C67E"/></linearGradient></defs><circle class="bg" cx="110" cy="110" r="100"/><circle class="fg" id="fg" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg>
+<button class="bead" id="bead" aria-label="سبّح"><span class="c" id="cnt">0</span><span class="d" id="dname" lang="ar">سبحان الله</span></button></div>
+</div></section>
+
+<section id="features" class="light pad" style="padding-top:40px">
+<div class="wrap center rv"><span class="eyebrow">المزايا</span><h2>كل ما تحتاجه، <span class="gold">في مكانٍ واحد.</span></h2></div>
+<div class="carousel" id="car" tabindex="0" aria-label="المزايا"></div>
+<div class="cnav"><button id="cprev" aria-label="السابق"><span data-noi18n>→</span></button><div id="dots" aria-hidden="true"></div><button id="cnext" aria-label="التالي"><span data-noi18n>←</span></button></div>
 </section>
 
-<!-- ═══ WEATHER SKY ═══ -->
-<section class="skyshow" id="sky">
-  <div class="wrap">
-    <header class="sec-head reveal">
-      <span class="eyebrow">تفصيل لن تجده في غيره</span>
-      <h2>سماءٌ تحاكي وقتك وطقسك</h2>
-      <p>الرئيسية ليست صورة ثابتة: تشرق مع الشروق، وتمطر حين تمطر في مدينتك، وتهدأ نجومها في الليل.</p>
-    </header>
-    <div class="trio">
-      <figure class="reveal"><div class="phone phone-md"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="home-day" loading="lazy" src="/img/home-day.webp?v=1121e" alt="سماء صافية" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div><figcaption><i class="w-sun"></i>صحو</figcaption></figure>
-      <figure class="reveal mid"><div class="phone phone-md"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="home-rain" loading="lazy" src="/img/home-rain.webp?v=1121e" alt="سماء ممطرة" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div><figcaption><i class="w-rain"></i>مطر</figcaption></figure>
-      <figure class="reveal"><div class="phone phone-md"><i class="hw act" aria-hidden="true"></i><i class="hw vu" aria-hidden="true"></i><i class="hw vd" aria-hidden="true"></i><i class="hw pw" aria-hidden="true"></i><i class="hw cc" aria-hidden="true"></i><div class="glass"><img data-shot="home-night" loading="lazy" src="/img/home-night.webp?v=1121e" alt="سماء الليل" width="660" height="1434"><span class="island" aria-hidden="true"></span></div></div><figcaption><i class="w-moon"></i>ليل</figcaption></figure>
-    </div>
-  </div>
+<section id="devices" class="light pad" style="padding-bottom:20px">
+<div class="wrap center"><div class="rv"><span class="eyebrow">على كل أجهزتك</span><h2>مصمَّم لكل شاشة.</h2>
+<p class="lead">صفحة كاملة على الجوال، وصفحتان متقابلتان على الآيباد، وآيفون دو مفتوحًا كأنه مصحف بين يديك. وعلى أندرويد أيضًا.</p></div>
+<div class="dpick" id="seg" role="tablist" aria-label="اختر الجهاز"></div>
+<div class="devstage" id="devstage"></div>
+<p class="devcap" id="devcap" data-noi18n></p></div>
 </section>
 
-<!-- ═══ DOWNLOAD ═══ -->
-<section class="download" id="download">
-  <div class="sky mini-sky" aria-hidden="true"><div class="stars"></div></div>
-  <div class="wrap narrow center">
-    <img class="dl-icon reveal" src="/img/icon.webp?v=1121e" alt="" width="112" height="112">
-    <h2 class="reveal">ابدأ يومك مع مصحفي</h2>
-    <p class="reveal">حمّله الآن على الآيفون والآيباد والأندرويد.</p>
-    <div class="promise-grid reveal">
-      <div class="promise"><span class="p-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2.5 7.5h19V12h-19zM12 20V7.5M12 7.5H8a2.25 2.25 0 1 1 0-4.5c2.6 0 4 4.5 4 4.5Zm0 0h4a2.25 2.25 0 1 0 0-4.5c-2.6 0-4 4.5-4 4.5Z"/></svg></span><b>مجاني بالكامل</b><span>كل المزايا متاحة للجميع</span></div>
-      <div class="promise"><span class="p-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg></span><b>بدون إعلانات</b><span>لا شيء يقطع خلوتك</span></div>
-      <div class="promise"><span class="p-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><b>خصوصيتك أولًا</b><span>لا تتبّع، والحساب اختياري</span></div>
-      <div class="promise"><span class="p-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.2-1.6M2 9.5a15 15 0 0 1 4.6-2.8M22 9.5A15 15 0 0 0 10.5 5.6"/><circle cx="12" cy="20" r=".6"/></svg></span><b>يعمل دون إنترنت</b><span>المصحف والأذكار والمواقيت</span></div>
-    </div>
-    <div class="stores center reveal">
-      <a class="store store-apple" href="/go/appstore" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.2 1.8-3.27 1.88-3.32-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.47-.03-.01-2.3-.88-2.29-3.5ZM14.2 6.13c.6-.74 1.01-1.75.9-2.77-.87.04-1.93.58-2.55 1.31-.56.65-1.05 1.69-.92 2.69.97.07 1.96-.49 2.57-1.23Z"/></svg>
-        <span><small>متوفر الآن على</small><b>App Store</b></span>
-      </a>
-      <a class="store store-play" href="/go/play" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34d399" d="M3.6 2.2 13.3 12l-9.7 9.8c-.36-.2-.6-.6-.6-1.1V3.3c0-.5.24-.9.6-1.1Z"/><path fill="#60a5fa" d="m16.6 8.7-3.3 3.3-9.7-9.8c.27-.15.6-.17.93 0l12.07 6.5Z"/><path fill="#f87171" d="m16.6 15.3-12.07 6.5c-.33.17-.66.15-.93 0l9.7-9.8 3.3 3.3Z"/><path fill="#fbbf24" d="m20.4 10.6-3.8-1.9-3.3 3.3 3.3 3.3 3.8-1.9c.95-.52.95-2.28 0-2.8Z"/></svg>
-        <span><small>متوفر الآن على</small><b>Google Play</b></span>
-        </a>
-    </div>
-    <figure class="dl-qr reveal"><img src="/img/get-qr.svg" alt="رمز QR لرابط mushafiapp.com/get" width="29" height="29" loading="lazy"><figcaption>امسح الرمز بكاميرا جوالك لتحميل مصحفي</figcaption></figure>
-    <div class="follow reveal">
-      <h3>تابعنا</h3>
-      <p>جديد المزايا والمقاطع أولًا بأول</p>
-      <div class="follow-row">
-        <a class="soc-card" href="https://x.com/mushafiapp_sa" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.9 2h6.4l4.4 5.8zm-1.1 18.1h1.7L8.3 3.8H6.5z"/></svg><span><small>X</small><b dir="ltr">@mushafiapp_sa</b></span></a>
-        <a class="soc-card" href="https://www.tiktok.com/@mushafi.app.sa" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"/></svg><span><small>TikTok</small><b dir="ltr">@mushafi.app.sa</b></span></a>
-      </div>
-    </div>
-  </div>
-</section>
+<section id="verse"><p class="ayah" id="ayah" lang="ar" dir="rtl">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</p><p style="margin:10px 0 0;color:#8A6620;font-weight:700">سورة الرعد · ١٣:٢٨</p><p class="ayah-mean" id="ayahMean" data-noi18n hidden></p></section>
 
-<section class="dev-letter" id="developer">
-  <div class="wrap narrow">
-    <article class="letter reveal">
-      <span class="letter-k">رسالة من المطوّر</span>
-      <h2>لماذا صنعتُ «مصحفي»؟</h2>
-      <p>كنت أبحث عن تطبيق قرآن هادئ… بلا إعلانات تقطع التلاوة، وبلا تتبّع، وبلا اشتراكات.</p>
-      <p>فقررت أن أصنعه بنفسي، وأجعله مجانيًا للجميع، صدقةً جارية بإذن الله.</p>
-      <footer class="letter-sig">
-        <span class="sig-av" aria-hidden="true">م</span>
-        <span class="sig-txt"><b>محمد المغربي</b><small>مطوّر مصحفي</small></span>
-        <span class="sig-hand" aria-hidden="true">محمد</span>
-      </footer>
-    </article>
-  </div>
-</section>
+<section id="developer" class="light pad" style="padding-top:20px">
+<div class="wrap"><article class="letter rv"><span class="eyebrow">رسالة من المطوّر</span><h2>لماذا صنعتُ «مصحفي»؟</h2>
+<p>كنت أبحث عن تطبيق قرآن هادئ… بلا إعلانات تقطع التلاوة، وبلا تتبّع، وبلا اشتراكات.</p>
+<p>فقررت أن أصنعه بنفسي، وأجعله مجانيًا للجميع، صدقةً جارية بإذن الله.</p>
+<p class="sig"><b>محمد المغربي</b><small>مطوّر مصحفي</small></p></article></div></section>
 
+<section id="download" class="dark sheet">
+<img src="/img/app-icon.webp" alt="" class="hero-icon" style="width:124px;height:124px;border-radius:28px">
+<h2>ابدأ يومك <span class="gold">مع مصحفي.</span></h2>
+<p class="lead" style="margin-top:6px">مجاني بالكامل. بلا إعلانات ولا اشتراكات.</p>
+<div class="badges"><a href="/go/appstore"><img src="/badges/app-store.svg" alt="Download on the App Store" height="52"></a><a href="/go/play"><img class="gp" src="/badges/google-play-ar.png" alt="احصل عليه من Google Play" height="52"></a></div>
+<div class="qr"><img src="/img/get-qr.svg" alt="رمز QR لصفحة التحميل" width="120" height="120"><span><b style="display:block">امسح الرمز بجوالك</b><span dir="ltr" style="color:#9C8E73;font-size:14px">mushafiapp.com/get</span></span></div>
+</section>
 </main>
-
-<footer class="foot">
-  <div class="wrap foot-in">
-    <a class="brand" href="#top"><img src="/img/icon.webp?v=1121e" alt="" width="34" height="34"><span><b>مصحفي</b><small>قرآنك، وطمأنينة يومك.</small></span></a>
-    <div class="foot-soc"><a href="https://x.com/mushafiapp_sa" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.9 2h6.4l4.4 5.8zm-1.1 18.1h1.7L8.3 3.8H6.5z"/></svg></a><a href="https://www.tiktok.com/@mushafi.app.sa" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"/></svg></a></div>
-    <nav><a href="/world">مصحفي حول العالم</a><a href="/privacy">سياسة الخصوصية</a><a href="mailto:support@mushafiapp.com">تواصل معنا</a></nav>
-    <p class="made"><span class="made-av" aria-hidden="true">م</span><span>صُنع بإتقان في الرياض</span><span class="made-dot">·</span><b>محمد المغربي</b></p>
-    <p class="made-dua">إن نفعك التطبيق فلا تنسني من دعائك 🤍</p>
-    <p>© ٢٠٢٦ مصحفي. جميع الحقوق محفوظة.</p>
-  </div>
-</footer>
-
-<script src="/i18n.js?v=1125a"></script>
-<script src="/app.js?v=1125a" defer></script>
+<footer><div class="wrap frow">
+<span class="brand" style="gap:8px"><img src="/img/app-icon.webp" alt="" style="width:28px;height:28px;border-radius:8px"><b style="font-size:22px">مصحفي</b><span style="color:#8F8268">صُنع بإتقان في الرياض</span></span>
+<nav aria-label="روابط"><a href="/world">مصحفي حول العالم</a><a href="/privacy">سياسة الخصوصية</a><a href="mailto:support@mushafiapp.com">تواصل معنا</a><a href="https://x.com/mushafiapp_sa" target="_blank" rel="noopener" aria-label="X">X</a><a href="https://www.tiktok.com/@mushafi.app.sa" target="_blank" rel="noopener" aria-label="TikTok">TikTok</a></nav>
+<span>© ٢٠٢٦ مصحفي. جميع الحقوق محفوظة.</span></div>
+<p class="made-dua">إن نفعك التطبيق فلا تنسني من دعائك 🤍</p></footer>
+<script src="/i18n.js?v=1227a"></script>
+<script src="/home.js?v=1227a"></script>
 </body>
 </html>
