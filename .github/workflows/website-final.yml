@@ -173,28 +173,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       # Emulator 37.3.10 crashes on the Android 14-16 images a few minutes into the test (it leaves emu-crash-37.3.10.db;
-      # the runner still had 14 GB free). Those runners use the newest stable emulator of the 36 line instead.
-      - name: Emulator build for Android 14+ (newest stable 36.x)
+      # the runner still had 14 GB free). Those runners use a stable emulator from before 37 instead.
+      - name: Emulator build for Android 14+ (a stable build before 37)
         id: emu
         if: matrix.api >= 34
         run: |
-          set -e
-          curl -sSfL --retry 4 https://dl.google.com/android/repository/repository2-3.xml -o "$RUNNER_TEMP/repo.xml"
-          build=$(python3 - "$RUNNER_TEMP/repo.xml" <<'PY'
-          import re, sys
-          s = open(sys.argv[1]).read(); best = None
-          for b in re.findall(r'<remotePackage path="emulator">(.*?)</remotePackage>', s, re.S):
-              if 'channel-0' not in b: continue
-              v = re.search(r'<major>(\d+)</major>\s*<minor>(\d+)</minor>\s*<micro>(\d+)</micro>', b)
-              u = re.search(r'emulator-linux_x64-(\d+)\.zip', b)
-              if v and u and v.group(1) == '36':
-                  k = tuple(map(int, v.groups()))
-                  if not best or k > best[0]: best = (k, u.group(1))
-          print(best[1] if best else '')
-          PY
-          )
-          [ -n "$build" ] || { echo "::error::no stable 36.x emulator listed"; exit 1; }
-          echo "build=$build" >> "$GITHUB_OUTPUT"; echo "emulator build $build"
+          # Google's package list names only the newest emulator of each channel, so the builds are listed here, newest
+          # first (36.1.9, 35.6.11, 35.5.10, 35.4.9, 35.2.10); the first one Google still serves is used.
+          for b in 13823996 13610412 13402964 13025442 12414864; do
+            if curl -sSfI --retry 3 "https://dl.google.com/android/repository/emulator-linux_x64-$b.zip" > /dev/null 2>&1; then
+              echo "build=$b" >> "$GITHUB_OUTPUT"; echo "emulator build $b"; exit 0; fi
+            echo "build $b not served"
+          done
+          echo "::error::none of the listed emulator builds is served"; exit 1
       - name: Device test - API ${{ matrix.api }}
         id: dev
         continue-on-error: true
