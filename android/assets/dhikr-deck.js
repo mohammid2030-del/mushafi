@@ -66,7 +66,7 @@ function dkLayout() {
   stack.querySelectorAll('.dk-card').forEach(card => {
     const body = card.querySelector('.dk-body'), text = card.querySelector('.dk-text'); if (!body || !text) return;
     const base = +text.dataset.base || (text.dataset.base = parseFloat(text.style.fontSize) || 24), k = Math.min(1.8, Math.max(1, card.clientWidth / 370));
-    let size = Math.round(base * k); text.style.fontSize = size + 'px'; const min = 16;
+    let size = Math.round((window.uiTextSize ? uiTextSize.pxValue(base) : base) * k); text.style.fontSize = size + 'px'; const min = 16;
     while (size > min && text.scrollHeight > body.clientHeight) { size -= 1; text.style.fontSize = size + 'px' }
     body.classList.toggle('is-scroll', text.scrollHeight > body.clientHeight + 2);
   });

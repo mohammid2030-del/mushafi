@@ -207,7 +207,7 @@
         ${pageKeys.length <= 16 ? `<div class="ts2-dots">${pageKeys.map((k, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>` : `<div class="ts2-count">${W(idx + 1)} / ${W(pageKeys.length)} في هذه الصفحة</div>`}
       </div>
       <div class="ts2-src"><b>التفسير الميسر</b><small>مجمع الملك فهد · يعمل دون إنترنت</small></div>
-      <div class="ts2-text" style="font-size:${tsSize()}px">${(tafsirOf(key) || 'التفسير غير متاح لهذه الآية.').replace(/[<>&]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</div>
+      <div class="ts2-text" style="font-size:${uiTextPx(tsSize())}">${(tafsirOf(key) || 'التفسير غير متاح لهذه الآية.').replace(/[<>&]/g, m => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</div>
       <p class="ts2-note">اسحب بطاقة الآية يميناً أو يساراً للانتقال بين الآيات</p>
       <div class="ts2-dock"><button type="button" class="ts2-play" data-ts="play">${ic('play', 16)}<span>استمع للآية</span><span class="ts2-pr"><i></i></span></button>
         <button type="button" class="ts2-db ${marked ? 'on' : ''}" data-ts="mark" aria-label="علامة">${ic('mark')}</button>
@@ -254,7 +254,7 @@
       case 'mark': safe(() => saveFeatureVerse(key)); btn.classList.toggle('on', !!safe(() => saved.includes(key))); tick(); break;
       case 'copy': safe(() => copySelectedVerse(key)); tick(); break;
       case 'share': safe(() => shareSelectedVerse(key)); break;
-      case 'size': { const s = [17, 19, 21, 23], n = s[(s.indexOf(tsSize()) + 1) % s.length]; localStorage.tafsirSize2 = n; content.querySelector('.ts2-text').style.fontSize = n + 'px'; tick(); break }
+      case 'size': { const s = [17, 19, 21, 23], n = s[(s.indexOf(tsSize()) + 1) % s.length]; localStorage.tafsirSize2 = n; content.querySelector('.ts2-text').style.fontSize = uiTextPx(n); tick(); break }
     }
   }
   const prevClose = closeFeatureSheet;

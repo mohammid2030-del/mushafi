@@ -127,7 +127,7 @@
       <div class="dv-chips"><span class="dv-kind">${uiIcon(kindIcon(d))}${dkKind(d)}</span>${t > 1 ? `<span class="dv-times">${times(t)}</span>` : ''}</div>
       <h2 class="dk-title dv-title">${tahlil ? 'التهليل' : esc(d.title)}</h2>
       ${tahlil ? `<div class="dk-choice dv-choice" role="group" aria-label="عدد مرات التهليل">${[[0, 'عشر مرات'], [1, 'مائة مرة']].map(([k, tt]) => `<button type="button" data-dk-choice="${k}" class="${DK_TAHLIL[k] === d.id ? 'on' : ''}" aria-pressed="${DK_TAHLIL[k] === d.id}">${tt}</button>`).join('')}</div>` : ''}
-      <div class="dk-body"><div class="devotion-text dk-text${d.kind === 'quran' ? ' dhikr-quran' : ''}" data-dk-text="${d.id}" lang="ar" dir="rtl" translate="no" style="font-size:${dkSize(d)}px"></div></div>
+      <div class="dk-body"><div class="devotion-text dk-text${d.kind === 'quran' ? ' dhikr-quran' : ''}" data-dk-text="${d.id}" data-base="${dkSize(d)}" lang="ar" dir="rtl" translate="no" style="font-size:${uiTextPx(dkSize(d))}"></div></div>
       <div class="dv-foot">
         <button class="dv-icon" data-dk-share aria-label="مشاركة">${uiIcon('share')}</button>
         <button class="dv-count" data-dk-count aria-label="تأكيد القراءة">${pillMarkup(c, t)}</button>

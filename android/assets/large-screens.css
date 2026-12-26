@@ -12,7 +12,7 @@ body:not(.reading):not(.story-reading) :is(.app-header,main#app,.glass-nav){zoom
 html.no-ui-zoom body :is(.app-header,main#app,.glass-nav),html.no-ui-zoom body .feature-sheet>:is(.sheet-title,#sheet-content){zoom:normal!important}
 /* text size (text-size.js): text eases to its new size; the Mushaf reader keeps its own */
 
-body:is(.reading,.story-reading){--uf:1}
+body:is(.reading,.story-reading){--uf:1;--sys-up:1;--sys-down:1}  /* the reader keeps its own sizes, as it did when WebView textZoom was 100% while reading */
 /* sheets keep their place on screen; what is inside them takes the interface scale */
 body:not(.reading):not(.story-reading) .feature-sheet>:is(.sheet-title,#sheet-content){zoom:var(--ui-text,1)}
 
