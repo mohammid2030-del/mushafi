@@ -108,7 +108,7 @@ public final class SunsetLabActivity extends Activity {
  static int count(String what){int n=0;for(String l:log())if(l.contains(what))n++;return n;}
  static List<String> log(){
   List<String> lines=new ArrayList<>();
-  try{Process p=Runtime.getRuntime().exec(new String[]{"logcat","-d","-v","time","-s","MushafiSunset:I"});
+  try{java.lang.Process p=Runtime.getRuntime().exec(new String[]{"logcat","-d","-v","time","-s","MushafiSunset:I"});
    try(BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream()))){String l;while((l=r.readLine())!=null)if(l.contains("MushafiSunset"))lines.add(l);}}catch(Exception ignored){}
   return lines;
  }
