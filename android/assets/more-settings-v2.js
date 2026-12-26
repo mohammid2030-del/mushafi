@@ -42,7 +42,7 @@
     const pref = uiLanguagePreference(), cur = safe(() => uiLocale()) || 'ar', all = typeof UI_LANGUAGES !== 'undefined' ? UI_LANGUAGES : [];
     const curName = (all.find(l => l[0] === cur) || [])[1] || 'العربية';
     const tile = (code, flag, name, sub, wide) => `<button type="button" class="ms2-lt${wide ? ' wide' : ''}${pref === code ? ' on' : ''}" role="radio" aria-checked="${pref === code}" data-language="${code}">
-      <span class="ms2-flag">${flag}</span><span class="ms2-f1"><b ${code !== 'system' ? `translate="no" lang="${code}" dir="auto"` : ''}>${name}</b><small>${sub}</small></span><i class="ms2-tick">${ic('check', 12)}</i></button>`;
+      <span class="ms2-flag" aria-hidden="true">${flag}</span><span class="ms2-f1"><b ${code !== 'system' ? `translate="no" lang="${code}" dir="auto"` : ''}>${name}</b><small>${sub}</small></span><i class="ms2-tick">${ic('check', 12)}</i></button>`;
     app.innerHTML = `<div class="ms2">${hdr('لغة التطبيق', 'اختر لغة الواجهة، والمصحف يبقى بالعربية', 'moreHome()')}
       <section class="ms2-hero ms2-lghero"><div class="ms2-orb" aria-hidden="true"><span class="o1">${FLAGS[cur] || '🇸🇦'}</span><i>ع</i><i>A</i><i>Ç</i><i>অ</i><i>ሀ</i></div>
         <div class="ms2-f1"><span class="ms2-chip">${ic('check', 12)}مفعّلة الآن</span><div class="ms2-hello" data-no-translate translate="no" dir="auto">${HELLO[cur] || HELLO.ar}</div><p><bdi translate="no">${E(curName)}</bdi>${pref === 'system' ? ` · <span>تتبع لغة جهازك</span>` : ''}</p></div></section>

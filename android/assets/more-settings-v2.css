@@ -277,3 +277,12 @@ body.dark .ms2 .ms2-ic,body.dark .ms2-flow span,body.dark .ms2-tps button>span{b
 .ms2 .ms2-ic .hx-dsvg{width:30px;height:30px}
 .ms2-flow span .hx-dsvg{width:30px;height:30px}
 .ms2-tps button>span .hx-dsvg{width:28px;height:28px}
+/* Large text (html.ts-l, text-size.js): the flags (an emoji filling a fixed 38px circle) and the language orb's flag and
+   letters are pictures drawn with text, not text to read (the orb is aria-hidden, a flag sits beside its language's
+   name). They keep the size they have at the normal text size instead of outgrowing their circles. The values name
+   --uf, so text-size.js leaves them as written. */
+html.ts-l .ms2-emoji{font-size:calc(46px * var(--uf, 1))}
+/* and the eight languages take one column, so a name such as «Français» or «Русский» is shown whole */
+html.ts-l .ms2-lgrid{grid-template-columns:minmax(0,1fr)}
+html.ts-l .ms2-orb .o1{font-size:calc(40px * var(--uf, 1))}
+html.ts-l .ms2-orb i{font-size:calc(12px * var(--uf, 1))}
