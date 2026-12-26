@@ -526,3 +526,13 @@ body.dark .az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){backgroun
 .hl-sky:not(.night):not(.dawn):not(.dusk) .hl-ptx .hl-pnext,.hl-sky.dawn:not(.wx-lightrain):not(.wx-rain):not(.wx-heavyrain):not(.wx-thunder):not(.wx-snow) .hl-ptx .hl-pnext{background:linear-gradient(135deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.30) 100%);border-color:rgba(255,255,255,.7);border-top-color:#fff;box-shadow:0 16px 32px -22px rgba(120,86,34,.6),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(180,140,70,.12)}
 .hl-sky:is(.night,.dusk) .hl-ptx .hl-pnext,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .hl-ptx .hl-pnext{background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.02));border-color:rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.26);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .hl-sky:is(.night,.dusk) .hl-ptx .hl-pnext::before{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 35%)}
+/* Large text (html.ts-l, set by text-size.js at phone size × app size ≥ 1.15): the five prayer columns become a list,
+   one prayer a line (icon, name, time, adhan button), so names and times keep their full size instead of running into
+   the next column. The progress line between the columns belongs to the row layout and is not drawn in the list. */
+html.ts-l .hl-ptx .hl-pcols{grid-template-columns:1fr;gap:4px}
+html.ts-l .hl-ptx .hl-pcols::before,html.ts-l .hl-ptx .hl-pcols::after{display:none}
+html.ts-l .hl-pc{flex-direction:row;align-items:center;gap:12px;padding:6px 12px}
+html.ts-l .hl-pc-ic{flex:none;margin:0}
+html.ts-l .hl-pc strong{flex:1 1 auto;min-width:0;white-space:normal;text-align:start}
+html.ts-l .hl-pc .hl-time{flex:none}
+html.ts-l .hl-pc .hl-sound{flex:none;margin:0!important}
