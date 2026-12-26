@@ -1,4 +1,5 @@
-/* «مصحفي حول العالم» — interactive globe of visits, downloads and updates per country (data: /api/world). */
+/* «مصحفي حول العالم» — interactive globe of visits, downloads and updates per country (data: /api/world).
+   APK downloads (d) and in-app updates (u) are the website APK's history; the store links (g, p, a, f, o) are counted apart. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -7,9 +8,9 @@
   var PALESTINE = { ar: 'فلسطين', en: 'Palestine', ur: 'فلسطین', bn: 'ফিলিস্তিন', tr: 'Filistin', fr: 'Palestine', ru: 'Палестина', am: 'ፍልስጤም' };
   // Small countries that have no shape at this map scale still get a dot.
   var POINTS = { SG: [103.82, 1.35], HK: [114.17, 22.32], BH: [50.56, 26.07], MT: [14.4, 35.9], MV: [73.5, 4.2], MU: [57.55, -20.2], LU: [6.13, 49.6], MO: [113.55, 22.17], AD: [1.52, 42.5], MC: [7.42, 43.74], SM: [12.45, 43.94], LI: [9.55, 47.15] };
-  var KEY = { v: 'v', d: 'd', u: 'u', a: 'a' };
+  var KEY = { v: 'v', d: 'd', u: 'u', a: 'a', p: 'p', g: 'g' };
 
-  var DATA = { v: {}, d: {}, u: {}, a: {} }, SINCE = null, ASINCE = null, WORLD = null, byId = {};
+  var DATA = { v: {}, d: {}, u: {}, a: {}, g: {}, p: {}, f: {}, o: {} }, SINCE = null, ASINCE = null, SSINCE = null, WORLD = null, byId = {};
   var metric = 'v', mode = 'globe', sel = null, spinning = true, showAll = false, rot = [-35, -18, 0];
   var W = 600, H = 600, R = 262, proj, path, col;
 
@@ -24,6 +25,7 @@
   if (mq && mq.addEventListener) mq.addEventListener('change', theme);
   theme();
 
+  function pct(n) { try { return new Intl.NumberFormat(lang() === 'ar' ? 'ar-SA' : lang(), { style: 'percent' }).format(n / 100); } catch (e) { return n + '%'; } }
   function nf(n) { try { return new Intl.NumberFormat(lang() === 'ar' ? 'ar-SA' : lang()).format(n); } catch (e) { return String(n); } }
   function cname(c) {
     if (c === 'PS') return PALESTINE[lang()] || PALESTINE.en;
@@ -33,7 +35,7 @@
   function val(c, m) { return (DATA[m || metric][c]) || 0; }
   function countries() {
     var all = {};
-    ['v', 'd', 'u', 'a'].forEach(function (m) { Object.keys(DATA[m]).forEach(function (c) { if (DATA[m][c] > 0) all[c] = 1; }); });
+    ['v', 'd', 'u', 'a', 'g', 'p'].forEach(function (m) { Object.keys(DATA[m]).forEach(function (c) { if (DATA[m][c] > 0) all[c] = 1; }); });
     return Object.keys(all);
   }
   function ranked() { return countries().filter(function (c) { return val(c) > 0; }).sort(function (a, b) { return val(b) - val(a); }); }
@@ -94,7 +96,7 @@
     $('pF').textContent = flag(sel); $('pN').textContent = cname(sel);
     $('pR').textContent = rk ? T('المرتبة {n} عالميًا').replace('{n}', nf(rk)) : (countries().indexOf(sel) < 0 ? T('لا توجد زيارات بعد') : '');
     $('pV').textContent = nf(val(sel, 'v')); $('pD').textContent = nf(val(sel, 'd')); $('pU').textContent = nf(val(sel, 'u')); $('pA').textContent = nf(val(sel, 'a'));
-    $('lV').textContent = T('الزيارات'); $('lD').textContent = T('التحميلات'); $('lU').textContent = T('التحديثات'); $('lA').textContent = 'App Store';
+    $('lV').textContent = T('الزيارات'); $('lD').textContent = T('تحميل APK'); $('lU').textContent = T('التحديثات'); $('lA').textContent = 'App Store';
     pop.hidden = false;
   }
   function select(c, fly) {
@@ -104,8 +106,8 @@
   }
   function list() {
     var rows = ranked(), max = rows.length ? val(rows[0]) : 1;
-    $('wdLT').textContent = T({ v: 'أكثر الدول زيارة', d: 'أكثر الدول تحميلًا', u: 'أكثر الدول تحديثًا', a: 'أكثر الدول فتحًا لـ App Store' }[metric]);
-    try { var sd = metric === 'a' ? ASINCE : SINCE; $('wdSince').textContent = sd ? T('منذ {d}').replace('{d}', fmtDate(new Date(sd + 'T12:00:00Z'), { day: 'numeric', month: 'long', year: 'numeric' })) : ''; } catch (e) {}
+    $('wdLT').textContent = T({ v: 'أكثر الدول زيارة', d: 'أكثر الدول تحميلًا لـ APK', u: 'أكثر الدول تحديثًا', a: 'أكثر الدول فتحًا لـ App Store', p: 'أكثر الدول فتحًا لـ Google Play', g: 'أكثر الدول زيارة للرابط' }[metric]);
+    try { var sd = metric === 'a' ? ASINCE : metric === 'g' || metric === 'p' ? SSINCE : SINCE; $('wdSince').textContent = sd ? T('منذ {d}').replace('{d}', fmtDate(new Date(sd + 'T12:00:00Z'), { day: 'numeric', month: 'long', year: 'numeric' })) : ''; } catch (e) {}
     var box = $('wdList');
     if (!rows.length) { box.innerHTML = '<div class="wd-empty">' + T('العدّ بدأ للتو، ترقّب أول الأرقام') + '</div>'; $('wdMore').hidden = true; return; }
     box.innerHTML = rows.slice(0, showAll ? rows.length : 8).map(function (c, i) {
@@ -119,6 +121,14 @@
     $('tV').textContent = nf(total('v')); $('tD').textContent = nf(total('d')); $('tU').textContent = nf(total('u'));
     $('tA').textContent = nf(total('a')); $('tC').textContent = nf(countries().length);
     $('tAs').textContent = ASINCE ? T('منذ {d}').replace('{d}', fmtDate(new Date(ASINCE + 'T12:00:00Z'), { day: 'numeric', month: 'long' })) : '';
+    // The store links (/get, Google Play and App Store buttons): counted apart from the APK's history above.
+    $('tG').textContent = nf(total('g')); $('tP').textContent = nf(total('p')); $('tA2').textContent = nf(total('a')); $('tF').textContent = nf(total('f'));
+    $('tSs').textContent = SSINCE ? T('منذ {d}').replace('{d}', fmtDate(new Date(SSINCE + 'T12:00:00Z'), { day: 'numeric', month: 'long', year: 'numeric' })) : T('العدّ بدأ للتو، ترقّب أول الأرقام');
+    var OS = [['AND', 'Android'], ['IOS', 'iOS'], ['MAC', 'macOS'], ['WIN', 'Windows'], ['LIN', 'Linux'], ['OTH', T('أخرى')]], all = total('o') || 1;
+    $('wdOs').innerHTML = OS.map(function (x) {
+      var n = DATA.o[x[0]] || 0, pc = Math.round(n / all * 100);
+      return '<div class="wd-osr"><span class="nm" dir="ltr">' + x[1] + '</span><div class="wd-track"><i style="width:' + (n ? Math.max(1.5, n / all * 100) : 0).toFixed(1) + '%"></i></div><span class="v"><bdi>' + nf(n) + '</bdi> (<bdi>' + pct(pc) + '</bdi>)</span></div>';
+    }).join('');
   }
   function render() { col = colorer(); makeDots(); totals(); list(); popup(); draw(); }
 
@@ -141,7 +151,7 @@
 
   function load() {
     return fetch('/api/world', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      DATA = { v: j.v || {}, d: j.d || {}, u: j.u || {}, a: j.a || {} }; SINCE = j.since || null; ASINCE = j.asince || null;
+      DATA = { v: j.v || {}, d: j.d || {}, u: j.u || {}, a: j.a || {}, g: j.g || {}, p: j.p || {}, f: j.f || {}, o: j.o || {} }; SINCE = j.since || null; ASINCE = j.asince || null; SSINCE = j.ssince || null;
     }).catch(function () {});
   }
   Promise.all([fetch('/world/countries.json').then(function (r) { return r.json(); }), load()]).then(function (res) {
