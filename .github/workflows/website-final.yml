@@ -22,6 +22,10 @@ on:
         description: 'Also make a private draft release (android-website-final)'
         type: boolean
         default: false
+      phone_verified:
+        description: 'Owner tested the stop on a real phone with new Android (14+): the draft then needs only Android 7, 8 and 11 to pass, whose emulators run the whole test'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -243,11 +247,23 @@ jobs:
         run: |
           set -e
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "android-website-final-candidate") | .id' | head -1)
+          ok=yes
           if [ "${{ needs.build.result }}" != success ]; then
+            ok=no
+            # The emulators for Android 14, 15 and 16 cannot run the whole test on GitHub (no reboot, no userdebug WebView,
+            # no test certificate). With phone_verified the owner's real-phone test stands for them; 7, 8 and 11 must pass.
+            if [ "${{ inputs.phone_verified }}" = true ]; then
+              need=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+                -q '[.jobs[] | select(.name | test("API (24|26|30)\\)")) | .conclusion] | map(select(. == "success")) | length')
+              echo "Android 7, 8 and 11 passed: $need of 3 (14, 15, 16: owner's real-phone test)"
+              [ "$need" = 3 ] && ok=yes
+            fi
+          fi
+          if [ "$ok" != yes ]; then
             [ -n "$id" ] && gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" && echo "candidate deleted"
-            echo "::error::Not every Android version passed (${{ needs.build.result }}): no draft."; exit 1
+            echo "::error::Not every required Android version passed (${{ needs.build.result }}): no draft."; exit 1
           fi
           [ -n "$id" ] || { echo "::error::no candidate draft found"; exit 1; }
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name=android-website-final \
-            -f body="Last website version (com.mushafi.app 3.1.76, 238), signed with today's key; every Android version (7, 8, 11, 14, 15, 16) passed in run $GITHUB_RUN_ID. Private draft: published only by Publish APK, by hand." -F draft=true > /dev/null
+            -f body="Last website version (com.mushafi.app 3.1.76, 238), signed with today's key; run $GITHUB_RUN_ID (phone_verified=${{ inputs.phone_verified }}). Private draft: published only by Publish APK, by hand." -F draft=true > /dev/null
           echo "private draft android-website-final ready (still a draft)"
