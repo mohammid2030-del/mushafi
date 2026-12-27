@@ -1,42 +1,42 @@
 {
   "notesAr": [
     "مصحفي ينتقل رسميًا إلى Google Play: هذا آخر تحديث لنسخة الموقع",
-    "يظهر داخل التطبيق موعد إيقاف هذه النسخة وزر لتحميل مصحفي من Google Play",
+    "بعد التحديث تتوقف هذه النسخة، وتظهر رسالة لتحميل مصحفي من Google Play، مع زر لحفظ نسخة احتياطية من بياناتك",
     "نسخة Google Play تطبيق منفصل، وبياناتك على هذا الجهاز لا تنتقل إليها تلقائيًا"
   ],
   "notesEn": [
     "Mushafi is moving to Google Play: this is the last update of the website version",
-    "The app shows when this version stops, with a button to get Mushafi on Google Play",
+    "After this update this version stops and shows how to get Mushafi on Google Play, with a button to back up your data",
     "The Google Play version is a separate app; data on this phone does not move to it automatically"
   ],
   "notesUr": [
     "مصحفی Google Play پر منتقل ہو رہا ہے: یہ ویب سائٹ ورژن کی آخری اپ ڈیٹ ہے",
-    "ایپ میں اس ورژن کے بند ہونے کی تاریخ اور Google Play سے مصحفی حاصل کرنے کا بٹن",
+    "اس اپ ڈیٹ کے بعد یہ ورژن بند ہو جائے گا اور Google Play سے مصحفی حاصل کرنے کا پیغام، ڈیٹا کا بیک اپ محفوظ کرنے کے بٹن کے ساتھ، دکھائے گا",
     "Google Play ورژن الگ ایپ ہے؛ اس فون کا ڈیٹا خود بخود منتقل نہیں ہوتا"
   ],
   "notesBn": [
     "মুসহাফি Google Play-তে যাচ্ছে: এটি ওয়েবসাইট সংস্করণের শেষ আপডেট",
-    "অ্যাপে এই সংস্করণ বন্ধের তারিখ ও Google Play থেকে মুসহাফি নেওয়ার বোতাম",
+    "এই আপডেটের পর এই সংস্করণ বন্ধ হবে এবং Google Play থেকে মুসহাফি নেওয়ার বার্তা দেখাবে, সাথে ডেটার ব্যাকআপ রাখার বোতাম",
     "Google Play সংস্করণ আলাদা অ্যাপ; এই ফোনের ডেটা স্বয়ংক্রিয়ভাবে যায় না"
   ],
   "notesTr": [
     "Mushafi Google Play’e taşınıyor: bu, web sitesi sürümünün son güncellemesi",
-    "Uygulama bu sürümün ne zaman duracağını gösterir ve Google Play düğmesi sunar",
+    "Bu güncellemeden sonra bu sürüm durur ve Mushafi’yi Google Play’den almanızı gösterir; verilerinizi yedeklemek için bir düğme de sunar",
     "Google Play sürümü ayrı bir uygulamadır; bu telefondaki veriler otomatik taşınmaz"
   ],
   "notesFr": [
     "Mushafi passe sur Google Play : dernière mise à jour de la version du site",
-    "L’application indique la date d’arrêt de cette version, avec un bouton vers Google Play",
+    "Après cette mise à jour, cette version s’arrête et indique comment obtenir Mushafi sur Google Play, avec un bouton pour sauvegarder vos données",
     "La version Google Play est une application distincte ; les données de ce téléphone ne sont pas transférées automatiquement"
   ],
   "notesAm": [
     "Mushafi ወደ Google Play ይዛወራል፦ ይህ የድር ጣቢያ ስሪት የመጨረሻ ዝመና ነው",
-    "መተግበሪያው ይህ ስሪት የሚቆምበትን ቀን እና ወደ Google Play የሚወስድ አዝራር ያሳያል",
+    "ከዚህ ዝመና በኋላ ይህ ስሪት ይቆማል፤ Mushafiን ከGoogle Play እንዴት እንደሚያገኙ ያሳያል፣ ውሂብዎን ለማስቀመጥ አዝራርም አለው",
     "የGoogle Play ስሪት የተለየ መተግበሪያ ነው፤ በዚህ ስልክ ያለው ውሂብ በራሱ አይዛወርም"
   ],
   "notesRu": [
     "Мушафи переходит в Google Play: это последнее обновление версии с сайта",
-    "Приложение показывает дату прекращения работы этой версии и кнопку для перехода в Google Play",
+    "После этого обновления эта версия остановится и покажет, как получить Мушафи в Google Play, с кнопкой для резервной копии данных",
     "Версия из Google Play — отдельное приложение; данные с этого телефона не переносятся автоматически"
   ]
 }
