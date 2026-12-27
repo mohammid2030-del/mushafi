@@ -8,12 +8,16 @@ served by mushafiapp.com/api/app-update). This tool edits only that entry; every
   python3 android/tools/website-sunset.py enable  --date 2027-02-15            # stops at 00:00 Riyadh time that day
   python3 android/tools/website-sunset.py extend  --date 2027-03-01
   python3 android/tools/website-sunset.py cancel                               # no notice, no end
-  python3 android/tools/website-sunset.py end-now                              # only if something requires it
+  python3 android/tools/website-sunset.py end-now                              # the chosen plan: immediate stop
 
 Nothing is uploaded without --upload (the default prints the new manifest only). --manifest FILE works on a local copy
-(tests). Before enable/extend/end-now it checks that Mushafi is public on Google Play and that the final website
-version (versionCode >= 238) is what the manifest offers, so the countdown never starts before the owner's go-ahead
-and before people can actually move.
+(tests). Before enable/extend/end-now it checks that Mushafi is public on Google Play; enable/extend also need the
+final website version (versionCode >= 238) in the manifest, so a countdown never starts before the owner's go-ahead.
+
+The owner chose an immediate stop (2026-12-27): run end-now --upload just BEFORE Publish APK of the final version.
+Older versions ignore the entry and Publish APK keeps it, so every phone that updates to 238 sees the stop screen
+on its first launch. Phones that cannot run the Google Play version (Android < 7 or no Play Store) are told, not
+blocked. "cancel" undoes it at any time without a new version.
 """
 import argparse, datetime as dt, json, subprocess, sys, tempfile, urllib.request, os
 from zoneinfo import ZoneInfo
@@ -44,11 +48,14 @@ def apply(manifest: dict, action: str, date: str | None, now: dt.datetime, allow
     if action == 'cancel':
         m['sunset'] = {'v': 1, 'enabled': False}
         return m
-    if int(m.get('versionCode', 0)) < FINAL_CODE:
-        raise ValueError(f'the manifest offers versionCode {m.get("versionCode")}: publish the final website version ({FINAL_CODE}) first')
     if action == 'end-now':
+        # The owner's choice (2026-12-27): an immediate stop, no countdown. Set before publishing the final version, it
+        # waits in the manifest (versions before 238 have no sunset code and ignore it; Publish APK keeps the entry),
+        # so 238 shows the stop screen the first time it opens instead of up to 3 hours later.
         m['sunset'] = {'v': 1, 'enabled': True, 'endsAt': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
         return m
+    if int(m.get('versionCode', 0)) < FINAL_CODE:
+        raise ValueError(f'the manifest offers versionCode {m.get("versionCode")}: publish the final website version ({FINAL_CODE}) first')
     if not date:
         raise ValueError('--date is required')
     target = ends_at(date)
