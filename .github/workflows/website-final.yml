@@ -22,6 +22,11 @@ on:
         description: 'Also make a private draft release (android-website-final)'
         type: boolean
         default: false
+      sunset:
+        description: 'Only change the end of the website version (android/tools/website-sunset.py): show, end-now or cancel. Builds nothing.'
+        type: choice
+        options: ['', show, end-now, cancel]
+        default: ''
       phone_verified:
         description: 'Owner tested the stop on a real phone with new Android (14+): the draft then needs only Android 7, 8 and 11 to pass, whose emulators run the whole test'
         type: boolean
@@ -36,6 +41,7 @@ jobs:
     # One runner per Android version: with all emulators on one runner, Android 14 ran out of resources and crashed.
     # Each runner builds and signs the same APKs (nothing is passed between runners: the repository is public).
     name: build + device test (API ${{ matrix.api }})
+    if: github.event_name != 'workflow_dispatch' || inputs.sunset == ''
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -267,3 +273,20 @@ jobs:
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name=android-website-final \
             -f body="Last website version (com.mushafi.app 3.1.76, 238), signed with today's key; run $GITHUB_RUN_ID (phone_verified=${{ inputs.phone_verified }}). Private draft: published only by Publish APK, by hand." -F draft=true > /dev/null
           echo "private draft android-website-final ready (still a draft)"
+  sunset:
+    # The end of the website version, by hand: end-now (the owner's choice: immediate stop, set just before Publish APK
+    # of 238), cancel (undo at any time) or show. Only the "sunset" entry of app-update.json changes.
+    name: website version end (${{ inputs.sunset }})
+    if: github.event_name == 'workflow_dispatch' && inputs.sunset != ''
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: android/tools/website-sunset.py, sparse-checkout-cone-mode: false }
+      - name: website-sunset.py ${{ inputs.sunset }}
+        run: |
+          set -e
+          if [ "${{ inputs.sunset }}" = show ]; then python3 android/tools/website-sunset.py show; exit 0; fi
+          python3 android/tools/website-sunset.py "${{ inputs.sunset }}" --upload
+          python3 android/tools/website-sunset.py show
