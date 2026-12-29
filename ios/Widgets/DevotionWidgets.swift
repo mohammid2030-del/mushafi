@@ -47,7 +47,12 @@ enum Verses {
         let key = order[WidgetText.dailyIndex(order.count, at: date)]
         let en = data["en"] as? [String: String] ?? [:]
         let names = data[WidgetText.arabicScript ? "surah" : "surahEn"] as? [String: String] ?? [:]
-        return Verse(key: key, text: ar[key] ?? "", translation: en[key] ?? "", surah: names[key] ?? "")
+        var surah = names[key] ?? ""
+        if !["ar", "en"].contains(WidgetText.language), let arabic = (data["surah"] as? [String: String])?[key] {
+            let named = WidgetText.t("سورة " + arabic)
+            if named != "سورة " + arabic { surah = named }
+        }
+        return Verse(key: key, text: ar[key] ?? "", translation: en[key] ?? "", surah: surah)
     }
 }
 

@@ -435,8 +435,8 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
         guard viewIfLoaded?.window != nil else { completionHandler(nil); return }
         let alert = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
         alert.addTextField { $0.text = defaultText }
-        alert.addAction(UIAlertAction(title: "إلغاء", style: .cancel) { _ in completionHandler(nil) })
-        alert.addAction(UIAlertAction(title: "موافق", style: .default) { _ in completionHandler(alert.textFields?.first?.text) })
+        alert.addAction(UIAlertAction(title: UiLanguage.text("إلغاء"), style: .cancel) { _ in completionHandler(nil) })
+        alert.addAction(UIAlertAction(title: UiLanguage.text("موافق"), style: .default) { _ in completionHandler(alert.textFields?.first?.text) })
         topPresenter.present(alert, animated: true)
     }
 
@@ -444,7 +444,7 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         guard viewIfLoaded?.window != nil else { completionHandler(); return }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "موافق", style: .default) { _ in completionHandler() })
+        alert.addAction(UIAlertAction(title: UiLanguage.text("موافق"), style: .default) { _ in completionHandler() })
         topPresenter.present(alert, animated: true)
     }
 
@@ -452,8 +452,8 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         guard viewIfLoaded?.window != nil else { completionHandler(false); return }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "إلغاء", style: .cancel) { _ in completionHandler(false) })
-        alert.addAction(UIAlertAction(title: "موافق", style: .default) { _ in completionHandler(true) })
+        alert.addAction(UIAlertAction(title: UiLanguage.text("إلغاء"), style: .cancel) { _ in completionHandler(false) })
+        alert.addAction(UIAlertAction(title: UiLanguage.text("موافق"), style: .default) { _ in completionHandler(true) })
         topPresenter.present(alert, animated: true)
     }
 

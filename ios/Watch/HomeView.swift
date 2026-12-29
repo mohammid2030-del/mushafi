@@ -7,7 +7,7 @@ struct HomeView: View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             content(now: context.date)
         }
-        .navigationTitle("مصحفي")
+        .navigationTitle(WatchText.t("مصحفي"))
         .onAppear { store.requestRefresh() }
     }
 
@@ -18,8 +18,8 @@ struct HomeView: View {
                 ZStack {
                     Ring(progress: WatchShared.progress(next.previous, next.slot.date, now: now))
                     VStack(spacing: 0) {
-                        Text("الصلاة القادمة").font(Theme.ui(10)).foregroundStyle(Theme.muted)
-                        Text(next.slot.name).font(Theme.ui(20, .bold))
+                        Text(WatchText.t("الصلاة القادمة")).font(Theme.ui(10)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(next.slot.name).font(Theme.ui(20, .bold)).lineLimit(1).minimumScaleFactor(0.6)
                         Text(timerInterval: now...max(now, next.slot.date), countsDown: true)
                             .font(Theme.number(16))
                             .foregroundStyle(Theme.gold)
@@ -32,7 +32,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity)
         } else {
-            EmptyState(text: "افتح مصحفي على الآيفون واضبط مواقيت الصلاة، وتصل إلى الساعة تلقائيًا.")
+            EmptyState(text: WatchText.t("افتح مصحفي على الآيفون واضبط مواقيت الصلاة، وتصل إلى الساعة تلقائيًا."))
         }
     }
 }
@@ -44,7 +44,7 @@ private struct TodayRow: View {
         HStack(spacing: 2) {
             ForEach(slots, id: \.index) { slot in
                 VStack(spacing: 1) {
-                    Text(slot.name).font(Theme.ui(9, slot.index == current ? .bold : .regular))
+                    Text(slot.name).font(Theme.ui(9, slot.index == current ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.6)
                     Text(WatchShared.clock(slot.date)).font(Theme.number(10, .medium))
                 }
                 .foregroundStyle(slot.index == current ? Theme.gold : Theme.muted)

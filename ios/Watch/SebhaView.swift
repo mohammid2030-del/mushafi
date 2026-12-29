@@ -32,7 +32,7 @@ struct SebhaView: View {
                 .environment(\.layoutDirection, .leftToRight)
             }
             .frame(width: 104, height: 104)
-            Text("المس الشاشة أو أدِر التاج").font(Theme.ui(9.5)).foregroundStyle(Theme.muted)
+            Text(WatchText.t("المس الشاشة أو أدِر التاج")).font(Theme.ui(9.5)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
@@ -44,7 +44,7 @@ struct SebhaView: View {
             let steps = Int(new.rounded(.down)) - Int(old.rounded(.down))
             if steps > 0 { for _ in 0..<min(steps, 5) { add() } }
         }
-        .navigationTitle("المسبحة")
+        .navigationTitle(WatchText.t("المسبحة"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { reset() } label: { Image(systemName: "arrow.counterclockwise") }

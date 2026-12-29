@@ -640,7 +640,7 @@ struct LastPageView: View {
     var body: some View {
         let state = entry.state
         let started = state?.started == true
-        let surah = WidgetText.t("سورة {0}", state?.surah ?? WidgetText.t("الفاتحة"))
+        let surah = WidgetText.t("سورة " + (state?.surah ?? "الفاتحة"))
         let page = state?.page ?? 1
         let detail = WidgetText.t("صفحة {0} · الجزء {1}", WidgetText.number(page), WidgetText.number(state?.juz ?? 1))
         Group {

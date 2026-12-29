@@ -14,7 +14,7 @@ struct MushafiWatchApp: App {
             }
             .tabViewStyle(.verticalPage)
             .environmentObject(store)
-            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.layoutDirection, WatchText.isRTL(WatchText.language(store.payload)) ? .rightToLeft : .leftToRight)
             .tint(Theme.gold)
         }
     }

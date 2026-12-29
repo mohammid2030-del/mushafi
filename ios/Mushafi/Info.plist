@@ -24,6 +24,8 @@
 		<string>bn</string>
 		<string>tr</string>
 		<string>fr</string>
+		<string>am</string>
+		<string>ru</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
@@ -61,7 +63,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>يحسب مصحفي خطواتك أثناء الطواف والسعي فقط عندما تبدأ رحلة الحج أو العمرة، وتبقى البيانات على جهازك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>يستخدم مصحفي موقعك لحساب مواقيت الصلاة واتجاه القبلة وحالة الطقس في مدينتك. يمكنك بدلاً من ذلك اختيار مدينتك يدويًا.</string>
+	<string>يستخدم مصحفي موقعك لحساب مواقيت الصلاة واتجاه القبلة وحالة الطقس في مدينتك.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

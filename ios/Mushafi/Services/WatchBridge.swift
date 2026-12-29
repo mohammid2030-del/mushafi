@@ -56,8 +56,12 @@ final class WatchBridge: NSObject, WCSessionDelegate {
                 key == "sunrise" ? 0 : ((settings.row(key)["iqama"] as? Int) ?? (key == "maghrib" ? 10 : 20))
             }
         }
+        let language = UiLanguage.current
+        payload.language = language
         if let reading = WidgetStore.reading(), reading.started {
-            payload.reading = WatchReading(page: reading.page, surah: reading.surah, juz: reading.juz)
+            // Arabic shows the bare name under «سورة»; other languages get the whole translated name.
+            let surah = language == "ar" ? reading.surah : UiLanguage.text("سورة " + reading.surah)
+            payload.reading = WatchReading(page: reading.page, surah: surah, juz: reading.juz)
         }
         return try? JSONEncoder().encode(payload)
     }

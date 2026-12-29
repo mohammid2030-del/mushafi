@@ -51,8 +51,8 @@ struct NextPrayerComplication: Widget {
             ComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("الصلاة القادمة")
-        .description("الصلاة القادمة ووقتها من مصحفي.")
+        .configurationDisplayName(WatchText.t("الصلاة القادمة"))
+        .description(WatchText.t("الصلاة القادمة ووقتها من مصحفي."))
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
@@ -73,7 +73,7 @@ struct ComplicationView: View {
                     Text(name)
                 } currentValueLabel: {
                     VStack(spacing: 0) {
-                        Text(name).font(.system(size: 10, weight: .semibold))
+                        Text(name).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                         Text(WatchShared.clock(entry.target)).font(.system(size: 13, weight: .bold, design: .rounded))
                     }
                 }
@@ -81,7 +81,7 @@ struct ComplicationView: View {
                 .tint(gold)
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("مصحفي · الصلاة القادمة").font(.system(size: 11)).foregroundStyle(gold)
+                    Text(WatchText.t("مصحفي") + " · " + WatchText.t("الصلاة القادمة")).font(.system(size: 11)).foregroundStyle(gold)
                     Text("\(name) \(WatchShared.clock(entry.target))").font(.system(size: 16, weight: .bold, design: .rounded))
                     Text(timerInterval: entry.date...max(entry.date, entry.target), countsDown: true)
                         .font(.system(size: 13, design: .rounded))
@@ -100,19 +100,19 @@ struct ComplicationView: View {
             }
         } else {
             switch family {
-            case .accessoryInline: Text("مصحفي")
+            case .accessoryInline: Text(WatchText.t("مصحفي"))
             case .accessoryRectangular:
                 HStack(spacing: 6) {
                     Image(systemName: "moon.stars.fill").font(.title3).foregroundStyle(gold)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("مصحفي").font(.system(size: 16, weight: .bold))
-                        Text("الصلاة · المسبحة · الأذكار").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(WatchText.t("مصحفي")).font(.system(size: 16, weight: .bold))
+                        Text(WatchText.t("الصلاة · المسبحة · الأذكار")).font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             case .accessoryCorner:
                 Image(systemName: "moon.stars.fill").font(.title3).foregroundStyle(gold)
-                    .widgetLabel { Text("مصحفي") }
+                    .widgetLabel { Text(WatchText.t("مصحفي")) }
             default:
                 ZStack {
                     AccessoryWidgetBackground()

@@ -20,6 +20,7 @@ struct WatchPayload: Codable, Equatable {
     var days: [WatchPrayerDay] = []
     var iqama: [Int] = [20, 0, 20, 20, 10, 20]
     var reading: WatchReading?
+    var language: String?     // the interface language on the phone; nil from an older phone app
 }
 
 enum WatchShared {
@@ -43,7 +44,7 @@ enum WatchShared {
     struct Slot: Equatable {
         let index: Int        // into `names`
         let date: Date
-        var name: String { WatchShared.names[index] }
+        var name: String { WatchText.t(WatchShared.names[index]) }
     }
 
     /// Every prayer (no sunrise) of the days the phone sent, in order.

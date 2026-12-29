@@ -175,7 +175,7 @@ final class HajjNative implements SensorEventListener {
                 Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".updates", file);
                 Intent send = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 activity.runOnUiThread(() -> {
-                    try { activity.startActivity(Intent.createChooser(send, "مشاركة الملخص")); emitter.emit("onHajjFile", "{\"ok\":true,\"action\":\"share\"}"); }
+                    try { activity.startActivity(Intent.createChooser(send, UiLocale.text(activity, "مشاركة الملخص"))); emitter.emit("onHajjFile", "{\"ok\":true,\"action\":\"share\"}"); }
                     catch (Exception e) { emitter.emit("onHajjFile", "{\"ok\":false}"); }
                 });
             } catch (Exception e) { emitter.emit("onHajjFile", "{\"ok\":false}"); }

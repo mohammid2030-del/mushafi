@@ -661,6 +661,10 @@ final class WidgetHome {
         String key = order.getString(WidgetData.dailyIndex(order.length(), now));
         String text = "﴿" + data.getJSONObject("ar").getString(key) + "﴾";
         String surah = arabicScript(p.lang) ? data.getJSONObject("surah").optString(key) : data.getJSONObject("surahEn").optString(key);
+        if (!p.lang.equals("ar") && !p.lang.equals("en")) {
+            String source = "سورة " + data.getJSONObject("surah").optString(key), named = t(c, p.lang, source);
+            if (!named.equals(source)) surah = named;
+        }
         String ref = surah + " · " + num(p.lang, Integer.parseInt(key.substring(key.indexOf(':') + 1)));
         float x0 = PAD, span = p.w - PAD * 2;
         float hh = p.header(t(c, p.lang, "آية اليوم"), x0, PAD, span);
@@ -724,7 +728,7 @@ final class WidgetHome {
         boolean started = state.optBoolean("started");
         int page = Math.max(1, Math.min(604, state.optInt("page", 1)));
         int juz = Math.max(1, state.optInt("juz", 1));
-        String surah = t(c, p.lang, "سورة {0}", state.optString("surah", "الفاتحة"));
+        String surah = t(c, p.lang, "سورة " + state.optString("surah", "الفاتحة"));
         float x0 = PAD, span = p.w - PAD * 2;
         float hh = p.header(t(c, p.lang, "متابعة القراءة"), x0, PAD, span);
         Text name = p.make(started ? surah : t(c, p.lang, "ابدأ القراءة"), span, 34, p.pal.ink, quran, Painter.START, 1, 0.6f, p.rtl, false);
