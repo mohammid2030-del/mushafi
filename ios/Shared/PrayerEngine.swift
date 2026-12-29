@@ -88,6 +88,19 @@ struct PrayerSettings {
 
     mutating func set(_ key: String, _ value: Any) { json[key] = value }
 
+    /// The same settings moved onto a device fix (`latitude`, `longitude`, `timezone`).
+    /// Unchanged when the fix is incomplete or out of range.
+    func placed(at fix: [String: Any]) -> PrayerSettings {
+        guard let latitude = fix["latitude"] as? Double, let longitude = fix["longitude"] as? Double else { return self }
+        var out = json
+        out["latitude"] = latitude
+        out["longitude"] = longitude
+        out["timezone"] = fix["timezone"] as? String ?? TimeZone.current.identifier
+        out["city"] = "موقعي الحالي"
+        out["confirmed"] = true
+        return (try? PrayerSettings(out)) ?? self   // also picks the regional method when it is automatic
+    }
+
     // MARK: Persistence (App Group, so widgets read the same settings)
 
     private static let storageKey = "prayer.settings"

@@ -52,6 +52,8 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
     func start() {
         foreground = true
         refreshZone()
+        // The saved place outlives the permission: "Allow Once" ends when the app is left.
+        applyToSettings(force: false)
         listen()
     }
 
@@ -76,7 +78,6 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
             changed(); return
         }
         error = ""
-        applyToSettings(force: false)   // e.g. after signing out cleared the saved place
         if let last = manager.location { accept(last) }
         manager.startUpdatingLocation()
         listening = true
@@ -146,6 +147,14 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
         changed()
     }
 
+    /// This device's saved place over settings that came from the page, the account or a backup.
+    /// The account never stores the device location, so its copy always arrives unconfirmed.
+    /// Same as Android's AutomaticLocation.overlay.
+    static func overlay(_ settings: PrayerSettings) -> PrayerSettings {
+        guard let fix = UserDefaults.standard.string(forKey: fixKey).flatMap(PrayerSettings.parse) else { return settings }
+        return settings.placed(at: fix)
+    }
+
     private func applyToSettings(force: Bool) {
         guard let fix = storedFix(), let lat = fix["latitude"] as? Double, let lon = fix["longitude"] as? Double else { return }
         let zone = fix["timezone"] as? String ?? TimeZone.current.identifier
@@ -155,14 +164,7 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
             || before.string("timezone") != zone
             || (before.json["confirmed"] as? Bool) != true
         guard force || mismatch else { return }
-        var json = before.json
-        json["latitude"] = lat
-        json["longitude"] = lon
-        json["timezone"] = zone
-        json["city"] = "موقعي الحالي"
-        json["confirmed"] = true
-        if (json["autoMethod"] as? Bool) ?? true { json["method"] = PrayerRegion.method(zone: zone) }
-        guard let next = try? PrayerSettings(json) else { return }
+        let next = before.placed(at: fix)
         next.save()
         PrayerService.shared.schedule()
         ReminderService.shared.schedule()
