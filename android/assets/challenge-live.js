@@ -592,7 +592,7 @@ function lvDailyQuestion() {
     '<div class="lv-qcard"><div class="lv-ring" id="lv-ring"><span id="lv-sec"></span></div><small>' + lv(chLabel(q.category)) + '</small><p>' + lv(q.text) + '</p></div>' +
     '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts" id="lv-dopts"' + lvWhole(q.text) + '>' + q.options.map((o, i) => '<button type="button" class="lv-opt" onclick="lvDailyAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
     '<p class="lv-star-note" id="lv-dnote">⏱ ' + ch('30 ثانية لكل سؤال', '30 s per question') + ' · ⭐⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + ' · ⭐⭐ ' + ch('أقل من 18 ث', 'under 18 s') + '</p></div>';
-  const mark = document.querySelector('.ch-header-mark'); if (mark) mark.innerHTML = '<button type="button" class="lv-sound" id="lv-sound" onclick="liveToggleSound()">' + (lvSoundOn() ? '🔊' : '🔇') + '</button>';
+  const mark = document.querySelector('.ch-header-mark'); if (mark) mark.innerHTML = '<button type="button" class="lv-sound" id="lv-sound" onclick="liveToggleSound()" aria-label="' + ch('الصوت', 'Sound') + '">' + (lvSoundOn() ? '🔊' : '🔇') + '</button>';
   clearInterval(d.timer); let lastSec = null;
   const tick = () => {
     if (lvD !== d || d.epoch !== challengeViewEpoch || view !== 'challenge') return clearInterval(d.timer);
@@ -626,7 +626,7 @@ async function lvDailySend(option) {
 function lvDailyReveal(r) {
   const d = lvD, me = liveProfile() || {avatar: 'guest'};
   d.streak = r.streak; d.score = r.score;
-  const s = {q: {options: d.q.options, mine: r.mine >= 0 ? r.mine : (r.late || d.picked === null ? undefined : d.picked), index: d.q.index}, me: 'me',
+  const s = {q: {text: d.q.text, options: d.q.options, mine: r.mine >= 0 ? r.mine : (r.late || d.picked === null ? undefined : d.picked), index: d.q.index}, me: 'me',
     reveal: {correct: r.correct, counts: r.counts, gain: r.gain, explanation: r.explanation, source: r.source, before: r.before},
     players: [{id: 'me', avatar: me.avatar, rank: r.rank, score: r.score, streak: r.streak}]};
   const l = {pickedMs: r.ms};

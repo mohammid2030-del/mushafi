@@ -88,6 +88,7 @@
 
 /* reveal */
 .lv-src{font-size:12.5px;color:var(--ch-muted);margin:0;line-height:1.8}.lv-src bdi{color:var(--ch-accent)}
+.lv-src[lang=ar]{direction:rtl}  /* a question kept in Arabic reads right to left in every interface */
 .lv-reacts{display:flex;gap:8px}.lv-reacts button{flex:1;padding:9px 0;border:1px solid var(--ch-border);border-radius:999px;background:var(--ch-panel);color:var(--ch-ink);font-size:13px!important}
 .lv-reacts button:active{transform:scale(.94)}
 .lv-toasts{position:fixed;inset-inline:16px;bottom:calc(96px + var(--app-safe-bottom,0px));display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:50}
@@ -159,7 +160,8 @@
 .lv-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px 16px}.lv-empty>span{font-size:34px}.lv-empty p{font-size:13px;color:var(--ch-muted);margin:0}
 
 /* question v2 (golden, lively) */
-.lv-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.lv-top b{font-size:14px;color:var(--ch-muted);font-weight:500}.lv-top b bdi{color:var(--ch-accent);font-weight:700}
+.lv-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.lv-top b{font-size:14px;color:var(--ch-muted);font-weight:500}.lv-top b bdi{color:var(--ch-accent);font-weight:700}.lv-top b{white-space:nowrap}.lv-top .lv-cal{display:inline-block;vertical-align:-4px}
+#lv-dnext{gap:.4em}
 .lv-who{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ch-muted)}.lv-who .lv-stack .lv-av{animation:lv-pop .35s cubic-bezier(.3,1.6,.5,1) both}
 .lv-tbar{height:9px;border-radius:5px;background:var(--ch-track);overflow:hidden}
 .lv-tbar i{display:block;height:100%;width:100%;margin-inline-start:auto;border-radius:5px;background:linear-gradient(270deg,#ead39f,#e0604f);transition:width .2s linear}
@@ -231,6 +233,7 @@
 .lv-reveal.win{position:relative}.lv-reveal.win::before{content:'';position:absolute;inset:-60px -18px auto;height:320px;background:radial-gradient(closest-side,color-mix(in srgb,var(--ch-good) 22%,transparent),transparent);z-index:-1;pointer-events:none}
 
 .lv .lv-opt .lv-letter{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px}
+.ch-header-mark:has(.lv-sound){width:auto;height:auto}
 .ch-header-mark .lv-sound{display:grid;place-items:center;position:static;width:38px;height:38px}
 .lv .lv-name input,.lv .lv-name input:focus,.lv .lv-name input:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important;border:0!important}
 .lv-name:focus-within{border-color:var(--ch-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ch-accent) 18%,transparent)}
