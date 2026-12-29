@@ -25,8 +25,11 @@ public final class PrayerSettings {
   json.put("reminderMinutes",bounded(input,"reminderMinutes",5,1,15));
   String voice=input.optString("voice","afasy");if(voice.equals("ali_mulla"))voice="afasy";if(!Arrays.asList(VOICES).contains(voice))throw new JSONException("voice");json.put("voice",voice);
   JSONObject offsets=input.optJSONObject("offsets"),rows=input.optJSONObject("prayers"),out=new JSONObject(),tune=new JSONObject();
-  int[] defaults={20,20,20,10,20};
+  int[] defaults={PrayerRegion.fajrIqama(zone),20,20,10,20};
   for(int i=0;i<KEYS.length;i++){String k=KEYS[i];JSONObject row=rows==null?null:rows.optJSONObject(k);if(row==null)row=new JSONObject();JSONObject r=new JSONObject();r.put("iqama",bounded(row,"iqama",defaults[i],0,120));r.put("adhan",row.optBoolean("adhan",true));r.put("reminder",row.optBoolean("reminder",true));r.put("atIqama",row.optBoolean("atIqama",true));out.put(k,r);tune.put(k,bounded(offsets==null?new JSONObject():offsets,k,0,-30,30));}
+  // The Fajr iqama follows the country until the person sets it. Settings from before this rule: 20 was the default, anything else a choice.
+  JSONObject fajr=out.getJSONObject("fajr"),given=rows==null?null:rows.optJSONObject("fajr");int iqama=fajr.getInt("iqama");boolean auto=input.optBoolean("fajrIqamaAuto",given==null||!given.has("iqama")||iqama==20)&&(iqama==20||iqama==25);
+  if(auto)fajr.put("iqama",defaults[0]);json.put("fajrIqamaAuto",auto);
   tune.put("sunrise",bounded(offsets==null?new JSONObject():offsets,"sunrise",0,-30,30));json.put("prayers",out);json.put("offsets",tune);
  }
  private int bounded(JSONObject o,String key,int fallback,int min,int max)throws JSONException{if(!o.has(key))return fallback;Object raw=o.get(key);if(!(raw instanceof Number))throw new JSONException(key);double d=((Number)raw).doubleValue();if(Double.isNaN(d)||d!=Math.rint(d)||d<min||d>max)throw new JSONException(key);return(int)d;}

@@ -54,7 +54,7 @@ struct PrayerSettings {
 
         let offsets = (input["offsets"] as? [String: Any]) ?? [:]
         let rows = (input["prayers"] as? [String: Any]) ?? [:]
-        let defaults = [20, 20, 20, 10, 20]
+        let defaults = [PrayerRegion.fajrIqama(zone: zone), 20, 20, 10, 20]
         var prayers: [String: Any] = [:]
         var tune: [String: Any] = [:]
         for (i, key) in Self.keys.enumerated() {
@@ -68,6 +68,17 @@ struct PrayerSettings {
             ] as [String: Any]
             tune[key] = try Self.bounded(offsets, key, 0, -30, 30)
         }
+        // The Fajr iqama follows the country until the person sets it.
+        // Settings from before this rule: 20 was the default, anything else a choice.
+        var fajr = (prayers["fajr"] as? [String: Any]) ?? [:]
+        let fajrIqama = (fajr["iqama"] as? Int) ?? defaults[0]
+        let given = (rows["fajr"] as? [String: Any])?["iqama"] != nil
+        let auto = Self.bool(input, "fajrIqamaAuto", !given || fajrIqama == 20) && (fajrIqama == 20 || fajrIqama == 25)
+        if auto {
+            fajr["iqama"] = defaults[0]
+            prayers["fajr"] = fajr
+        }
+        out["fajrIqamaAuto"] = auto
         tune["sunrise"] = try Self.bounded(offsets, "sunrise", 0, -30, 30)
         out["prayers"] = prayers
         out["offsets"] = tune
@@ -177,6 +188,10 @@ enum PrayerRegion {
         let chosen = settings.string("method")
         return ((settings.json["autoMethod"] as? Bool) == true || chosen == "AUTO") ? method(zone: settings.string("timezone")) : chosen
     }
+
+    /// Minutes between the Fajr adhan and its iqama until the person sets their own:
+    /// 25 in Saudi Arabia (Ministry of Islamic Affairs), 20 elsewhere.
+    static func fajrIqama(zone: String) -> Int { zone == "Asia/Riyadh" ? 25 : 20 }
 
     static func method(zone: String) -> String {
         switch zone {

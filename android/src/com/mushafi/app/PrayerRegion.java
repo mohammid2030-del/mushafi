@@ -2,6 +2,8 @@ package com.mushafi.app;
 /** Offline suggestions only; online AUTO uses the provider's location-based method. */
 public final class PrayerRegion {
  public static String method(PrayerSettings settings){String chosen=settings.json.optString("method");return (settings.json.optBoolean("autoMethod")||chosen.equals("AUTO"))?method(settings.json.optString("timezone")):chosen;}
+ /** Minutes between the Fajr adhan and its iqama until the person sets their own: 25 in Saudi Arabia (Ministry of Islamic Affairs), 20 elsewhere. */
+ public static int fajrIqama(String zone){return zone.equals("Asia/Riyadh")?25:20;}
  public static String method(String zone){
   if(zone.equals("Asia/Riyadh")||zone.equals("Asia/Aden"))return "UMM_AL_QURA";
   if(zone.equals("Asia/Dubai"))return "DUBAI";if(zone.equals("Asia/Kuwait"))return "KUWAIT";if(zone.equals("Asia/Qatar"))return "QATAR";
