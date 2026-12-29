@@ -27,6 +27,44 @@ function cloudReadNative(){try{return JSON.parse(window.AndroidReader?.cloudSnap
 function cloudSend(payload,revision){parseBackup(payload);if(new Blob([payload]).size>750000)throw Error('cloud size');window.AndroidReader?.cloudPush?.(payload,revision,cloudState.uid,cloudBaseline);cloudLastSubmitted={uid:cloudState.uid,payload,baseline:cloudBaseline}}
 function cloudQueue(){if(cloudApplying||cloudHandling||!cloudReady||!cloudState.uid||cloudOwner!==cloudState.uid||cloudChoice)return;const payload=cloudCapture();if(payload===cloudBaseline||payload===cloudState.pendingPayload||(cloudLastSubmitted?.uid===cloudState.uid&&cloudLastSubmitted.payload===payload&&cloudLastSubmitted.baseline===cloudBaseline))return;if(new Blob([payload]).size>750000){cloudState.error='تجاوزت البيانات حجم المزامنة المتاح. تبقى بياناتك محفوظة على هذا الجهاز.';cloudUpdateUI();return}try{cloudSend(payload,cloudRevision)}catch(e){cloudState.error='تعذر تجهيز البيانات للمزامنة. بيانات هذا الجهاز لم تتغير؛ أعد المحاولة.';cloudUpdateUI()}}
 function cloudInstallRemote(state){if(!state.remotePayload)return;parseBackup(state.remotePayload);cloudApply(state.remotePayload);cloudSetOwner(state.uid,state.revision||0);cloudBaseline=cloudCapture();cloudRemember();cloudReady=true}
+// What a person saved on this device before signing in joins the account instead of being replaced
+// by it. Collections are united; one-of-a-kind values (reading place, khatma, settings) stay as the
+// account has them and are taken from the device only when the account has none.
+const cloudGuestMerge={
+ bookmarks:(a,g)=>[...new Set([...a,...g])],
+ duaFavorites:(a,g)=>[...new Set([...a,...g])],
+ verseNotes:(a,g)=>({...g,...a}),
+ devotionProgress:(a,g)=>{const r={...a};for(const [k,v]of Object.entries(g))r[k]=Math.max(r[k]||0,v);return r},
+ wardData:(a,g)=>{const days={...a.days};for(const [d,pages]of Object.entries(g.days))days[d]=[...new Set([...(days[d]||[]),...pages])];return {...a,pages:[...new Set([...a.pages,...g.pages])],days}},
+ sebha:(a,g)=>g.count>a.count?g:a,
+ learnProgress:(a,g)=>({...g,...a}),
+ smartQuickProgress:(a,g)=>{const days={...a.days};for(const [d,flags]of Object.entries(g.days)){days[d]={...days[d]};for(const [k,v]of Object.entries(flags))days[d][k]=v||!!days[d][k]}return {...a,days:Object.fromEntries(Object.entries(days).sort().slice(-120))}},
+ challengeProgress:(a,g)=>{const attempts={...a.attempts};for(const [k,v]of Object.entries(g.attempts))attempts[k]=Math.max(attempts[k]||0,v);const seen=new Set(),history=[...a.history,...g.history].filter(h=>!seen.has(h.id)&&seen.add(h.id)).sort((x,y)=>y.at-x.at).slice(0,100);return {...a,mastered:{...g.mastered,...a.mastered},attempts,daily:{...g.daily,...a.daily},history}}
+};
+// True when a value holds something a person made, not just a screen's empty starting value.
+function cloudGuestHolds(key,value){if(['last','lastPage','khatmaPlan'].includes(key))return true;if(!cloudGuestMerge[key])return false;const v=JSON.parse(value);return !!({wardData:v.pages,smartQuickProgress:Object.keys(v.days||{}),challengeProgress:v.history}[key]||(key==='sebha'?v.count?[1]:[]:Object.keys(v))).length}
+function cloudWithGuest(accountPayload){
+ if(cloudOwner)return '';
+ const pack=data=>JSON.stringify({format:'mushafi-backup',version:1,data});
+ try{
+  const account=parseBackup(accountPayload),guest=JSON.parse(cloudCapture()).data,data={...account};let adds=false;
+  for(const [key,value]of Object.entries(guest)){
+   if(account[key]===undefined){if(!(key==='last'&&account.lastPage!==undefined)&&!(key==='lastPage'&&account.last!==undefined)){data[key]=value;adds=adds||cloudGuestHolds(key,value)}continue}
+   if(!cloudGuestMerge[key])continue;
+   try{const joined=JSON.stringify(cloudCanonical(cloudGuestMerge[key](JSON.parse(account[key]),JSON.parse(value))));parseBackup(pack({[key]:joined}));adds=adds||joined!==JSON.stringify(cloudCanonical(JSON.parse(account[key])));data[key]=joined}catch(e){try{console.warn('cloud: account copy kept for',key)}catch(_){}}
+  }
+  if(!adds)return '';
+  const merged=pack(data);parseBackup(merged);return merged;
+ }catch(e){return ''}
+}
+// Runs once per sign-in: after it the account owns this device, so cloudWithGuest returns nothing.
+function cloudJoinGuest(state,merged){
+ cloudApply(merged);cloudSetOwner(state.uid,state.revision||0);cloudBaseline=state.remotePayload;cloudRemember();
+ showSmallNotice('أُضيف ما حفظته على هذا الجهاز إلى حسابك');
+ const payload=cloudCapture();
+ if(new Blob([payload]).size>750000){cloudState.error='تجاوزت البيانات حجم المزامنة المتاح. تبقى بياناتك محفوظة على هذا الجهاز.';cloudUpdateUI();return}
+ cloudSend(payload,cloudRevision);
+}
 // Existing account data is installed automatically; a new account keeps this device's data.
 function cloudChooseFirst(state){cloudInstallRemote(state)}
 
@@ -40,12 +78,12 @@ window.onNativeCloud=function(state){
   if(cloudOwner&&cloudOwner!==state.uid){cloudApply(JSON.stringify({format:'mushafi-backup',version:1,data:{}}));cloudOwner='';cloudBaseline='';cloudRevision=0;cloudRemember();}
   if(state.remotePayload)state.remotePayload=cloudUsable(state.remotePayload);
   if(state.pendingPayload)state.pendingPayload=cloudUsable(state.pendingPayload);
-  if(cloudOwner!==state.uid&&state.pendingPayload){cloudSetOwner(state.uid,state.pendingBase||0);cloudApply(state.pendingPayload);cloudBaseline=state.remotePayload||'';cloudRemember();}
+  if(cloudOwner!==state.uid&&state.pendingPayload){const joined=cloudWithGuest(state.pendingPayload);cloudSetOwner(state.uid,state.pendingBase||0);cloudApply(joined||state.pendingPayload);cloudBaseline=state.remotePayload||'';cloudRemember();}
   if(cloudOwner===state.uid)cloudReady=true;
   if(state.status==='conflict'){cloudReady=true;cloudSend(cloudCapture(),cloudRevision);window.AndroidReader?.cloudRetry?.();return;}
   if(state.pending||!state.initialized)return;
   if(cloudOwner!==state.uid){
-   if(state.remotePayload)cloudInstallRemote(state);
+   if(state.remotePayload){const joined=cloudWithGuest(state.remotePayload);if(joined)cloudJoinGuest(state,joined);else cloudInstallRemote(state)}
    else{cloudSetOwner(state.uid,0);cloudBaseline='';cloudRemember();cloudSend(cloudCapture(),0);}
    return;
   }
