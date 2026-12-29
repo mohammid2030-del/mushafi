@@ -3,7 +3,7 @@
 .city-sheet>#sheet-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .city-search{display:flex;align-items:center;gap:10px;flex-shrink:0;padding:0 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
 .city-search .ui-icon{width:19px;height:19px;flex-shrink:0;color:var(--gold)}
-.city-search input{flex:1;min-width:0;width:100%;min-height:48px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);font:inherit;font-size:16px;text-align:start}
+.city-search input{flex:1;min-width:0;width:100%;min-height:48px;margin:0;padding:0;border:0;background:none!important;box-shadow:none;color:var(--ink);font:inherit;font-size:16px;text-align:start}
 .city-search input:focus{outline:none}.city-search:focus-within{border-color:var(--gold)}
 .city-note{flex-shrink:0;margin:12px 4px 6px;font-size:12.5px;line-height:1.7;color:var(--muted)}
 .city-privacy{margin:8px 4px 4px}
@@ -16,3 +16,5 @@
 .prayer-page .city-link{width:100%}
 .wv-city{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-size:12px;font-weight:700;color:#b8893d;text-decoration:underline;text-underline-offset:3px}
 .wv-city:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}
+/* The welcome (#wv2) covers the whole app: a sheet opened from it must be above it. */
+body.wv2-on .sheet-overlay{z-index:1001}body.wv2-on .feature-sheet{z-index:1002}
