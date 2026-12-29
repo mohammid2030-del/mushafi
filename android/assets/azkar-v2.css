@@ -26,7 +26,7 @@ body.dark .az2-verse{color:#e2c179}
 .az2-kicker .ui-icon{width:14px;height:14px}
 .az2-hero h2{margin:9px 0 4px;font-size:25px;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.25)}
 .az2-hero p{margin:0 0 13px;font-size:13px;opacity:.9}
-.az2-cta{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:99px;border:0;background:linear-gradient(135deg,#fff7e2,#f1d391);color:#2a1d08!important;font-weight:800!important;font-size:14.5px!important;box-shadow:0 10px 22px -8px rgba(0,0,0,.5);transition:transform .15s}
+.az2-cta{display:inline-flex;align-items:center;gap:8px;min-height:44px;height:auto;padding:4px 20px;border-radius:99px;line-height:1.35;border:0;background:linear-gradient(135deg,#fff7e2,#f1d391);color:#2a1d08!important;font-weight:800!important;font-size:14.5px!important;box-shadow:0 10px 22px -8px rgba(0,0,0,.5);transition:transform .15s}
 .az2-cta:active{transform:scale(.96)}
 .az2-hero-ring{position:relative;width:96px;height:96px;flex:none;display:grid;place-items:center}
 .az2-hero-ring svg{position:absolute;inset:0;width:100%;height:100%}
@@ -62,8 +62,11 @@ body.dark .az2-seg{background:rgba(226,193,121,.06)}
 .az2-seg button{position:relative;z-index:1;height:42px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px!important;font-weight:700!important;color:var(--mut)!important;transition:color .25s}
 .az2-seg button .ui-icon{width:18px;height:18px}
 .az2-seg button.on{color:#1a140c!important}
+.az2-seg button.on .ui-icon{color:#1a140c!important;stroke:#1a140c!important;filter:none!important}
+html[dir=ltr] .az2-cta b{display:inline-block;transform:scaleX(-1)}
 .az2-seg-pill{position:absolute;top:5px;bottom:5px;width:calc(50% - 5px);right:5px;border-radius:14px;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 6px 16px -6px rgba(160,120,50,.6);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
 .az2-seg-pill.duas{transform:translateX(-100%)}
+html[dir=ltr] .az2-seg-pill{right:auto;left:5px}html[dir=ltr] .az2-seg-pill.duas{transform:translateX(100%)}
 .az2-panel{transition:opacity .16s,transform .16s}
 .az2-panel.out{opacity:0;transform:translateY(8px)}
 
@@ -129,6 +132,7 @@ body.dark .az2-ic{background:linear-gradient(145deg,rgba(226,193,121,.18),rgba(2
 .az2-sw button.on{opacity:1;color:#1a140c}
 .az2-sw-pill{position:absolute;top:4px;bottom:4px;right:4px;width:calc(50% - 4px);border-radius:99px;background:linear-gradient(135deg,#fff7e2,#f1d391);box-shadow:0 4px 12px -4px rgba(0,0,0,.35);transition:transform .4s cubic-bezier(.3,1.3,.5,1)}
 .az2-sw-pill.evening{transform:translateX(-100%)}
+html[dir=ltr] .az2-sw-pill{right:auto;left:4px}html[dir=ltr] .az2-sw-pill.evening{transform:translateX(100%)}
 .az2-hero-in{margin-top:70px}
 .az2-live{display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:#2fd08a;box-shadow:0 0 0 0 rgba(47,208,138,.6);animation:az2Live 1.8s infinite}
 @keyframes az2Live{70%{box-shadow:0 0 0 7px rgba(47,208,138,0)}100%{box-shadow:0 0 0 0 rgba(47,208,138,0)}}
