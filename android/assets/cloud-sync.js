@@ -3,7 +3,7 @@ var cloudLoginProvider='';
 const cloudExtraKeys=['verseReader','verseRepeat','surahReader','surahViewMode'];for(const k of cloudExtraKeys)if(!backupKeys.includes(k))backupKeys.push(k);
 const cloudOriginalParse=parseBackup;parseBackup=function(input){const d=cloudOriginalParse(input);for(const k of ['verseReader','surahReader'])if(d[k]!==undefined&&!audioReaderOrder.includes(+d[k]))throw Error('cloud reader');if(d.verseRepeat!==undefined&&![1,3].includes(+d.verseRepeat))throw Error('cloud repeat');if(d.surahViewMode!==undefined&&!['listen','mushaf'].includes(d.surahViewMode))throw Error('cloud mode');return d};
 const cloudKeys=[...backupKeys].sort();
-let cloudState={status:'signedOut',uid:''},cloudApplying=false,cloudReady=false,cloudChoice=false,cloudLogout=false,cloudDeferred=null,cloudNoticedRevision=-1,cloudHandling=false,cloudLastSubmitted=null;
+let cloudState={status:'signedOut',uid:''},cloudApplying=false,cloudReady=false,cloudChoice=false,cloudLogout=false,cloudDeferred=null,cloudNoticedRevision=-1,cloudHandling=false,cloudLastSubmitted=null,cloudInterruptedShown=false;
 let cloudOwner=localStorage.cloudOwner||'',cloudBaseline=localStorage.cloudBaseline||'',cloudRevision=+(localStorage.cloudRevision||0);
 function cloudCanonical(value){if(Array.isArray(value))return value.map(cloudCanonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,cloudCanonical(value[k])]));return value}
 function cloudCapture(){const data={};for(const key of cloudKeys){const value=localStorage.getItem(key);if(value!==null){try{const parsed=JSON.parse(value);if(key==='prayerSettings'&&window.AndroidReader?.automaticLocationSnapshot){let automatic=true;try{const status=JSON.parse(AndroidReader.automaticLocationSnapshot());automatic=!!status.permission||!!status.hasFix}catch(e){}if(automatic){const fallback=defaultPrayerSettings();for(const field of ['confirmed','city','latitude','longitude','timezone'])parsed[field]=fallback[field]}}data[key]=JSON.stringify(cloudCanonical(parsed))}catch(e){data[key]=value}}}for(const key of Object.keys(data)){try{parseBackup({format:'mushafi-backup',version:1,data:{[key]:data[key]}})}catch(e){delete data[key];try{console.warn('cloud: skipped invalid',key)}catch(_){}}}return JSON.stringify({format:'mushafi-backup',version:1,data})}
@@ -36,7 +36,7 @@ window.onNativeCloud=function(state){
  cloudHandling=true;
  try{
   cloudState=state;cloudUpdateUI();
-  if(!state.uid){cloudReady=false;if(cloudLogout){cloudLogout=false;cloudApply(JSON.stringify({format:'mushafi-backup',version:1,data:{}}));cloudOwner='';cloudBaseline='';cloudRevision=0;cloudRemember();accountHome()}return;}
+  if(!state.uid){cloudReady=false;if(cloudLogout){cloudLogout=false;cloudApply(JSON.stringify({format:'mushafi-backup',version:1,data:{}}));cloudOwner='';cloudBaseline='';cloudRevision=0;cloudRemember();accountHome()}else if(state.loginInterrupted&&!cloudInterruptedShown){cloudInterruptedShown=true;if(view==='onboarding')showSmallNotice(state.error);else accountHome()}return;}
   if(cloudOwner&&cloudOwner!==state.uid){cloudApply(JSON.stringify({format:'mushafi-backup',version:1,data:{}}));cloudOwner='';cloudBaseline='';cloudRevision=0;cloudRemember();}
   if(state.remotePayload)state.remotePayload=cloudUsable(state.remotePayload);
   if(state.pendingPayload)state.pendingPayload=cloudUsable(state.pendingPayload);
