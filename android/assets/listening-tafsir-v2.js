@@ -40,6 +40,13 @@
     }
     p.querySelector('.tf2-med b').textContent = r.start === r.end ? r.start : r.start + '–' + r.end;
     p.querySelector('.tf2-med').classList.toggle('wide', r.start !== r.end);
+    // in other languages: the published translation of the same verse(s), with its translator
+    const tr = p.querySelector('.tf2-tr'), m = safe(() => listeningMeaning(key)); tr.hidden = !m;
+    if (m) {
+      const box = tr.querySelector('.tf2-trx'); box.textContent = ''; box.lang = m.language; box.dir = m.dir;
+      for (let n = r.start; n <= r.end; n++) { const line = document.createElement('p'); line.textContent = (r.start === r.end ? '' : n + '. ') + listeningMeaning(c + ':' + n).text; box.append(line); }
+      tr.querySelector('bdi').textContent = m.translator;
+    }
     // the tafsir, sentence by sentence
     const tx = p.querySelector('.tf2-tx'); tx.textContent = '';
     tafsirOf(key).split(/(?<=[،.؛:])\s+/).forEach((t, i) => { const sp = document.createElement('span'); sp.className = 's'; sp.style.animationDelay = 200 + Math.min(i, 12) * 110 + 'ms'; sp.textContent = t + ' '; tx.append(sp); });
@@ -76,7 +83,8 @@
   function plain() {
     const p = panel(); if (!p) return ''; const key = p.dataset.view, [c] = key.split(':').map(Number), r = rangeOf(key);
     const verses = []; for (let n = r.start; n <= r.end; n++) verses.push(verseText(c, n) + ' ﴿' + ar(n) + '﴾');
-    return verses.join(' ') + '\n\n' + tafsirOf(key) + '\n\n' + 'سورة ' + chapters[c - 1].name_arabic + '، ' + (r.start === r.end ? 'الآية ' + r.start : 'الآيات ' + r.start + '–' + r.end) + '\nالتفسير الميسّر';
+    const m = safe(() => listeningMeaning(key)), meaning = m ? Array.from({ length: r.end - r.start + 1 }, (_, i) => listeningMeaning(c + ':' + (r.start + i)).text).join('\n') + '\n— ' + m.translator + '\n\n' : '';
+    return verses.join(' ') + '\n\n' + meaning + tafsirOf(key) + '\n\n' + 'سورة ' + chapters[c - 1].name_arabic + '، ' + (r.start === r.end ? 'الآية ' + r.start : 'الآيات ' + r.start + '–' + r.end) + '\nالتفسير الميسّر';
   }
   async function copy() {
     const text = plain(); if (!text) return;
@@ -108,6 +116,7 @@
     head.after(nav);
     content.innerHTML = `<div class="tf2-card">
       <div class="tf2-verse"><div class="tf2-orn">${ic.orn}</div><p class="tf2-qt" lang="ar" translate="no" data-no-translate></p><div class="tf2-med">${ic.star}<b data-no-translate></b></div></div>
+      <div class="tf2-tr" hidden><div class="tf2-lbl"><span>ترجمة معاني الآية</span></div><div class="tf2-trx" translate="no" data-no-translate></div><small><bdi translate="no" data-no-translate></bdi></small></div>
       <div class="tf2-lbl"><span>التفسير</span><span class="tf2-sp"></span><div class="tf2-tools">
         <button type="button" class="tf2-tool" data-tf2="sm" aria-label="تصغير الخط"><span style="font-size:12px">أ</span></button>
         <button type="button" class="tf2-tool" data-tf2="lg" aria-label="تكبير الخط"><span style="font-size:19px">أ</span></button>

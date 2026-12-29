@@ -5,20 +5,34 @@ function listeningTafsirInfo(key){
  const [chapter,verse]=key.split(':').map(Number),range=tafsirSharedRange(key);
  return {text,reference:range.start===range.end?'الآية '+ar(verse):'الآيات '+ar(range.start)+'–'+ar(range.end),chapter};
 }
+// Other languages read the published translation of the verse's meanings (the one the Mushaf shows, credited to its
+// translator); the tafsir itself is Arabic only and is never machine translated. Null in Arabic or until it is loaded.
+let listeningMeaningFailed='';
+function listeningMeaning(key){
+ if(uiLocale()==='ar'||!key)return null;const data=quranMeaningData(),language=quranMeaningLocale();
+ if(!data){if(listeningMeaningFailed!==language)ensureQuranMeanings().then(renderListeningTafsir,()=>{listeningMeaningFailed=language;renderListeningTafsir()});return null}
+ return {text:data.verses[key],translator:data.translator,language,dir:language==='ur'?'rtl':'ltr'};
+}
 function renderListeningTafsir(){
  const target=document.querySelector('[data-listening-verse]');if(!target)return;
  target.querySelector('.listening-tafsir')?.remove();const info=listeningTafsirInfo(surahDisplayKey());if(!info)return;
  const section=document.createElement('section');section.className='listening-tafsir';section.setAttribute('aria-label','التفسير الميسر');
- const hidden=localStorage.listenTafsirVisible==='0';
+ const hidden=localStorage.listenTafsirVisible==='0',meaning=listeningMeaning(surahDisplayKey());if(!meaning&&uiLocale()!=='ar'&&listeningMeaningFailed!==quranMeaningLocale())return;
  section.innerHTML='<div class="listening-tafsir-heading"><span></span><button type="button" data-tafsir-visibility></button></div><p class="listening-tafsir-preview"></p><button type="button" class="listening-tafsir-more">عرض التفسير كاملًا</button>';
  section.querySelector('.listening-tafsir-heading span').textContent='التفسير الميسّر'+(info.reference.startsWith('الآيات')?' · '+info.reference:'');
  section.querySelector('.listening-tafsir-preview').textContent=info.text;
- section.classList.toggle('tafsir-collapsed',hidden);const toggle=section.querySelector('[data-tafsir-visibility]');toggle.textContent=hidden?'إظهار التفسير':'إخفاء';toggle.setAttribute('aria-expanded',String(!hidden));
+ if(meaning){
+  section.setAttribute('aria-label','ترجمة معاني الآية');section.querySelector('.listening-tafsir-heading span').textContent='ترجمة معاني الآية';section.querySelector('.listening-tafsir-more').textContent='عرض الترجمة والتفسير العربي';
+  const preview=section.querySelector('.listening-tafsir-preview');preview.textContent=meaning.text;preview.lang=meaning.language;preview.dir=meaning.dir;preview.classList.add('is-meaning');
+  const by=document.createElement('small');by.className='listening-meaning-by';by.lang=meaning.language;by.dir='auto';by.translate=false;by.dataset.noTranslate='';by.textContent=meaning.translator;preview.after(by);
+ }
+ section.classList.toggle('tafsir-collapsed',hidden);const toggle=section.querySelector('[data-tafsir-visibility]');toggle.textContent=hidden?(meaning?'إظهار الترجمة':'إظهار التفسير'):'إخفاء';toggle.setAttribute('aria-expanded',String(!hidden));
  toggle.onclick=()=>{localStorage.listenTafsirVisible=localStorage.listenTafsirVisible==='0'?'1':'0';renderListeningTafsir()};
  section.querySelector('.listening-tafsir-more').onclick=()=>openListeningTafsir();target.append(section);
 }
 const listeningTafsirVerseUpdate=updateListeningVerse;
 updateListeningVerse=function(){const before=document.querySelector('[data-listening-verse]')?.dataset.displayedKey;listeningTafsirVerseUpdate();const target=document.querySelector('[data-listening-verse]');if(target&&(before!==target.dataset.displayedKey||!target.querySelector('.listening-tafsir')))renderListeningTafsir()};
+document.addEventListener('mushafi-language-changed',()=>{listeningMeaningFailed='';renderListeningTafsir()});
 var fillListeningTafsir;
 function finishListeningTafsir(){
  const session=listeningTafsirSession;if(!session)return;

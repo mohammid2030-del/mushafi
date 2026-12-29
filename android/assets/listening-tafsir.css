@@ -4,7 +4,9 @@
 .listening-tafsir-heading button{font-size:10px;flex-shrink:0}
 .listening-tafsir-preview{font-size:13px;line-height:1.95;margin:4px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .listening-tafsir-more{font-size:11px;display:block;margin:0 auto}
-.tafsir-collapsed .listening-tafsir-preview,.tafsir-collapsed .listening-tafsir-more{display:none}
+.tafsir-collapsed .listening-tafsir-preview,.tafsir-collapsed .listening-tafsir-more,.tafsir-collapsed .listening-meaning-by{display:none}
+.listening-tafsir-preview.is-meaning{-webkit-line-clamp:6}
+.listening-meaning-by{display:block;font-size:11px;color:var(--muted);margin:2px 0 6px}
 .listening-tafsir-sheet #sheet-content{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 22px 24px}
 .listening-tafsir-reference{font-size:12px;color:var(--gold);margin:8px 0 15px}
 .listening-tafsir-full{font:18px/2.1 var(--ui-font,AppArabic),sans-serif;white-space:pre-line;color:var(--ink);overflow-wrap:break-word}
@@ -15,3 +17,5 @@
 .listening-tafsir-sheet.feature-sheet{display:flex;flex-direction:column;box-sizing:border-box;height:min(88vh,780px);height:min(88dvh,780px);max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);bottom:0;padding:0;overflow:hidden;touch-action:pan-y}
 .listening-tafsir-sheet>.sheet-title{flex:0 0 auto;margin:0;padding:16px 20px}
 .listening-tafsir-sheet>#sheet-content{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:0 22px max(24px,var(--app-safe-bottom,0px))}
+/* The verse card is right-to-left for the Quran text: a translation and its labels follow their own language. */
+html[dir=ltr] .listening-tafsir{direction:ltr!important;text-align:left!important}
