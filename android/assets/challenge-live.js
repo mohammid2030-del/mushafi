@@ -392,7 +392,8 @@ function lvRecordMatch(s) {
 function lvBestStreak(p) { const days = Object.keys(p.daily).sort(); let best = 0, run = 0, prev = null; for (const d of days) { run = prev && ChallengeCore.previousDay(d) === prev ? run + 1 : 1; best = Math.max(best, run); prev = d; } return best; }
 function lvBadges(p, s, h) {
   const best = lvBestStreak(p), month = Object.keys(p.daily).filter(d => d.startsWith(ChallengeCore.day().slice(0, 7))).length, days = Object.keys(p.daily).length;
-  const wins = h.filter(x => x.rank === 1 && x.players > 1).length, opp = new Set(h.flatMap(x => x.opp || [])).size, fast = h.some(x => x.bestMs != null && x.bestMs < 1000), perfect = h.some(x => x.correct === 10) || Object.values(p.daily).some(v => v && v.correct === 10);
+  const wins = h.filter(x => x.rank === 1 && x.players > 1).length, opp = new Set(h.flatMap(x => x.opp || [])).size, fast = h.some(x => x.bestMs != null && x.bestMs < 1000), perfect = h.some(x => x.correct === 10) || p.history.some(x => x.total === 10 && x.correct === 10) || localStorage.chPerfect === '1';
+  if (perfect) localStorage.chPerfect = '1'; // both records keep the last 100 rounds only; the badge stays
   const b = (e, n, d, on, cur, goal) => ({e, n, d, on, prog: on || goal == null ? '' : Math.min(cur, goal) + '/' + goal});
   return [
     b('✨', ch('المستكشف', 'Explorer'), ch('أتقن أول سؤال', 'Master a question'), s.mastered > 0),
