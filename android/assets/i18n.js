@@ -10,7 +10,7 @@ const uiProtected='script,style,textarea,input,[translate="no"],[data-no-transla
    Source lines inside them (uiExactSource) may also use the «رواه مسلم ({0})» patterns. */
 const uiExactOnly='.learn-body,.learn-steps,.learn-source p,.learn-quiz h2,.learn-answer,.learn-article>p:not(.overline),.ui-hadith,.so-hq,.lv-qcard p,.lv-rev>p,.lv-otext,.lv-ox,.lv-src,.dhikr-note p,.dhikr-grade,.devotion-note';
 const uiExactSource='.so-hq small,.lv-src bdi,.dhikr-grade';
-function uiWhole(source){const key=String(source||'').replace(/\s+/g,' ').trim();const target=uiDictionary[key]||uiExact[key];return target?uiDigits(target):''}
+function uiWhole(source){const key=String(source||'').replace(/\s+/g,' ').trim();const target=uiExact[key]||uiDictionary[key]||(/[٠-٩]/.test(key)&&!/[ء-ي]/.test(key)?key:'');return target?uiDigits(target):''}
 // One-letter weekday names, Sunday first, in the interface language. The Arabic letters are never sent through the
 // dictionary: «س», «د» and «ث» there are the hour, minute and second.
 function uiWeekdayInitials(){if(uiLanguage==='ar')return ['ح','ن','ث','ر','خ','ج','س'];const f=new Intl.DateTimeFormat(uiLanguage,{weekday:'narrow',timeZone:'UTC'});return [0,1,2,3,4,5,6].map(d=>f.format(new Date(Date.UTC(2023,0,1+d))))}
