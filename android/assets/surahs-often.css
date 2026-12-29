@@ -71,7 +71,8 @@ html[dir=ltr] .so-dot{left:auto;right:14px}
 @keyframes soGl{to{transform:scale(1.15)}}
 html[dir=ltr] .so-moon{left:auto;right:16px}
 html[dir=ltr] .so-sun{left:auto;right:-30px}
-.so-hq{direction:rtl;text-align:right}
+.so-hq{text-align:start}
+.so-ht:not(.ui-translated){display:block;direction:rtl;text-align:right}
 html[dir=ltr] .so-hq::before{right:10px}
 .so-c{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start}
 .so-sub{margin:0 0 4px;font:700 13.5px/1.6 var(--ui-font,AppArabic),sans-serif;color:var(--sacc);opacity:.9}

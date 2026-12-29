@@ -165,3 +165,4 @@ body.dark .rhp-code form{color:#efe6d6;background:linear-gradient(150deg,rgba(44
 body.dark .rhp-code input{background:rgba(255,255,255,.06)}
 .rhp-code div{display:flex;gap:8px}.rhp-code button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(183,134,60,.3);background:none;color:inherit;font:inherit;font-weight:700}
 .rhp-code .go{background:linear-gradient(150deg,#f7e1a6,#cf9a4b);color:#2a1d08;border-color:transparent}
+.rh-ay.h>span,.rh-light .rh-ay.h>span{color:inherit}

@@ -77,7 +77,7 @@
   }
   const title = s => s.id === 'muaw' ? 'المعوذتان' : 'سورة ' + s.name;
   const sub = s => s.id === 'muaw' ? '<p class="so-sub">سورة الفلق وسورة الناس</p>' : '';
-  const quote = (s, cls = '') => `<div class="so-hq ${cls}" lang="ar" data-no-translate>${esc2(s.h)}<small>${esc2(s.src)}<span class="so-grade">${esc2(s.g)}</span></small>${s.note ? `<em class="so-note2">${esc2(s.note)}</em>` : ''}</div>`;
+  const quote = (s, cls = '') => `<div class="so-hq ${cls}" ><span class="so-ht">${esc2(s.h)}</span><small>${esc2(s.src)} <span class="so-grade">${esc2(s.g)}</span></small>${s.note ? `<em class="so-note2">${esc2(s.note)}</em>` : ''}</div>`;
 
   function markup() {
     const m = moment(), s = byId(m.id);

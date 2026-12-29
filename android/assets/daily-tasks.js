@@ -409,7 +409,7 @@
     const sk = readJSON('tkStreak', {last: '', n: 0}), before = sk.last === yesterday() ? sk.n : sk.last === today() ? Math.max(0, sk.n - 1) : 0, after = before + 1;
     if (sk.last !== today()) saveJSON('tkStreak', {last: today(), n: after});
     await Sheet.close();
-    const names = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'], wd = new Date().getDay();
+    const names = uiWeekdayInitials(), wd = new Date().getDay();
     const week = Array.from({length: 7}, (_, k) => { const ago = 6 - k, lit = ago > 0 && ago < after; return '<i class="' + (lit ? 'on' : '') + (ago === 0 ? ' now' : '') + '">' + (lit ? '🔥' : names[(wd - ago + 7) % 7]) + '</i>'; }).join('');
     const a = document.createElement('div'); a.className = 'tk-all'; a.id = 'tk-all';
     a.innerHTML = GRAD + '<div class="tk-big"><svg viewBox="0 0 190 190"><circle class="bg" cx="95" cy="95" r="86"/><circle class="fg" cx="95" cy="95" r="86"/></svg><span>🏆</span><div class="tk-burst">' + Array.from({length: 14}, (_, i) => '<i style="--r:' + (i * 360 / 14) + 'deg"></i>').join('') + '</div></div>' +

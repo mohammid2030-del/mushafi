@@ -9,6 +9,11 @@ let live = null; // {ws, mode, state, offset, timer, picked, closing}
 let liveSetupDraft = null, liveAfterProfile = null, lvSheetPick = '';
 
 const lv = s => esc(String(s));
+// Answer letters: أ ب ج د in Arabic, A B C D in every other language.
+const lvLetters = () => typeof uiLocale === 'function' && uiLocale() !== 'ar' ? 'ABCD' : 'أبجد';
+// A question the current language has no translation for (a newer or older server bank) stays wholly in Arabic:
+// its options, explanation and review lines are not translated around it.
+const lvWhole = text => typeof uiLocale === 'function' && uiLocale() !== 'ar' && typeof uiWhole === 'function' && !uiWhole(text) ? ' lang="ar" translate="no"' : '';
 const lvNum = n => '<bdi dir="ltr">' + lv(Number(n).toLocaleString('en-US')) + '</bdi>';
 const lvAvatar = (id, size, extra = '') => '<img class="lv-av" src="images/avatars/' + lv(id) + '.webp" alt="" width="' + size + '" height="' + size + '" style="width:' + size + 'px;height:' + size + 'px" ' + extra + '>';
 function liveKey() { let k = localStorage.chLiveKey; if (!/^[a-f0-9]{48}$/.test(k || '')) { k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.chLiveKey = k; } return k; }
@@ -259,12 +264,12 @@ function liveProgress(s) { return '<div class="lv-prog">' + Array.from({length: 
 const lvStars = ms => ms < 8000 ? 3 : ms < 18000 ? 2 : 1;
 const lvStarRow = n => '⭐'.repeat(n);
 function liveQuestion(s, l) {
-  const online = s.players.filter(p => p.online && !p.left), answered = s.players.filter(p => p.answered), letters = ch('أبجد', 'ABCD');
+  const online = s.players.filter(p => p.online && !p.left), answered = s.players.filter(p => p.answered), letters = lvLetters();
   const note = l.picked !== null ? ch('لو كانت صح:', 'If it’s right:') + ' <span class="lv-note-stars">' + lvStarRow(lvStars(l.pickedMs || 0)) + '</span>' : '⭐⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + ' · ⭐⭐ ' + ch('أقل من 18 ث', 'under 18 s') + ' · ⭐ ' + ch('بعدها', 'later');
   return '<div class="lv-top"><b>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (s.q.index + 1) + '/' + s.total + '</bdi></b><span class="lv-who"><span class="lv-stack">' + answered.slice(-5).map(p => lvAvatar(p.avatar, 26)).join('') + '</span>' + ch('جاوب', 'Answered') + ' <bdi dir="ltr">' + answered.length + '</bdi> ' + ch('من', 'of') + ' <bdi dir="ltr">' + online.length + '</bdi></span></div>' +
     '<div class="lv-tbar" id="lv-tbar"><i id="lv-tfill"></i></div>' + liveProgress(s) +
     '<div class="lv-qcard"><div class="lv-ring" id="lv-ring"><span id="lv-sec"></span></div><small>' + lv(chLabel(s.q.category)) + '</small><p>' + lv(s.q.text) + '</p></div>' +
-    '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts' + (l.picked !== null ? ' locked' : '') + '" id="lv-lopts">' + s.q.options.map((o, i) => '<button type="button" class="lv-opt' + (l.picked === i ? ' lock' : '') + '" aria-pressed="' + (l.picked === i) + '" onclick="liveAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span>' + (l.picked === i ? '<span class="lv-tail lv-gold-text">✦ ' + ch('تم القفل', 'Locked in') + '</span>' : '') + '</button>').join('') + '</div>' +
+    '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts' + (l.picked !== null ? ' locked' : '') + '" id="lv-lopts"' + lvWhole(s.q.text) + '>' + s.q.options.map((o, i) => '<button type="button" class="lv-opt' + (l.picked === i ? ' lock' : '') + '" aria-pressed="' + (l.picked === i) + '" onclick="liveAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span>' + (l.picked === i ? '<span class="lv-tail lv-gold-text">✦ ' + ch('تم القفل', 'Locked in') + '</span>' : '') + '</button>').join('') + '</div>' +
     '<p class="lv-star-note">' + note + '</p>';
 }
 function lvReading(on, frac) { const r = document.getElementById('lv-read'), o = document.getElementById('lv-lopts') || document.getElementById('lv-dopts'); if (r) { r.classList.toggle('on', on); const b = document.getElementById('lv-readbar'); if (b) b.style.width = (Math.max(0, Math.min(1, frac)) * 100) + '%'; } if (o) { if (o.classList.contains('reading') && !on) { lvSound('pop'); } o.classList.toggle('reading', on); } }
@@ -276,9 +281,9 @@ function liveAnswer(i, el) {
 
 const lvOrdinal = n => uiLocale() === 'en' ? '#' + n : (['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'][n - 1] || '#' + n);
 function liveReveal(s, l) {
-  const r = s.reveal, total = Math.max(1, r.counts.reduce((a, b) => a + b, 0)), me = s.players.find(p => p.id === s.me), letters = ch('أبجد', 'ABCD'), ok = r.gain > 0, mine = s.q.mine;
+  const r = s.reveal, total = Math.max(1, r.counts.reduce((a, b) => a + b, 0)), me = s.players.find(p => p.id === s.me), letters = lvLetters(), ok = r.gain > 0, mine = s.q.mine;
   const pcs = r.counts.map(c => Math.round(100 * c / total));
-  const opts = '<div class="lv-opts revealed">' + s.q.options.map((o, i) => '<div class="lv-opt is-result' + (i === r.correct ? ' ok' : i === mine ? ' bad' : '') + '"><i data-w="' + pcs[i] + '"></i><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span><small dir="ltr">' + pcs[i] + '%' + (i === r.correct ? ' ✓' : '') + '</small></div>').join('') + '</div>';
+  const opts = '<div class="lv-opts revealed"' + lvWhole(s.q.text) + '>' + s.q.options.map((o, i) => '<div class="lv-opt is-result' + (i === r.correct ? ' ok' : i === mine ? ' bad' : '') + '"><i data-w="' + pcs[i] + '"></i><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span><small dir="ltr">' + pcs[i] + '%' + (i === r.correct ? ' ✓' : '') + '</small></div>').join('') + '</div>';
   const streak = me?.streak || 0, bonus = ok ? 20 * Math.max(0, Math.min(streak, 4) - 1) : 0, speed = ok ? r.gain - 100 - bonus : 0, nextBonus = 20 * Math.max(0, Math.min(streak + 1, 4) - 1);
   const stars = ok ? lvStars(l.pickedMs ?? 30000) : 0, secs = l.pickedMs != null ? (l.pickedMs / 1000).toFixed(1) : '';
   const rankMove = me && r.before && r.before !== me.rank ? (r.before > me.rank ? '<em class="up">▲ ' + (r.before - me.rank) + '</em>' : '<em class="dn">▼ ' + (me.rank - r.before) + '</em>') : '';
@@ -288,7 +293,7 @@ function liveReveal(s, l) {
       (streak >= 2 ? '<div class="lv-streak"><span class="lv-fire">🔥</span><span><b>' + ch('سلسلة', 'Streak of') + ' <bdi dir="ltr">' + streak + '</bdi> ' + ch('صحيحة!', 'in a row!') + '</b><small>' + ch('جاوب السؤال الجاي صح وتاخذ', 'Get the next one right for') + ' <em dir="ltr">+' + nextBonus + '</em></small></span><span class="lv-segs">' + [0, 1, 2, 3].map(i => '<i data-on="' + (i < Math.min(streak, 4)) + '"></i>').join('') + '</span></div>' : '') + '</div>'
     : '<div class="lv-cele miss"><div class="lv-yes miss">' + (mine === undefined ? ch('فاتك الوقت', 'Time’s up') + ' ⏱' : ch('قريبة!', 'So close!')) + '</div><p class="lv-miss-sub">' + ch('السؤال الجاي لك 💪', 'The next one is yours 💪') + '</p></div>';
   return '<div class="lv-reveal' + (ok ? ' win' : ' lose') + '">' + cele + opts +
-    (r.source ? '<p class="lv-src">' + lv(r.explanation) + ' · <bdi>' + lv(r.source) + '</bdi></p>' : '') +
+    (r.source ? '<p class="lv-src"' + lvWhole(s.q.text) + '><span>' + lv(r.explanation) + '</span> · <bdi>' + lv(r.source) + '</bdi></p>' : '') +
     (me ? '<div class="lv-rankbar">' + lvAvatar(me.avatar, 40) + '<span class="lv-rank-t">' + ch('ترتيبك', 'Your rank') + ' <b class="lv-gold-text">' + lvOrdinal(me.rank) + '</b> ' + rankMove + '</span><b class="lv-rank-s" id="lv-rank-s" data-to="' + me.score + '" data-from="' + (me.score - r.gain) + '" dir="ltr">' + (me.score - r.gain).toLocaleString('en-US') + '</b></div>' : '') +
     '<div class="lv-reacts">' + LIVE_REACTIONS.map((x, i) => '<button type="button" onclick="liveReact(' + i + ')">' + ch(x[0], x[1]) + '</button>').join('') + '</div>' +
     '<p class="lv-next-line">' + ch('السؤال التالي بعد', 'Next question in') + ' <bdi id="lv-next" dir="ltr"></bdi> ' + ch('ث', 's') + '</p></div>';
@@ -350,7 +355,7 @@ function liveFinal(s) {
 function liveReview() {
   const s = live?.state || liveLastFinal; if (!s?.final) return; liveLastFinal = s;
   const root = document.getElementById('challenge-root'); if (!root) return;
-  root.innerHTML = '<div class="lv">' + s.final.review.map(q => '<div class="lv-rev ' + (q.mine === q.correct ? 'ok' : 'bad') + '"><small>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (q.i + 1) + '</bdi> · ' + (q.mine === q.correct ? ch('صحيحة', 'correct') : q.mine < 0 ? ch('لم تجب', 'no answer') : ch('خاطئة', 'wrong')) + '</small><p>' + lv(q.text) + '</p><div class="lv-rev-a">✓ ' + lv(q.options[q.correct]) + '</div>' + (q.mine >= 0 && q.mine !== q.correct ? '<div class="lv-rev-m">✗ ' + lv(q.options[q.mine]) + '</div>' : '') + '<p class="lv-src">' + lv(q.explanation) + (q.source ? ' · <bdi>' + lv(q.source) + '</bdi>' : '') + '</p></div>').join('') +
+  root.innerHTML = '<div class="lv">' + s.final.review.map(q => '<div class="lv-rev ' + (q.mine === q.correct ? 'ok' : 'bad') + '"><small>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (q.i + 1) + '</bdi> · ' + (q.mine === q.correct ? ch('صحيحة', 'correct') : q.mine < 0 ? ch('لم تجب', 'no answer') : ch('خاطئة', 'wrong')) + '</small><p>' + lv(q.text) + '</p><div class="lv-rev-a"' + lvWhole(q.text) + '>✓ <span class="lv-ox">' + lv(q.options[q.correct]) + '</span></div>' + (q.mine >= 0 && q.mine !== q.correct ? '<div class="lv-rev-m"' + lvWhole(q.text) + '>✗ <span class="lv-ox">' + lv(q.options[q.mine]) + '</span></div>' : '') + '<p class="lv-src"' + lvWhole(q.text) + '><span>' + lv(q.explanation) + '</span>' + (q.source ? ' · <bdi>' + lv(q.source) + '</bdi>' : '') + '</p></div>').join('') +
     '<button type="button" class="lv-gold" onclick="challengeHome()">' + ch('العودة إلى التحدّي', 'Back to the challenge') + '</button></div>';
   window.scrollTo(0, 0);
 }
@@ -503,7 +508,7 @@ function lvProgressEnter(root) {
 let lvSoloAnimated = '';
 window.challengeQuestion = function () {
   const r = challengeRound; if (!r) return;
-  const item = r.items[r.index], q = challengeBank.find(x => x.id === item.id), mine = r.answers[r.index], answered = mine !== undefined, letters = ch('أبجد', 'ABCD');
+  const item = r.items[r.index], q = challengeBank.find(x => x.id === item.id), mine = r.answers[r.index], answered = mine !== undefined, letters = lvLetters();
   const root = challengeFrame(r.kind === 'daily' ? ch('تحدّي اليوم', 'Daily challenge') : r.kind === 'review' ? ch('اختبر أخطاءك', 'Retry your mistakes') : ch('جولتك الفردية', 'Your solo round'), '', 'lvBack()');
   const shown = item.order.map(i => q.options[i]), correctShown = item.order.indexOf(q.correct), mineShown = answered ? item.order.indexOf(mine) : -1, ok = answered && mine === q.correct;
   const prog = '<div class="lv-prog">' + r.items.map((_, i) => '<i class="' + (i < r.index ? 'd' : i === r.index ? 'c' : '') + '"></i>').join('') + '</div>';
@@ -515,7 +520,7 @@ window.challengeQuestion = function () {
     '<div class="lv-opts' + (answered ? ' revealed' : '') + '">' + shown.map((o, i) => answered
       ? '<div class="lv-opt is-result' + (i === correctShown ? ' ok' : i === mineShown ? ' bad' : '') + '"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span>' + (i === correctShown ? '<small>✓</small>' : i === mineShown ? '<small>✗</small>' : '') + '</div>'
       : '<button type="button" class="lv-opt" onclick="lvSoloAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
-    (answered ? '<p class="lv-src">' + lv(q.explanation) + (proof ? ' · <bdi>' + lv(proof) + '</bdi>' : '') + '</p><button type="button" class="lv-gold" onclick="challengeNext()">' + (r.index === r.items.length - 1 ? ch('النتيجة', 'See result') : ch('السؤال التالي', 'Next question')) + '</button></div>' : '<p class="lv-star-note">' + ch('اختر إجابة واحدة، وتُحفظ إجابتك الأولى', 'Pick one answer; your first choice counts') + '</p>') +
+    (answered ? '<p class="lv-src"' + lvWhole(q.question) + '><span>' + lv(q.explanation) + '</span>' + (proof ? ' · <bdi>' + lv(proof) + '</bdi>' : '') + '</p><button type="button" class="lv-gold" onclick="challengeNext()">' + (r.index === r.items.length - 1 ? ch('النتيجة', 'See result') : ch('السؤال التالي', 'Next question')) + '</button></div>' : '<p class="lv-star-note">' + ch('اختر إجابة واحدة، وتُحفظ إجابتك الأولى', 'Pick one answer; your first choice counts') + '</p>') +
     '</div>';
   const key = r.id + ':' + r.index;
   if (answered && lvSoloAnimated !== key) {
@@ -578,13 +583,13 @@ function lvDailyIntro(root, players) {
 function lvDailyOffline() { const k = 'chDailyStart'; localStorage[k] = JSON.stringify({day: ChallengeCore.day(), t: Date.now()}); lvDailyPlay(); }
 function lvDailyQuestion() {
   const d = lvD; if (!d) return; d.picked = null; d.pickedMs = null; d.sent = false; d.readUntil = Date.now() + (d.q.read || 0); d.deadline = d.readUntil + d.q.left; d.shownAt = d.readUntil - (d.q.ms - d.q.left);
-  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()'), q = d.q, letters = ch('أبجد', 'ABCD');
+  const root = challengeFrame(ch('تحدّي اليوم', 'Daily challenge'), '', 'lvBack()'), q = d.q, letters = lvLetters();
   d.epoch = challengeViewEpoch;
   root.innerHTML = '<div class="lv lv-live" data-phase="question">' +
     '<div class="lv-top"><b>' + lvCalendar(18) + ' ' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (q.index + 1) + '/' + q.total + '</bdi></b><span class="lv-who">👥 <bdi dir="ltr">' + Number(d.players).toLocaleString('en-US') + '</bdi> ' + ch('لعبوه اليوم', 'played today') + '</span></div>' +
     '<div class="lv-tbar" id="lv-tbar"><i id="lv-tfill"></i></div><div class="lv-prog">' + Array.from({length: q.total}, (_, i) => '<i class="' + (i < q.index ? 'd' : i === q.index ? 'c' : '') + '"></i>').join('') + '</div>' +
     '<div class="lv-qcard"><div class="lv-ring" id="lv-ring"><span id="lv-sec"></span></div><small>' + lv(chLabel(q.category)) + '</small><p>' + lv(q.text) + '</p></div>' +
-    '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts" id="lv-dopts">' + q.options.map((o, i) => '<button type="button" class="lv-opt" onclick="lvDailyAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
+    '<div class="lv-read" id="lv-read"><span>📖 ' + ch('اقرأ السؤال… الخيارات تظهر بعد لحظات', 'Read the question… choices appear in a moment') + '</span><i id="lv-readbar"></i></div><div class="lv-opts" id="lv-dopts"' + lvWhole(q.text) + '>' + q.options.map((o, i) => '<button type="button" class="lv-opt" onclick="lvDailyAnswer(' + i + ',this)"><span class="lv-letter">' + letters[i] + '</span><span class="lv-otext">' + lv(o) + '</span></button>').join('') + '</div>' +
     '<p class="lv-star-note" id="lv-dnote">⏱ ' + ch('30 ثانية لكل سؤال', '30 s per question') + ' · ⭐⭐⭐ ' + ch('أقل من 8 ث', 'under 8 s') + ' · ⭐⭐ ' + ch('أقل من 18 ث', 'under 18 s') + '</p></div>';
   const mark = document.querySelector('.ch-header-mark'); if (mark) mark.innerHTML = '<button type="button" class="lv-sound" id="lv-sound" onclick="liveToggleSound()">' + (lvSoundOn() ? '🔊' : '🔇') + '</button>';
   clearInterval(d.timer); let lastSec = null;
@@ -697,5 +702,5 @@ async function lvDailyBoard() {
 function lvDailyShare() { const r = lvDailyToday(); if (!r) return; liveShareText(ch('حصلت على ', 'I scored ') + Number(r.score).toLocaleString('en-US') + ch(' نقطة في «تحدّي اليوم» من مصحفي وترتيبي #', ' points in Mushafi’s daily challenge, rank #') + r.rank + ch(' من ', ' of ') + r.total + ' 🌟\n' + ch('تحدّاني: ', 'Beat me: ') + 'https://mushafiapp.com'); }
 function lvDailyReviewV2() {
   const f = lvDailyToday()?.final; if (!f) return; const root = challengeFrame(ch('مراجعة الإجابات', 'Review answers'), '', 'lvBack()');
-  root.innerHTML = '<div class="lv">' + f.review.map((q, i) => '<div class="lv-rev ' + (q.mine === q.correct ? 'ok' : 'bad') + '"><small>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (i + 1) + '</bdi> · ' + (q.mine === q.correct ? ch('صحيحة', 'correct') + (q.ms != null ? ' · <bdi dir="ltr">' + (q.ms / 1000).toFixed(1) + '</bdi> ' + ch('ث', 's') : '') : q.mine < 0 ? ch('لم تجب', 'no answer') : ch('خاطئة', 'wrong')) + '</small><p>' + lv(q.text) + '</p><div class="lv-rev-a">✓ ' + lv(q.options[q.correct]) + '</div>' + (q.mine >= 0 && q.mine !== q.correct ? '<div class="lv-rev-m">✗ ' + lv(q.options[q.mine]) + '</div>' : '') + '<p class="lv-src">' + lv(q.explanation) + (q.source ? ' · <bdi>' + lv(q.source) + '</bdi>' : '') + '</p></div>').join('') + '</div>';
+  root.innerHTML = '<div class="lv">' + f.review.map((q, i) => '<div class="lv-rev ' + (q.mine === q.correct ? 'ok' : 'bad') + '"><small>' + ch('السؤال', 'Question') + ' <bdi dir="ltr">' + (i + 1) + '</bdi> · ' + (q.mine === q.correct ? ch('صحيحة', 'correct') + (q.ms != null ? ' · <bdi dir="ltr">' + (q.ms / 1000).toFixed(1) + '</bdi> ' + ch('ث', 's') : '') : q.mine < 0 ? ch('لم تجب', 'no answer') : ch('خاطئة', 'wrong')) + '</small><p>' + lv(q.text) + '</p><div class="lv-rev-a"' + lvWhole(q.text) + '>✓ <span class="lv-ox">' + lv(q.options[q.correct]) + '</span></div>' + (q.mine >= 0 && q.mine !== q.correct ? '<div class="lv-rev-m"' + lvWhole(q.text) + '>✗ <span class="lv-ox">' + lv(q.options[q.mine]) + '</span></div>' : '') + '<p class="lv-src"' + lvWhole(q.text) + '><span>' + lv(q.explanation) + '</span>' + (q.source ? ' · <bdi>' + lv(q.source) + '</bdi>' : '') + '</p></div>').join('') + '</div>';
 }

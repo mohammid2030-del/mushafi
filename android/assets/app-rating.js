@@ -29,7 +29,7 @@ function rateShowPrompt(force) {
     <p>إن كان مصحفي رفيقك في تلاوتك وأذكارك، فتقييمك يُعين غيرك على الوصول إليه، ولك أجر الدال على الخير بإذن الله.</p>
     <div class="rate-stars" role="group" aria-label="التقييم">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n}"><svg viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9z"/></svg></button>`).join('')}</div>
     <small class="rate-hint">اختر عدد النجوم لتقييم مصحفي</small>
-    <p class="rate-hadith" translate="no" lang="ar" dir="rtl">«مَن دلَّ على خيرٍ فله مثلُ أجرِ فاعلِه»</p>
+    <p class="rate-hadith">«<span class="ui-hadith">مَن دلَّ على خيرٍ فله مثلُ أجرِ فاعلِه</span>»</p>
     <button class="rate-later" data-later>لاحقًا</button>
   </div>`;
   const stars = [...o.querySelectorAll('[data-star]')];

@@ -171,7 +171,7 @@
       bot: verse('وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ', 'البقرة · ١٨٦') };
   }
   const verse = (t, ref) => `<p class="rh-ay" lang="ar" dir="rtl" translate="no"><span>﴿</span>${t}<span>﴾</span><small>${ref}</small></p>`;
-  const hadith = (t, ref) => `<p class="rh-ay h" lang="ar" dir="rtl" translate="no">«${t}»<small>${T(ref)}</small></p>`;
+  const hadith = (t, ref) => `<p class="rh-ay h">«<span class="ui-hadith">${t}</span>»<small>${T(ref)}</small></p>`;
 
   /* the sky's markup, turned into the Ramadan front */
   let lastMid = null;

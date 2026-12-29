@@ -86,7 +86,7 @@
       const x = 6 + ((i * 37) % 68), y = 14 + ((i * 113) % 66), sz = 14 + (i % 4) * 4, o = (.16 + ((i * 7) % 5) / 15).toFixed(2), d = (7 + (i % 5) * 1.6).toFixed(1), dl = (-(i * 1.3) % 9).toFixed(1);
       out += `<span class="af-fv" style="right:${x}%;top:${y}%;font-size:${sz}px;--o:${o};--d:${d}s;--dl:${dl}s">${t}</span>`;
     }
-    return `<div class="af-flo" aria-hidden="true">${out}</div>`;
+    return `<div class="af-flo" lang="ar" dir="rtl" translate="no" aria-hidden="true">${out}</div>`;
   }
   const steps = n => `<div class="af-steps">${['نسمع', 'نفهم', 'نجد الآية'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i + 1} ${t}</span>`).join('')}</div>`;
   function setStep(n) { const b = el?.querySelector('.af-steps'); if (b) b.outerHTML = steps(n) }
@@ -96,7 +96,6 @@
     close(true);
     el = document.createElement('div');
     el.className = 'af' + (light() ? ' light' : '');
-    el.setAttribute('translate', 'no');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'اكتشف الآية');
     el.innerHTML = `<div class="af-top"><button class="af-x" aria-label="إغلاق">${I.x}</button><div class="af-title">اكتشف الآية<small>Ayah Finder</small></div><span class="af-gap"></span></div>${inner}`;
     el.querySelector('.af-x').onclick = () => close();
@@ -165,14 +164,14 @@
     const text = all.map(k => joinMarks(verseText(k).split(' ')).map(w => { const d = (wi++ * .06).toFixed(2); return heardWords.has(normWord(w)) ? `<mark class="af-w" style="--d:${d}s">${w}</mark>` : `<span class="af-w" style="--d:${d}s">${w}</span>` }).join(' ')).join(' ۝ ');
     const wordsEnd = wi * .06;
     const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
-    const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p>${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])} · ${pc(f.score)}%</small></button>`).join('');
+    const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p lang="ar" dir="rtl" translate="no">${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])} · ${pc(f.score)}%</small></button>`).join('');
     const strength = best.score >= .8 ? 'تطابق قوي' : best.score >= .65 ? 'تطابق جيد' : 'تطابق تقريبي';
     // calm reveal: a glass medallion draws its ring and shows the verse number, then the verse is written word by word
     const medal = `<div class="af-medal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="af-medal-ring" cx="32" cy="32" r="29"/></svg><span class="af-medal-glass"></span><b>${ayahNo(key)}</b></div>`;
     frame(`${medal}<div class="af-found">وجدناها في سورة ${suraName(key)}</div>
       <div class="af-conf">${strength} <i style="--p:${pc(best.score)}%"></i> <bdi dir="ltr">${pc(best.score)}%</bdi></div>
       <div class="af-card"><div class="af-sura"><b>سورة ${suraName(key)}</b><div class="af-meta"><span>${range}</span><span>صفحة ${versePages[key] || ''}</span>${juzOf(key) ? `<span>الجزء ${juzOf(key)}</span>` : ''}</div></div>
-      <div class="af-verse">${text}</div>
+      <div class="af-verse" lang="ar" dir="rtl" translate="no">${text}</div>
       <div class="af-acts"><button class="main" data-act="open">${I.book}المصحف</button><button data-act="listen">${I.play}استمع</button><button data-act="tafsir">${I.tafsir}التفسير</button><button data-act="follow">${I.follow}تابع معه</button></div></div>
       <p class="af-caution">${I.info}التعرّف على الآية آلي وقد يخطئ أحيانًا، فتأكّد من الآية في المصحف قبل الاعتماد عليها.</p>
       ${near ? `<div class="af-near"><h4>قد تكون أيضاً</h4>${near}</div>` : ''}
@@ -197,7 +196,7 @@
   function sheet(title, options, back) {
     document.querySelector('.af-sheet')?.remove();
     // on the page itself (not inside the scrolling finder), so it always sits at the bottom of the screen
-    const box = document.createElement('div'); box.className = 'af-sheet' + (light() ? ' light' : ''); box.setAttribute('translate', 'no');
+    const box = document.createElement('div'); box.className = 'af-sheet' + (light() ? ' light' : ''); 
     if (back) box.dataset.back = '1';
     box.innerHTML = `<div class="af-sheet-in"><div class="af-sheet-head">${back ? '<button class="af-sheet-back" aria-label="رجوع">›</button>' : '<span></span>'}<b>${title}</b><button class="af-sheet-x" aria-label="إغلاق">${I.x}</button></div>${options.map((o, i) => `<button class="af-opt" data-i="${i}"><span class="af-opt-ic">${o.icon}</span><span><strong>${o.title}</strong>${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`).join('')}${back && back.note ? `<p class="af-sheet-note">${back.note}</p>` : ''}</div>`;
     box.onclick = e => { if (e.target === box) box.remove() };

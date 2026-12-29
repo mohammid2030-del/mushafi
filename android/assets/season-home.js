@@ -93,7 +93,7 @@
       <div class="sh-mini"><b data-sh="d">${d}</b> <span>يومًا</span> <span>${S.unit}</span> · <bdi dir="ltr" data-sh="hms">${pad(h)}:${pad(m)}:${pad(s)}</bdi></div>
       <div class="sh-vt" dir="rtl">
         <span class="sh-t">${it[1]}</span>
-        <q lang="ar" translate="no">${it[2]}</q>
+        <q class="ui-hadith">${it[2]}</q>
         <span class="sh-src">${it[3]}</span>
         <div class="sh-nav"><button onclick="seasonOpen(${(lit + 3) % 4})" aria-label="السابق">${CHEV_R}</button><span class="sh-dots">${S.items.map((_, k) => `<button class="${k === lit ? 'on' : ''}" onclick="seasonOpen(${k})" aria-label="${S.items[k][1]}"></button>`).join('')}</span><button onclick="seasonOpen(${(lit + 1) % 4})" aria-label="التالي">${CHEV_L}</button></div>
         <div class="sh-acts"><button onclick="seasonShare()">${SHARE}<span>مشاركة</span></button><button onclick="seasonCopy()">${COPY}<span>نسخ</span></button><button onclick="seasonOpen(-1)">${FOLD}<span>طيّ</span></button></div>

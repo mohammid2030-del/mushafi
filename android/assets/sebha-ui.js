@@ -376,7 +376,7 @@
     const c = cur(); let t, src, k;
     if (st.mode === 'wird') { t = c.w.fadl; src = c.w.src; k = 'فضل الورد'; }
     else { const f = FADL[c.phrase]; if (!f) return ''; [t, src] = f; k = 'فضل الذكر'; }
-    return `<div class="sb-fadl"><small>${k}</small><q lang="ar" translate="no">${t}</q><em translate="no">${src}</em></div>`;
+    return `<div class="sb-fadl"><small>${k}</small><q class="ui-hadith">${t}</q><em>${src}</em></div>`;
   }
   function stageMarkup() {
     const c = cur(), long = c.phrase.length > 18 ? ' long' : '';
@@ -548,7 +548,7 @@
     st.wird = {id: w.id, step: 0, n: 0}; save(st);
     const c = app.querySelector('.sb'); if (!c) return;
     const box = document.createElement('div'); box.className = 'sb-fin';
-    box.innerHTML = `<div class="sb-fin-c"><span class="sb-fin-ring">✓</span><h3>${isEn() ? 'You completed: ' + (safe(() => uiTranslate(w.name)) || w.name) : 'أتممت ورد ' + w.name}</h3><p>تقبّل الله منك</p><p class="sb-fin-t" lang="ar" translate="no">«${w.fadl}»</p><small translate="no">${w.src}</small><button data-ok>${L('تمّ')}</button></div>`;
+    box.innerHTML = `<div class="sb-fin-c"><span class="sb-fin-ring">✓</span><h3>${isEn() ? 'You completed: ' + (safe(() => uiTranslate(w.name)) || w.name) : 'أتممت ورد ' + w.name}</h3><p>تقبّل الله منك</p><p class="sb-fin-t">«<span class="ui-hadith">${w.fadl}</span>»</p><small>${w.src}</small><button data-ok>${L('تمّ')}</button></div>`;
     c.appendChild(box); requestAnimationFrame(() => box.classList.add('on'));
     box.querySelector('[data-ok]').onclick = () => { box.classList.remove('on'); setTimeout(() => { box.remove(); if (view === 'sebha') render(); }, 300); };
   }
@@ -630,7 +630,7 @@
   }
   function openStats() {
     save(st);
-    const DAYS = isEn() ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'], week = [];
+    const DAYS = uiWeekdayInitials(), week = [];
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = dkey(d); week.push({l: DAYS[d.getDay()], n: +st.hist[k] || 0, t: !i}); }
     const max = Math.max(1, ...week.map(w => w.n)), total = week.reduce((a, w) => a + w.n, 0), sk = streak();
     const left = Math.max(0, st.goal - st.todayTotal), p = Math.min(1, st.todayTotal / st.goal);

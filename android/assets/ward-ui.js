@@ -122,7 +122,7 @@
     const w = wardData(), goal = wardData().goal, now = new Date();
     if (!logMonth) logMonth = {y: now.getFullYear(), m: now.getMonth()};
     const {y, m} = logMonth, first = new Date(y, m, 1, 12), dim = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 1) % 7; // week starts Saturday
-    let cells = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map(x => '<u>' + x + '</u>').join('') + '<i class="sp"></i>'.repeat(lead), active = 0, pages = 0;
+    let cells = (w => [w[6], ...w.slice(0, 6)])(uiWeekdayInitials()).map(x => '<u translate="no">' + x + '</u>').join('') + '<i class="sp"></i>'.repeat(lead), active = 0, pages = 0;
     const today = localDay();
     for (let day = 1; day <= dim; day++) {
       const k = y + '-' + pad(m + 1) + '-' + pad(day), n = dayCount(w, k); if (n) { active++; pages += n; }
