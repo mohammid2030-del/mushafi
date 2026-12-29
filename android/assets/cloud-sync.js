@@ -8,6 +8,16 @@ let cloudOwner=localStorage.cloudOwner||'',cloudBaseline=localStorage.cloudBasel
 function cloudCanonical(value){if(Array.isArray(value))return value.map(cloudCanonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,cloudCanonical(value[k])]));return value}
 function cloudCapture(){const data={};for(const key of cloudKeys){const value=localStorage.getItem(key);if(value!==null){try{const parsed=JSON.parse(value);if(key==='prayerSettings'&&window.AndroidReader?.automaticLocationSnapshot){let automatic=true;try{const status=JSON.parse(AndroidReader.automaticLocationSnapshot());automatic=!!status.permission||!!status.hasFix}catch(e){}if(automatic){const fallback=defaultPrayerSettings();for(const field of ['confirmed','city','latitude','longitude','timezone'])parsed[field]=fallback[field]}}data[key]=JSON.stringify(cloudCanonical(parsed))}catch(e){data[key]=value}}}for(const key of Object.keys(data)){try{parseBackup({format:'mushafi-backup',version:1,data:{[key]:data[key]}})}catch(e){delete data[key];try{console.warn('cloud: skipped invalid',key)}catch(_){}}}return JSON.stringify({format:'mushafi-backup',version:1,data})}
 function cloudEquivalent(a,b){try{const normalize=p=>Object.fromEntries(Object.entries(parseBackup(p)).map(([k,v])=>{try{return[k,cloudCanonical(JSON.parse(v))]}catch(e){return[k,v]}}));return JSON.stringify(cloudCanonical(normalize(a)))===JSON.stringify(cloudCanonical(normalize(b)))}catch(e){return false}}
+// One damaged value, or a key written by a newer version, must not stop the whole account from
+// syncing. Such a value is left alone on the server; this device keeps its own copy of that key.
+function cloudUsable(payload){
+ try{parseBackup(payload);return payload}catch(e){}
+ let source;try{source=JSON.parse(payload)}catch(e){return payload}
+ if(!source||source.format!=='mushafi-backup'||source.version!==1||!source.data||typeof source.data!=='object'||Array.isArray(source.data))return payload;
+ const own=JSON.parse(cloudCapture()).data,data={},pack=d=>JSON.stringify({format:'mushafi-backup',version:1,data:d});
+ for(const [key,value] of Object.entries(source.data)){try{parseBackup(pack({[key]:value}));data[key]=value}catch(e){if(own[key]!==undefined)data[key]=own[key];try{console.warn('cloud: kept local copy of',key)}catch(_){}}}
+ try{parseBackup(pack(data));return pack(data)}catch(e){return payload}
+}
 function cloudRemember(){localStorage.cloudOwner=cloudOwner;localStorage.cloudBaseline=cloudBaseline;localStorage.cloudRevision=String(cloudRevision)}
 function cloudPersonalData(){return !!(Object.keys(learnProgress()).length||localStorage.lastPage||localStorage.last||localStorage.khatmaPlan||Object.keys(readJSON('smartQuickProgress',{}).days||{}).length||readJSON('bookmarks',[]).length||readJSON('duaFavorites',[]).length||Object.keys(readJSON('verseNotes',{})).length||Object.keys(readJSON('devotionProgress',{})).length||readJSON('wardData',{}).pages?.length||readJSON('sebha',{}).count)}
 function cloudRefreshRuntime(){saved=readJSON('bookmarks',[]);devotionFont=+(localStorage.devotionFont||28);readingPrefs.haptics=localStorage.readingHaptics!=='0';readingPrefs.motion=localStorage.readingMotion!=='0';readingPrefs.follow=localStorage.audioFollow!=='0';chosenReader=+(localStorage.reciter||7);repeatCount=+(localStorage.audioRepeat||1);continuous=localStorage.audioContinuous!=='0';tafsirFont=+(localStorage.tafsirFont||19);surahReader=+(localStorage.surahReader||7);inlineVerse.reader=+(localStorage.verseReader||7);inlineVerse.count=+(localStorage.verseRepeat||1);prayerData=null;prayerReadAt=0;applyReadingPrefs();applyAppTheme()}
@@ -28,6 +38,8 @@ window.onNativeCloud=function(state){
   cloudState=state;cloudUpdateUI();
   if(!state.uid){cloudReady=false;if(cloudLogout){cloudLogout=false;cloudApply(JSON.stringify({format:'mushafi-backup',version:1,data:{}}));cloudOwner='';cloudBaseline='';cloudRevision=0;cloudRemember();accountHome()}return;}
   if(cloudOwner&&cloudOwner!==state.uid){cloudApply(JSON.stringify({format:'mushafi-backup',version:1,data:{}}));cloudOwner='';cloudBaseline='';cloudRevision=0;cloudRemember();}
+  if(state.remotePayload)state.remotePayload=cloudUsable(state.remotePayload);
+  if(state.pendingPayload)state.pendingPayload=cloudUsable(state.pendingPayload);
   if(cloudOwner!==state.uid&&state.pendingPayload){cloudSetOwner(state.uid,state.pendingBase||0);cloudApply(state.pendingPayload);cloudBaseline=state.remotePayload||'';cloudRemember();}
   if(cloudOwner===state.uid)cloudReady=true;
   if(state.status==='conflict'){cloudReady=true;cloudSend(cloudCapture(),cloudRevision);window.AndroidReader?.cloudRetry?.();return;}
