@@ -252,7 +252,7 @@ final class CloudSync: NSObject {
         emit()
         let ref = document(user)
         let deleteFlag = key("deletePending", user)
-        let background = beginBackgroundWork()
+        let background = BackgroundWork()
 
         db.runTransaction({ (transaction, errorPointer) -> Any? in
             if UserDefaults.standard.bool(forKey: deleteFlag) {
@@ -277,7 +277,7 @@ final class CloudSync: NSObject {
             return ["revision": next, "payload": merged]
         }) { [weak self] result, failure in
             DispatchQueue.main.async {
-                defer { self?.endBackgroundWork(background) }
+                defer { background.end() }
                 guard let self, self.active(user, gen) else { return }
                 self.writing = false
                 if let failure {
@@ -588,12 +588,23 @@ final class CloudSync: NSObject {
 
     // MARK: - Background time so a write started before leaving the app can finish
 
-    private func beginBackgroundWork() -> UIBackgroundTaskIdentifier {
-        UIApplication.shared.beginBackgroundTask(withName: "mushafi-sync") {}
-    }
+    // iOS ends the whole app if a background task is still open when its time runs out, so the
+    // expiry handler closes it. The write itself is safe: it stays in `pending` and is sent again.
 
-    private func endBackgroundWork(_ id: UIBackgroundTaskIdentifier) {
-        if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
+    private final class BackgroundWork {
+        private var id = UIBackgroundTaskIdentifier.invalid
+
+        init() {
+            id = UIApplication.shared.beginBackgroundTask(withName: "mushafi-sync") { [weak self] in self?.end() }
+        }
+
+        /// Main thread only; safe to call twice (finished, then expired, or the reverse).
+        func end() {
+            guard id != .invalid else { return }
+            let finished = id
+            id = .invalid
+            UIApplication.shared.endBackgroundTask(finished)
+        }
     }
 
     // MARK: - Nonce
