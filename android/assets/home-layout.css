@@ -242,7 +242,9 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .ps-low{position:absolute;left:-190px;top:calc(var(--hl-lift,0px) + 140px);width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(255,165,95,.55),transparent 62%)}
 .ps-lowsun{position:absolute;left:-30px;top:calc(var(--hl-lift,0px) + 300px);width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#ffdca0 0 26%,rgba(255,150,90,.6) 50%,transparent 72%);animation:psPulse 6s ease-in-out infinite}
 .ps-dawn{position:absolute;left:calc(72% - 260px);top:calc(var(--hl-lift,0px) + 300px);width:520px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(255,206,166,.55),transparent 62%)}
-.ps-moon{position:absolute;left:46px;top:calc(var(--hl-lift,0px) + 150px);width:44px;height:44px;border-radius:50%;box-shadow:-9px 6px 0 0 #f2ead2;transform:rotate(-20deg);filter:drop-shadow(0 0 14px rgba(242,234,210,.6))}
+/* beside the city line: the prayer name, the night verse and the duas below it are as wide as the screen allows */
+.ps-moon{position:absolute;left:28px;top:calc(var(--hl-lift,0px) - 8px);width:44px;height:44px;border-radius:50%;box-shadow:-9px 6px 0 0 #f2ead2;transform:rotate(-20deg);filter:drop-shadow(0 0 14px rgba(242,234,210,.6))}
+html[dir=rtl] .hl-sky .ps-moon{top:var(--hl-lift,0px)} /* the Qibla label is above it */
 .ps-star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 5px rgba(255,255,255,.8);animation:psTw var(--t) ease-in-out infinite;animation-delay:var(--d)}
 .ps-cloud{position:absolute;left:0;width:var(--w);height:calc(var(--w)*.36);opacity:var(--o);filter:blur(var(--b));animation:psDrift var(--t) linear infinite;animation-delay:var(--d);will-change:transform}
 .ps-cloud::before,.ps-cloud::after,.ps-cloud i{content:"";position:absolute;border-radius:50%;background:var(--c,rgba(255,255,255,.95))}
