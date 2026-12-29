@@ -14,7 +14,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     static var syncMethods: [String] {
         var list = [
             "appWindowInsets", "isSystemDark", "getUiLanguage",
-            "prayerSnapshot", "savePrayerSettings", "syncDeviceState",
+            "prayerSnapshot", "savePrayerSettings", "setManualPlace", "syncDeviceState",
             "consumePrayerOpen", "consumeWidgetDaily", "consumeSurahOpen",
             "surahSnapshot", "surahDownloadedList",
             "initializeDailyReminderConsent", "setDailyReminderConsent", "dailyReminderKinds", "setDailyReminderKind", "setHijriOffset", "consumeFridayReminder", "consumeDailyReminderOpen",
@@ -127,6 +127,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "prayerSnapshot": value = prayer.snapshotJSON()
         case "automaticLocationSnapshot": value = AutomaticLocation.shared.status()
         case "booksSaved": value = BookStore.json()
+        case "setManualPlace":
+            value = AutomaticLocation.shared.setManual(a.string(0)) ? prayer.snapshotJSON()
+                : "{\"error\":\"تعذر حفظ الإعدادات؛ راجع القيم والموقع والمنطقة الزمنية\"}"
         case "savePrayerSettings": value = prayer.save(a.string(0))
         case "syncDeviceState": value = prayer.syncDeviceState(a.string(0))
         case "consumePrayerOpen": value = AppRouter.shared.consume("prayer")

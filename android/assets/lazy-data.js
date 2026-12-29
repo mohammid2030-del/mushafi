@@ -9,7 +9,9 @@
 const MushafiData = (() => {
   const files = {
     // التفسير الميسر (مجمع الملك فهد), 6236 entries keyed "surah:ayah"
-    tafsir: { src: 'tafsir.js', ok: () => typeof tafsirMuyassar !== 'undefined' && !!tafsirMuyassar['1:1'] && !!tafsirMuyassar['114:6'] }
+    tafsir: { src: 'tafsir.js', ok: () => typeof tafsirMuyassar !== 'undefined' && !!tafsirMuyassar['1:1'] && !!tafsirMuyassar['114:6'] },
+    // المدن (GeoNames), for «اختيار المدينة»
+    cities: { src: 'cities.js', ok: () => typeof cityData !== 'undefined' && !!cityData.rows && cityData.zones.length > 100 }
   };
   const pending = {};
   const ready = name => { try { return !!files[name] && files[name].ok(); } catch (e) { return false; } };

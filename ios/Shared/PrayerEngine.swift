@@ -88,7 +88,7 @@ struct PrayerSettings {
 
     mutating func set(_ key: String, _ value: Any) { json[key] = value }
 
-    /// The same settings moved onto a device fix (`latitude`, `longitude`, `timezone`).
+    /// The same settings moved onto a device fix or a chosen city (`latitude`, `longitude`, `timezone`, `city`).
     /// Unchanged when the fix is incomplete or out of range.
     func placed(at fix: [String: Any]) -> PrayerSettings {
         guard let latitude = fix["latitude"] as? Double, let longitude = fix["longitude"] as? Double else { return self }
@@ -96,7 +96,7 @@ struct PrayerSettings {
         out["latitude"] = latitude
         out["longitude"] = longitude
         out["timezone"] = fix["timezone"] as? String ?? TimeZone.current.identifier
-        out["city"] = "موقعي الحالي"
+        out["city"] = fix["city"] as? String ?? "موقعي الحالي"   // only a chosen city has a name
         out["confirmed"] = true
         return (try? PrayerSettings(out)) ?? self   // also picks the regional method when it is automatic
     }

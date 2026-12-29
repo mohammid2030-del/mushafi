@@ -112,7 +112,7 @@
       <div class="wv-tl-lb"><span><em>الشروق</em> <bdi class="wv-tsr" data-no-translate></bdi></span><span class="now"></span><span><em>المغرب</em> <bdi class="wv-tmg" data-no-translate></bdi></span></div></div>
   </div></div>
   <div class="rv" style="margin-top:12px">
-    <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div style="flex:1"><b>المواقيت والقبلة من موقعك</b><small class="wv-locmsg">يبقى موقعك على جهازك فقط</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="loc" aria-label="المواقيت والقبلة من موقعك"></button></div>
+    <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div style="flex:1"><b>المواقيت والقبلة من موقعك</b><small class="wv-locmsg">يبقى موقعك على جهازك فقط</small><button type="button" class="wv-city" data-act="city">اختر مدينتك بدلًا من ذلك</button></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="loc" aria-label="المواقيت والقبلة من موقعك"></button></div>
     <div class="wv-opt"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div style="flex:1"><b>تنبيه الأذان</b><small class="wv-alertmsg">بصوت المؤذن الذي تختاره</small></div><button type="button" class="wv-sw" role="switch" aria-checked="false" data-act="alerts" aria-label="تنبيه الأذان"></button></div>
     <div class="wv-adhan"><div class="wv-adhan-in">
       <div class="wv-sec">المؤذن</div>
@@ -230,7 +230,7 @@
     autoPanel(mode === 'system');
     loc.classList.toggle('busy', !!onboardingGps); loc.setAttribute('aria-checked', !!(s.confirmed || onboardingGps));
     lm.className = 'wv-locmsg'; if (onboardingGps) lm.textContent = uiTranslate('جارٍ تحديد موقعك…');
-    else if (s.confirmed) { lm.textContent = uiTranslate('تم تحديد موقعك') + ' · ' + uiTranslate(s.city || ''); lm.classList.add('ok'); }
+    else if (s.confirmed) { lm.textContent = uiTranslate(automaticLocationState().manual ? 'مدينتك المختارة' : 'تم تحديد موقعك') + ' · ' + uiTranslate(s.city || ''); lm.classList.add('ok'); }
     else if (onboardingLocationError) { lm.textContent = uiTranslate(onboardingLocationError); lm.classList.add('warn'); }
     else lm.textContent = uiTranslate('يبقى موقعك على جهازك فقط');
     const want = onboardingState.alertsWanted === true; al.setAttribute('aria-checked', want); am.className = 'wv-alertmsg';
@@ -273,7 +273,7 @@
   function toggleLoc() {
     const s = onboardingState.settings;
     if (onboardingGps) return;
-    if (s.confirmed) { s.confirmed = false; onboardingPersist(); syncSetup(); return; }
+    if (s.confirmed) { clearManualCity(); s.confirmed = false; onboardingPersist(); syncSetup(); return; }
     onboardingState.step = 1; onboardingRequestLocation(); syncSetup();
   }
   function toggleAlerts() {
@@ -320,6 +320,7 @@
       case 'next': next(); break;
       case 'skip': welcomePreview ? closeWelcomePreview() : show('setup'); break;
       case 'loc': toggleLoc(); break;
+      case 'city': if (!onboardingGps) openCityPicker(); break;
       case 'alerts': toggleAlerts(); break;
       case 'start': finish(); break;
       case 'voice': pickVoice(b.dataset.v); break;

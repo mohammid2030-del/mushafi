@@ -148,6 +148,7 @@
     const cur = s.autoMethod ? 'AUTO' : s.method, eff = safe(() => prayerEffectiveMethod(s)) || s.method, needs = !loc.permission || !loc.providers;
     const dayRemote = data.days?.[1]?.source === 'aladhan';
     box.innerHTML = `<section class="ms2-loc"><span class="ms2-pin" aria-hidden="true"></span><div class="ms2-loctx"><span class="ms2-chip">${ic('pin', 12)}${E(label || 'تلقائي')}</span><div><b>${E(s.city || '')}</b><small><bdi class="ms2-n">${E(s.timezone || '')}</bdi></small></div></div></section>
+      <div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${dic('globe')}</span><div class="ms2-f1"><b>${loc.manual ? 'المدينة المختارة' : 'اختيار المدينة يدويًا'}</b><small>${loc.manual ? 'لا يستخدم التطبيق موقعك للمواقيت والقبلة والطقس.' : 'لمن لا يريد تشغيل الموقع. خاص بهذا الجهاز.'}</small></div><button type="button" class="ms2-pill" id="ms2-city">${loc.manual ? 'تغيير' : 'اختيار'}</button></div>${loc.manual ? `<div class="ms2-row"><span class="ms2-ic">${dic('pin')}</span><div class="ms2-f1"><b>العودة إلى موقعي التلقائي</b><small>تتجدّد المواقيت والقبلة والطقس تلقائياً مع موقعك.</small></div><button type="button" class="ms2-pill" id="ms2-auto">تفعيل</button></div>` : ''}</div>
       ${needs ? `<div class="ms2-card ms2-mt"><div class="ms2-row"><span class="ms2-ic">${dic('pin')}</span><div class="ms2-f1"><b>${!loc.permission ? 'السماح بالموقع' : 'تفعيل خدمة الموقع'}</b><small>تتجدّد المواقيت والقبلة والطقس تلقائياً مع موقعك.</small></div><button type="button" class="ms2-pill warn" onclick="requestAutomaticLocationPermission()">تفعيل</button></div></div>` : ''}
       ${loc.error ? `<p class="ms2-note">${ic('info', 16)}<span>${E(loc.error)}</span></p>` : ''}
       <div class="ms2-sec">طريقة الحساب</div>
@@ -167,6 +168,8 @@
       <div class="ms2-card ms2-offs">${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => { const v = s.offsets[k] || 0; return `<div class="ms2-of${v ? ' moved' : ''}" data-stp="of-${k}"><small>${prayerNames[k]}</small><div><button type="button" data-d="1" aria-label="زيادة">+</button><bdi class="ms2-n" dir="ltr">${v > 0 ? '+' + v : v}</bdi><button type="button" data-d="-1" aria-label="إنقاص">−</button></div></div>`; }).join('')}</div>
       <p class="ms2-note">${ic('info', 16)}<span>في المناطق القطبية التي لا يحدث فيها شروق أو غروب طبيعي قد يتعذر الحساب؛ يعرض التطبيق ذلك بدل اختلاق مواقيت.</span></p>
       <button type="button" class="ms2-btn ghost" onclick="showPrayerSources()">${ic('book', 16)}مصادر مواقيت الصلاة</button>`;
+    box.querySelector('#ms2-city').onclick = () => openCityPicker();
+    box.querySelector('#ms2-auto')?.addEventListener('click', () => { requestAutomaticLocationPermission(); prayerQuietRender('location', true); });
     box.querySelectorAll('[data-method]').forEach(b => b.onclick = () => { const x = copyPrayerSettings(); x.autoMethod = b.dataset.method === 'AUTO'; x.method = x.autoMethod ? prayerEffectiveMethod({ ...x, method: 'AUTO' }) : b.dataset.method; haptic(); if (savePrayerConfig(x)) { showSmallNotice(uiTranslate('حُفظت طريقة الحساب')); prayerQuietRender('location'); } });
     bindSwitch('ms2-online', v => { const x = copyPrayerSettings(); x.onlineSource = v; if (savePrayerConfig(x)) { showSmallNotice(uiTranslate('حُفظ مصدر المواقيت')); prayerQuietRender('location'); } });
     box.querySelectorAll('[data-asr]').forEach(b => b.onclick = () => { if (b.classList.contains('on')) return; const x = copyPrayerSettings(); x.asr = b.dataset.asr; haptic(); if (savePrayerConfig(x)) { box.querySelectorAll('[data-asr]').forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-checked', c === b); }); showSmallNotice(uiTranslate('حُفظت طريقة الحساب')); } });
@@ -178,7 +181,7 @@
   window.renderPrayerSettings = renderPrayerSettings = function (tab = 'alerts', force = false) {
     if (!TABS.some(x => x[0] === tab)) tab = 'alerts';
     const data = readPrayerData(force), i = TABS.findIndex(x => x[0] === tab);
-    app.innerHTML = `<div class="ms2 ms2-prayer">${hdr('إعدادات الصلاة والإقامة', 'تنبيهاتك وإقامتك، والموقع يتحدّث تلقائياً', 'moreHome()')}
+    app.innerHTML = `<div class="ms2 ms2-prayer">${hdr('إعدادات الصلاة والإقامة', safe(() => automaticLocationState().manual) ? 'تنبيهاتك وإقامتك، والمواقيت حسب مدينتك المختارة' : 'تنبيهاتك وإقامتك، والموقع يتحدّث تلقائياً', 'moreHome()')}
       <nav class="ms2-tabs prayer-settings-tabs" style="--i:${i}" role="tablist"><i aria-hidden="true"></i>${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on selected' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav>
       <div id="prayer-settings-content" class="ms2-tab ms2-${tab}"></div><div id="automatic-location-status" hidden></div></div>`;
     const box = document.getElementById('prayer-settings-content');

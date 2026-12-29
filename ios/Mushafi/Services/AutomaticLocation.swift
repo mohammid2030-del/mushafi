@@ -13,6 +13,7 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private let defaults = UserDefaults.standard
     private static let fixKey = "automaticLocation.fix"
+    private static let manualKey = "automaticLocation.manual"
     private var foreground = false
     private var listening = false
     private var error = ""
@@ -36,7 +37,7 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
     func status() -> String {
         let auth = manager.authorizationStatus
         var out: [String: Any] = ["permission": permission, "denied": auth == .denied || auth == .restricted, "foreground": foreground, "listening": listening,
-                                  "providers": CLLocationManager.locationServicesEnabled(), "error": error]
+                                  "providers": CLLocationManager.locationServicesEnabled(), "manual": Self.manual != nil, "error": error]
         if let fix = storedFix() {
             out["hasFix"] = true
             out["fixedAt"] = fix["fixedAt"] ?? 0
@@ -69,6 +70,7 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
 
     private func listen() {
         guard foreground, !listening else { return }
+        guard Self.manual == nil else { error = ""; return }
         guard CLLocationManager.locationServicesEnabled() else {
             error = "خدمة الموقع متوقفة؛ نستخدم آخر موقع محفوظ إن وُجد."
             changed(); return
@@ -114,6 +116,36 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
         changed()
     }
 
+    // MARK: - A city chosen by the person (same as Android)
+
+    /// The city the person chose on this device. While there is one, the device location is not read at all.
+    private static var manual: [String: Any]? {
+        UserDefaults.standard.string(forKey: manualKey).flatMap(PrayerSettings.parse)
+    }
+
+    /// Keeps the chosen city, or forgets it when the text is empty. False when its values are not usable on this phone.
+    func setManual(_ text: String) -> Bool {
+        if text.isEmpty {
+            defaults.removeObject(forKey: Self.manualKey)
+        } else {
+            guard text.utf8.count <= 600, let input = PrayerSettings.parse(text),
+                  let city = input["city"] as? String, let zone = input["timezone"] as? String, TimeZone(identifier: zone) != nil,
+                  let latitude = (input["latitude"] as? NSNumber)?.doubleValue,
+                  let longitude = (input["longitude"] as? NSNumber)?.doubleValue else { return false }
+            let place: [String: Any] = ["city": city, "latitude": latitude, "longitude": longitude, "timezone": zone]
+            var probe = PrayerSettings.load().json
+            place.forEach { probe[$0.key] = $0.value }
+            guard (try? PrayerSettings(probe)) != nil else { return false }
+            defaults.set(PrayerSettings.serialize(place), forKey: Self.manualKey)
+        }
+        error = ""
+        stopListening()
+        applyToSettings(force: true)
+        listen()
+        changed()
+        return true
+    }
+
     // MARK: - Fixes
 
     static func fresh(_ l: CLLocation) -> Bool {
@@ -126,7 +158,7 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
 
     /// Stores the fix and moves prayer settings onto it (city «موقعي الحالي», confirmed).
     func accept(_ l: CLLocation) {
-        guard permission, Self.fresh(l) else { return }
+        guard Self.manual == nil, permission, Self.fresh(l) else { return }
         let zone = TimeZone.current.identifier
         let old = storedFix()
         var lat = l.coordinate.latitude, lon = l.coordinate.longitude
@@ -151,12 +183,12 @@ final class AutomaticLocation: NSObject, CLLocationManagerDelegate {
     /// The account never stores the device location, so its copy always arrives unconfirmed.
     /// Same as Android's AutomaticLocation.overlay.
     static func overlay(_ settings: PrayerSettings) -> PrayerSettings {
-        guard let fix = UserDefaults.standard.string(forKey: fixKey).flatMap(PrayerSettings.parse) else { return settings }
+        guard let fix = manual ?? UserDefaults.standard.string(forKey: fixKey).flatMap(PrayerSettings.parse) else { return settings }
         return settings.placed(at: fix)
     }
 
     private func applyToSettings(force: Bool) {
-        guard let fix = storedFix(), let lat = fix["latitude"] as? Double, let lon = fix["longitude"] as? Double else { return }
+        guard let fix = Self.manual ?? storedFix(), let lat = fix["latitude"] as? Double, let lon = fix["longitude"] as? Double else { return }
         let zone = fix["timezone"] as? String ?? TimeZone.current.identifier
         let before = PrayerSettings.load()
         let mismatch = abs(((before.json["latitude"] as? Double) ?? 0) - lat) > 0.00001
