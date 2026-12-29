@@ -135,7 +135,7 @@
   };
 
   function listen() {
-    returnTo = null;
+    returnTo = null; waits = 0;
     const rings = [1.18, 1.42, 1.7, 2.0].map((s, i) => `<i class="af-ring" style="--s:${s};--o:${[.5, .3, .16, .07][i]}"></i>`).join('');
     frame(`${floaters(12)}<button class="af-orb" aria-label="أوقف الاستماع">${rings}<i class="af-arc"></i><span class="af-gorb"><i class="af-e-aura"></i><span class="af-e-glass"></span><i class="af-e-sh"></i><span class="af-g-eq">${Array.from({ length: 7 }, (_, i) => `<i style="animation-delay:${(i * .11).toFixed(2)}s"></i>`).join('')}</span></span>${[[-6, 20, 0, 12], [150, 4, .8, 9], [158, 128, 1.6, 8], [4, 140, 1.1, 7]].map(([x, y, d, z]) => `<i class="af-e-sp" style="left:${x}px;top:${y}px;width:${z}px;height:${z}px;animation-delay:${d}s"></i>`).join('')}</button>
       <div class="af-wave">${Array.from({ length: 26 }, () => '<i></i>').join('')}</div>
@@ -145,6 +145,14 @@
     el.querySelector('.af-orb').onclick = () => { if (state === 'listening') try { AndroidReader.ayahFinderStop() } catch (e) { } };
     state = 'listening';
     try { AndroidReader.ayahFinderStart() } catch (e) { fail('mic') }
+  }
+  // The phone is still ending the previous try (closed a moment ago): say so, and start as soon as it is free.
+  let waits = 0;
+  function waitForPhone() {
+    const again = state === 'downloading' ? 'ayahFinderDownload' : 'ayahFinderStart', screen = el;
+    if (++waits > 12) { waits = 0; return fail('busy') }
+    if (again === 'ayahFinderStart') setText('لحظة، ننهي المحاولة السابقة…', 'نبدأ الاستماع تلقائيًا بعدها');
+    setTimeout(() => { if (el === screen && el) try { AndroidReader[again]() } catch (e) { fail('mic') } }, 700);
   }
   function setText(hint, sub) { if (!el) return; const h = el.querySelector('.af-hint'), s = el.querySelector('.af-sub'); if (h) h.textContent = hint; if (s) s.textContent = sub || '' }
   function level(v) {
@@ -165,19 +173,20 @@
     const wordsEnd = wi * .06;
     const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
     const near = found.slice(1).filter(f => f.score > 0.6).map(f => `<button class="af-row" data-key="${f.keys[0]}"><b>${suraName(f.keys[0])}</b><p lang="ar" dir="rtl" translate="no">${verseText(f.keys[0])}</p><small>آية ${ayahNo(f.keys[0])} · ${pc(f.score)}%</small></button>`).join('');
-    const strength = best.score >= .8 ? 'تطابق قوي' : best.score >= .65 ? 'تطابق جيد' : 'تطابق تقريبي';
+    const sure = best.score >= .65, strength = best.score >= .8 ? 'تطابق قوي' : sure ? 'تطابق جيد' : 'لسنا متأكدين';
     // calm reveal: a glass medallion draws its ring and shows the verse number, then the verse is written word by word
     const medal = `<div class="af-medal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="af-medal-ring" cx="32" cy="32" r="29"/></svg><span class="af-medal-glass"></span><b>${ayahNo(key)}</b></div>`;
-    frame(`${medal}<div class="af-found">وجدناها في سورة ${suraName(key)}</div>
+    frame(`${medal}<div class="af-found">${sure ? 'وجدناها في سورة' : 'قد تكون من سورة'} ${suraName(key)}</div>
       <div class="af-conf">${strength} <i style="--p:${pc(best.score)}%"></i> <bdi dir="ltr">${pc(best.score)}%</bdi></div>
+      ${sure ? '' : `<p class="af-caution af-unsure" role="note">${I.info}لم نسمع المقطع بوضوح يكفي لنتأكد. قارن الآية بما سمعته، أو اسمع مرة ثانية بمقطع أطول.</p>`}
       <div class="af-card"><div class="af-sura"><b>سورة ${suraName(key)}</b><div class="af-meta"><span>${range}</span><span>صفحة ${versePages[key] || ''}</span>${juzOf(key) ? `<span>الجزء ${juzOf(key)}</span>` : ''}</div></div>
       <div class="af-verse" lang="ar" dir="rtl" translate="no">${text}</div>
       <div class="af-acts"><button class="main" data-act="open">${I.book}المصحف</button><button data-act="listen">${I.play}استمع</button><button data-act="tafsir">${I.tafsir}التفسير</button><button data-act="follow">${I.follow}تابع معه</button></div></div>
-      <p class="af-caution">${I.info}التعرّف على الآية آلي وقد يخطئ أحيانًا، فتأكّد من الآية في المصحف قبل الاعتماد عليها.</p>
+      ${sure ? `<p class="af-caution">${I.info}التعرّف على الآية آلي وقد يخطئ أحيانًا، فتأكّد من الآية في المصحف قبل الاعتماد عليها.</p>` : ''}
       ${near ? `<div class="af-near"><h4>قد تكون أيضاً</h4>${near}</div>` : ''}
       <button class="af-again">${I.again}اسمع مرة ثانية</button>`);
     state = 'result'; last = { heard, found };
-    el.classList.add('is-result'); el.style.setProperty('--words-end', wordsEnd.toFixed(2) + 's'); try { if (typeof tactile === 'function') tactile(1) } catch (e) { }
+    el.classList.add('is-result'); el.classList.toggle('is-unsure', !sure); el.style.setProperty('--words-end', wordsEnd.toFixed(2) + 's'); try { if (typeof tactile === 'function') tactile(1) } catch (e) { }
     el.querySelector('[data-act=open]').onclick = () => leave(() => showPage(versePages[key], key));
     el.querySelector('[data-act=listen]').onclick = () => listenPick(key);
     el.querySelector('[data-act=tafsir]').onclick = () => showTafsir(key);
@@ -240,6 +249,7 @@
       none: ['ما قدرنا نحدد الآية', 'جرّب مقطعًا أطول أو قرّب الجوال من الصوت'],
       quiet: ['ما وصلنا صوت واضح', 'قرّب الجوال من القارئ وجرّب مرة ثانية'],
       permission: ['نحتاج إذن الميكروفون', 'اسمح لمصحفي باستخدام الميكروفون لتعمل الميزة'],
+      busy: ['المحاولة السابقة لم تنتهِ بعد', 'انتظر ثواني قليلة ثم جرّب مرة ثانية'],
       mic: ['تعذر تشغيل الميكروفون', 'قد يكون تطبيق آخر يستخدمه'],
       model: ['تعذر تجهيز محرك التعرف', 'أعد المحاولة بعد قليل'],
       download: ['تعذر تحميل محرك التعرف', 'تأكد من اتصال الإنترنت وجرّب مرة ثانية'],
@@ -249,12 +259,15 @@
       none: ['مقطع من 5 إلى 10 ثوانٍ', 'صوت القارئ واضح بدون موسيقى أو ضجيج'],
       quiet: ['قرّب الجوال من مصدر الصوت', 'خفّف الضجيج من حولك']
     }[kind];
+    // Once refused for good, the system no longer asks: only its settings can turn the microphone on.
+    const settings = kind === 'permission' && !!AndroidReader.ayahFinderSettings;
     frame(`${floaters(10)}<div class="af-setup">${orb(kind === 'download' ? I.down : I.mic, 'warn')}
       <h3>${msg[0]}</h3><p>${msg[1]}</p>
       ${tips ? `<div class="af-feats">${tips.map(t => `<span>${I.info}${t}</span>`).join('')}</div>` : ''}
-      <button class="af-cta">${I.again}<span>جرّب مرة ثانية</span></button></div>`);
+      ${settings ? `<button class="af-cta af-settings">${I.mic}<span>فتح الإعدادات</span></button><button class="af-again">${I.again}جرّب مرة ثانية</button>` : `<button class="af-cta af-retry">${I.again}<span>جرّب مرة ثانية</span></button>`}</div>`);
     state = 'failed';
-    el.querySelector('.af-cta').onclick = listen;
+    el.querySelector('.af-retry, .af-again').onclick = listen;
+    if (settings) el.querySelector('.af-settings').onclick = () => { try { AndroidReader.ayahFinderSettings() } catch (e) { } };
   }
 
   // First use: the speech model (about 53 MB) is downloaded once, after the user agrees.
@@ -283,6 +296,8 @@
 
   window.onAyahFinder = function (e) {
     if (!el) return;
+    if (e.type === 'error' && e.code === 'busy') return waitForPhone();
+    waits = 0;
     if (e.type === 'need-model') return needModel(e.size || 55e6);
     if (e.type === 'download') return dlProgress(e.progress);
     if (e.type === 'model-ready') return listen();

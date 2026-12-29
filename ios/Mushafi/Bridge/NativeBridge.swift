@@ -49,7 +49,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "surahPlay", "surahPlaySession", "surahSetMode", "surahPause", "surahResume", "surahStop", "surahSkip", "surahSeek",
             "radioPlay", "radioStop",
             "tajweedDownload", "tajweedCancel", "tajweedDelete",
-            "ayahFinderStart", "ayahFinderDownload", "ayahFinderStop", "ayahFinderCancel",
+            "ayahFinderStart", "ayahFinderDownload", "ayahFinderStop", "ayahFinderCancel", "ayahFinderSettings",
         ]
         if LiveActivityCenter.available { list += ["liveTasbeehStart", "liveTasbeehStop"] }
         #if MUSHAFI_INTERNAL
@@ -235,6 +235,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "ayahFinderStart": AyahFinder.shared.start()
         case "ayahFinderDownload": AyahFinder.shared.download()
         case "ayahFinderStop": AyahFinder.shared.stop()
+        case "ayahFinderSettings": ExternalLinks.openAppSettings()
         case "ayahFinderCancel": AyahFinder.shared.cancel()
 
         // Hajj & Umrah

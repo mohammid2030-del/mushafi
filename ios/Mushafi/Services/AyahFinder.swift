@@ -55,7 +55,8 @@ final class AyahFinder: NSObject, URLSessionDownloadDelegate {
     // MARK: - Bridge
 
     func start() {
-        guard Self.available, !flag({ busy }) else { return }
+        guard Self.available else { return }
+        if flag({ busy }) { error("busy"); return }
         guard Self.modelReady else { send(["type": "need-model", "size": Self.modelSize]); return }
         let audio = AVAudioSession.sharedInstance()
         switch audio.recordPermission {
@@ -71,7 +72,7 @@ final class AyahFinder: NSObject, URLSessionDownloadDelegate {
     func download() {
         guard Self.available else { return }
         lock.lock()
-        if busy { lock.unlock(); return }
+        if busy { lock.unlock(); error("busy"); return }
         busy = true; cancelFlag = false; lastPercent = -1
         lock.unlock()
         var request = URLRequest(url: Self.modelURL, timeoutInterval: 30)
@@ -142,7 +143,7 @@ final class AyahFinder: NSObject, URLSessionDownloadDelegate {
 
     private func begin() {
         lock.lock()
-        if busy { lock.unlock(); return }
+        if busy { lock.unlock(); error("busy"); return }
         busy = true; stopFlag = false; cancelFlag = false
         lock.unlock()
         SurahPlayer.shared.pause()

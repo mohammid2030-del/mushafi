@@ -99,6 +99,9 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 @keyframes afRiseIn{from{transform:translateY(18px);opacity:0}}
 .af-conf{display:flex;justify-content:center;align-items:center;gap:8px;margin:6px 0 10px;font-size:11.5px;font-weight:700;color:#9ff3d0}
 .af.light .af-conf{color:#1d8a5c}
+.af.is-unsure .af-conf{color:#f0c878}.af.light.is-unsure .af-conf{color:#8a5a12}
+.af.is-unsure .af-conf i{background:rgba(240,200,120,.2)}.af.is-unsure .af-conf i::after{background:#e2ab4c}
+.af-unsure{margin-bottom:12px;opacity:1}
 .af-conf i{width:90px;height:5px;border-radius:9px;background:rgba(140,240,201,.18);overflow:hidden;position:relative}
 .af-conf i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:#5fe0b0;border-radius:9px}
 /* entry on the home sky: glass orb with a turning gold aura */

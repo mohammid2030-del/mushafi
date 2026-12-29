@@ -44,7 +44,8 @@ final class AyahFinder {
     boolean modelReady() { File f = modelFile(); return f.exists() && f.length() == MODEL_SIZE; }
 
     void start() {
-        if (!available() || busy) return;
+        if (!available()) return;
+        if (busy) { error("busy"); return; }
         if (!modelReady()) {
             try { send(new JSONObject().put("type", "need-model").put("size", MODEL_SIZE)); } catch (Exception ignored) { }
             return;
@@ -63,7 +64,8 @@ final class AyahFinder {
 
     /** Fetch the speech model once (about 53 MB), verify its SHA-256, then start listening. */
     void download() {
-        if (!available() || busy) return;
+        if (!available()) return;
+        if (busy) { error("busy"); return; }
         busy = true; cancel = false;
         new Thread(() -> {
             File part = new File(activity.getFilesDir(), MODEL + ".part");
