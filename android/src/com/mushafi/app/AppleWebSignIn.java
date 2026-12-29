@@ -44,6 +44,20 @@ final class AppleWebSignIn {
 
     private AppleWebSignIn() {}
 
+    static final String RENDERER_GONE = "renderer_gone";
+    private static Runnable openWindow;
+
+    /** The activity is going away: close the sign-in window with it, without reporting a result. */
+    static void closeWithActivity() {
+        Runnable close = openWindow;
+        openWindow = null;
+        if (close != null) close.run();
+    }
+
+    private static void dismiss(Dialog dialog) {
+        try { dialog.dismiss(); } catch (Exception ignored) {} // its activity may already be gone
+    }
+
     static String returnUrl(Activity activity) {
         int id = activity.getResources().getIdentifier("project_id", "string", activity.getPackageName());
         String project = id == 0 ? "mushafiapp-1b3d7" : activity.getString(id);
@@ -133,7 +147,7 @@ final class AppleWebSignIn {
                 String fragment = parsed.getEncodedFragment();
                 Uri values = Uri.parse("https://x/?" + (fragment == null ? "" : fragment) + (parsed.getEncodedQuery() == null ? "" : "&" + parsed.getEncodedQuery()));
                 String token = values.getQueryParameter("id_token"), returned = values.getQueryParameter("state"), error = values.getQueryParameter("error");
-                dialog.dismiss();
+                dismiss(dialog);
                 if ("user_cancelled_authorize".equals(error)) callback.onCancel();
                 else if (error != null) callback.onError(error);
                 else if (token == null || !state.equals(returned)) callback.onError("invalid_response");
@@ -156,8 +170,8 @@ final class AppleWebSignIn {
 
             // Shared renderer lost (low memory): close the sign-in window instead of letting Android kill the app.
             @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
-                if (!finished[0]) { finished[0] = true; callback.onError("renderer_gone"); }
-                try { dialog.dismiss(); } catch (Exception ignored) {}
+                if (!finished[0]) { finished[0] = true; callback.onError(RENDERER_GONE); }
+                dismiss(dialog);
                 return true;
             }
 
@@ -170,7 +184,11 @@ final class AppleWebSignIn {
         dialog.setOnCancelListener(d -> {
             if (!finished[0]) { finished[0] = true; callback.onCancel(); }
         });
-        dialog.setOnDismissListener(d -> web.destroy());
+        final Runnable closeOpen = () -> { finished[0] = true; dismiss(dialog); };
+        dialog.setOnDismissListener(d -> {
+            if (openWindow == closeOpen) openWindow = null;
+            web.destroy();
+        });
         dialog.setContentView(root);
         Window window = dialog.getWindow();
         if (window != null) {
@@ -179,6 +197,7 @@ final class AppleWebSignIn {
             if (Build.VERSION.SDK_INT >= 21) window.setStatusBarColor(Color.WHITE);
         }
         dialog.show();
+        openWindow = closeOpen;
         web.loadUrl(url);
     }
 }

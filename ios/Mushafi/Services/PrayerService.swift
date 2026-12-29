@@ -90,7 +90,7 @@ final class PrayerService: NSObject {
               let settings = try? PrayerSettings(object) else {
             return "{\"error\":\"تعذر حفظ الإعدادات؛ راجع القيم والموقع والمنطقة الزمنية\"}"
         }
-        settings.save()
+        AutomaticLocation.overlay(settings).save()
         schedule()
         ReminderService.shared.schedule()
         FajrCompanion.shared.schedule()
@@ -105,7 +105,8 @@ final class PrayerService: NSObject {
             previous.save()
             return "{\"ok\":false}"
         }
-        next.save()
+        // The account copy has no place in it; keep this device's, or the location and the adhan alerts are lost.
+        AutomaticLocation.overlay(next).save()
         schedule()
         ReminderService.shared.schedule()
         FajrCompanion.shared.schedule()
