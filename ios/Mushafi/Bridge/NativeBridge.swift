@@ -128,7 +128,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "automaticLocationSnapshot": value = AutomaticLocation.shared.status()
         case "booksSaved": value = BookStore.json()
         case "setManualPlace":
-            value = AutomaticLocation.shared.setManual(a.string(0)) ? prayer.snapshotJSON()
+            value = a.string(0).map({ AutomaticLocation.shared.setManual($0) }) == true ? prayer.snapshotJSON()
                 : "{\"error\":\"تعذر حفظ الإعدادات؛ راجع القيم والموقع والمنطقة الزمنية\"}"
         case "savePrayerSettings": value = prayer.save(a.string(0))
         case "syncDeviceState": value = prayer.syncDeviceState(a.string(0))
