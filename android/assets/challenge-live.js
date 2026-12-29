@@ -653,11 +653,14 @@ function lvDailySaveLocal(f) {
     const p = challengeProgress();
     if (!p.daily[day]) {
       const round = {version: 1, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(), kind: 'daily', day, items: f.review.map(x => ({id: x.id, order: [0, 1, 2, 3]})), index: f.review.length - 1, answers: f.review.map(x => x.mine), timer: false, deadline: 0, completed: true};
-      const before = ChallengeCore.stats(p, challengeBank), next = ChallengeCore.complete(p, round, challengeBank); challengeSave(next);
+      // The server's questions may be newer or older than the ones in this version of the app, so the day is judged by the
+      // answers the server sent with the result: a question this app does not know still counts.
+      const sent = new Set(f.review.map(x => x.id)), judged = [...challengeBank.filter(q => !sent.has(q.id)), ...f.review.map(x => ({id: x.id, correct: x.correct}))];
+      const before = ChallengeCore.stats(p, challengeBank), next = ChallengeCore.complete(p, round, judged); challengeSave(next);
       f.xp = ChallengeCore.stats(next, challengeBank).xp - before.xp;
     }
   } catch {}
-  localStorage.chDailyResult = JSON.stringify({day, server: true, correct: f.correct, score: f.score, rank: f.rank, total: f.total, xp: f.xp || 0, final: f});
+  localStorage.chDailyResult = JSON.stringify({day, server: true, correct: f.correct, score: f.score, rank: f.rank, total: f.total, xp: f.xp ?? lvDailyToday()?.xp ?? 0, final: f});
 }
 function lvDailyFinish(f, animate) {
   lvDailySaveLocal(f); lvD = null;
