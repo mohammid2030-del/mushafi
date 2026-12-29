@@ -222,7 +222,7 @@ final class ReminderService {
             guard !pool.isEmpty else { return (t("دعاء يطمئن به قلبك"), "", "") }
             let index = event.kind == "dua" ? Self.duaIndex(event.at, pool.count) : Self.fridayIndex(event.at, pool.count)
             let item = pool[index]
-            let body = "\(item["text"] as? String ?? "")\n\(item["reference"] as? String ?? "")"
+            let body = "\(item["text"] as? String ?? "")\n\(t(item["reference"] as? String ?? ""))"
             return (t(event.kind == "dua" ? "دعاء يطمئن به قلبك" : "دعاء قبل مغرب الجمعة"), body, item["id"] as? String ?? "")
         case "salawat":
             let text = (content["salawat"] as? [String: Any])?["text"] as? String ?? ""

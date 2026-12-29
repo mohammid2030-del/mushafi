@@ -202,7 +202,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
         case "setLaunchWelcomed": LaunchCurtain.setWelcomed(a.bool(0))
         case "setAppTheme": shell?.applyTheme(dark: a.bool(0))
-        case "setUiLanguage": if let code = a.string(0) { UiLanguage.save(code); prayer.schedule() }
+        case "setUiLanguage": if let code = a.string(0) { UiLanguage.save(code); prayer.schedule(); ReminderService.shared.schedule(); FajrCompanion.shared.schedule() }
         case "setReading": reading = a.bool(0); updateIdleTimer(); shell?.readingMode = reading
         case "setStoryReading": storyReading = a.bool(0); updateIdleTimer()
         case "setKeepAwakeReading": keepAwakeReading = a.bool(0); updateIdleTimer()
