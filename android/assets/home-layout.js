@@ -363,11 +363,11 @@ function hlTimesMarkup(data) {
   const zone = hlZone(data), phase = prayerPhase(data, now), events = hlEvents(data);
   const nextKey = phase && hlDateKey(phase.prayer?.time || phase.target, zone) === today.date ? phase.key : null;
   const tomorrow = !nextKey && !!phase, activeKey = nextKey || (phase ? phase.key : null);
-  const d = new Date(now), ar = uiLocale() === 'ar';
+  const d = new Date(now);
   let greg = '', hijri = '';
   // Gregorian date in Western digits; the Hijri date keeps Arabic digits
   try { greg = new Intl.DateTimeFormat(uiLocale(), { numberingSystem: 'latn', timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(d) } catch (e) {}
-  try { hijri = new Intl.DateTimeFormat(uiLocale() + '-u-ca-islamic-umalqura', { numberingSystem: ar ? 'arab' : 'latn', timeZone: zone, day: 'numeric', month: 'long', year: 'numeric' }).format(d) } catch (e) {}
+  try { hijri = hijriDateText(d, zone) } catch (e) {}
   const idx = prayerKeys.indexOf(activeKey);
   let pct = 0, from = 0;
   if (phase) {
@@ -392,7 +392,7 @@ function hlTimesMarkup(data) {
       <span class="hl-count" dir="ltr" data-to="${phase.target}">${hlCount(phase.target - now)}</span>
     </div>` : '';
   return `<section class="hl-times hl-ptx">
-    <div class="hl-times-head"><div><strong>${esc(greg)}</strong><small>${esc(hijri)}${s.city ? ' · ' + esc(hlCityName(s)) : ''}</small></div><button class="hl-link" onclick="prayerHome()"><span>كل المواقيت</span>${uiIcon('arrow')}</button></div>
+    <div class="hl-times-head"><div><strong>${esc(greg)}</strong><small>${esc(hijri)}${s.city ? ' · <span>' + esc(hlCityName(s)) + '</span>' : ''}</small></div><button class="hl-link" onclick="prayerHome()"><span>كل المواقيت</span>${uiIcon('arrow')}</button></div>
     <div class="hl-pcols" style="--fill:${fill.toFixed(1)}%">${cols}</div>
     ${bar}
   </section>`
