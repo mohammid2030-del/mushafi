@@ -93,7 +93,7 @@ body.af-open .sheet-overlay{z-index:1001}body.af-open .feature-sheet{z-index:100
 .af-steps span.on{background:linear-gradient(135deg,#f6e3b4,#c9a35c);color:#1a140c;border-color:transparent}
 .af-steps span.done{color:#9ff3d0;border-color:rgba(140,240,201,.35)}
 .af.light .af-steps span{color:#8a6224}.af.light .af-steps span.on{color:#1a140c}.af.light .af-steps span.done{color:#1d8a5c;border-color:rgba(30,140,90,.35)}
-.af-hint{font-size:19px!important;font-weight:800!important;background:linear-gradient(170deg,#fff3d6,#f2d79a 40%,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.af-hint{font-size:19px!important;font-weight:800!important;text-align:center;padding-inline:20px;background:linear-gradient(170deg,#fff3d6,#f2d79a 40%,#d6b06a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .af.light .af-hint{background:linear-gradient(170deg,#9a7232,#6e4d1c);-webkit-background-clip:text;background-clip:text}
 .af.is-result .af-card{animation:afRiseIn .6s cubic-bezier(.2,.8,.2,1) .35s both}
 @keyframes afRiseIn{from{transform:translateY(18px);opacity:0}}
