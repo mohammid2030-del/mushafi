@@ -67,7 +67,9 @@ async function audit(browser, base, LANG) {
   // Urdu shares the Arabic script: text that is already an Urdu translation is not a miss.
   const done = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', LANG + '.json'), 'utf8'))).map(v => v.replace(/\s+/g, ' ').trim()));
   const urdu = s => LANG === 'ur' && (/[ٹڈڑںہےۓکگیۃپچژ۰-۹]/.test(s) || /[0-9٠-٩]/.test(s));
-  const miss = (await p.evaluate(() => [...__miss].map(([k, v]) => [k, [...v]]))).filter(([k]) => !sacred(k) && !done.has(k) && !urdu(k));
+  // Whole-text entries (locales/exact) are translated by uiWhole, which the recorder above does not see.
+  const exact = JSON.parse(fs.readFileSync(path.join(ROOT, 'locales/exact', LANG + '.json'), 'utf8'));
+  const miss = (await p.evaluate(() => [...__miss].map(([k, v]) => [k, [...v]]))).filter(([k]) => !sacred(k) && !done.has(k) && !(k in exact) && !urdu(k));
   await c.close();
   return { miss, errs, pages: fns.length + navs + 5 };
 }
