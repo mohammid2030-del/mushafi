@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // UI language audit: opens the web UI in Chromium for each language, visits the main pages,
 // and lists every Arabic interface string that has no translation (no dictionary key and no {0} pattern).
-// Usage (from the repository root):  node android/qa/locales/ui-audit.cjs [en ur bn tr fr am ru] [--out DIR]
+// Usage (from the repository root):  node android/qa/locales/ui-audit.cjs [en ur bn tr fr am ru] [--out DIR] [--day]
+//   --day: only the main tabs through the hours of a day and on a Friday (about a minute per language)
 // Exits with code 1 when a language still has untranslated strings, so it can run before a release.
 // Quran, hadith and dhikr text stays Arabic on purpose: strings with diacritics or quotation marks
 // are skipped, and android/qa/locales/allow.txt lists any other text that should stay Arabic.
@@ -10,6 +11,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 
 const ROOT = path.resolve(__dirname, '../../assets');
 const args = process.argv.slice(2), outAt = args.indexOf('--out');
+const DAY = args.includes('--day');
 const OUT = outAt >= 0 ? path.resolve(args[outAt + 1]) : null;
 const LANGS = args.filter((a, i) => !a.startsWith('--') && !(outAt >= 0 && i === outAt + 1));
 const langs = LANGS.length ? LANGS : ['en', 'ur', 'bn', 'tr', 'fr', 'am', 'ru'];
@@ -60,10 +62,20 @@ async function audit(browser, base, LANG) {
   for (let i = 0; i < navs; i++) await run('nav' + i, i => { document.querySelectorAll('.glass-nav button')[i].click() }, i);
   // Every page opener that takes no arguments.
   const fns = await p.evaluate(() => Object.keys(window).filter(k => { try { return typeof window[k] === 'function' && window[k].length === 0 && /(Home|Hub|Sheet|Settings|Picker|Page|Panel|Guide|Menu|Intro|Profile|Board|Library|List|Center|Tools)$/.test(k) && !/^(ui|wv|__|reset|delete|clear|remove|start[A-Z]|restart|logout|signOut|closeFeatureSheet|close|hide|finish|confirm)/i.test(k) && !/^(appSupport(PaymentReady|MarkShown|Schedule|Refresh|InstallShortcut))$/.test(k) } catch (e) { return false } }));
-  for (const f of fns) { await run(f, f => { window[f]() }, f); await p.evaluate(() => { try { home() } catch (e) { } }); await p.waitForTimeout(300) }
+  if (!DAY) for (const f of fns) { await run(f, f => { window[f]() }, f); await p.evaluate(() => { try { home() } catch (e) { } }); await p.waitForTimeout(300) }
   await run('reader', () => showPage(3)); await run('reader-ctrl', () => toggleControls?.(true));
   for (const g of ['profile', 'friends']) await run('lv-' + g, g => { challengeHome(); lvGo(g) }, g);
   await run('khatma-setup', () => { khatmaHome(); window.khatmaSetup?.() });
+  // Some wording depends on the time of day or on Friday: visit the main tabs again through a day and on a Friday.
+  await p.evaluate(() => {
+    const Real = Date; window.__shift = 0;
+    window.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + window.__shift) } static now() { return Real.now() + window.__shift } };
+    window.__at = (hour, friday) => { const now = new Real(), t = new Real(now); t.setHours(hour, 0, 0, 0); if (friday) t.setDate(t.getDate() + (12 - t.getDay()) % 7); window.__shift = t - now };
+  });
+  for (const [hour, friday] of [[5, 0], [9, 0], [13, 0], [16, 0], [18, 0], [23, 0], [10, 1], [16, 1]]) {
+    await p.evaluate(([h, f]) => { window.__at(h, f); try { home() } catch (e) { } }, [hour, friday]);
+    for (let i = 0; i < navs; i++) await run(`nav${i}@${hour}${friday ? ' Friday' : ''}`, i => { document.querySelectorAll('.glass-nav button')[i].click() }, i);
+  }
   // Urdu shares the Arabic script: text that is already an Urdu translation is not a miss.
   const done = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', LANG + '.json'), 'utf8'))).map(v => v.replace(/\s+/g, ' ').trim()));
   const urdu = s => LANG === 'ur' && (/[ٹڈڑںہےۓکگیۃپچژ۰-۹]/.test(s) || /[0-9٠-٩]/.test(s));
