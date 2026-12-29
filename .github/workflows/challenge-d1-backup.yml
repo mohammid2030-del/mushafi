@@ -1,0 +1,83 @@
+name: Challenge D1 backup
+# Manual only. Reads the production database of «تحدي مصحفي»; it never writes to it.
+# 1. checks the database is exactly the confirmed one (never creates one);
+# 2. records the worker version and a D1 restore bookmark (Time Travel) for this moment;
+# 3. exports the whole database (wrangler d1 export --remote);
+# 4. restores the export into an isolated local database on the runner and checks quick_check + every table's row count;
+# 5. encrypts it with the BACKUP_PASSPHRASE secret (AES-256, PBKDF2) and keeps only the encrypted file as a 7-day artifact.
+# The repository is public: the plain export (player names, ids, results) is never uploaded or printed; only counts are.
+# Decrypt: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in challenge-d1.sql.enc -out challenge-d1.sql
+on:
+  workflow_dispatch:
+    inputs:
+      expected_d1_id:
+        description: "Production D1 id of mushafi-challenge (Cloudflare → D1). The backup stops if it does not match."
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: challenge-d1-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android/services/challenge
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Passphrase present
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ "${#BACKUP_PASSPHRASE}" -ge 20 ] || { echo "::error::Add a BACKUP_PASSPHRASE secret of at least 20 characters first (Settings → Secrets → Actions). Keep it outside GitHub too."; exit 1; }
+      - name: Check Cloudflare credentials (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node ../../../wake-worker/check-cloudflare.mjs
+      - name: The production database (stops if missing, duplicated or another id)
+        id: d1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_D1_ID: ${{ inputs.expected_d1_id }}
+        run: node ops/d1-guard.mjs
+      - name: Point wrangler at that database
+        run: |
+          sed -i "s/__D1_ID__/${{ steps.d1.outputs.id }}/" wrangler.toml
+          grep -q "${{ steps.d1.outputs.id }}" wrangler.toml
+      - name: Rollback points for this moment (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          { echo "## Rollback points ($(date -u +%FT%TZ))"; echo '```'; npx --yes wrangler@4 deployments list | head -40; echo; npx --yes wrangler@4 d1 time-travel info mushafi-challenge; echo '```'; } | tee "$RUNNER_TEMP/out/rollback-points.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Export (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 d1 export mushafi-challenge --remote --output "$RUNNER_TEMP/challenge-d1.sql" > /dev/null
+      - name: Restore into an isolated local database and check it
+        run: bash ops/verify-backup.sh "$RUNNER_TEMP/challenge-d1.sql" "$RUNNER_TEMP/out/manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Encrypt, check the decryption, remove the plain file
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -e
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$RUNNER_TEMP/challenge-d1.sql" -out "$RUNNER_TEMP/out/challenge-d1.sql.enc" -pass env:BACKUP_PASSPHRASE
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/out/challenge-d1.sql.enc" -pass env:BACKUP_PASSPHRASE | sha256sum | cut -d' ' -f1 > "$RUNNER_TEMP/dec.sha"
+          [ "$(cat "$RUNNER_TEMP/dec.sha")" = "$(node -p "require('$RUNNER_TEMP/out/manifest.json').sha256")" ] || { echo "::error::decryption check failed"; exit 1; }
+          shred -u "$RUNNER_TEMP/challenge-d1.sql" 2>/dev/null || rm -f "$RUNNER_TEMP/challenge-d1.sql"
+          ls -la "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: challenge-d1-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+          if-no-files-found: error

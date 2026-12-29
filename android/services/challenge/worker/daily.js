@@ -1,11 +1,12 @@
 // «تحدّي اليوم» v2: the same ten questions for everyone each day, timed by the server (20 s each),
 // scored like live matches (500 + speed up to 500 + streak bonus) and ranked among all of today's players.
 import bank from './bank.json' with {type:'json'};
+import bankRetired from './bank-retired.json' with {type:'json'}; // earlier bank: looked up by id only (stored days, rooms, reviews), never picked
 
 export const DAILY = {QUESTIONS: 10, MS: 30000, READ: 3000, GRACE: 2500};
 const DIFF = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
 function seeded(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
-const byId = new Map(bank.map(q => [q.id, q]));
+const byId = new Map([...bankRetired, ...bank].map(q => [q.id, q]));
 /** Picks a day's ten questions: never-used questions first (oldest-used once the bank runs out), the usual difficulty mix,
  *  at most two from one category. `history` maps question id -> the day it was last used (other days only). Deterministic per day. */
 export function pickDaily(day, history = new Map()) {
