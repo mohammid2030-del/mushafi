@@ -55,3 +55,7 @@ html[lang=ru] .reading-hero h2,html[lang=ru] .reading-hero .hero-ayah-preview{ma
 html[lang=ru] .reading-hero .hero-ayah-text{min-width:min(140px,100%)}
 html[lang=ru] body:not(.reading) :is(h1,h2,h3){font-family:var(--ui-font),sans-serif;line-height:1.5}
 html[lang=ru] :is(.content-card,.feature-sheet,.menu-list,.welcome-copy){text-align:start}
+
+/* A lesson, hadith or question shown in the reader's own language follows that language's direction. */
+.learn-body.ui-translated{direction:inherit}
+.ui-hadith:not(.ui-translated){direction:rtl;unicode-bidi:isolate}
