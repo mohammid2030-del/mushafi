@@ -393,7 +393,7 @@ function hlTimesMarkup(data) {
     </div>` : '';
   return `<section class="hl-times hl-ptx">
     <div class="hl-times-head"><div><strong>${esc(greg)}</strong><small>${esc(hijri)}${s.city ? ' · <span>' + esc(hlCityName(s)) + '</span>' : ''}</small></div><button class="hl-link" onclick="prayerHome()"><span>كل المواقيت</span>${uiIcon('arrow')}</button></div>
-    <div class="hl-pcols" style="--fill:${fill.toFixed(1)}%">${cols}</div>
+    <div class="hl-pcols${tomorrow ? ' tomorrow' : ''}" style="--fill:${fill.toFixed(1)}%">${cols}</div>
     ${bar}
   </section>`
 }

@@ -489,6 +489,9 @@ body.dark .az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){backgroun
 .hl-pc-ic .hx-dsvg{width:28px;height:28px}
 .hl-pc strong{font:700 15px/1.4 var(--ui-font,AppArabic),sans-serif;white-space:nowrap}
 .hl-pc strong span{font-size:12px;color:var(--gold)}
+/* «Fajr Tomorrow» is wider than its column in most languages: the word goes under the name, and every column keeps its line */
+html:not([lang=ar]):not(.ts-l) .hl-pcols.tomorrow .hl-pc strong{height:2.7em}
+html:not([lang=ar]):not(.ts-l) .hl-pcols.tomorrow .hl-pc strong span{display:block;line-height:1.4;text-align:center}
 .hl-pc .hl-time{font-size:14px;white-space:nowrap}
 .hl-pc .hl-sound{margin:2px 0 0!important;width:34px;height:34px}
 .hl-pc .hl-sound .ui-icon{width:18px;height:18px}
@@ -510,6 +513,12 @@ body.dark .az2-grid button[data-cat="favorites"] .az2-ic:has(.hx-dsvg){backgroun
 .hl-pbar i{display:block;height:100%;border-radius:6px;margin-inline-start:auto;background:linear-gradient(90deg,#c99a4c,#f3dba4);transition:width 1s linear}
 .hl-pnext .hl-count{font:800 24px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap;unicode-bidi:isolate}
 @media (max-width:360px){.hl-pc-ic{width:40px;height:40px}.hl-pc-ic .hx-dsvg{width:25px;height:25px}.hl-ptx .hl-pcols::before,.hl-ptx .hl-pcols::after{top:28px}.hl-pc strong{font-size:13px}.hl-pc .hl-time{font-size:12.5px}.hl-pnext{gap:9px;padding:12px}.hl-pnext .hl-count{font-size:20px}}
+@media (max-width:360px){html:not([lang=ar]) .hl-pcols.tomorrow .hl-pc strong span{font-size:11px}}
+@media (max-width:340px){.hl-pc .hl-time{font-size:11.5px}.ps-moon{left:20px}}
+/* Amharic writes morning and afternoon as long words */
+html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:11.5px}
+@media (max-width:360px){html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:10.5px}}
+@media (max-width:340px){html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:9.5px}}
 /* dawn: the times sit on the light lower part of the sky, so they take dark ink and light glass */
 .hl-sky.dawn:not(.wx-lightrain):not(.wx-rain):not(.wx-heavyrain):not(.wx-thunder):not(.wx-snow) .hl-sky-times{--sky-ink:#2e2414;--sky-soft:rgba(46,36,20,.68);--ink:#2e2414;--muted:rgba(46,36,20,.68);--gold:#7a5a22;color:#2e2414;--pt-g1:rgba(255,255,255,.72);--pt-g2:rgba(255,250,238,.28);--pt-bd:rgba(255,255,255,.85);--pt-sh:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;--pt-base:#fbf3e3}
 /* prayer icons: glass discs (translucent, blurred backdrop, top sheen) */
