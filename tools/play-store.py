@@ -61,7 +61,7 @@ def inspect(s):
             fail('tracks', r)
         for t in r.json().get('tracks', []):
             for rel in t.get('releases', []) or [{}]:
-                print(f"track {t['track']}: {rel.get('name')} {rel.get('versionCodes')} {rel.get('status')} notes={[n['language'] for n in rel.get('releaseNotes', [])]}")
+                print(f"track {t['track']}: {rel.get('name')} {rel.get('versionCodes')} {rel.get('status')} {rel.get('userFraction', '')} notes={[n['language'] for n in rel.get('releaseNotes', [])]}")
         r = s.get(edit + '/details', timeout=60)
         print('default language:', r.json().get('defaultLanguage') if r.ok else r.status_code)
         r = s.get(edit + '/listings', timeout=60)
@@ -129,6 +129,45 @@ def internal_draft(s):
         if not r.ok:
             fail('commit', r)
         done = True; print('saved as a draft in internal testing')
+    finally:
+        if not done:
+            s.delete(edit, timeout=60); print('edit dropped, nothing changed')
+    inspect(s)
+
+
+def production(s):
+    """The bundle internal testers already have goes to production for ROLLOUT of the users; the live one stays for the rest."""
+    code, share = os.environ['VERSION_CODE'], float(os.environ['ROLLOUT'])
+    if not 0 < share < 1:
+        sys.exit('ROLLOUT must be between 0 and 1')
+    r = s.post(API, json={}, timeout=60)
+    if not r.ok:
+        fail('open edit', r)
+    edit = f"{API}/{r.json()['id']}"; done = False
+    try:
+        rel = {}
+        for t in ('internal', 'production'):
+            r = s.get(f'{edit}/tracks/{t}', timeout=60)
+            if not r.ok:
+                fail(f'{t} track', r)
+            rel[t] = r.json().get('releases', [])
+        tested = [x for x in rel['internal'] if x.get('versionCodes') == [code] and x['status'] == 'completed']
+        live = [x for x in rel['production'] if x['status'] == 'completed']
+        if len(tested) != 1 or len(live) != 1 or len(rel['production']) != 1:
+            sys.exit(f"not as expected: internal {len(tested)}, production {[(x.get('versionCodes'), x['status']) for x in rel['production']]}")
+        if max(map(int, live[0]['versionCodes'])) >= int(code):
+            sys.exit('production already has this version or a later one')
+        new = {'name': tested[0]['name'], 'versionCodes': [code], 'status': 'inProgress', 'userFraction': share, 'releaseNotes': tested[0]['releaseNotes']}
+        r = s.put(f'{edit}/tracks/production', json={'track': 'production', 'releases': [new, live[0]]}, timeout=60)
+        if not r.ok:
+            fail('production', r)
+        r = s.post(f'{edit}:validate', timeout=120)
+        if not r.ok:
+            fail('validate', r)
+        r = s.post(f'{edit}:commit', timeout=120)
+        if not r.ok:
+            fail('commit', r)
+        done = True; print(f'sent to production: {code} for {share:.0%}')
     finally:
         if not done:
             s.delete(edit, timeout=60); print('edit dropped, nothing changed')
@@ -207,5 +246,5 @@ def listing(s):
 
 if __name__ == '__main__':
     mode = os.environ.get('MODE') or 'inspect'
-    run = {'inspect': inspect, 'internal-draft': internal_draft, 'listing': listing}.get(mode) or sys.exit('unknown mode')
+    run = {'inspect': inspect, 'internal-draft': internal_draft, 'listing': listing, 'production': production}.get(mode) or sys.exit('unknown mode')
     run(session())

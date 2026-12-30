@@ -1,12 +1,13 @@
 # Google Play. inspect (default, and on push): a read-only look at the tracks, the listing languages and the pictures.
 # internal-draft (by hand only): the checked bundle from the private draft release, with its notes, as a DRAFT in internal
 # testing. listing (by hand only): the store page's texts and pictures from docs/google-play-listing; with managed
-# publishing on, the owner publishes them. No mode releases a version to users.
+# publishing on, the owner publishes them. production (by hand only): the version internal
+# testers have goes to a share of the users, after Google's review and the owner's press in managed publishing.
 name: Google Play store
 on:
   workflow_dispatch:
     inputs:
-      mode: {description: "inspect only reads", type: choice, options: [inspect, internal-draft, listing], default: inspect}
+      mode: {description: "inspect only reads", type: choice, options: [inspect, internal-draft, listing, production], default: inspect}
   push:
     branches: ["fix/account-city-ayah"]
     paths: [".github/workflows/play-store.yml", "tools/play-store.py"]
@@ -24,6 +25,7 @@ jobs:
       BACKUP_DIR: before
       VERSION_NAME: "3.1.77"
       VERSION_CODE: "239"
+      ROLLOUT: "0.2"
       AAB_SHA256: 2de4cab1494e5bb057fd711843654168c9282cadf5ae19cdf23e6b5121c75df9
     steps:
       - uses: actions/checkout@v4
