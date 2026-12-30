@@ -71,6 +71,7 @@ def inspect(s):
                 q = s.get(f"{edit}/listings/{l['language']}/{k}", timeout=60)
                 n[k] = len(q.json().get('images', [])) if q.ok else f'HTTP {q.status_code}'
             print(f"listing {l['language']}: {n}")
+            print(json.dumps({k: l.get(k) for k in ('language', 'title', 'shortDescription', 'fullDescription')}, ensure_ascii=False))   # public text
     finally:
         print('edit dropped:', s.delete(edit, timeout=60).status_code)
 
