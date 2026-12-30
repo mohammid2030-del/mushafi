@@ -5,6 +5,11 @@ mode = ENV['MODE'] || 'inspect'
 Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(key_id: ENV['ASC_KEY_ID'], issuer_id: ENV['ASC_ISSUER_ID'], key: File.read(ENV['ASC_KEY_PATH']))
 app = Spaceship::ConnectAPI::App.find('com.mohammedasif.mushafi') or abort('app not found')
 ios = Spaceship::ConnectAPI::Platform::IOS
+# read-only: the review state of the latest versions
+if mode == 'status'
+  app.get_app_store_versions(filter: {platform: ios}, includes: 'build', limit: 3).each { |x| puts "status #{x.version_string} #{x.app_store_state} #{x.release_type} build #{x.build&.version}" }
+  puts 'DONE'; exit
+end
 v = app.get_edit_app_store_version(platform: ios)
 if v.nil? && %w[upload metadata].include?(mode) && ENV['NEW_VERSION'].to_s != ''
   app.ensure_version!(ENV['NEW_VERSION'], platform: ios)

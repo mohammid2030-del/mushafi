@@ -3,7 +3,7 @@ name: App Store screenshots
 on:
   workflow_dispatch:
     inputs:
-      mode: {description: "inspect or upload", type: choice, options: [inspect, upload, dump, metadata, testnotes, whatsnew, submit], default: inspect}
+      mode: {description: "inspect or upload", type: choice, options: [inspect, upload, dump, metadata, testnotes, whatsnew, submit, status], default: inspect}
       only: {description: "Only this locale (optional)", required: false, default: ""}
       new_version: {description: "Create this version if none is editable (e.g. 3.1.60)", required: false, default: ""}
       build: {description: "submit: the build number, e.g. 239.172", required: false, default: ""}
