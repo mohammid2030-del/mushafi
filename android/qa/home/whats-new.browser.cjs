@@ -9,7 +9,7 @@ const phone=()=>{let on=false;const later=f=>setTimeout(f,30);window.calls=[];wi
 const KNOWN={mushafiWelcomeCompleted:'1',mushafiWelcomeVersion:'99',mushafiFirstTourPending:'0',mushafiDevIntroSeen:'1',appLanguage:'ar'},SEEN={'mushafi.whatsNew.v1':'{"seen":"3.1.76"}'};
 async function open(store=KNOWN,o={}){
  const c=await browser.newContext({viewport:o.size||{width:393,height:851},colorScheme:o.dark?'dark':'light',timezoneId:'Asia/Riyadh',reducedMotion:o.calm?'reduce':'no-preference'}),p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
- await p.route('**/*',r=>r.request().url().startsWith(BASE)?r.continue():r.abort());if(o.at)await p.clock.install({time:new Date(o.at)});
+ await p.route('**/*',r=>r.request().url().startsWith(BASE)?r.continue():r.abort());if(o.slow)await p.route('**/surah-audio*',async r=>{await new Promise(k=>setTimeout(k,o.slow));await r.continue()});if(o.at)await p.clock.install({time:new Date(o.at)});
  await p.addInitScript(([s,t])=>{if(t)window.MushafiSystemTextScale=t;if(sessionStorage.seeded)return;sessionStorage.seeded=1;Object.assign(localStorage,s)},[store,o.scale||0]);
  await p.goto(BASE+'/index.html');await ready(p);return p}
 const ready=p=>p.waitForFunction(()=>typeof openWhatsNew==='function'&&chapters.length===114&&!document.documentElement.classList.contains('app-booting'),null,{timeout:20000});
@@ -68,6 +68,9 @@ const parts={
   await p.click('[data-ropen]');await wait(p,600);await p.evaluate(()=>{const id=surahReader;homeRecitationSession.chapter=1;return startFullSurah(id,1,'listen')}).catch(()=>{});await wait(p,900);const listening=await p.evaluate(()=>String(view).startsWith('surah-')&&getComputedStyle(document.querySelector('.wn')).visibility==='hidden');ok('the listening screen is not covered',listening);
   for(let i=0;i<3&&!await back();i++){await p.evaluate(()=>handleNativeBack());await wait(p,500)}ok('back from listening also returns here',await back());
   await p.click('[data-ropen]');await wait(p,500);await p.evaluate(()=>{closeHomeRecitation(false);showPage(1)});await wait(p,600);ok('going on to the Mushaf ends it',!await p.$('.wn'));ok('no page errors',!p.errors.length,p.errors);await p.context().close()},
+ async slow(){
+  const p=await open({...KNOWN,...SEEN},{slow:2500});await p.evaluate(()=>openWhatsNew());await p.waitForSelector('.wn-go');await to(p,2);const n=()=>p.locator('.wn-thumbs button').count(),first=await n();await wait(p,7500);const r=await p.evaluate(()=>({name:document.querySelector('[data-rname]').textContent===surahCatalog[2092].name,on:document.querySelector('.wn-thumbs button')?.getAttribute('aria-pressed')}));
+  ok('opened before the reciters’ list is in: the card fills by itself',first<15&&await n()===15&&r.name&&r.on==='true',[first,await n(),r]);await p.context().close()},
  async turning(){
   const p=await sheet();await p.evaluate(()=>{HTMLMediaElement.prototype.play=function(){Object.defineProperty(this,'paused',{configurable:true,get:()=>this._p!==true});this._p=true;return Promise.resolve()};HTMLMediaElement.prototype.pause=function(){this._p=false}});await p.clock.install();await to2(p,2);
   const n=()=>p.evaluate(()=>[...document.querySelectorAll('.wn-thumbs button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')),pass=async ms=>{await p.clock.runFor(ms);await new Promise(r=>setTimeout(r,250))};

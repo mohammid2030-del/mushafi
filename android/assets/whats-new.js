@@ -84,7 +84,9 @@ function open(onSeen, slide = 0) {
 </div><footer><button type="button" class="wn-go"></button></footer></div>`;
   document.body.append(root); deck = $('.wn-deck'); slides = [...deck.children];
   $('.wn-bars').innerHTML = slides.map((s, i) => `<button type="button" data-go="${i}" aria-label="${s.getAttribute('aria-label')}"><i></i></button>`).join('');
-  bind(); setPlace(Math.max(0, MUEZZIN_PLACES.findIndex(p => p[3].includes(voice)))); setReader(0); setKahf(); setLang(S.lang); safe(() => setCity(null)); cities('');
+  bind(); setPlace(Math.max(0, MUEZZIN_PLACES.findIndex(p => p[3].includes(voice)))); setReader(0);
+  // The reciters’ list comes a moment after start-up, perhaps after this opened by itself.
+  const box = root; surahReady.then(() => surahMoreReady).catch(() => { }).then(() => { if (root === box && $$('.wn-thumbs button').length !== readers().length) { $('.wn-thumbs').textContent = ''; setReader(0) } }); setKahf(); setLang(S.lang); safe(() => setCity(null)); cities('');
   uiLocalize(root); if (slide) go(slide, false); turned(); new ResizeObserver(fit).observe(deck);
   root.focus({ preventScroll: true });
 }
