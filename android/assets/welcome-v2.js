@@ -1,5 +1,5 @@
 'use strict';
-/* Welcome v2: on first run a loading prelude, then language, four intro pages and one setup page
+/* Welcome v2: on first run a loading prelude, then language, the intro pages and one setup page
    (theme, location, adhan). Settings are saved through the existing onboarding commit. */
 (function () {
   const ICON = 'images/mushafi-official-icon.png';
@@ -23,11 +23,14 @@
     ['يومك مع الصلاة', 'رفيقٌ ليومك… وقلبك', 'مواقيت دقيقة من موقعك، وأذان في وقته، ووردك وأذكارك تمشي مع يومك.'],
     ['في مكان واحد', 'كل ما يقرّبك إلى الله', 'أذكار موثّقة بمصادرها، وقبلة من موقعك، ومسبحة بعد الصلاة، كلها دون إنترنت.'],
     ['التلاوة', 'بصوت من تحب', 'عشرة قرّاء، والآية تُضاء مع التلاوة، والتفسير الميسّر معك أثناء الاستماع.'],
-    ['ختمتك ووردك', 'لكل رحلة، موضعها', 'خطة ختمة تناسب وقتك، والقراءة والحفظ مستقلة؛ تعود لكل واحدة من حيث توقفت.']];
-  // Fifth page only where the Ehsan donation card is offered (Saudi Arabia, same rule as Home).
+    ['ختمتك ووردك', 'لكل رحلة، موضعها', 'خطة ختمة تناسب وقتك، والقراءة والحفظ مستقلة؛ تعود لكل واحدة من حيث توقفت.'],
+    ['على ذوقك', 'رئيسيتك كما تحب', 'انقل أيقوناتك، وكبّر ما يهمك، واحذف ما لا تحتاجه؛ من «تخصيص الرئيسية» في أي وقت.']];
+  // The small Home of that page; the first one starts wide.
+  const HM = ['ward', 'mushaf', 'times', 'sebha', 'hajj', 'khatma', 'travel'];
+  // Last page only where the Ehsan donation card is offered (Saudi Arabia, same rule as Home).
   const EH_COPY = ['بابٌ للعطاء', 'امتدادًا للخير.. إحسان في مصحفي', 'بين وردك وأذكارك، بابٌ للعطاء عبر إحسان؛ تبرّعك من داخل التطبيق بخطوات بسيطة.'];
   const EH_AYAH = 'وَمَا تُقَدِّمُوا۟ لِأَنفُسِكُم مِّنْ خَيْرٍ تَجِدُوهُ عِندَ ٱللَّهِ';
-  let N = 4;
+  let N = 5;
   const ehsanPage = () => { try { return typeof ehsanAvailable === 'function' && ehsanAvailable(); } catch (e) { return false; } };
   const DK_ICON = {
     morning: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.6 1.6M18.4 10.6l-1.6 1.6"/></svg>',
@@ -87,7 +90,10 @@
       <div class="wv-glass wv-kh wv-float"><div class="wv-big"><svg width="150" height="150"><defs><linearGradient id="wvKg"><stop offset="0" stop-color="#a88246"/><stop offset="1" stop-color="#f6e2b0"/></linearGradient></defs><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(214,176,106,.16)" stroke-width="8"/><circle class="wv-kharc" cx="75" cy="75" r="64" fill="none" stroke="url(#wvKg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/></svg><b><span class="wv-khp" dir="ltr" data-no-translate>0%</span><small>من ختمتك</small></b></div>
         <div class="ln">ورد اليوم 20 صفحة</div><div class="wv-mrow"><div class="wv-mk"><b>القراءة</b><small>سورة الملك</small><div class="pb"><i style="width:93%"></i></div></div><div class="wv-mk"><b>الحفظ</b><small>جزء عمّ</small><div class="pb"><i style="width:55%"></i></div></div></div></div>
     </div>
-    ${N > 4 ? `<div class="wv-layer wv-ehl">
+    <div class="wv-layer" aria-hidden="true">
+      <div class="wv-glass wv-hm wv-float">${HM.map((k, i) => `<span class="${i ? '' : 'big'}">${homeCustom.art(k)}<b>${homeCustom.TOOLS[k][0]}</b></span>`).join('')}</div>
+    </div>
+    ${N > 5 ? `<div class="wv-layer wv-ehl">
       <div class="wv-eh wv-float"><button type="button" class="hx-ehsan" data-act="eh-try"><img class="hx-ehsan-logo" src="images/ehsan-logo.png" alt="إحسان"><span class="hx-ehsan-t"><b>تبرّع عبر إحسان</b><small>عطاؤك يصل في ثوانٍ</small></span><span class="hx-ehsan-go">تبرّع <svg class="hx-ehsan-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></span></button><span class="wv-eh-hearts" aria-hidden="true"></span></div>
       <div class="wv-eh-thanks" aria-live="polite"></div>
       <div class="wv-eh-ay" aria-hidden="true"><b data-no-translate>﴿${EH_AYAH}﴾</b><small>البقرة ١١٠</small></div>
@@ -184,8 +190,8 @@
 
   /* intro heroes */
   const SKY = [['#0f1a33', '#3c3c62', '#8a5e5e'], ['#2a5d93', '#79a7cc', '#e2cfa3'], ['#3f6697', '#b9a37a', '#e2ab6a'], ['#232a55', '#8d4a55', '#e8894c'], ['#060a17', '#111a36', '#232547']];
-  const BG = [null, 'radial-gradient(90% 70% at 70% 30%,#2a2416,#0b0a08 75%)', 'radial-gradient(80% 60% at 50% 35%,#2b2214,#0b0a08 75%)', 'radial-gradient(90% 70% at 40% 30%,#231d12,#0b0a08 75%)', 'radial-gradient(90% 70% at 60% 28%,#1c2720,#0b0a08 76%)'];
-  const BGL = [null, 'radial-gradient(90% 70% at 70% 30%,#fffaf0,#efe4cd 78%)', 'radial-gradient(80% 60% at 50% 35%,#fff8ea,#ece0c6 78%)', 'radial-gradient(90% 70% at 40% 30%,#fffbf2,#efe5d0 78%)', 'radial-gradient(90% 70% at 60% 28%,#fdfbf3,#ebe3cd 78%)'];
+  const BG = [null, 'radial-gradient(90% 70% at 70% 30%,#2a2416,#0b0a08 75%)', 'radial-gradient(80% 60% at 50% 35%,#2b2214,#0b0a08 75%)', 'radial-gradient(90% 70% at 40% 30%,#231d12,#0b0a08 75%)', 'radial-gradient(90% 70% at 60% 28%,#1c2720,#0b0a08 76%)', 'radial-gradient(90% 70% at 50% 34%,#2a2114,#0b0a08 77%)', 'radial-gradient(90% 70% at 50% 34%,#13241f,#0b0a08 77%)'];
+  const BGL = [null, 'radial-gradient(90% 70% at 70% 30%,#fffaf0,#efe4cd 78%)', 'radial-gradient(80% 60% at 50% 35%,#fff8ea,#ece0c6 78%)', 'radial-gradient(90% 70% at 40% 30%,#fffbf2,#efe5d0 78%)', 'radial-gradient(90% 70% at 60% 28%,#fdfbf3,#ebe3cd 78%)', 'radial-gradient(90% 70% at 50% 34%,#fffaf0,#eee2ca 78%)', 'radial-gradient(90% 70% at 50% 34%,#fbfcf7,#e6e6d4 78%)'];
   function heroDay() {
     const sun = $('.wv-sun'), sg = $('.wv-sunG'), p = $('.wv-arcpath'), L = p.getTotalLength(), names = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
     $('.wv-pdots').innerHTML = names.map((n, i) => { const pt = p.getPointAtLength(L * (.06 + i * .22)); return `<circle cx="${pt.x}" cy="${pt.y}" r="3" fill="#f0d9a2" opacity=".85"/><text x="${pt.x}" y="${pt.y + 20}" fill="rgba(255,244,220,.8)" font-size="11" text-anchor="middle">${esc(uiTranslate(n))}</text>`; }).join('');
@@ -212,8 +218,16 @@
     if (st.page === 1) { let n = 33; every(() => { n = n >= 66 ? 33 : n + 1; $('.wv-cnt').textContent = n; }, 700); }
     if (st.page === 2) { const s = $$('.wv-ay span'); let w = 0; every(() => { s.forEach((x, j) => x.classList.toggle('h', j === w)); w = (w + 1) % s.length; }, 560); }
     if (st.page === 3) { const a = $('.wv-kharc'), pc = $('.wv-khp'); a.style.transition = 'none'; a.style.strokeDashoffset = 402; rafs.push(requestAnimationFrame(() => rafs.push(requestAnimationFrame(() => { a.style.transition = ''; a.style.strokeDashoffset = 402 * .68; })))); let v = 0; every(() => { if (v < 32) pc.textContent = (++v) + '%'; }, 45); }
-    if (st.page === 4) { $('.wv-eh-thanks').textContent = ''; every(() => ehHearts(3), 2600); later(() => ehHearts(4), 500); }
+    if (st.page === 4 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let n = 0; every(() => hmMove(++n), 2300); }
+    if (st.page === 5) { $('.wv-eh-thanks').textContent = ''; every(() => ehHearts(3), 2600); later(() => ehHearts(4), 500); }
     $$('.wv-txt')[st.page]?.querySelector('h1')?.focus({ preventScroll: true });
+  }
+  // Arranging Home: two tiles trade places, and now and then another one becomes the wide one.
+  function hmMove(n) {
+    const box = $('.wv-hm'), all = [...box.children], was = new Map(all.map(e => [e, [e.offsetLeft, e.offsetTop]])), one = all[n * 3 % all.length], two = all[(n * 3 + 4) % all.length];
+    if (n % 3 === 0) { all.forEach(e => e.classList.toggle('big', e === one)); }
+    else { const mark = document.createComment(''); one.replaceWith(mark); two.replaceWith(one); mark.replaceWith(two); }
+    for (const [e, [x, y]] of was) { const dx = x - e.offsetLeft, dy = y - e.offsetTop; if (dx || dy) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, ...(e === one ? [{ transform: `translate(${dx * .5}px,${dy * .5}px) scale(1.16)`, offset: .45 }] : []), { transform: 'none' }], { duration: e === one ? 900 : 620, easing: 'cubic-bezier(.3,.7,.2,1)' }); }
   }
   // Ehsan page: small hearts rise from the banner; tapping «تبرّع» here only shows where the real card lives.
   function ehHearts(n) { const box = $('.wv-eh-hearts'); if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return; for (let i = 0; i < n; i++) { const h = document.createElement('i'); h.textContent = i % 2 ? '✦' : '♥'; h.style.setProperty('--x', (Math.random() * 60 - 30).toFixed(0) + 'px'); h.style.animationDelay = (i * .18) + 's'; box.append(h); later(() => h.remove(), 2400); } }
