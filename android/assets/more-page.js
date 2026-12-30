@@ -23,7 +23,7 @@ moreHome = function () {
   const status = typeof cloudStatusMarkup === 'function' ? cloudStatusMarkup() : '';
   const city = mpCity(), lang = mpLanguage();
   const hasWidgets = typeof window.AndroidReader?.openWidgets === 'function';
-  const canRate = typeof rateIOS === 'function' && (rateIOS() || window.__ratePreview);
+  const canRate = typeof rateCan === 'function' && rateCan();
   const fajr = typeof fajrHome === 'function', challenge = typeof challengeHome === 'function';
   const social = typeof SOCIAL === 'object';
   app.innerHTML = sectionHeading('المزيد', 'أدواتك وإعداداتك، في مكان واحد') + `<div class="mp">
@@ -43,7 +43,7 @@ moreHome = function () {
       ${row('share', 'شارك مصحفي', 'socialShareApp()', '', 'gold')}
       ${row('tiktok', 'تيك توك', "socialOpen('tiktok')", `<bdi class="mp-handle">${SOCIAL.tiktok.handle}</bdi>`)}
       ${row('xlogo', 'X', "socialOpen('x')", `<bdi class="mp-handle">${SOCIAL.x.handle}</bdi>`)}
-      ${canRate ? row('star', 'قيّم مصحفي', 'rateOpenStore()') : ''}
+      ${canRate ? row('star', 'قيّم مصحفي', 'rateOpenCard()') : ''}
     </div>` : ''}
     ${H('info', 'عن مصحفي')}
     <div class="mp-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>

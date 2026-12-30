@@ -98,7 +98,7 @@
     const status = safe(() => cloudStatusMarkup()) || '';
     const city = safe(() => mpCity()) || '', lang = safe(() => mpLanguage()) || '';
     const hasWidgets = typeof window.AndroidReader?.openWidgets === 'function';
-    const canRate = typeof rateIOS === 'function' && (rateIOS() || window.__ratePreview);
+    const canRate = typeof rateCan === 'function' && rateCan();
     const fajr = typeof fajrHome === 'function', challenge = typeof challengeHome === 'function';
     const social = typeof SOCIAL === 'object';
     const { w, k, sb } = day();
@@ -146,7 +146,7 @@
       </div>
       ${social ? `<section class="mo-share"><div class="mo-share-t"><b>شارك مصحفي</b><small>ساهم في نشر الخير بين من تحب</small></div>
         <button class="mo-share-go" type="button" onclick="socialShareApp()">${I('share')} شارك التطبيق</button>
-        <div class="mo-soc"><button type="button" onclick="socialOpen('tiktok')">${I('tiktok')}<bdi>${SOCIAL.tiktok.handle}</bdi></button><button type="button" onclick="socialOpen('x')">${I('xlogo')}<bdi>${SOCIAL.x.handle}</bdi></button>${canRate ? `<button type="button" onclick="rateOpenStore()">${I('star')}قيّم مصحفي</button>` : ''}</div></section>` : ''}
+        <div class="mo-soc"><button type="button" onclick="socialOpen('tiktok')">${I('tiktok')}<bdi>${SOCIAL.tiktok.handle}</bdi></button><button type="button" onclick="socialOpen('x')">${I('xlogo')}<bdi>${SOCIAL.x.handle}</bdi></button>${canRate ? `<button type="button" onclick="rateOpenCard()">${I('star')}قيّم مصحفي</button>` : ''}</div></section>` : ''}
       <h2 class="mo-h">${I('info')}عن مصحفي</h2>
       <div class="mo-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
       <h2 class="mo-h">${I('letter')}المطوّر</h2>

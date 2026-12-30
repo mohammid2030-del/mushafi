@@ -53,6 +53,8 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
  private void applyAppSurface(){if(contentRoot==null)return;if(appSurface==null)appSurface=new AppSurfaceDrawable(this,darkTheme);appSurface.setDark(darkTheme);if(contentRoot.getBackground()!=appSurface)contentRoot.setBackground(appSurface);}
  @JavascriptInterface public String appUpdateSnapshot(){return appUpdates!=null?appUpdates.snapshot():"{}";}
  private void openPlayStoreListing(){try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("market://details?id="+getPackageName())).setPackage("com.android.vending"));}catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/store/apps/details?id="+getPackageName())));}catch(Exception ignored){}}}
+ /** The app's page on Google Play, where the person rates it. */
+ @JavascriptInterface public void openAppReview(){if(BuildConfig.PLAY_STORE)runOnUiThread(()->{if(foreground)openPlayStoreListing();});}
  @JavascriptInterface public boolean isPlayStoreBuild(){return BuildConfig.PLAY_STORE;}
  @JavascriptInterface public void checkAppUpdate(boolean manual){if(BuildConfig.PLAY_STORE){if(manual)runOnUiThread(this::openPlayStoreListing);return;}runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.check(manual);});}
  @JavascriptInterface public void downloadAppUpdate(){if(BuildConfig.PLAY_STORE)return;runOnUiThread(()->{if(foreground&&appUpdates!=null)appUpdates.download();});}

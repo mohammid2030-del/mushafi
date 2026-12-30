@@ -1,64 +1,59 @@
 'use strict';
-/* تقييم مصحفي في App Store: صف في «عن التطبيق» + نافذة لطيفة كل ثلاثة أيام (مرة في اليوم الذي تظهر فيه) */
-const RATE_KEY = 'mushafi.rate.v1', RATE_EVERY_DAYS = 3;
+/* تقييم مصحفي: بطاقة بخمس نجوم واضحة يفتح زرّها صفحة مصحفي في المتجر.
+   - Google Play: the card itself may appear every three days until the store is opened (app-cards.js gives it its turn).
+     It goes straight to the store page; it never asks for an opinion or a number of stars first.
+   - App Store: Apple shows its own rating sheet (guideline 5.6.1), so nothing of ours opens by itself there;
+     our card opens only when the person taps «قيّم مصحفي». */
+const RATE_KEY = 'mushafi.rate.v1', RATE_EVERY_DAYS = 3, RATE_APPLE_DAYS = 30;
 const rateIOS = () => window.MushafiPlatform === 'ios';
+/** Copies from outside Google Play cannot be rated there. */
+const ratePlay = () => { try { return !rateIOS() && typeof window.AndroidReader?.openAppReview === 'function' && window.AndroidReader.isPlayStoreBuild?.() === true } catch (e) { return false } };
+const rateCan = () => rateIOS() || ratePlay();
 function rateState() { try { return JSON.parse(localStorage.getItem(RATE_KEY) || '{}') } catch (e) { return {} } }
 function rateSave(s) { try { localStorage.setItem(RATE_KEY, JSON.stringify(s)) } catch (e) {} }
 const rateDay = (t = Date.now()) => { const d = new Date(t); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000) };
-function rateOpenStore(stars) {
-  const s = rateState(); s.done = Date.now(); if (stars) s.stars = stars; rateSave(s);
-  document.querySelector('.rate-overlay')?.remove();
+function rateOpenStore() {
+  const s = rateState(); s.done = Date.now(); rateSave(s);
   if (typeof window.AndroidReader?.openAppReview === 'function') window.AndroidReader.openAppReview();
   else window.open('https://apps.apple.com/app/id6832528924?action=write-review', '_blank', 'noopener');
 }
 function rateDue() {
+  if (!rateCan()) return false;
   const s = rateState(); if (s.done) return false;
   // never on the first day the app is used: the welcome and the first tour come first
   if (s.first == null) { s.first = rateDay(); rateSave(s); }
   if (rateDay() - s.first < 1) return false;
-  return s.last == null || rateDay() - s.last >= RATE_EVERY_DAYS;
+  return s.last == null || rateDay() - s.last >= (rateIOS() ? RATE_APPLE_DAYS : RATE_EVERY_DAYS);
 }
-function rateShowPrompt(force) {
-  if (!force && (!rateIOS() || !rateDue())) return;
-  if (document.querySelector('.rate-overlay')) return;
+/** Its turn among the home cards. */
+function rateAsk() {
   const s = rateState(); s.last = rateDay(); s.count = (s.count || 0) + 1; rateSave(s);
-  const o = document.createElement('div'); o.className = 'rate-overlay'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
-  o.innerHTML = `<div class="rate-card">
+  if (rateIOS()) window.AndroidReader?.requestAppReview?.(); else rateOpenCard();
+}
+function rateOpenCard() {
+  if (document.querySelector('.rate-overlay')) return;
+  const o = document.createElement('div');
+  o.className = 'rate-overlay'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'قيّم مصحفي');
+  const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.4 2.95 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.45l-5.9 3.11 1.13-6.57L2.45 9.34l6.6-.96z"/></svg>';
+  o.innerHTML = `<div class="rate-card" tabindex="-1">
     <div class="rate-icon">${typeof mushafiBrandIcon === 'function' ? mushafiBrandIcon() : ''}</div>
-    <h2>هل أعجبك مصحفي؟</h2>
-    <p>إن كان مصحفي رفيقك في تلاوتك وأذكارك، فتقييمك يُعين غيرك على الوصول إليه، ولك أجر الدال على الخير بإذن الله.</p>
-    <div class="rate-stars" role="group" aria-label="التقييم">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n}"><svg viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9z"/></svg></button>`).join('')}</div>
-    <small class="rate-hint">اختر عدد النجوم لتقييم مصحفي</small>
-    <p class="rate-hadith">«<span class="ui-hadith">مَن دلَّ على خيرٍ فله مثلُ أجرِ فاعلِه</span>»</p>
-    <button class="rate-later" data-later>لاحقًا</button>
+    <h2>قيّم مصحفي</h2>
+    <p>تقييمك يعين غيرك على الوصول إليه.</p>
+    <button type="button" class="rate-stars" data-store aria-label="قيّم مصحفي">${star.repeat(5)}</button>
+    <small class="rate-hint">التقييم من نجمة إلى خمس نجوم</small>
+    <button type="button" class="rate-store" data-store>${rateIOS() ? 'قيّم في App Store' : 'قيّم في Google Play'}</button>
+    <button type="button" class="rate-later" data-later>لاحقًا</button>
   </div>`;
-  const stars = [...o.querySelectorAll('[data-star]')];
-  const paint = n => stars.forEach((b, i) => b.classList.toggle('on', i < n));
-  stars.forEach(b => { b.addEventListener('pointerenter', () => paint(+b.dataset.star)); b.addEventListener('click', () => { paint(+b.dataset.star); window.AndroidReader?.haptic?.(1); setTimeout(() => rateThanks(o, +b.dataset.star), 260) }) });
-  o.querySelector('.rate-stars').addEventListener('pointerleave', () => paint(0));
-  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-later]')) { o.classList.add('out'); setTimeout(() => o.remove(), 220) } });
+  o.addEventListener('click', e => {
+    if (e.target.closest('[data-store]')) { rateClose(); try { window.AndroidReader?.haptic?.(1) } catch (x) {} rateOpenStore() }
+    else if (e.target === o || e.target.closest('[data-later]')) rateClose();
+  });
   document.body.append(o); try { uiLocalize(o) } catch (e) {}
+  o.firstElementChild.focus({preventScroll: true});
 }
-/* بعد اختيار النجوم: نافذة آبل الرسمية للتقييم (البند 5.6.1)، مع خيار فتح App Store إن لم تظهر */
-function rateThanks(o, stars) {
-  const s = rateState(); s.done = Date.now(); s.stars = stars; rateSave(s);
-  if (typeof window.AndroidReader?.requestAppReview === 'function') window.AndroidReader.requestAppReview();
-  const card = o.querySelector('.rate-card');
-  card.innerHTML = `<div class="rate-icon">${typeof mushafiBrandIcon === 'function' ? mushafiBrandIcon() : ''}</div><h2>جزاك الله خيرًا</h2><p>شكرًا لدعمك مصحفي. إن لم تظهر لك نافذة التقييم، يمكنك كتابة تقييمك في App Store.</p><button class="rate-store" onclick="rateOpenStore()">${uiIcon('star')}<span>فتح App Store</span></button><button class="rate-later" data-later>تم</button>`;
-  card.classList.add('thanks'); try { uiLocalize(card) } catch (e) {}
+function rateClose() {
+  const o = document.querySelector('.rate-overlay:not(.out)'); if (!o) return false;
+  o.classList.add('out'); setTimeout(() => o.remove(), 220); return true;
 }
-/* صف التقييم آخر «عن التطبيق» (على iOS فقط حتى يتوفر مصحفي على Google Play) */
-
-
-/* عند فتح التطبيق على الرئيسية */
-let rateChecked = false;
-/* only when nothing else is on screen: no welcome, no first tour (pending or showing), no sheet or dialog */
-function rateBusy() {
-  try { if (localStorage.mushafiWelcomeCompleted !== '1' || localStorage.mushafiFirstTourPending === '1') return true; } catch (e) {}
-  return view !== 'home' || document.body.classList.contains('onboarding-mode') || document.body.classList.contains('tk-open') || document.documentElement.classList.contains('app-booting')
-    || !!(window.activeSheet || document.querySelector('.feature-sheet,.first-tour,.t2,#wv2,.hj-dialog,[role="dialog"][aria-modal="true"]'));
-}
-function rateOnHome() { if (rateChecked || rateBusy()) return; rateChecked = true; setTimeout(() => { if (!rateBusy()) rateShowPrompt(); else rateChecked = false; }, 2200) }
-const rateHomePrev = home;
-home = function (...args) { const r = rateHomePrev.apply(this, args); rateOnHome(); return r };
-setTimeout(rateOnHome, 2500);
+const rateBack = window.handleNativeBack;
+window.handleNativeBack = function (...args) { return rateClose() || (rateBack ? rateBack.apply(this, args) : false) };
