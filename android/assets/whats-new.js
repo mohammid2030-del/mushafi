@@ -1,7 +1,8 @@
 /* «الجديد في مصحفي»: after an update, one swipe through what changed, each card tried in place.
    Loaded only when it is about to be shown (MushafiData 'whatsNew'); app-cards.js decides when that is, and «المزيد» opens
    it again. For the next release: change WHATS_NEW in app-cards.js and the cards below.
-   Trying is free: only «اختيار», «اعتمد هذه المدينة» and «استخدم هذه اللغة» change a setting. */
+   Trying is free: only «اختيار», «اعتمد هذه المدينة» and «استخدم هذه اللغة» change a setting. The reciters are heard here
+   (Al-Fatihah alone) and nothing about them is kept: the Player stays as the person left it. */
 (function () {
 'use strict';
 /* Mushafi icons: solid gold gradient (WN_G), thin gold line (wn-l), white detail, dark accent (wn-k).
@@ -55,13 +56,13 @@ const FIXES = [
   ['voice', 'تصحيح تسجيل', 'أذان منصور الزهراني أصبح بصوته بعد أن كان بتسجيل قارئ آخر.']];
 
 const media = new Audio(); media.preload = 'none';
-let away = null, turnTimer = 0, touching = false;
+let turnTimer = 0, touching = false;
 let root = null, deck, slides, at = -1, seen = null, opener = null, applying = false, mzStart = 0, mzTimer = 0, frame = 0;
 let S = {};   // what is being tried; nothing here is saved
 const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)];
 
 function open(onSeen, slide = 0) {
-  comeBack(false); root?.remove(); seen = onSeen || null; at = -1;
+  root?.remove(); seen = onSeen || null; at = -1;
   if (!slide) opener = document.activeElement;
   const voice = readPrayerData().settings?.voice || 'afasy';
   S = { place: 0, mz: voice, mine: voice, mzOn: false, reader: 0, kahf: 5, city: null, lang: Math.max(0, LANGS.findIndex(l => l[0] === uiLocale())) };
@@ -74,7 +75,7 @@ function open(onSeen, slide = 0) {
 <section class="wn-mz" aria-label="المؤذن"><div class="wn-place" aria-hidden="true">${MUEZZIN_PLACES.map(p => `<img src="images/${p[0]}" alt="" decoding="async">`).join('')}<p></p></div>${head('minaret', '29 مؤذنًا، اختر من يناديك', 'اضغط على المؤذن لتسمعه.')}
 <div class="wn-row wn-tabs" role="tablist" aria-label="أقسام المؤذنين">${MUEZZIN_PLACES.map((p, i) => `<button type="button" role="tab" data-place="${i}">${icon(PLACE_ICON[i], 'wn-t')}<span>${p[1]}</span></button>`).join('')}</div><div class="wn-row wn-faces"></div>
 <div class="wn-now"><button type="button" class="wn-pl" data-mzplay></button><div class="wn-grow"><b data-mzname></b><small data-mzplace></small></div><button type="button" class="wn-pick" data-mzpick></button></div></section>
-<section aria-label="القارئ">${head('reciter', '15 قارئًا جديدًا', 'المصحف كاملًا بصوت كل واحد منهم.')}<div class="wn-stage"><img alt="" decoding="async"><div><button type="button" class="wn-pl" data-rplay></button><div class="wn-grow"><b data-rname></b><small>سورة الفاتحة</small></div><button type="button" class="wn-glass" data-ropen>افتحه في المشغل</button></div></div><div class="wn-row wn-thumbs"></div></section>
+<section aria-label="القارئ">${head('reciter', '15 قارئًا جديدًا', 'المصحف كاملًا بصوت كل واحد منهم.')}<div class="wn-stage"><img alt="" decoding="async"><div><button type="button" class="wn-pl" data-rplay></button><div class="wn-grow"><b data-rname></b><small>سورة الفاتحة</small></div></div></div><div class="wn-row wn-thumbs"></div></section>
 <section aria-label="يوم الجمعة">${head('friday', 'جمعتك، ذكر وطمأنينة', 'بطاقة تظهر لك كل جمعة من الفجر إلى المغرب.')}<div class="wn-box wn-kahf"><div class="wn-ring"><svg viewBox="0 0 120 120" aria-hidden="true">${ringArt()}</svg><b data-no-translate><span></span><small></small></b></div><div class="wn-grow"><b>سورة الكهف</b><small data-kt></small><button type="button" data-kahf></button></div></div>
 <div class="wn-box">${SUNAN.map(x => `<button type="button" class="wn-ck" role="checkbox" aria-checked="${x[0] === 'drop'}">${icon(x[0], 'wn-s')}<span class="wn-grow">${x[1]}</span><i>${TICK}</i></button>`).join('')}</div><small class="wn-note">للتجربة فقط، ولا يُحفظ منها شيء.</small></section>
 <section aria-label="اختر مدينتك">${head('pin', 'اختر مدينتك بنفسك', 'المواقيت والقبلة دون مشاركة موقعك.')}<div class="wn-sky"><svg viewBox="0 0 392 190" preserveAspectRatio="none" aria-hidden="true"></svg><p data-no-translate><span dir="auto"></span><small></small></p></div><div class="wn-times" data-no-translate></div>
@@ -110,31 +111,12 @@ function turned() {
 // Seen as soon as the person does anything with it; a card taken away by a call or a notification comes once more.
 const looked = () => { if (seen) { seen(); seen = null } };
 function close() {
-  if (!root || away) return false;
+  if (!root) return false;
   const w = root; hush(); clearTimeout(turnTimer); looked(); root = null; w.classList.add('wn-out'); setTimeout(() => w.remove(), calm() ? 0 : 260);
   if (opener?.isConnected) opener.focus({ preventScroll: true }); opener = null; return true;
 }
 /** Another screen takes over: leave at once, unless the change comes from here (a new city or language redraws the page). */
-function leave() { if (!root || applying || away) return; gone() }
-function gone() { hush(); clearTimeout(turnTimer); root.remove(); root = null }
-
-/* The reciter's page opens over this one, which waits unseen underneath: closing the page, or the listening screen it led to,
-   comes back to the same card. Whoever goes on to the Mushaf or to another tab has left, and is not called back. */
-function visitReader(id) {
-  hush(); clearTimeout(turnTimer); const from = view; saveSurahReader(id);
-  root.classList.add('wn-away'); root.inert = true; root.removeAttribute('aria-modal');
-  let timer = 0; const look = () => { clearTimeout(timer); timer = setTimeout(() => {
-    if (!away || document.querySelector('.home-recitation-overlay') || window.activeSheet || String(view).startsWith('surah-')) return;
-    comeBack([from, 'home', 'recitation'].includes(view)); }, 80) };
-  const watch = new MutationObserver(look); watch.observe(document.body, { childList: true }); watch.observe(document.getElementById('app'), { childList: true });
-  const tab = e => { if (e.target.closest?.('.glass-nav')) comeBack(false) }; document.addEventListener('click', tab, true);
-  away = () => { clearTimeout(timer); watch.disconnect(); document.removeEventListener('click', tab, true) };
-  openHomeRecitation('chapters'); look();
-}
-function comeBack(stay) {
-  if (!away) return; away(); away = null; if (!stay) { gone(); return }
-  root.classList.remove('wn-away'); root.inert = false; root.setAttribute('aria-modal', 'true'); fit(); turnReader(); $('[data-ropen]').focus({ preventScroll: true });
-}
+function leave() { if (!root || applying) return; hush(); clearTimeout(turnTimer); root.remove(); root = null }
 
 /* ------------------------------------------------ sound: the clips of the phone, and one surah from the network */
 function hush() {
@@ -212,14 +194,14 @@ function setReader(i) {
   $('[data-rname]').textContent = surahCatalog[id].name; uiLocalize($('.wn-stage')); sound();
   if (at === 2) inRow(box, box.children[i]); turnReader();
 }
-/** Every ten seconds the next reciter, also after one was picked; never while one is heard, a finger is down or the card is away. */
+/** Every ten seconds the next reciter, also after one was picked; never while one is heard, or a finger is down. */
 const READER_TURN = 10000;
 function turnReader() {
-  clearTimeout(turnTimer); if (!root || away || at !== 2 || S.reading || touching || document.hidden) return;
+  clearTimeout(turnTimer); if (!root || at !== 2 || S.reading || touching || document.hidden) return;
   turnTimer = setTimeout(async () => {
     const list = readers(), from = S.reader, next = (from + 1) % list.length, img = new Image(); img.src = `images/${surahReaderPortraits[list[next]]}.png`;
     await img.decode().catch(() => { });   // the name never changes before its picture is ready
-    if (!root || away || at !== 2 || S.reading || touching || document.hidden || S.reader !== from) return;
+    if (!root || at !== 2 || S.reading || touching || document.hidden || S.reader !== from) return;
     if (root.contains(document.activeElement) && document.activeElement.matches('.wn-stage :focus-visible,.wn-thumbs :focus-visible')) { turnReader(); return }
     setReader(next);
   }, READER_TURN);
@@ -288,7 +270,6 @@ function bind() {
   on('.wn-tabs', b => setPlace(+b.dataset.place));
   on('.wn-faces', b => playMuezzin(b.dataset.mz)); on('[data-mzplay]', () => playMuezzin(S.mz)); on('[data-mzpick]', chooseMuezzinHere);
   on('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); on('[data-rplay]', playReader);
-  on('[data-ropen]', () => visitReader(readers()[S.reader]));
   slides[2].addEventListener('pointerdown', () => { touching = true; turnReader() });
   for (const end of ['pointerup', 'pointercancel']) slides[2].addEventListener(end, () => { touching = false; turnReader() });
   on('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
