@@ -1,15 +1,15 @@
-name: Google Play bundle (release candidate 3.1.75)
+name: Google Play bundle (release candidate)
 # The Google Play build (AAB) of the version on mushafiapp.com: a release build (not debuggable), without the
 # website's self-updater or the install-packages permission (Play forbids updating outside Google Play).
 # Signed with the private release key from GitHub Secrets as the Play *upload key*; Google holds the app signing key.
 # Output goes to a private draft release only (the repository is public).
-# THIS COPY (branch release/3.1.75-rc): the release candidate, built as production (no internal test options). Its own
-# private draft «google-play-3.1.75-rc» and concurrency group: the draft «google-play» (the bundle on Google Play) is only
+# THIS COPY (branch fix/account-city-ayah): the release candidate, built as production (no internal test options). Its own
+# private draft «google-play-3.1.77-rc» and concurrency group: the draft «google-play-3.1.75-rc» (the bundle on Google Play) is only
 # read, for the upgrade check. Nothing is uploaded to Google Play; that stays a manual step after approval.
 on:
   workflow_dispatch:
   push:
-    branches: ["release/3.1.75-rc"]
+    branches: ["release/3.1.77-rc"]
     paths:
       - "android/**"
       - ".github/workflows/play-rc.yml"
@@ -94,11 +94,11 @@ jobs:
           [ "$n" -gt 20 ] || { echo "::error::could not list the bundle's resources"; exit 1; }
           if grep -q 'mushafi_internal' "$RUNNER_TEMP/res-prod.txt"; then echo "::error::the release bundle has bool/mushafi_internal"; exit 1; fi
           echo "Production bundle: no bool/mushafi_internal, not debuggable, com.mohammedasif.mushafi, no install-packages permission." | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: The APK of the bundle on Google Play (draft «google-play», for the upgrade check)
+      - name: The APK of the bundle on Google Play (3.1.75, draft «google-play-3.1.75-rc», for the upgrade check)
         run: |
           set -e
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[] | select(.draft and .name == "google-play")][0].assets[] | select(.name|endswith("-play-test.apk")) | .id' | head -1)
-          [ -n "$id" ] || { echo "::error::No APK in the draft «google-play»"; exit 1; }
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[] | select(.draft and .name == "google-play-3.1.75-rc")][0].assets[] | select(.name|endswith("-play-test.apk")) | .id' | head -1)
+          [ -n "$id" ] || { echo "::error::No APK in the draft «google-play-3.1.75-rc»"; exit 1; }
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/previous.apk"
           ls -la "$RUNNER_TEMP/previous.apk"
           BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
@@ -113,7 +113,7 @@ jobs:
           vc() { "$BT/aapt2" dump badging "$1" | head -1 | grep -o "versionCode='[0-9]*'" | grep -o '[0-9][0-9]*'; }
           PREV_VC=$(vc "$RUNNER_TEMP/previous.apk"); NEW_VC=$(vc "$RUNNER_TEMP/new.apk")
           echo "previous test APK: versionCode $PREV_VC · this build: versionCode $NEW_VC"
-          [ "$NEW_VC" = 237 ] || { echo "::error::this build is versionCode $NEW_VC, expected 237"; exit 1; }
+          [ "$NEW_VC" = 239 ] || { echo "::error::this build is versionCode $NEW_VC, expected 239"; exit 1; }
           [ "$PREV_VC" -lt "$NEW_VC" ] || { echo "::error::versionCode $NEW_VC is not above the Play build's $PREV_VC"; exit 1; }
           echo "PREV_VC=$PREV_VC" >> "$GITHUB_ENV"; echo "NEW_VC=$NEW_VC" >> "$GITHUB_ENV"
           printf '%s %s\n' "$PREV_VC" "$NEW_VC" > "$RUNNER_TEMP/vc"
@@ -161,11 +161,11 @@ jobs:
         run: |
           set -e
           # an earlier draft of this name is kept, renamed with its time, so nothing is lost
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "google-play-3.1.75-rc") | .id'); do
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="google-play-3.1.75-rc-$(date +%s)" -f tag_name="google-play-3.1.75-rc-$(date +%s)-draft" > /dev/null
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "google-play-3.1.77-rc") | .id'); do
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="google-play-3.1.77-rc-$(date +%s)" -f tag_name="google-play-3.1.77-rc-$(date +%s)-draft" > /dev/null
           done
-          gh release create google-play-3.1.75-rc-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play-3.1.75-rc" \
-            --notes "RELEASE CANDIDATE — Google Play bundle $PLAY_VERSION (versionCode $NEW_VC) from branch release/3.1.75-rc, built as production (no internal test options). The -play-test.apk is the same build signed with the upload key, for installing by hand on test phones; it updates the Google Play build ($PREV_VC) in place, checked on an emulator. Private draft; nothing is uploaded to Google Play. The draft «google-play» is not touched."
+          gh release create google-play-3.1.77-rc-draft "$AAB_PATH" "$RUNNER_TEMP/Mushafi-$PLAY_VERSION-play-test.apk" --draft --title "google-play-3.1.77-rc" \
+            --notes "RELEASE CANDIDATE — Google Play bundle $PLAY_VERSION (versionCode $NEW_VC) from branch fix/account-city-ayah, built as production (no internal test options). The -play-test.apk is the same build signed with the upload key, for installing by hand on test phones; it updates the Google Play build ($PREV_VC) in place, checked on an emulator. Private draft; nothing is uploaded to Google Play. The draft of 3.1.75 is not touched."
       - name: Clean up the key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.properties" "$RUNNER_TEMP/u.apks" "$RUNNER_TEMP/sp" "$RUNNER_TEMP/kp" "$RUNNER_TEMP/previous.apk" "$RUNNER_TEMP/new.apk"
