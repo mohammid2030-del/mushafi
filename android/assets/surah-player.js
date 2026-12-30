@@ -2,7 +2,7 @@
 iconPaths.close='<path d="m6 6 12 12M18 6 6 18"/>';
 // Reciters with whole surahs only (no separate verse files), in the order they are listed after audioReaderOrder.
 // Published versions reject an unknown reciter in a synced backup, so choosing one of these stays on this device.
-const surahOnlyReaders=[2092,2217,2031,2062,2112,2086,2137,2012,2183,2019,2058,2100,2241,2264,2219,2231,2107,2139,2078,2069,2072];
+const surahOnlyReaders=[2092,2217,2031,2062,2112,2086,2012,2183,2058,2219,2107,2139,2078,2069,2072];
 function surahReadersAdded(){try{if(view==='surah-readers')renderSurahReaders();else if(view==='recitation'&&!document.querySelector('.home-recitation-dialog'))recitationHub();if(homeRecitationSession?.stage==='readers'&&!homeRecitationSession.root.querySelector('input')?.value)renderHomeRecitation('readers')}catch(e){}}
 function savedSurahReader(){return +localStorage.surahReaderHere||+localStorage.surahReader||7}
 function saveSurahReader(id){surahReader=id;try{if(surahOnlyReaders.includes(id))localStorage.surahReaderHere=id;else{localStorage.surahReader=id;localStorage.removeItem('surahReaderHere')}}catch(e){}}

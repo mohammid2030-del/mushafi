@@ -9,14 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1] / 'assets'
 OUT = ROOT / 'surah-audio-more.json'
 SRC = Path(sys.argv[1])
+# Only complete recordings (114 surahs) are offered.
 # app id: (MP3Quran reciter, name shown, moshaf id or None for the reciter's first)
 READERS = {2092: (92, 'ياسر الدوسري', None), 2217: (217, 'بندر بليلة', None), 2031: (31, 'سعود الشريم', None), 2062: (62, 'عبدالله عواد الجهني', None),
-           2112: (112, 'محمد صديق المنشاوي', 112), 2086: (86, 'ناصر القطامي', None), 2137: (137, 'أحمد طالب بن حميد', None), 2012: (12, 'إدريس أبكر', None),
-           2183: (21183, 'حسن الدغريري', None), 2019: (19, 'حمد الدغريري', None), 2058: (58, 'عبدالله البعيجان', None), 2100: (100, 'ماجد العنزي', None),
-           2241: (241, 'محمد رفعت', None), 2264: (264, 'يونس اسويلص', None), 2219: (219, 'وديع اليمني', None), 2231: (231, 'هزاع البلوشي', None),
+           2112: (112, 'محمد صديق المنشاوي', 112), 2086: (86, 'ناصر القطامي', None), 2012: (12, 'إدريس أبكر', None),
+           2183: (21183, 'حسن الدغريري', None), 2058: (58, 'عبدالله البعيجان', None),
+           2219: (219, 'وديع اليمني', None),
            2107: (107, 'محمد اللحيدان', None), 2139: (139, 'ماجد الزامل', None), 2078: (78, 'عماد زهير حافظ', None), 2069: (69, 'عبدالمحسن العبيكان', None),
            2072: (72, 'عبدالولي الأركاني', None)}
-WARSH = {2264}  # its verse numbers differ from the app's Hafs mushaf
 text = (ROOT / 'quran.js').read_text(encoding='utf8')
 COUNTS = {c['id']: c['verses_count'] for c in json.loads(text[text.index('['):].rstrip(';\n '))}
 people = {r['id']: r for r in json.loads((SRC / 'r-ar.json').read_text())['reciters']}
@@ -25,7 +25,6 @@ heard = {(i, c): r for i, c, r in map(json.loads, (SRC / 'silence.jsonl').read_t
 heard.update({(i, c): r for i, c, r in map(json.loads, (SRC / 'short.jsonl').read_text().splitlines())})
 def verdict(reader, person, row):
     n, t = COUNTS[row['c']], row.get('t')
-    if reader in WARSH: return 'warsh'
     if not t: return 'no timings'
     if [x[0] for x in t] != list(range(1, n + 1)): return 'verse numbers'
     if any(x[2] <= x[1] for x in t) or any(b[1] < a[1] for a, b in zip(t, t[1:])): return 'order'
@@ -45,8 +44,8 @@ for reader, (person, name, moshaf) in READERS.items():
                             'verseTimingVerified': not bad, 'audioOffsetMs': 0, 'duration': row['dur'], 'byteSize': row['size'],
                             'verseCount': COUNTS[c], 'trimToTimings': False}
         assert chapters[str(c)]['url'].startswith('https://cdn.mp3quran.net/audio/')
-    assert set(chapters) == set(m['surah_list'].split(',')), name
-    out[str(reader)] = {'name': name, 'style': 'ورش عن نافع · MP3Quran' if reader in WARSH else 'حفص عن عاصم · MP3Quran', 'chapters': chapters}
+    assert set(chapters) == {str(c) for c in COUNTS} and len(chapters) == 114, name
+    out[str(reader)] = {'name': name, 'style': 'حفص عن عاصم · MP3Quran', 'chapters': chapters}
 result = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
 if '--check' in sys.argv: assert OUT.read_text(encoding='utf8') == result, 'surah-audio-more.json is out of date'
 else: OUT.write_text(result, encoding='utf8')
