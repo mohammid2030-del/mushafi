@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Google Play through its Developer API. MODE=inspect only reads: it opens an edit, lists what is there and deletes the
-edit without committing, so nothing changes on Google Play. The key comes from the PLAY_SERVICE_ACCOUNT_JSON secret."""
-import json, os, sys
+edit without committing, so nothing changes on Google Play. MODE=internal-draft puts the bundle (AAB, checked against
+AAB_SHA256) with its notes in the internal testing track as a DRAFT; it never touches another track. The key comes from the PLAY_SERVICE_ACCOUNT_JSON secret."""
+import hashlib, json, os, sys
 from google.oauth2 import service_account
 from google.auth.transport.requests import AuthorizedSession
 
@@ -74,8 +75,64 @@ def inspect(s):
         print('edit dropped:', s.delete(edit, timeout=60).status_code)
 
 
+NOTE_LANG = {'ar': 'ar', 'en': 'en-US', 'fr': 'fr-FR', 'tr': 'tr-TR', 'ur': 'ur', 'bn': 'bn-BD', 'ru': 'ru-RU', 'am': 'am'}
+
+
+def internal_draft(s):
+    aab, name, code = os.environ['AAB'], os.environ['VERSION_NAME'], os.environ['VERSION_CODE']
+    with open(aab, 'rb') as f:
+        data = f.read()
+    if hashlib.sha256(data).hexdigest() != os.environ['AAB_SHA256']:
+        sys.exit('this is not the bundle that was checked')
+    notes = []
+    for lg, play in NOTE_LANG.items():
+        text = open(f'docs/release-notes/{name}/{lg}.txt', encoding='utf-8').read().strip()
+        if len(text) > 500:
+            sys.exit(f'the {lg} notes are over 500 characters')
+        notes.append({'language': play, 'text': text})
+    r = s.post(API, json={}, timeout=60)
+    if not r.ok:
+        fail('open edit', r)
+    eid = r.json()['id']; edit = f'{API}/{eid}'; done = False
+    try:
+        r = s.get(edit + '/bundles', timeout=60)
+        if not r.ok:
+            fail('bundles', r)
+        if code not in [str(b['versionCode']) for b in r.json().get('bundles', [])]:
+            r = s.post(f"{API.replace('.com/', '.com/upload/', 1)}/{eid}/bundles?uploadType=media", data=data,
+                       headers={'Content-Type': 'application/octet-stream'}, timeout=900)
+            if not r.ok:
+                fail('bundle upload', r)
+            if str(r.json()['versionCode']) != code or r.json().get('sha256') != os.environ['AAB_SHA256']:
+                sys.exit(f"Google Play read another bundle: {r.json().get('versionCode')}")
+            print('bundle uploaded:', code)
+        r = s.get(edit + '/tracks/internal', timeout=60)
+        if not r.ok:
+            fail('internal track', r)
+        keep = [x for x in r.json().get('releases', []) if x.get('status') != 'draft']   # what testers have stays
+        drafts = [x for x in r.json().get('releases', []) if x.get('status') == 'draft' and x.get('versionCodes') and x['versionCodes'] != [code]]
+        if drafts:
+            sys.exit(f'another draft with a build is in internal testing: {[d["versionCodes"] for d in drafts]}; left as it is')
+        new = {'name': f'{name} ({code})', 'versionCodes': [code], 'status': 'draft', 'releaseNotes': notes}
+        r = s.put(edit + '/tracks/internal', json={'track': 'internal', 'releases': keep + [new]}, timeout=60)
+        if not r.ok:
+            fail('internal draft', r)
+        r = s.post(f'{edit}:validate', timeout=120)
+        if not r.ok:
+            fail('validate', r)
+        r = s.post(f'{edit}:commit?changesNotSentForReview=true', timeout=120)
+        if r.status_code == 400 and 'changesNotSentForReview' in r.text:   # not accepted where nothing would go to review
+            r = s.post(f'{edit}:commit', timeout=120)
+        if not r.ok:
+            fail('commit', r)
+        done = True; print('saved as a draft in internal testing')
+    finally:
+        if not done:
+            s.delete(edit, timeout=60); print('edit dropped, nothing changed')
+    inspect(s)
+
+
 if __name__ == '__main__':
     mode = os.environ.get('MODE') or 'inspect'
-    if mode != 'inspect':
-        sys.exit('only inspect exists')
-    inspect(session())
+    run = {'inspect': inspect, 'internal-draft': internal_draft}.get(mode) or sys.exit('unknown mode')
+    run(session())

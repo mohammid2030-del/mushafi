@@ -1,21 +1,40 @@
-# Google Play: a read-only look at the tracks, the store listing languages and the number of pictures. Nothing is uploaded.
-name: Google Play store (read only)
+# Google Play. inspect (default, and on push): a read-only look at the tracks, the listing languages and the pictures.
+# internal-draft (by hand only): the checked bundle from the private draft release, with its notes, as a DRAFT in internal
+# testing. No mode releases anything to users.
+name: Google Play store
 on:
   workflow_dispatch:
+    inputs:
+      mode: {description: "inspect only reads", type: choice, options: [inspect, internal-draft], default: inspect}
   push:
     branches: ["fix/account-city-ayah"]
     paths: [".github/workflows/play-store.yml", "tools/play-store.py"]
 permissions:
-  contents: read
+  contents: write   # a draft release can only be read with this
+concurrency:
+  group: play-store
 jobs:
-  inspect:
+  play:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      MODE: ${{ inputs.mode || 'inspect' }}
+      VERSION_NAME: "3.1.77"
+      VERSION_CODE: "239"
+      AAB_SHA256: 2de4cab1494e5bb057fd711843654168c9282cadf5ae19cdf23e6b5121c75df9
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - run: pip install --quiet google-auth requests
+      - name: The checked bundle from the private draft
+        if: env.MODE == 'internal-draft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.draft and .tag_name=="google-play-3.1.77-rc-draft")][0].assets[]|select(.name=="Mushafi-3.1.77-play.aab").id')
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/app.aab"
+          echo "AAB=$RUNNER_TEMP/app.aab" >> "$GITHUB_ENV"
       - env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          MODE: inspect
         run: python3 tools/play-store.py
