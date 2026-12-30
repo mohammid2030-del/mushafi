@@ -541,7 +541,9 @@ final class SurahPlayer: NSObject {
         let names = [7: "mishary-alafasy", 133: "maher-almuaiqly", 6: "mahmoud-alhusary", 2: "abdulbasit-abdulsamad",
                      3: "abdurrahman-as-sudais", 1001: "ali-alhudhaifi", 1002: "muhammad-ayyub", 1003: "khalid-almuhanna",
                      1004: "ibrahim-alakhdar", 1005: "ahmad-alnafees", 2092: "yasser-aldosari", 2031: "saud-alshuraim",
-                     2112: "muhammad-alminshawi", 2078: "imad-zuhair-hafez"]
+                     2112: "muhammad-alminshawi", 2078: "imad-zuhair-hafez",
+                     2217: "bandar-baleela", 2062: "abdullah-aljuhany", 2086: "nasser-alqatami", 2012: "idris-abkar", 2058: "abdullah-albuayjan", 2219: "wadee-alyamani",
+                     2107: "muhammad-alluhaidan", 2069: "abdulmohsen-alobaikan", 2139: "majed-alzamil", 2072: "abdulwali-alarkani", 2183: "reader-placeholder"]
         let portrait = names[reader].flatMap { SharedResources.url($0, "png", subdirectory: "images") }.flatMap { UIImage(contentsOfFile: $0.path) }
         let icon = SharedResources.url("mushafi-official-icon", "png", subdirectory: "images").flatMap { UIImage(contentsOfFile: $0.path) }
         guard let image = Self.composeArtwork(portrait: portrait, icon: icon) else { return nil }

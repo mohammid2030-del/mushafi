@@ -9,4 +9,4 @@ Photos from Wikimedia Commons. Only the background was removed and the frame cro
 | 2078 Imad Zuhair Hafez | imad-zuhair-hafez.png | File:الشيخ عماد زهير حافظ.jpg | ESABOM | CC BY-SA 4.0 |
 | 2112 Muhammad Siddiq Al-Minshawi | muhammad-alminshawi.png | File:Al-Minshawi 1954.jpg (Radio Magazine, 12 June 1954) | unknown | Public domain |
 
-Reciters without a freely licensed photo show their initials. Background removal: BiRefNet lite (MIT), run locally.
+Supplied by the app owner, background removed and cropped only: 2217 bandar-baleela, 2062 abdullah-aljuhany, 2086 nasser-alqatami, 2012 idris-abkar, 2058 abdullah-albuayjan, 2219 wadee-alyamani, 2107 muhammad-alluhaidan, 2069 abdulmohsen-alobaikan, 2139 majed-alzamil, 2072 abdulwali-alarkani. Reader 2183 (Hasan Al-Daghriri) has no photo and shows the empty profile picture `reader-placeholder.png`. Background removal: BiRefNet lite (MIT), run locally.
