@@ -79,7 +79,7 @@
 
   function alertsTab(box, data) {
     const s = data.settings, st = data.status || {}, t = todayTimes(data), canSilent = !!window.AndroidReader?.setAdhanOnSilent;
-    const kinds = typeof DAILY_KINDS !== 'undefined' ? DAILY_KINDS : [], kv = safe(() => dailyKinds()) || {};
+    const kinds = typeof dailyKindsHere === 'function' ? dailyKindsHere() : [], kv = safe(() => dailyKinds()) || {};
     const voices = Object.entries(typeof prayerVoices !== 'undefined' ? prayerVoices : {});
     const av = k => VOICE_IMG[k] ? `<img src="images/${VOICE_IMG[k]}.png" alt="" decoding="async">` : `<span class="ms2-av">${k === 'silent' ? ic('mute', 22) : k === 'announce' ? ic('bell', 22) : E((prayerVoices[k] || '؟').trim()[0])}</span>`;
     const chip = (k, f, label) => `<button type="button" class="${s.prayers[k][f] ? 'on' : ''}" data-pf="${k}:${f}" aria-pressed="${!!s.prayers[k][f]}">${label}</button>`;
@@ -98,7 +98,7 @@
       <div class="ms2-pair"><button type="button" class="ms2-btn ghost" id="ms2-preview">${ic('play', 16)}معاينة الصوت</button><button type="button" class="ms2-btn ghost" id="ms2-stop">${ic('stop', 14)}إيقاف</button></div>
       <div class="ms2-sec">لكل صلاة <span>أذان · قبل الإقامة · الإقامة</span></div>
       <div class="ms2-card">${prayerKeys.map(k => `<div class="ms2-pr"><span class="ms2-pn"><b>${prayerNames[k]}</b><small class="ms2-n">${t(k)}</small></span><div class="ms2-tg">${chip(k, 'adhan', 'أذان')}${chip(k, 'reminder', 'قبل الإقامة')}${chip(k, 'atIqama', 'الإقامة')}</div></div>`).join('')}</div>
-      ${kinds.length ? `<div class="ms2-sec">تذكيرات الأذكار والدعاء <span>اختيارية</span></div><div class="ms2-card">${kinds.map(([k, l, h]) => `<div class="ms2-row"><span class="ms2-ic">${dic(k === 'night' || k === 'evening' ? 'moon' : k === 'white' ? 'sun' : k === 'dua' ? 'heart' : 'sun')}</span><div class="ms2-f1"><b>${l}</b><small class="ms2-n">${W(h)}</small></div>${sw('ms2-daily-' + k, !!kv[k], l)}</div>`).join('')}</div>` : ''}
+      ${kinds.length ? `<div class="ms2-sec">تذكيرات الأذكار والدعاء <span>اختيارية</span></div><div class="ms2-card">${kinds.map(([k, l, h]) => `<div class="ms2-row"><span class="ms2-ic">${dic(k === 'night' || k === 'evening' ? 'moon' : k === 'white' ? 'sun' : k === 'dua' || k === 'charity' ? 'heart' : 'sun')}</span><div class="ms2-f1"><b>${l}</b><small class="ms2-n">${W(h)}</small></div>${sw('ms2-daily-' + k, !!kv[k], l)}</div>`).join('')}</div>` : ''}
       <div class="ms2-sec">جاهزية التنبيهات</div>
       <div class="ms2-card">
         <div class="ms2-row"><span class="ms2-ic">${dic('bell')}</span><div class="ms2-f1"><b>إشعارات التطبيق</b><small>${st.notifications ? 'مسموح بها' : 'يلزم السماح لإظهار التنبيه والصوت'}</small></div><button type="button" class="ms2-pill ${st.notifications ? 'ok' : 'warn'}" id="ms2-notif">${st.notifications ? ic('check', 12) + 'مسموحة' : 'السماح'}</button></div>
@@ -139,7 +139,7 @@
     const specs = { rem: { min: 1, max: 15, apply: v => ({ ...copyPrayerSettings(), reminderMinutes: v }) }, duha: { min: 10, max: 30, apply: v => ({ ...copyPrayerSettings(), duhaOffset: v }) }, zawal: { min: 5, max: 20, apply: v => ({ ...copyPrayerSettings(), zawalOffset: v }) } };
     prayerKeys.forEach(k => specs['iq-' + k] = { min: 0, max: 120, live: v => { const tl = box.querySelector(`[data-tl="iq-${k}"]`); tl.querySelector('i').style.width = pct(v) + '%'; tl.querySelector('em').style.insetInlineStart = pct(v) + '%'; }, apply: v => { const x = copyPrayerSettings(); x.prayers[k].iqama = v; if (k === 'fajr') x.fajrIqamaAuto = false; return x; } });
     bindSteppers(box, specs);
-    box.querySelector('#ms2-iqdef').onclick = () => { const x = copyPrayerSettings(); prayerKeys.forEach((k, i) => x.prayers[k].iqama = prayerIqamaDefaults(x.timezone)[i]); x.fajrIqamaAuto = true; x.reminderMinutes = 5; if (savePrayerConfig(x)) { showSmallNotice(uiTranslate('حُفظ التعديل')); prayerQuietRender('iqama'); } };
+    box.querySelector('#ms2-iqdef').onclick = () => { const x = copyPrayerSettings(); prayerKeys.forEach((k, i) => x.prayers[k].iqama = prayerIqamaDefaults(x.timezone)[i]); x.fajrIqamaAuto = true; x.reminderMinutes = 5; if (savePrayerConfig(x)) { showSmallNotice(uiTranslate('حُفظ التعديل')); window.acIqamaAnswered?.(); prayerQuietRender('iqama'); } };
   }
 
   const shadowArt = n => `<svg viewBox="0 0 120 64" class="ms2-shd" aria-hidden="true"><circle cx="${n === 1 ? 30 : 16}" cy="${n === 1 ? 14 : 22}" r="7" class="sun"/><line x1="10" y1="56" x2="112" y2="56" class="gr"/><line x1="${n === 1 ? 64 : 44}" y1="56" x2="${n === 1 ? 64 : 44}" y2="30" class="st"/><rect x="${n === 1 ? 64 : 44}" y="54" width="${n === 1 ? 30 : 60}" height="4" rx="2" class="sh"/><text x="${n === 1 ? 79 : 74}" y="50" class="lb">${n === 1 ? '×1' : '×2'}</text></svg>`;

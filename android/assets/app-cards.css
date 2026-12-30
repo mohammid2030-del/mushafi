@@ -1,0 +1,41 @@
+/* Home cards (app-cards.js): iqama times, daily challenge, Ehsan. */
+.ac-wrap{--ac-ink:#213c31;--ac-mut:#66736a;--ac-line:rgba(172,136,76,.45);--ac-cell:#f0eadc;--ac-gold:#8a6424;--ac-good:#23694d;position:fixed;inset:0;z-index:1500;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + var(--app-safe-top,0px)) 10px calc(10px + var(--app-safe-bottom,0px));background:rgba(6,5,9,.6);animation:acFade .25s ease;font-family:var(--ui-font,AppArabic),sans-serif}
+body.dark .ac-wrap{--ac-ink:#f6f0e4;--ac-mut:#b3ac9f;--ac-line:rgba(214,176,106,.38);--ac-cell:#2a272e;--ac-gold:#d6b06a;--ac-good:#8fcfae}
+.ac-wrap.out{opacity:0;transition:opacity .22s}.ac-wrap.out .ac-card{transform:translateY(40px);transition:transform .22s}
+.ac-card{box-sizing:border-box;position:relative;width:100%;max-width:440px;max-height:100%;overflow:hidden auto;overscroll-behavior:contain;border-radius:30px;padding:20px 18px 14px;text-align:center;color:var(--ac-ink);background:linear-gradient(180deg,#fffefb,#f8f3e8);border:1px solid var(--ac-line);box-shadow:0 30px 80px rgba(0,0,0,.5);outline:0;animation:acUp .45s cubic-bezier(.2,1,.3,1)}
+body.dark .ac-card{background:linear-gradient(180deg,#211e24,#131216)}
+.ac-card h2{margin:8px 0 4px;font-size:21px;line-height:1.5;font-weight:700;color:var(--ac-ink)}
+.ac-card>p{margin:0 0 14px;font-size:14px;line-height:1.85;color:var(--ac-mut)}
+.ac-card button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s}.ac-card button:active{transform:scale(.97)}
+.ac-card button:focus-visible{outline:2px solid var(--ac-gold);outline-offset:2px}
+.ac-go{display:block;width:100%;min-height:52px;border:0;border-radius:17px;padding:12px;font-size:16px;font-weight:700;color:#1b160c;background:linear-gradient(145deg,#efd9a6,#b8924d);box-shadow:0 10px 26px rgba(184,146,77,.28)}
+.ac-go:disabled{opacity:.45;box-shadow:none;cursor:default}
+.ac-no{display:block;width:100%;min-height:46px;margin-top:4px;border:0;background:none;color:var(--ac-mut);font-size:14.5px;font-weight:600}
+.ac-note{display:block;margin:2px 0 4px;font-size:12px;line-height:1.7;color:var(--ac-mut)}
+.ac-tick{width:76px;height:76px;margin:12px auto 8px;border-radius:50%;display:grid;place-items:center;font-size:36px;color:#1b160c;background:linear-gradient(145deg,#efd9a6,#b8924d);animation:acPop .5s cubic-bezier(.2,1.6,.4,1)}
+/* iqama */
+.ac-clock{display:block;width:52px;height:52px;margin:0 auto;fill:none;stroke:var(--ac-gold);stroke-width:3;stroke-linecap:round}.ac-clock circle{opacity:.35}.ac-hand{transform-origin:37px 37px;animation:acTurn 1.6s cubic-bezier(.3,1,.3,1) 1}
+.ac-rows{display:grid;gap:5px;margin-bottom:12px}
+.ac-row{display:flex;align-items:center;gap:6px;border-radius:15px;padding:5px 5px 5px 14px;padding-inline:14px 5px;background:var(--ac-cell);border:1px solid transparent;transition:border-color .2s}.ac-row.set{border-color:var(--ac-line)}
+.ac-row b{text-align:start;font-size:15px}.ac-ok{flex:1;text-align:start;font-style:normal;color:var(--ac-good);opacity:0;transition:opacity .2s}.ac-row.set .ac-ok{opacity:1}
+.ac-row button{flex:none;width:44px;height:44px;padding:0;border-radius:13px;border:1px solid var(--ac-line);background:none;color:var(--ac-gold);font-size:22px;font-weight:600;line-height:1}
+.ac-v{flex:none;min-width:78px;font-size:13.5px;color:var(--ac-mut)}.ac-row.set .ac-v{color:var(--ac-ink);font-weight:700}
+@media (max-width:375px){.ac-row{gap:4px;padding-inline:10px 4px}.ac-row b{font-size:14px}.ac-ok{font-size:12px;min-width:0}.ac-v{min-width:66px;font-size:12.5px}}
+@media (max-width:330px){.ac-row button{width:40px}}
+/* challenge */
+.ac-cup{font-size:50px;line-height:1.2;animation:acBob 1.6s ease-in-out 3}
+.ac-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 12px}.ac-chips span{padding:6px 11px;border-radius:99px;font-size:12px;background:var(--ac-cell);color:var(--ac-mut)}
+.ac-try{display:block;font-size:12px;color:var(--ac-gold);font-weight:700}.ac-q{margin:2px 0 10px;font-size:16px;line-height:1.7;color:var(--ac-ink)}
+.ac-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.ac-opts button{min-height:48px;padding:8px;border-radius:15px;border:1px solid var(--ac-line);background:var(--ac-cell);color:var(--ac-ink);font-size:14px;font-weight:600;line-height:1.5}
+.ac-opts button:disabled{opacity:.55;cursor:default}.ac-opts .ok:disabled{opacity:1;border-color:var(--ac-good);background:color-mix(in srgb,var(--ac-good) 24%,transparent)}.ac-opts .bad:disabled{opacity:1;border-color:#c0564b}
+/* Ehsan: its own white and blue-green, day and night, as on the home card */
+.ac-wrap.ac-ehsan{--ac-ink:#003f6a;--ac-mut:#4b6575;--ac-line:rgba(0,143,115,.35);--ac-gold:#00796a}
+.ac-ehsan .ac-card,body.dark .ac-ehsan .ac-card{background:linear-gradient(160deg,#fff,#f3faf8 55%,#e4f0f5);padding-top:24px}
+.ac-ehsan .ac-card::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#003f6a,#008f73)}
+.ac-ehsan img{width:88px;height:84px;object-fit:contain}
+.ac-ehsan .ac-ayah,.ac-ehsan .ac-hadith{margin:4px 0;color:#00614f}.ac-ehsan .ac-ayah{font:24px/2 HLQuran,serif}.ac-ehsan .ac-hadith{font:20px/1.95 HLNaskh,serif}
+.ac-ehsan .ac-tip{font-size:15px}.ac-ref{display:block;margin-bottom:16px;font-size:12.5px;color:var(--ac-mut)}
+.ac-ehsan .ac-go{color:#fff;background:linear-gradient(120deg,#00806a,#003f6a);box-shadow:0 10px 24px rgba(0,63,106,.28)}
+@keyframes acFade{from{opacity:0}}@keyframes acUp{from{opacity:0;transform:translateY(70px)}}@keyframes acPop{from{transform:scale(0) rotate(-30deg)}}@keyframes acTurn{from{transform:rotate(-360deg)}}@keyframes acBob{50%{transform:translateY(-6px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.ac-wrap,.ac-card,.ac-card *{animation:none!important;transition:none!important}}
