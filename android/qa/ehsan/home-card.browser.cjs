@@ -5,7 +5,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
 (async()=>{const b=await chromium.launch();try{
  for(const[lang,dark]of[['ar',false],['ar',true],['en',false]]){
   const p=await b.newPage({viewport:{width:393,height:851},deviceScaleFactor:shots?2:1,reducedMotion:'reduce',timezoneId:'Asia/Riyadh'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(([lang,dark])=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage=lang;localStorage.themeMode=dark?'dark':'light';
+  await p.addInitScript(([lang,dark])=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage=lang;localStorage.themeMode=dark?'dark':'light';
    window.__calls=[];window.__back=false;window.AndroidReader={openEhsanDonation(){__calls.push('open')},ehsanConsumeReturn(){const r=__back;__back=false;return r}}},[lang,dark]);
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
   await p.evaluate(()=>home());const card=p.locator('#hl-ehsan');await card.waitFor();
@@ -30,7 +30,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
  // Return kinds. Android reports «done» (Ehsan's success page) or «back» (left after the payment step);
  // the iPhone opens Safari and the page greets the user when the app comes back.
  {const p=await b.newPage({viewport:{width:393,height:851},deviceScaleFactor:shots?2:1,reducedMotion:'reduce',timezoneId:'Asia/Riyadh'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';
+  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';
    window.__kind='';window.__calls=[];window.AndroidReader={openEhsanDonation(){__calls.push('open')},ehsanConsumeReturn(){const r=__kind==='done';__kind='';return r},ehsanConsumeReturnKind(){const r=__kind;__kind='';return r}}});
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));await p.evaluate(()=>home());
   await p.locator('#hl-ehsan').click();assert.equal(await p.evaluate(()=>sessionStorage.ehsanAwayAt||''),'','Android does not use the foreground fallback');
@@ -43,7 +43,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
   await p.locator('.ehsan-thanks-main').click();await p.evaluate(()=>ehsanCheckReturn());assert.equal(await p.locator('.ehsan-thanks').count(),0,'one-shot');
   assert.deepEqual(errors,[]);console.log('PASS return kinds (Android): back → welcome, done → thanks');await p.close()}
  {const p=await b.newPage({viewport:{width:393,height:851},timezoneId:'Asia/Riyadh'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';
+  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';
    window.__done=false;window.AndroidReader={openEhsanDonation(){},ehsanConsumeReturn(){const r=__done;__done=false;return r}}});
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));await p.evaluate(()=>home());
   await p.locator('#hl-ehsan').click();assert.ok(+await p.evaluate(()=>sessionStorage.ehsanAwayAt)>0,'iPhone remembers that Ehsan was opened');
@@ -58,7 +58,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
  for(const[tz,loc,want,label]of[['Asia/Riyadh',null,true,'Riyadh time zone, no location'],['Africa/Cairo',null,false,'outside time zone, no location'],
    ['Asia/Riyadh',[21.49,39.19],true,'location Jeddah'],['Europe/London',[21.49,39.19],false,'location Jeddah, outside time zone'],['Asia/Riyadh',[25.2,55.27],false,'location Dubai'],['Asia/Riyadh',[29.37,47.98],false,'location Kuwait']]){
   const p=await b.newPage({viewport:{width:393,height:851},timezoneId:tz});
-  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar'});
+  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar'});
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
   await p.evaluate(loc=>{if(loc){const s=readPrayerData(true).settings;Object.assign(s,{confirmed:true,latitude:loc[0],longitude:loc[1]});saveJSON('prayerSettings',s);readPrayerData(true)}home()},loc);
   await p.locator('.hl-sky').waitFor();assert.equal(await p.locator('#hl-ehsan').count(),want?1:0,label);console.log('PASS visibility:',label,'→',want?'shown':'hidden');await p.close()}

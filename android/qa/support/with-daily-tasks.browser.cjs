@@ -3,7 +3,7 @@
 // (support.browser.cjs and cadence.browser.cjs switch the automatic sheet off, so that it cannot race their own sheets.)
 const{chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
 const p=await b.newPage({viewport:{width:393,height:851}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar'});
+await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar'});
 await p.route('**/app-support.js',async route=>{const response=await route.fetch(),body=(await response.text()).replace("enabled:false,activationKey:''","enabled:true,activationKey:'qa-configured-provider'");await route.fulfill({response,body})});
 await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
 await p.evaluate(()=>{window.requestMushafiSupportPayment=()=>new Promise(()=>{});appSupportInstallShortcut()});

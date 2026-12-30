@@ -17,7 +17,7 @@ const serve = () => new Promise(res => { const s = http.createServer((q, r) => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const headEnd = html.indexOf('</head>'), links = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => ({ href: m[1], inHead: m.index < headEnd, at: m.index }));
   const b = await chromium.launch(); const p = await b.newPage();
-  await p.addInitScript(() => { Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ar' }) });
+  await p.addInitScript(() => { Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'ar' }) });
   await p.goto(url); await p.waitForLoadState('load'); await p.waitForTimeout(1500);
   const sheets = await p.evaluate(() => {
     const out = [];

@@ -4,7 +4,7 @@ const {chromium}=require('playwright');let fail=0;const ok=(n,g,x)=>{if(!g)fail+
 (async()=>{const browser=await chromium.launch();
  const run=async lang=>{const page=await(await browser.newContext({viewport:{width:360,height:780},reducedMotion:'reduce'})).newPage();page.on('pageerror',e=>errors.push(lang+' '+e.message));
   await page.route('**/v2/**',r=>r.fulfill({json:{name:'أنا',avatar:'guest',id:'me'}}));
-  await page.addInitScript(l=>{if(!localStorage.appLanguage)Object.assign(localStorage,{appLanguage:l,mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',chSound:'off',tkSettings:'{"auto":false}'})},lang);
+  await page.addInitScript(l=>{if(!localStorage.appLanguage)Object.assign(localStorage,{appLanguage:l,mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0',chSound:'off',tkSettings:'{"auto":false}'})},lang);
   await page.goto('http://127.0.0.1:8765/index.html');await page.waitForTimeout(900);
   const r=await page.evaluate(async lang=>{
    await challengeLoad();await challengeHome();const bad=[],arabic=/[\u0621-\u064a]/;let kept=0;const wait=()=>new Promise(r=>setTimeout(r,0));

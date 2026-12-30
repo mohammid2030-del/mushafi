@@ -45,7 +45,7 @@ async function audit(browser, base, LANG) {
   });
   await p.addInitScript(L => {
     if (sessionStorage.i) return; sessionStorage.i = 1;
-    Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: L, pageTurnChosen: '1', mushafZoomTip: '1', chLiveProfile: JSON.stringify({ name: 'Test', avatar: 'guest' }) });
+    Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: L, pageTurnChosen: '1', mushafZoomTip: '1', chLiveProfile: JSON.stringify({ name: 'Test', avatar: 'guest' }) });
     const s = { version: 1, confirmed: true, city: 'الرياض', latitude: 24.7136, longitude: 46.6753, timezone: 'Asia/Riyadh', method: 'UMM_AL_QURA', autoMethod: true, asr: 'SHAFI', offsets: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, prayers: Object.fromEntries(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => [k, { iqama: 20, adhan: true, reminder: true, atIqama: true }])) };
     localStorage.prayerSettings = JSON.stringify(s);
   }, LANG);

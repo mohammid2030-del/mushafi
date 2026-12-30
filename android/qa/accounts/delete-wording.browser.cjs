@@ -4,7 +4,7 @@ const {chromium}=require('playwright');let fail=0;const ok=(n,g,x)=>{if(!g)fail+
 const google=/google|قوقل|گوگل|গুগল|ጉግል|ጎግል/i,apple=/apple|ایپل|অ্যাপল|አፕል/i;
 (async()=>{const browser=await chromium.launch();
  const check=async lang=>{const page=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();
-  await page.addInitScript(lang=>{Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',appLanguage:lang});window.AndroidReader={cloudSnapshot:()=>'{"status":"signedOut","uid":""}',cloudPush(){},cloudRetry(){},cloudSignIn(){},cloudDeleteAccount(){}}},lang);
+  await page.addInitScript(lang=>{Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0',appLanguage:lang});window.AndroidReader={cloudSnapshot:()=>'{"status":"signedOut","uid":""}',cloudPush(){},cloudRetry(){},cloudSignIn(){},cloudDeleteAccount(){}}},lang);
   await page.goto('http://127.0.0.1:8765/index.html');await page.waitForTimeout(900);
   for(const who of ['apple','google']){
    // the phone first answers "connecting", without the provider, then the full state

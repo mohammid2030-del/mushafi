@@ -26,7 +26,7 @@ function serve(root) {
 }
 function seed() {
   if (sessionStorage.seeded) return; sessionStorage.seeded = 1;
-  Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light', pageTurnChosen: '1', mushafZoomTip: '1' });
+  Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light', pageTurnChosen: '1', mushafZoomTip: '1' });
 }
 
 let browser, passed = 0;

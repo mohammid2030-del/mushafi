@@ -8,7 +8,7 @@ let browser;
 async function open(store={},size={width:393,height:851}){
  const c=await browser.newContext({viewport:size}),p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
  await p.route('**/*',r=>r.request().url().startsWith(BASE)?r.continue():r.abort());
- await p.addInitScript(s=>{if(sessionStorage.seeded)return;sessionStorage.seeded=1;Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiWelcomeVersion:'99',...s})},store);
+ await p.addInitScript(s=>{if(sessionStorage.seeded)return;sessionStorage.seeded=1;Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiWelcomeVersion:'99',...s})},store);
  await p.goto(BASE+'/index.html');await p.waitForFunction(()=>typeof surahCatalog!=='undefined'&&Object.keys(surahCatalog).length>=25,null,{timeout:20000});return p}
 const parts={
  async lists(){

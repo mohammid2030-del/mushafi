@@ -7,7 +7,7 @@ const final=(review)=>({score:1500,correct:review.filter(x=>x.mine===x.correct).
 (async()=>{const browser=await chromium.launch();
  const open=async(f,lang='ar')=>{const page=await (await browser.newContext({viewport:{width:392,height:850}})).newPage();page.on('pageerror',e=>errors.push(e.message));let calls=0;
   await page.route('**/v2/**',r=>{const u=r.request().url();if(u.includes('/daily/start')){calls++;return r.fulfill({json:{players:3,done:true,final:f}})}return r.fulfill({json:{name:'أنا',avatar:'guest',id:'me'}})});
-  await page.addInitScript(l=>{if(!localStorage.appLanguage)Object.assign(localStorage,{appLanguage:l,mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',tkSettings:'{"auto":false}',liveProfile:JSON.stringify({id:'me',name:'أنا',avatar:'guest'})})},lang);
+  await page.addInitScript(l=>{if(!localStorage.appLanguage)Object.assign(localStorage,{appLanguage:l,mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0',tkSettings:'{"auto":false}',liveProfile:JSON.stringify({id:'me',name:'أنا',avatar:'guest'})})},lang);
   await page.goto('http://127.0.0.1:8765/index.html');await page.waitForTimeout(900);return {page,calls:()=>calls}};
  const play=async page=>{await page.evaluate(()=>{const real=liveProfile;window.liveProfile=liveProfile=()=>real()||{id:'me',name:'أنا',avatar:'guest'};return challengeDaily()});await page.waitForTimeout(900)};
  const state=page=>page.evaluate(()=>{const p=challengeProgress(),s=ChallengeCore.stats(p,challengeBank),b=lvBadges(p,s,lvHistory()).find(b=>b.e==='💯');return{day:!!p.daily[ChallengeCore.day()],xp:s.xp,streak:s.streak,mastered:s.mastered,all:Object.keys(p.mastered).length,history:p.history.length,perfect:b.on,saved:lvDailyToday()}});

@@ -50,7 +50,7 @@ let arGap = null; // gap between the quick actions and the bottom card in the Ar
     {
       const ctx = await b.newContext({ viewport: { width: 393, height: 851 }, serviceWorkers: 'block' });
       await ctx.route(u => !u.href.startsWith(base), r => r.abort());
-      await ctx.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', tkSettings: '{"auto":false}', appLanguage: 'ar', pageTurnChosen: '1', mushafZoomTip: '1' }) });
+      await ctx.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', tkSettings: '{"auto":false}', appLanguage: 'ar', pageTurnChosen: '1', mushafZoomTip: '1' }) });
       const { p, errors } = await open(ctx, base, 50), s = await state(p);
       assert.equal(s.switchShown, false); assert.equal(s.english, false);
       const qaBottom = await p.evaluate(() => getComputedStyle(document.querySelector('.rc2-qa')).bottom); arGap = s.gapQaBot;
@@ -62,7 +62,7 @@ let arGap = null; // gap between the quick actions and the bottom card in the Ar
       for (const [w, h, ts] of [[393, 851, 'm'], [320, 568, 's'], [320, 568, 'l']]) {
         const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
         await ctx.route(u => !u.href.startsWith(base), r => r.abort());
-        await ctx.addInitScript(([lang, ts]) => { if (localStorage.mushafiWelcomeCompleted) return; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', tkSettings: '{"auto":false}', appLanguage: lang, uiTextSize: ts, pageTurnChosen: '1', mushafZoomTip: '1' }) }, [lang, ts]);
+        await ctx.addInitScript(([lang, ts]) => { if (localStorage.mushafiWelcomeCompleted) return; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', tkSettings: '{"auto":false}', appLanguage: lang, uiTextSize: ts, pageTurnChosen: '1', mushafZoomTip: '1' }) }, [lang, ts]);
         let { p, errors } = await open(ctx, base, 50);
         const tag = `${lang} ${w}x${h} text-${ts}`;
         // 1. Arabic first: the switch is in the visible panel, Arabic pressed; the old controls stay hidden.
@@ -122,7 +122,7 @@ let arGap = null; // gap between the quick actions and the bottom card in the Ar
     {
       const ctx = await b.newContext({ viewport: { width: 393, height: 851 }, serviceWorkers: 'block' });
       await ctx.route(u => !u.href.startsWith(base), r => r.abort());
-      await ctx.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', tkSettings: '{"auto":false}', appLanguage: 'en', themeMode: 'dark', pageTurnChosen: '1', mushafZoomTip: '1' }) });
+      await ctx.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', tkSettings: '{"auto":false}', appLanguage: 'en', themeMode: 'dark', pageTurnChosen: '1', mushafZoomTip: '1' }) });
       const { p, errors } = await open(ctx, base, 50), s = await state(p);
       assert.equal(s.switchShown, true); assert.equal(await p.evaluate(() => document.body.classList.contains('dark')), true);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'ql-en-dark.png') });

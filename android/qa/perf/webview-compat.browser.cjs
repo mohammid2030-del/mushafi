@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const ROOT = process.env.ROOT || 'http://127.0.0.1:8765/';
 const html = fs.readFileSync(path.join(__dirname, '../../assets/index.html'), 'utf8');
 const poly = /<script>(\/\* WebView before 92 has no Array\.prototype\.at[\s\S]*?)<\/script>/.exec(html)[1];
-const SEED = `if (!localStorage.__seeded) { localStorage.__seeded='1'; Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',appLanguage:'ar',pageTurnChosen:'1',mushafZoomTip:'1'}); }`;
+const SEED = `if (!localStorage.__seeded) { localStorage.__seeded='1'; Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0',appLanguage:'ar',pageTurnChosen:'1',mushafZoomTip:'1'}); }`;
 (async () => {
   const b = await chromium.launch(); let failed = 0;
   // 1. the fallback against the native method: positive, negative, out of range, non-integer, NaN, strings, Infinity, holes, array-likes

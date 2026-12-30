@@ -15,7 +15,7 @@ async function snapshot(browser, base, size, ios) {
   const p = await c.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message.split('\n')[0]));
   await p.addInitScript(([size, ios]) => {
     if (ios) Object.defineProperty(window, 'MushafiPlatform', { value: 'ios' });
-    if (!sessionStorage.s) { sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light', uiTextSize: size }); }
+    if (!sessionStorage.s) { sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light', uiTextSize: size }); }
     // at the moment the app is shown: px/rem font sizes or line heights left untransformed in loaded sheets
     const KEEP = /(^|\/)(reader|reader-ui|reader-v2|reader-position|mushaf-[\w-]+|book-turn|page-turn-style|large-screens|window-insets)\.css(\?|$)/;
     window.__untransformed = () => { let n = 0; const walk = rs => { for (const r of rs) { if (r.style) for (const q of ['font-size', 'line-height']) { const v = r.style.getPropertyValue(q); if (v && /(px|rem)/.test(v) && !v.includes('--uf')) n++; } if (r.cssRules) walk(r.cssRules); } };

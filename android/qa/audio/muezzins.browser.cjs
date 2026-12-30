@@ -10,7 +10,7 @@ const phone=()=>{let on=false;const later=f=>setTimeout(f,30);window.calls=[];wi
 async function open(store={},size={width:393,height:851},native=true){
  const c=await browser.newContext({viewport:size}),p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
  await p.route('**/*',r=>r.request().url().startsWith(BASE)?r.continue():r.abort());
- await p.addInitScript(s=>{if(sessionStorage.seeded)return;sessionStorage.seeded=1;Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiWelcomeVersion:'99',mushafiFirstTourPending:'0',appLanguage:'ar',...s})},store);
+ await p.addInitScript(s=>{if(sessionStorage.seeded)return;sessionStorage.seeded=1;Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiWelcomeVersion:'99',mushafiFirstTourPending:'0',appLanguage:'ar',...s})},store);
  await p.goto(BASE+'/index.html');await p.waitForFunction(()=>typeof openMuezzinSheet==='function'&&typeof prayerPortable==='function'&&chapters.length===114,null,{timeout:20000});
  if(native)await p.evaluate(phone);return p}
 const parts={

@@ -9,7 +9,7 @@ const round=(id,at)=>({id,at,correct:1,total:5,kind:'solo'});
  const open=async(local={},lang='ar')=>{
   const page=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(([local,lang])=>{
-   if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.clear();Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',appLanguage:lang},Object.fromEntries(Object.entries(local).map(([k,v])=>[k,typeof v==='string'?v:JSON.stringify(v)])))}
+   if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.clear();Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0',appLanguage:lang},Object.fromEntries(Object.entries(local).map(([k,v])=>[k,typeof v==='string'?v:JSON.stringify(v)])))}
    window.__state=JSON.parse(sessionStorage.phone||'{"status":"signedOut","uid":""}');window.__pushed=[];window.__base=[];window.__device=[];window.__failDevice=false;
    window.AndroidReader={cloudSnapshot:()=>JSON.stringify(__state),cloudPush:(p,r,u,b)=>{__pushed.push(p);__base.push(b);__state={...__state,pending:true,status:'pending',pendingPayload:p,pendingBase:r}},cloudRetry(){},cloudSignIn(){},cloudSignOut(){__state={status:'signedOut',uid:''};onNativeCloud(__state)},syncDeviceState:(p,k)=>{if(__failDevice)return '{"ok":false}';__device.push(k);return '{"ok":true}'}};
   },[local,lang]);

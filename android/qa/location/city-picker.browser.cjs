@@ -4,7 +4,7 @@ const {chromium}=require('playwright');let fail=0;const ok=(n,g,x)=>{if(!g)fail+
 const errors=[];
 // A stand-in for the phone with the same rules as AutomaticLocation.java / AutomaticLocation.swift.
 const phone=([lang,opts])=>{
- if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.clear();if(!opts.onboarding)Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0'});localStorage.appLanguage=lang;sessionStorage.phone=JSON.stringify({manual:null,fix:opts.fix||null,permission:!!opts.permission,settings:null})}
+ if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.clear();if(!opts.onboarding)Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0'});localStorage.appLanguage=lang;sessionStorage.phone=JSON.stringify({manual:null,fix:opts.fix||null,permission:!!opts.permission,settings:null})}
  const P=window.__phone=JSON.parse(sessionStorage.phone),keep=()=>{sessionStorage.phone=JSON.stringify(P)};window.__asked=0;window.__pushed=[];
  const overlay=s=>{const place=P.manual||(P.fix&&{...P.fix,city:'موقعي الحالي'});return place?{...s,...place,confirmed:true}:s};
  const snap=()=>{P.settings=P.settings||overlay(defaultPrayerSettings());P.settings.method=P.settings.autoMethod?prayerEffectiveMethod({...P.settings,method:'AUTO'}):P.settings.method;keep();return JSON.stringify(browserPrayerSnapshot(JSON.parse(JSON.stringify(P.settings))))};

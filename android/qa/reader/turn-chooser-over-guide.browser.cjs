@@ -5,7 +5,7 @@
 // open, checked again when the delay ends).
 const{chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
 const p=await b.newPage({viewport:{width:393,height:851}});
-await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='en';localStorage.tkSettings='{"auto":false}'});
+await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='en';localStorage.tkSettings='{"auto":false}'});
 await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
 await p.evaluate(async()=>{await showPage(2);toggleControls(true)});await p.locator('.rc2 [data-quran-language=en]').click();
 await p.locator('.quran-translation-guide').waitFor();await p.waitForTimeout(1500);

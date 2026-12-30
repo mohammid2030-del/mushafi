@@ -18,7 +18,7 @@ for(const [dev,w,h,T,B] of DEV){
   const r=await R(p,['#wv2 .wv-scr.on .wv-btn',T,B]);log(dev,'welcome-setup',r);await p.screenshot({path:`${OUT}/${dev}__setup.png`});await c.close()}
  // app
  {const c=await b.newContext({viewport:{width:w,height:h},timezoneId:'Asia/Riyadh',reducedMotion:'no-preference',hasTouch:true});const p=await c.newPage();
-  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';window.AndroidReader={openEhsanDonation(){},ehsanConsumeReturnKind(){return ''}}});
+  await p.addInitScript(()=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.appLanguage='ar';window.AndroidReader={openEhsanDonation(){},ehsanConsumeReturnKind(){return ''}}});
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));await setIns(p);await p.waitForTimeout(1500);
   await p.evaluate(()=>{document.querySelectorAll('.tk-ov,.ht2-root,.feature-sheet,.mtc-bg').forEach(e=>e.remove());home()});await p.waitForTimeout(800);
   log(dev,'nav',await R(p,['body>nav',T,B]));await p.screenshot({path:`${OUT}/${dev}__home.png`});

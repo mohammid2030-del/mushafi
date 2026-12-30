@@ -24,7 +24,7 @@ const SCREENS = [
 ];
 async function capture(b, lang, js) {
   const p = await (await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true })).newPage();
-  await p.addInitScript(l => { if (sessionStorage.i) return; sessionStorage.i = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', dailyReminderConsent: '0', appLanguage: l, pageTurnChosen: '1', mushafZoomTip: '1' }); }, lang);
+  await p.addInitScript(l => { if (sessionStorage.i) return; sessionStorage.i = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', dailyReminderConsent: '0', appLanguage: l, pageTurnChosen: '1', mushafZoomTip: '1' }); }, lang);
   await p.goto('http://127.0.0.1:8765/index.html');
   await p.waitForFunction(() => !document.documentElement.classList.contains('app-booting'), null, { timeout: 30000 });
   await p.evaluate(js => { try { (0, eval)(js) } catch (e) { } }, js);

@@ -1,7 +1,7 @@
 // Start-up readiness and its failure states in Chromium (CPU slowed), against the assets served on :8765 (python3 -m http.server 8765 in android/assets).
 const { chromium } = require('playwright');
 const ROOT = process.env.ROOT || 'http://127.0.0.1:8765/', CPU = +(process.env.CPU || 4);
-const SEED = `if (!localStorage.__seeded) { localStorage.__seeded='1'; Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',appLanguage:'ar',pageTurnChosen:'1',mushafZoomTip:'1',tkSettings:JSON.stringify({setup:true,auto:false})});
+const SEED = `if (!localStorage.__seeded) { localStorage.__seeded='1'; Object.assign(localStorage,{mushafiWelcomeCompleted:'1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}',mushafiFirstTourPending:'0',appLanguage:'ar',pageTurnChosen:'1',mushafZoomTip:'1',tkSettings:JSON.stringify({setup:true,auto:false})});
  localStorage.prayerSettings=JSON.stringify({version:1,confirmed:true,city:'الرياض',latitude:24.7136,longitude:46.6753,timezone:'Asia/Riyadh',method:'UMM_AL_QURA',autoMethod:true,asr:'SHAFI',offsets:{fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:0,isha:0},prayers:Object.fromEntries(['fajr','dhuhr','asr','maghrib','isha'].map(k=>[k,{iqama:20,adhan:true,reminder:true,atIqama:true}]))}); }`;
 const BRIDGE = `window.__calls=[];window.AndroidReader={startupReady(){__calls.push(['ready',Math.round(performance.now()),typeof view!=='undefined'?view:null,[home,mushafHub,duaHome,recitationHub,moreHome]])},startupFailed(r){__calls.push(['failed',Math.round(performance.now()),r])}};`;
 async function page(b, { seed = true, init = '', route } = {}) {

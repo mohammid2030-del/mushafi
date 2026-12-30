@@ -16,7 +16,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const serve = () => new Promise(res => { const s = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r) }).listen(0, '127.0.0.1', () => res(s)) });
 function seed([lang, theme]) {
   if (sessionStorage.seeded) return; sessionStorage.seeded = 1;
-  Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: lang, themeMode: theme, pageTurnChosen: '1', mushafZoomTip: '1', lastPage: '50' });
+  Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: lang, themeMode: theme, pageTurnChosen: '1', mushafZoomTip: '1', lastPage: '50' });
   // the daily tasks sheet opens once a day by itself and would cover every screen: seed «already shown today», as on most launches
   const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   localStorage.tkState = JSON.stringify({ day, done: {}, sebha: 0, seen: [], shown: true, celebrated: false });

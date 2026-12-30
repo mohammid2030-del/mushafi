@@ -15,8 +15,8 @@ const serve = root => new Promise(res => { const s = http.createServer((q, r) =>
 const hash = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
 
 const CASES = [
-  { name: 'returning-ar-light', seed: { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light' } },
-  { name: 'returning-en-dark-large', seed: { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'en', themeMode: 'dark', uiTextSize: 'l' } },
+  { name: 'returning-ar-light', seed: { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'ar', themeMode: 'light' } },
+  { name: 'returning-en-dark-large', seed: { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'en', themeMode: 'dark', uiTextSize: 'l' } },
   { name: 'first-run', seed: {} },
 ];
 

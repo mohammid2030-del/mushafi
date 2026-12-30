@@ -4,7 +4,7 @@
 // once the reader has let go; the drag lands where it was let go.
 const{chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{for(const lang of['ar','en']){
 const p=await b.newPage({viewport:{width:393,height:851}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-await p.addInitScript(lang=>{localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.pageTurnChosen='1';localStorage.tkSettings='{"auto":false}';localStorage.appLanguage=lang},lang);
+await p.addInitScript(lang=>{localStorage.mushafiWelcomeCompleted='1'; localStorage['mushafi.whatsNew.v1'] = '{"seen":"999.0.0"}';localStorage.mushafiFirstTourPending='0';localStorage.dailyReminderConsent='0';localStorage.pageTurnChosen='1';localStorage.tkSettings='{"auto":false}';localStorage.appLanguage=lang},lang);
 await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
 await p.evaluate(async()=>{await showPage(409);toggleControls(true)});
 const range=p.locator('.rc2 .rc2-range');await range.waitFor({state:'visible'});await p.waitForFunction(()=>!document.querySelector('.rc2.rc2-arm'));

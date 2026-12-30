@@ -21,7 +21,7 @@ const SIZES = [[320, 568], [360, 740], [393, 851], [820, 1180], [1180, 820]];
       await ctx.addInitScript(c => {
         if (c.ios) window.MushafiPlatform = 'ios';
         if (sessionStorage.s) return; sessionStorage.s = 1;
-        Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: c.lang, themeMode: c.mode, pageTurnChosen: '1', mushafZoomTip: '1' });
+        Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: c.lang, themeMode: c.mode, pageTurnChosen: '1', mushafZoomTip: '1' });
       }, c);
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
       await p.goto(URL); await p.waitForFunction(() => !document.documentElement.classList.contains('app-booting'));
@@ -69,7 +69,7 @@ const SIZES = [[320, 568], [360, 740], [393, 851], [820, 1180], [1180, 820]];
     }
     // rotating / resizing re-fits: the 393px layout, then 320px without redrawing the panel
     const ctx = await b.newContext({ viewport: { width: 820, height: 1180 } });
-    await ctx.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ru', pageTurnChosen: '1', mushafZoomTip: '1' }) });
+    await ctx.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'ru', pageTurnChosen: '1', mushafZoomTip: '1' }) });
     const p = await ctx.newPage(); await p.goto(URL); await p.waitForFunction(() => !document.documentElement.classList.contains('app-booting'));
     await p.evaluate(async () => { await showPage(50); toggleControls(true) }); await p.waitForTimeout(500);
     assert.equal(await p.evaluate(() => document.querySelector('.rc2-qa').className), 'rc2-qa', 'iPad: Russian as designed');
@@ -83,7 +83,7 @@ const SIZES = [[320, 568], [360, 740], [393, 851], [820, 1180], [1180, 820]];
     const ACT = { listen: 'openAudio', tafsir: 'showTafsir', index: 'openQuran', ward: 'wardHome', settings: 'showReadingSettings' };
     for (const [act, fn] of Object.entries(ACT)) {
       const c2 = await b.newContext({ viewport: { width: 320, height: 568 } });
-      await c2.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: 'ru', pageTurnChosen: '1', mushafZoomTip: '1' }) });
+      await c2.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: 'ru', pageTurnChosen: '1', mushafZoomTip: '1' }) });
       const q = await c2.newPage(); await q.goto(URL); await q.waitForFunction(() => !document.documentElement.classList.contains('app-booting'));
       await q.evaluate(async fns => { await showPage(50); toggleControls(true); window.__calls = []; for (const f of fns) { const o = window[f]; window[f] = function () { __calls.push(f); return o.apply(this, arguments) } } }, Object.values(ACT));
       await q.waitForTimeout(600);

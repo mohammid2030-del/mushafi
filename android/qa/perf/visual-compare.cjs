@@ -70,7 +70,7 @@ const shoot = async (p, file, o, label) => {
       // the same random numbers on both sides and on every load (the night sky's stars, for one, are placed at random)
       await ctx.addInitScript(() => { let x = 20261220; Math.random = () => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return x / 4294967296 } });
       await ctx.addInitScript(([c, day]) => { if (sessionStorage.s) return; sessionStorage.s = 1;
-        Object.assign(localStorage, { mushafiWelcomeCompleted: '1', mushafiFirstTourPending: '0', appLanguage: c.lang, themeMode: c.theme, uiTextSize: c.size || 'm', pageTurnChosen: '1', mushafZoomTip: '1', tkState: JSON.stringify({ day, done: {}, sebha: 0, seen: [], shown: true, celebrated: false }), tkSettings: JSON.stringify({ setup: true }) });
+        Object.assign(localStorage, { mushafiWelcomeCompleted: '1', 'mushafi.whatsNew.v1': '{"seen":"999.0.0"}', mushafiFirstTourPending: '0', appLanguage: c.lang, themeMode: c.theme, uiTextSize: c.size || 'm', pageTurnChosen: '1', mushafZoomTip: '1', tkState: JSON.stringify({ day, done: {}, sebha: 0, seen: [], shown: true, celebrated: false }), tkSettings: JSON.stringify({ setup: true }) });
         localStorage.prayerSettings = JSON.stringify({ version: 1, confirmed: true, city: 'الرياض', latitude: 24.7136, longitude: 46.6753, timezone: 'Asia/Riyadh', method: 'UMM_AL_QURA', autoMethod: true, asr: 'SHAFI', offsets: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, prayers: Object.fromEntries(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => [k, { iqama: 20, adhan: true, reminder: true, atIqama: true }])) });
       }, [c, DAY]);
       const open = async () => { const p = await ctx.newPage(); await p.clock.setFixedTime(new Date(NOW));
