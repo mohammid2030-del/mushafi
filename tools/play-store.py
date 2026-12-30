@@ -23,9 +23,12 @@ def session():
     if not raw:
         sys.exit('the secret PLAY_SERVICE_ACCOUNT_JSON is empty or missing')
     try:
-        info = json.loads(raw)
-    except ValueError:
-        sys.exit('the secret PLAY_SERVICE_ACCOUNT_JSON is not whole JSON')   # never print it
+        # a phone's text viewer may break long lines when copying: line breaks inside the values are accepted
+        info = json.loads(raw[raw.find('{'):raw.rfind('}') + 1], strict=False)
+    except ValueError as e:   # say what is wrong with its shape, never what it holds
+        has = [k for k in ('"type"', '"private_key"', 'BEGIN PRIVATE KEY', 'END PRIVATE KEY', '"client_email"', '"token_uri"') if k in raw]
+        sys.exit(f"the secret PLAY_SERVICE_ACCOUNT_JSON is not whole JSON: {len(raw)} characters, starts with a brace: {raw[0] == '{'}, "
+                 f"ends with a brace: {raw[-1] == '}'}, parts found: {has}, breaks at character {getattr(e, 'pos', '?')}")
     missing = [k for k in ('type', 'client_email', 'private_key', 'token_uri') if not info.get(k)]
     if missing:
         sys.exit('the key lacks: ' + ', '.join(missing))
