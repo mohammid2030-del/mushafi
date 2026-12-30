@@ -273,7 +273,7 @@
     bar.className = 'verse-toolbar lp2'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'خيارات ' + safe(() => verseReference(key)));
     bar.innerHTML = `<div class="lp2-h"><span class="lp2-m">${W(v)}</span><div class="lp2-t"><b>سورة ${ch.name_arabic} · الآية ${W(v)}</b><small>الجزء ${W(info.juz || '')} · الحزب ${W(info.hizb || '')} · صفحة ${W(p)}</small></div><button type="button" class="lp2-x selection-close" aria-label="إلغاء تحديد الآية">${ic('x', 15)}</button></div>
       <div class="lp2-a"><button type="button" class="main" data-lp="tafsir"><i>${ic('tafsir', 24)}</i>تفسير</button><button type="button" data-lp="audio"><i>${ic('head', 24)}</i>استماع</button><button type="button" data-lp="mark" class="${marked ? 'on' : ''}"><i>${ic('mark', 24)}</i>${marked ? 'محفوظة' : 'علامة'}</button><button type="button" data-lp="share"><i>${ic('share', 24)}</i>مشاركة</button></div>
-      ${tx ? `<button type="button" class="lp2-q" data-lp="tafsir"><b>من التفسير الميسر</b><span class="lp2-qt" lang="ar" dir="rtl" translate="no">${tx.replace(/[<>&]/g, '')}</span></button>` : ''}
+      ${tx ? `<button type="button" class="lp2-q" data-lp="tafsir"><b><bdi>من التفسير الميسر</bdi></b><span class="lp2-qt" lang="ar" dir="rtl" translate="no">${tx.replace(/[<>&]/g, '')}</span></button>` : ''}
       <div class="lp2-c"><button type="button" data-lp="copy">${ic('copy', 15)}نسخ</button><button type="button" data-lp="card">${ic('frame', 15)}بطاقة للمشاركة</button><button type="button" data-lp="repeat">${ic('head', 15)}تكرار ×3</button></div>
       <i class="lp2-arrow"></i>`;
     bar.querySelector('.lp2-x').onclick = clearVerseSelection;
