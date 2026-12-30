@@ -55,15 +55,16 @@ const FIXES = [
   ['voice', 'تصحيح تسجيل', 'أذان منصور الزهراني أصبح بصوته بعد أن كان بتسجيل قارئ آخر.']];
 
 const media = new Audio(); media.preload = 'none';
+let away = null, turnTimer = 0, touching = false;
 let root = null, deck, slides, at = -1, seen = null, opener = null, applying = false, mzStart = 0, mzTimer = 0, frame = 0;
 let S = {};   // what is being tried; nothing here is saved
 const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)];
 
 function open(onSeen, slide = 0) {
-  root?.remove(); seen = onSeen || null; at = -1;
+  comeBack(false); root?.remove(); seen = onSeen || null; at = -1;
   if (!slide) opener = document.activeElement;
   const voice = readPrayerData().settings?.voice || 'afasy';
-  S = { place: 0, mz: MUEZZIN_PLACES[0][3][0], mine: voice, mzOn: false, reader: 0, kahf: 5, city: null, lang: Math.max(0, LANGS.findIndex(l => l[0] === uiLocale())) };
+  S = { place: 0, mz: voice, mine: voice, mzOn: false, reader: 0, kahf: 5, city: null, lang: Math.max(0, LANGS.findIndex(l => l[0] === uiLocale())) };
   root = document.createElement('div'); root.className = 'wn'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الجديد في مصحفي'); root.tabIndex = -1;
   const head = (k, h, p) => `<div class="wn-hd">${icon(k)}<div><h2>${h}</h2><p>${p}</p></div></div>`;
   root.innerHTML = `<div class="wn-in"><svg width="0" height="0" class="wn-defs" aria-hidden="true"><linearGradient id="wnGold" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#e8cc8e"/><stop offset="1" stop-color="#a97c37"/></linearGradient></svg>
@@ -83,7 +84,7 @@ function open(onSeen, slide = 0) {
 </div><footer><button type="button" class="wn-go"></button></footer></div>`;
   document.body.append(root); deck = $('.wn-deck'); slides = [...deck.children];
   $('.wn-bars').innerHTML = slides.map((s, i) => `<button type="button" data-go="${i}" aria-label="${s.getAttribute('aria-label')}"><i></i></button>`).join('');
-  bind(); setPlace(0); setReader(0); setKahf(); setLang(S.lang); safe(() => setCity(null)); cities('');
+  bind(); setPlace(Math.max(0, MUEZZIN_PLACES.findIndex(p => p[3].includes(voice)))); setReader(0); setKahf(); setLang(S.lang); safe(() => setCity(null)); cities('');
   uiLocalize(root); if (slide) go(slide, false); turned(); new ResizeObserver(fit).observe(deck);
   root.focus({ preventScroll: true });
 }
@@ -97,7 +98,7 @@ function turned() {
   const i = Math.max(0, Math.min(slides.length - 1, Math.round(Math.abs(deck.scrollLeft) / (deck.clientWidth || 1))));
   if (i === at) return;
   if (at >= 0) looked();
-  at = i; hush(); const last = i === slides.length - 1;
+  at = i; hush(); turnReader(); if (i === 1) showMine(); const last = i === slides.length - 1;
   $$('.wn-bars button').forEach((b, j) => { b.classList.toggle('on', j <= i); j === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current') });
   slides.forEach((s, j) => { s.inert = j !== i });
   root.classList.toggle('wn-over', i < 2); $('.wn-skip').hidden = last;
@@ -107,12 +108,31 @@ function turned() {
 // Seen as soon as the person does anything with it; a card taken away by a call or a notification comes once more.
 const looked = () => { if (seen) { seen(); seen = null } };
 function close() {
-  if (!root) return false;
-  const w = root; hush(); looked(); root = null; w.classList.add('wn-out'); setTimeout(() => w.remove(), calm() ? 0 : 260);
+  if (!root || away) return false;
+  const w = root; hush(); clearTimeout(turnTimer); looked(); root = null; w.classList.add('wn-out'); setTimeout(() => w.remove(), calm() ? 0 : 260);
   if (opener?.isConnected) opener.focus({ preventScroll: true }); opener = null; return true;
 }
 /** Another screen takes over: leave at once, unless the change comes from here (a new city or language redraws the page). */
-function leave() { if (!root || applying) return; hush(); root.remove(); root = null }
+function leave() { if (!root || applying || away) return; gone() }
+function gone() { hush(); clearTimeout(turnTimer); root.remove(); root = null }
+
+/* The reciter's page opens over this one, which waits unseen underneath: closing the page, or the listening screen it led to,
+   comes back to the same card. Whoever goes on to the Mushaf or to another tab has left, and is not called back. */
+function visitReader(id) {
+  hush(); clearTimeout(turnTimer); const from = view; saveSurahReader(id);
+  root.classList.add('wn-away'); root.inert = true; root.removeAttribute('aria-modal');
+  let timer = 0; const look = () => { clearTimeout(timer); timer = setTimeout(() => {
+    if (!away || document.querySelector('.home-recitation-overlay') || window.activeSheet || String(view).startsWith('surah-')) return;
+    comeBack([from, 'home', 'recitation'].includes(view)); }, 80) };
+  const watch = new MutationObserver(look); watch.observe(document.body, { childList: true }); watch.observe(document.getElementById('app'), { childList: true });
+  const tab = e => { if (e.target.closest?.('.glass-nav')) comeBack(false) }; document.addEventListener('click', tab, true);
+  away = () => { clearTimeout(timer); watch.disconnect(); document.removeEventListener('click', tab, true) };
+  openHomeRecitation('chapters'); look();
+}
+function comeBack(stay) {
+  if (!away) return; away(); away = null; if (!stay) { gone(); return }
+  root.classList.remove('wn-away'); root.inert = false; root.setAttribute('aria-modal', 'true'); fit(); turnReader(); $('[data-ropen]').focus({ preventScroll: true });
+}
 
 /* ------------------------------------------------ sound: the clips of the phone, and one surah from the network */
 function hush() {
@@ -148,25 +168,28 @@ window.onPrayerPreview = function (on) {
   return reported?.apply(this, arguments);
 };
 function playReader() {
-  if (S.reading) { hush(); return }
+  if (S.reading) { hush(); turnReader(); return }
   hush(); quietOthers(); const url = surahCatalog[readers()[S.reader]]?.chapters[1]?.url; if (!url) return;
-  S.reading = true; if (media.src !== url) media.src = url; media.currentTime = 0;
+  clearTimeout(turnTimer); S.reading = true; if (media.src !== url) media.src = url; media.currentTime = 0;
   media.play().catch(e => { if (e.name !== 'AbortError') failed() }); sound();
 }
-const failed = () => { if (!S.reading) return; S.reading = false; if (root) { sound(); showSmallNotice('تعذر تشغيل التلاوة، تحقق من الاتصال بالإنترنت') } };
-media.addEventListener('ended', () => { S.reading = false; if (root) sound() });
-media.addEventListener('pause', () => { if (S.reading && !media.ended && !media.error) { S.reading = false; if (root) sound() } });
+const failed = () => { if (!S.reading) return; S.reading = false; if (root) { sound(); turnReader(); showSmallNotice('تعذر تشغيل التلاوة، تحقق من الاتصال بالإنترنت') } };
+media.addEventListener('ended', () => { S.reading = false; if (root) { sound(); turnReader() } });
+media.addEventListener('pause', () => { if (S.reading && !media.ended && !media.error) { S.reading = false; if (root) { sound(); turnReader() } } });
 media.addEventListener('error', failed);
-document.addEventListener('visibilitychange', () => { if (document.hidden && root) hush() });
+document.addEventListener('visibilitychange', () => { if (!root) return; if (document.hidden) hush(); turnReader() });
 
 /* ------------------------------------------------ muezzins */
 function setPlace(i) {
-  hush(); S.place = i; const list = MUEZZIN_PLACES[i][3]; S.mz = list[0];
+  hush(); S.place = i; const list = MUEZZIN_PLACES[i][3]; S.mz = list.includes(S.mine) ? S.mine : list[0];
   $$('.wn-place img').forEach((x, j) => x.classList.toggle('on', j === i)); $('.wn-place p').textContent = MUEZZIN_PLACES[i][1];
   $$('[data-place]').forEach((b, j) => { b.setAttribute('aria-selected', j === i); b.tabIndex = j === i ? 0 : -1 });
   const f = $('.wn-faces'); f.innerHTML = list.map(v => `<button type="button" class="wn-face" data-mz="${v}"><span class="wn-av">${MUEZZIN_PHOTOS[v] ? `<img src="images/${MUEZZIN_PHOTOS[v]}" alt="" decoding="async">` : MUEZZIN_BLANK}</span><span>${esc(prayerVoices[v])}</span></button>`).join(''); f.scrollLeft = 0;
-  uiLocalize(f); uiLocalize($('.wn-place')); muezzin();
+  uiLocalize(f); uiLocalize($('.wn-place')); muezzin(); showMine();
 }
+/** The chosen muezzin and his place are in view, however far along their rows. */
+function showMine() { inRow($('.wn-tabs'), $$('[data-place]')[S.place], false); inRow($('.wn-faces'), $(`.wn-face[data-mz="${S.mz}"]`), false) }
+function inRow(row, el, smooth = !calm()) { if (!row || !el) return; const a = row.getBoundingClientRect(), b = el.getBoundingClientRect(); row.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, behavior: smooth ? 'smooth' : 'instant' }) }
 function muezzin() {
   $('[data-mzname]').textContent = prayerVoices[S.mz]; $('[data-mzplace]').textContent = MUEZZIN_PLACES[S.place][1];
   const mine = S.mine === S.mz, b = $('[data-mzpick]'); b.textContent = mine ? 'المختار الآن' : 'اختيار'; b.classList.toggle('ok', mine);
@@ -185,6 +208,19 @@ function setReader(i) {
   [...box.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
   img.src = `images/${surahReaderPortraits[id]}.png`; img.classList.remove('new'); void img.offsetWidth; img.classList.add('new');
   $('[data-rname]').textContent = surahCatalog[id].name; uiLocalize($('.wn-stage')); sound();
+  if (at === 2) inRow(box, box.children[i]); turnReader();
+}
+/** Every ten seconds the next reciter, also after one was picked; never while one is heard, a finger is down or the card is away. */
+const READER_TURN = 10000;
+function turnReader() {
+  clearTimeout(turnTimer); if (!root || away || at !== 2 || S.reading || touching || document.hidden) return;
+  turnTimer = setTimeout(async () => {
+    const list = readers(), from = S.reader, next = (from + 1) % list.length, img = new Image(); img.src = `images/${surahReaderPortraits[list[next]]}.png`;
+    await img.decode().catch(() => { });   // the name never changes before its picture is ready
+    if (!root || away || at !== 2 || S.reading || touching || document.hidden || S.reader !== from) return;
+    if (root.contains(document.activeElement) && document.activeElement.matches('.wn-stage :focus-visible,.wn-thumbs :focus-visible')) { turnReader(); return }
+    setReader(next);
+  }, READER_TURN);
 }
 
 /* ------------------------------------------------ Friday: a sample, apart from the person's own reading */
@@ -247,10 +283,12 @@ function bind() {
     else if (e.target.dataset.place) { e.preventDefault(); const i = Math.max(0, Math.min(MUEZZIN_PLACES.length - 1, S.place + step)); setPlace(i); $$('[data-place]')[i].focus() }
   };
   const on = (q, fn) => { $(q).onclick = e => { const b = e.target.closest('button'); if (b) { looked(); fn(b) } } };
-  on('.wn-tabs', b => { setPlace(+b.dataset.place); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }) });
+  on('.wn-tabs', b => setPlace(+b.dataset.place));
   on('.wn-faces', b => playMuezzin(b.dataset.mz)); on('[data-mzplay]', () => playMuezzin(S.mz)); on('[data-mzpick]', chooseMuezzinHere);
   on('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); on('[data-rplay]', playReader);
-  on('[data-ropen]', () => { const id = readers()[S.reader]; close(); saveSurahReader(id); surahIndex(id) });
+  on('[data-ropen]', () => visitReader(readers()[S.reader]));
+  slides[2].addEventListener('pointerdown', () => { touching = true; turnReader() });
+  for (const end of ['pointerup', 'pointercancel']) slides[2].addEventListener(end, () => { touching = false; turnReader() });
   on('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
   root.querySelectorAll('.wn-ck').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); haptic(0) });
   let timer = 0; $('input').oninput = e => { const v = e.target.value; clearTimeout(timer); timer = setTimeout(() => { if (root) cities(v) }, 120) };
