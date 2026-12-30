@@ -283,7 +283,7 @@
     if (hiddenAt && Date.now() - hiddenAt >= AWAY) opened(); else if (!used) wait(1500);
   });
   // Whatever else opens (a tapped notification, a widget, another page) takes the screen: a card never stays over or under it.
-  const drop = () => { clearTimeout(timer); document.querySelector('.ac-wrap')?.remove(); document.querySelector('.rate-overlay')?.remove(); window.whatsNew?.leave(); if (!used) wait(2000); };
+  const drop = () => { clearTimeout(timer); document.querySelector('.ac-wrap')?.remove(); document.querySelector('.rate-overlay')?.remove(); window.whatsNew?.leave(); window.homeEdit?.leave(); if (!used) wait(2000); };
   const prevSheet = featureSheet; window.featureSheet = featureSheet = function (...args) { drop(); return prevSheet.apply(this, args); };
   const prevSection = enterSection; window.enterSection = enterSection = function (name, ...args) { if (name !== 'home') drop(); return prevSection.call(this, name, ...args); };
   const prevPage = showPage; window.showPage = showPage = function (...args) { drop(); const r = prevPage.apply(this, args); Promise.resolve(r).then(kahfWatch, () => {}); return r; };

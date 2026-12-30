@@ -15,6 +15,7 @@ reciter:`<path class="wn-l" d="M9 26v-4a13 13 0 0 1 26 0v4" style="stroke-width:
 friday:`<g class="wa-rise"><path ${WN_G} d="M12.5 35v-9.5a9.5 9.5 0 0 1 19 0V35z"/><path class="wn-l" d="M7.5 35V20M36.5 35V20M6 20h3M35 20h3M22 16v-3"/><path fill="#fff" fill-opacity=".82" d="M19.5 35v-5a2.5 2.5 0 0 1 5 0v5z"/></g><path class="wn-l" d="M4.5 35h35"/><path class="wa-moon" ${WN_G} d="M23.2 5.2a3.4 3.4 0 1 0 2 5.4 2.8 2.8 0 1 1-2-5.4z"/>${wnStar(34,11)}${wnStar(10.5,12,'wn-d2')}`,
 pin:`<ellipse class="wn-l wa-ripple" cx="22" cy="36.6" rx="9" ry="3"/><ellipse class="wn-l wa-ripple wn-d2" cx="22" cy="36.6" rx="14" ry="4.4"/><g class="wa-drop"><path ${WN_G} d="M22 36.5C16 29.4 10.8 24 10.8 17.4a11.2 11.2 0 0 1 22.4 0c0 6.6-5.2 12-11.2 19.1z"/><circle cx="22" cy="17.4" r="7.4" fill="#fff" fill-opacity=".9"/><path class="wn-k" d="M17.8 21.4v-2.8a4.2 4.2 0 0 1 8.4 0v2.8zM21.6 11.6h.8v3h-.8z"/></g>`,
 lang:`<g class="wa-tilt"><path ${WN_G} d="M8 7.5h17a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H15.500l-5 4.6v-4.6H8a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4z"/><text x="16.5" y="19.6" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">ع</text></g><g class="wa-tilt2"><path class="wn-k" d="M23 20.500h13a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-1.500v4l-4.6-4H23a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z"/><text x="29.5" y="32" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">A</text></g>`,
+home:`<g class="wa-tilt"><rect ${WN_G} x="6" y="6" width="14" height="14" rx="4.2"/><path d="M13 10v6M10 13h6" stroke="#fff" stroke-width="2"/></g><rect class="wn-k" x="24" y="6" width="14" height="14" rx="4.2"/><rect class="wn-k" x="6" y="24" width="14" height="14" rx="4.2"/><g class="wa-tilt2"><rect ${WN_G} x="24" y="24" width="14" height="14" rx="4.2"/></g>`,
 seal:`<g class="wa-spin"><rect ${WN_G} x="11" y="11" width="22" height="22" rx="2.6"/><rect ${WN_G} x="11" y="11" width="22" height="22" rx="2.6" transform="rotate(45 22 22)"/></g><circle cx="22" cy="22" r="9.4" fill="none" stroke="#fff" stroke-opacity=".5"/><path class="wa-draw" pathLength="1" d="M17.2 22.400l3.4 3.4 6.4-7" stroke="#fff" stroke-width="2.8"/>`,
 drop:`<path class="wa-fall" ${WN_G} d="M22 7c5.6 7 9.6 11.6 9.6 17.200a9.6 9.6 0 0 1-19.2 0C12.4 18.6 16.4 14 22 7z"/><path d="M16.4 24.600a5.8 5.8 0 0 0 3.6 5" stroke="#fff" stroke-opacity=".8" stroke-width="1.7"/><path class="wa-fall wn-d1" ${WN_G} d="M8.5 11c1.9 2.4 3 3.8 3 5.400a3 3 0 0 1-6 0c0-1.6 1.1-3 3-5.400z"/><path class="wa-fall wn-d2" ${WN_G} d="M35.5 11c1.9 2.4 3 3.8 3 5.400a3 3 0 0 1-6 0c0-1.6 1.1-3 3-5.400z"/><path class="wn-l wa-ripple" d="M12 38.500q10 3 20 0"/>`,
 oud:`<g class="wa-press"><rect class="wn-k" x="17.5" y="8" width="7" height="5" rx="1.4"/></g><rect ${WN_G} x="16" y="13.6" width="10" height="4" rx="1"/><path ${WN_G} d="M12.5 18.600h17a3 3 0 0 1 3 3V34a3.5 3.5 0 0 1-3.5 3.500H13A3.5 3.5 0 0 1 9.5 34V21.600a3 3 0 0 1 3-3z"/><path fill="#fff" fill-opacity=".85" d="M21 23l1.5 3.500L26 28l-3.5 1.500L21 33l-1.5-3.500L16 28l3.5-1.500z"/><g class="wa-puff" ${WN_G}><circle cx="30" cy="10" r="1.5"/><circle cx="34.5" cy="7" r="1.3"/><circle cx="34.5" cy="12.6" r="1.3"/><circle cx="38.5" cy="9.8" r="1.1"/></g>`,
@@ -47,6 +48,7 @@ const PLACE_ICON = ['kaaba', 'madinah', 'aqsa', 'egypt', 'book'];
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 // Each language in its own words, copied from its catalog (checked by qa/home/whats-new.browser.cjs).
 const LANGS = [['ar', 'العربية', 'الرئيسية|المصحف|الأذكار|المشغل|المزيد|الفجر|الظهر|العصر|المغرب|العشاء|مواقيت الصلاة'], ['en', 'English', 'Home|Quran|Adhkar|Player|More|Fajr|Dhuhr|Asr|Maghrib|Isha|Prayer times'], ['ur', 'اردو', 'مرکزی صفحہ|مصحف|اذکار|پلیئر|مزید|فجر|ظہر|عصر|مغرب|عشاء|نماز کے اوقات'], ['bn', 'বাংলা', 'হোম|মুসহাফ|যিকির|প্লেয়ার|আরও|ফজর|যোহর|আসর|মাগরিব|ইশা|নামাজের সময়সূচি'], ['tr', 'Türkçe', 'Ana Sayfa|Mushaf|Zikirler|Oynatıcı|Diğer|Sabah|Öğle|İkindi|Akşam|Yatsı|Namaz vakitleri'], ['fr', 'Français', 'Accueil|Coran|Adhkar|Lecteur|Plus|Fajr|Dhuhr|Asr|Maghrib|Isha|Horaires de prière'], ['am', 'አማርኛ', 'መነሻ|ቁርኣን|ዚክሮች|ማጫወቻ|ተጨማሪ|ፈጅር|ዙህር|ዐስር|መግሪብ|ዒሻእ|የሶላት ሰዓቶች'], ['ru', 'Русский', 'Главная|Коран|Азкары|Плеер|Ещё|Фаджр|Зухр|Аср|Магриб|Иша|Время намаза']];
+const HOME_TILES = ['mushaf', 'times', 'qibla', 'sebha', 'ward', 'khatma', 'travel', 'books'];
 const SUNAN = [['drop', 'الاغتسال'], ['oud', 'السواك والطيب'], ['sunrise', 'التبكير إلى المسجد'], ['minbar', 'الإنصات للخطبة'], ['dua', 'الإكثار من الدعاء']];
 const FIXES = [
   ['cloud', 'بياناتك تبقى معك', 'ما حفظته قبل تسجيل الدخول ينضم إلى حسابك، والمزامنة أصبحت أثبت.'],
@@ -84,6 +86,7 @@ function open(onSeen) {
 <section aria-label="اختر مدينتك">${head('pin', 'اختر مدينتك بنفسك', 'المواقيت والقبلة دون مشاركة موقعك.')}<div class="wn-sky"><svg viewBox="0 0 392 190" preserveAspectRatio="none" aria-hidden="true"></svg><p data-no-translate><span dir="auto"></span><small></small></p></div><div class="wn-times" data-no-translate></div>
 <div class="wn-chips" aria-hidden="true" data-no-translate></div>${way('الصلاة والأذان', 'حساب المواقيت', byHand ? 'المدينة المختارة' : 'اختيار المدينة يدويًا')}${byHand ? '' : '<small class="wn-note">إذا كان تحديد الموقع مفعّلًا عندك، فإنه يبقى كما هو.</small>'}</section>
 <section aria-label="اللغة">${head('lang', 'مصحفي بلغتك', 'ترجمة أوضح وأشمل في سبع لغات.')}<div class="wn-demo" data-no-translate></div><div class="wn-langs" aria-hidden="true" data-no-translate>${LANGS.map(l => `<span lang="${l[0]}"><i>${window.languageFlags?.[l[0]] || ''}</i>${l[1]}</span>`).join('')}</div>${way('اللغة')}</section>
+<section aria-label="تخصيص الرئيسية">${head('home', 'رئيسيتك كما تحب', 'انقل واستبدل وكبّر، وأبقِ ما يهمك فقط.')}<div class="wn-tiles" aria-hidden="true">${HOME_TILES.map(k => `<span data-t="${k}">${homeCustom.art(k)}<b>${homeCustom.TOOLS[k][0]}</b></span>`).join('')}</div>${way('تخصيص الرئيسية')}<small class="wn-note">وإن لم تغيّر شيئًا، تبقى رئيسيتك كما هي.</small></section>
 <section aria-label="وأصلحنا أيضًا">${head('seal', 'وأصلحنا أيضًا', 'اضغط على الأيقونات لترى حركتها.')}<ul class="wn-fx">${FIXES.filter(x => !x[3] || safe(x[3])).map(x => `<li>${icon(x[0], 'wn-s')}<div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('')}</ul></section>
 </div><footer><button type="button" class="wn-go"></button></footer></div>`;
   document.body.append(root); deck = $('.wn-deck'); slides = [...deck.children];
@@ -248,14 +251,20 @@ function cities() {
   }).catch(() => { });
 }
 /** The city and language cards show one after another by themselves; a finger on the card holds them. */
-const CITY_TURN = 4000, LANG_TURN = 3000;
+const CITY_TURN = 4000, LANG_TURN = 3000, HOME_TURN = 2500;
+/** Two tiles of the small Home trade places, or one grows. */
+function moveTile() {
+  const box = $('.wn-tiles'), all = [...box.children], was = new Map(all.map(e => [e, [e.offsetLeft, e.offsetTop]])), n = S.tile = (S.tile || 0) + 1, one = all[n * 3 % all.length], two = all[(n * 3 + 5) % all.length];
+  all.forEach(e => e.classList.remove('big')); if (n % 3 === 0) one.classList.add('big'); else { const mark = document.createComment(''); one.replaceWith(mark); two.replaceWith(one); mark.replaceWith(two) }
+  for (const [e, [x, y]] of was) { const dx = x - e.offsetLeft, dy = y - e.offsetTop; if ((dx || dy) && !calm()) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' }) }
+}
 function turnDemo() {
-  clearTimeout(demoTimer); if (!root || (at !== 4 && at !== 5) || touching || document.hidden) return;
+  clearTimeout(demoTimer); if (!root || at < 4 || at > 6 || touching || document.hidden) return;
   demoTimer = setTimeout(() => {
-    if (at === 5) setLang((S.lang + 1) % LANGS.length);
+    if (at === 6) moveTile(); else if (at === 5) setLang((S.lang + 1) % LANGS.length);
     else if (S.cities?.length) safe(() => setCity(S.cities[(S.cities.indexOf(S.city) + 1) % S.cities.length]));
     turnDemo();
-  }, at === 5 ? LANG_TURN : CITY_TURN);
+  }, at === 6 ? HOME_TURN : at === 5 ? LANG_TURN : CITY_TURN);
 }
 
 /* ------------------------------------------------ languages */
@@ -281,7 +290,7 @@ function bind() {
   on('.wn-tabs', b => setPlace(+b.dataset.place));
   on('.wn-faces', b => playMuezzin(b.dataset.mz)); on('[data-mzplay]', () => playMuezzin(S.mz)); on('[data-mzpick]', chooseMuezzinHere);
   on('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); on('[data-rplay]', playReader);
-  for (const i of [2, 4, 5]) slides[i].addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
+  for (const i of [2, 4, 5, 6]) slides[i].addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
   for (const end of ['pointerup', 'pointercancel']) root.addEventListener(end, () => { if (touching) { touching = false; turnReader(); turnDemo() } });
   on('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
   root.querySelectorAll('.wn-ck').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); haptic(0) });

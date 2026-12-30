@@ -509,7 +509,7 @@
   // the home page may have been laid out before this file loaded
   function bootstrap() {
     if (view !== 'home' || !document.querySelector('.hl-sky')) return;
-    if (!document.getElementById('tk-cap')) { const q = document.querySelector('.hl-quick'), html = tkCapsuleMarkup(); if (q && html) q.insertAdjacentHTML('afterend', html); }
+    if (!document.getElementById('tk-cap')) { const q = document.querySelector('.hl-quick'), html = tkCapsuleMarkup(); if (q && html) q.insertAdjacentHTML('afterend', html); else if (html) document.querySelector('.hc-i[data-k="tasks"]:empty')?.insertAdjacentHTML('beforeend', html); }
     tkHomeHook();
   }
   if (document.readyState === 'complete') setTimeout(bootstrap, 300); else window.addEventListener('load', () => setTimeout(bootstrap, 300));

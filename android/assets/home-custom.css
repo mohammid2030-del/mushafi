@@ -1,0 +1,49 @@
+/* «تخصيص الرئيسية» (home-custom.js, home-edit.js): the person's own grid of twelve columns, and the editor over Home. */
+.hc-open{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:100%;margin:26px auto 0;min-height:46px;padding:10px 20px;border-radius:18px;cursor:pointer;font:600 14.5px/1.5 var(--ui-font,AppArabic),sans-serif;color:var(--ink);background:color-mix(in srgb,var(--gold) 12%,transparent);-webkit-tap-highlight-color:transparent}
+.hc-open .ui-icon{flex:none;width:19px;height:19px;color:var(--gold)}.hc-open:active{transform:scale(.97)}.hc-open:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hc-grid{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px 10px;margin-top:10px}
+.hc-i{position:relative;min-width:0;border-radius:24px}.hc-i:empty{display:none}
+.hc-s{grid-column:span 3}.hc-p,.hc-t{grid-column:span 4}.hc-m,.hc-l{grid-column:span 6}.hc-l{grid-row:span 2}.hc-w,.hc-c,.hc-h{grid-column:1/-1}
+.hc-i>button{width:100%;height:100%;margin:0}.hc-i>.daily-dua-card{margin:0}
+.hc-h .hl-head{margin:14px 2px 0}.hc-h h2{overflow-wrap:anywhere}.hc-grid :is(b,small,span){overflow-wrap:break-word}
+.hc-i .hx-big:not(#hx-challenge) b{line-height:1.4}
+.hc-w>.hx-sm{flex-direction:row;align-items:center;justify-content:flex-start;gap:13px}.hc-w>.hx-sm>span:last-child{flex:1;width:auto}
+.hc-i>:is(.hx-t,.hx-sm,.hx-tool) :is(b,small,span){white-space:normal;overflow:visible}
+html:is(.ts-xl,.ts-xxl) :is(.hc-s,.hc-p,.hc-t){grid-column:span 6}html.ts-xxl .hc-ui.hc-bar button{font-size:14px}
+/* editing, on Home itself */
+body.hc-edit>nav,body.hc-edit .hc-open,body.hc-edit .home-footer{display:none!important}
+body.hc-edit :is(.hl-sky-slot,.sh-season,.hl-rest){pointer-events:none}
+.hc-on{margin-top:22px;padding-bottom:calc(120px + var(--app-safe-bottom,0px))}
+.hc-on>.hc-i{cursor:grab;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:0}
+.hc-on>.hc-i>:not(.hc-x){pointer-events:none}.hc-on .hx-new{visibility:hidden}
+.hc-on>:is(.hc-s,.hc-p,.hc-h,.hc-c)::before{content:"";position:absolute;inset:-4px;border:1.5px dashed color-mix(in srgb,var(--gold) 52%,transparent);border-radius:24px;pointer-events:none}
+.hc-on>.hc-i:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+.hc-x{all:unset;box-sizing:border-box;position:absolute;z-index:3;top:-17px;inset-inline-start:-15px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hc-i>.hc-x{width:44px;height:44px}.hc-h>.hc-x{inset-inline:auto -12px;top:7px}
+.hc-x i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#4a3a22;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.28)}.hc-x svg{width:11px;height:11px}body.dark .hc-x i{background:#e9d9b6;color:#211b12}
+.hc-pin{position:absolute;z-index:3;top:-13px;inset-inline-start:12px;padding:1px 11px;border-radius:11px;background:#4a3a22;color:#fff;font:700 12px/1.8 var(--ui-font,AppArabic),sans-serif}body.dark .hc-pin{background:#e9d9b6;color:#211b12}
+.hc-i.hc-drag{z-index:6;cursor:grabbing;filter:drop-shadow(0 16px 18px rgba(70,46,12,.34))}.hc-drag :is(.hc-x,.hc-pin){display:none}
+.hc-ui{--b:#f6f1e5;--c:#fffdf8;--i:#211b12;--m:#6f624d;--l:rgba(140,104,48,.26);--g:#8a6424;--p:#ece3cf;font-family:var(--ui-font,AppArabic),sans-serif;color:var(--i);line-height:1.6;-webkit-tap-highlight-color:transparent}
+body.dark .hc-ui{--b:#151218;--c:#1f1b24;--i:#f6efe0;--m:#b5aa95;--l:rgba(214,176,106,.28);--g:#dcb871;--p:#2d282c}
+.hc-ui *{box-sizing:border-box;min-width:0}.hc-ui :is(h2,h3,p){margin:0;padding:0}
+.hc-ui button{all:unset;box-sizing:border-box;min-width:0;cursor:pointer;color:inherit;font-family:inherit;text-align:center;-webkit-tap-highlight-color:transparent}
+.hc-ui button:focus-visible{outline:2px solid var(--g);outline-offset:2px}.hc-ui button:active{transform:scale(.97)}.hc-ui button:disabled{opacity:.42;pointer-events:none}
+.hc-top{position:fixed;inset:0 0 auto;z-index:1500;background:var(--b);border-bottom:1px solid var(--l);padding:calc(8px + var(--app-safe-top,0px)) 14px 8px}
+.hc-top>div{display:flex;align-items:center;gap:8px;max-width:760px;margin:auto}.hc-top h2{flex:1;font-size:19px;font-weight:800;line-height:1.4}
+.hc-top button{display:grid;place-items:center;min-height:44px;padding:0 13px;border-radius:14px;background:var(--p);font-size:14.5px;font-weight:600}.hc-top svg{width:20px;height:20px}[dir=ltr] .hc-top svg{transform:scaleX(1)}
+.hc-top p{max-width:760px;margin:6px auto 0;font-size:13.5px;color:var(--m)}
+.hc-bar{position:fixed;inset:auto 0 0;z-index:1500;padding:22px 16px calc(14px + var(--app-safe-bottom,0px));background:linear-gradient(transparent,var(--b) 40%);pointer-events:none}.hc-bar>div{display:flex;gap:10px;max-width:460px;margin:auto}
+.hc-ui.hc-bar button{pointer-events:auto;flex:1 1 auto;padding:12px 8px;border-radius:19px;font-size:16.5px;font-weight:700}.hc-ui .hc-go{background:linear-gradient(120deg,#ecd49f,#c1954c);color:#211b12}.hc-ui .hc-alt{background:var(--c);border:1.5px solid var(--g);color:var(--g)}
+.hc-veil{position:fixed;inset:0;z-index:1600;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,14,6,.48);animation:hcF .2s}
+.hc-sheet{width:100%;max-width:560px;max-height:84%;overflow-y:auto;overscroll-behavior:contain;outline:0;background:var(--b);border-radius:28px 28px 0 0;padding:18px 16px calc(24px + var(--app-safe-bottom,0px));animation:hcU .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes hcF{from{opacity:0}}@keyframes hcU{from{transform:translateY(50px)}}
+.hc-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}.hc-hd h2{flex:1;font-size:19px;font-weight:800;line-height:1.4}.hc-ui .hc-hd button{padding:10px 15px;min-height:44px;border-radius:14px;background:var(--p);font-size:14.5px;font-weight:600}
+.hc-ui .hx-art{width:52px;height:52px;margin:auto}.hc-hd .hx-art{margin:0}.hc-sheet h3{margin:16px 2px 8px;font-size:15.5px;font-weight:700}
+.hc-pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.hc-ui .hc-pool button{padding:8px 2px;border-radius:18px;font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:break-word}.hc-pool .hx-art{margin-bottom:5px!important}.hc-pool small{display:block;font-size:12.5px;color:var(--g)}.hc-ui .hc-pool .on{background:var(--p)}
+.hc-sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hc-ui .hc-sizes button{padding:10px 4px 8px;border-radius:16px;background:var(--c);border:1.5px solid var(--l);font-size:13.5px;font-weight:600;line-height:1.35}.hc-ui .hc-sizes [aria-pressed=true]{border-color:var(--g);color:var(--g)}
+.hc-sizes i{display:block;width:44px;height:28px;margin:0 auto 6px;padding:3px;border-radius:6px;background:var(--p)}.hc-sizes i::before{content:"";display:block;width:var(--a);height:var(--h);border-radius:var(--r,3px);background:var(--g)}
+.hc-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.hc-ui .hc-act button{padding:12px;border-radius:16px;background:var(--p);font-size:15px;font-weight:600}.hc-ui .hc-act .hc-del{grid-column:1/-1;background:none;border:1.5px solid #c98b7c;color:#9a3a24}body.dark .hc-ui .hc-act .hc-del{border-color:#8d5a50;color:#f0a392}
+.hc-more{display:grid;gap:8px}.hc-ui .hc-more button{padding:11px 16px;border-radius:18px;background:var(--c);border:1px solid var(--l);text-align:start;font-size:15.5px;font-weight:700}.hc-more small{display:block;font-size:13.5px;font-weight:500;color:var(--m)}
+.hc-ui input{width:100%;margin:0;font:600 16px/1.6 var(--ui-font,AppArabic),sans-serif;color:var(--i);background:var(--c);border:1.5px solid var(--l);border-radius:16px;padding:12px 15px}.hc-ui input:focus{outline:2px solid var(--g)}
+html:is(.ts-xl,.ts-xxl) .hc-pool{grid-template-columns:repeat(3,minmax(0,1fr))}html.ts-xxl .hc-pool,html:is(.ts-xl,.ts-xxl) .hc-sizes{grid-template-columns:repeat(2,minmax(0,1fr))}html:is(.ts-xl,.ts-xxl) .hc-top>div{flex-wrap:wrap}html:is(.ts-xl,.ts-xxl) .hc-top p{display:none}html:is(.ts-xl,.ts-xxl) .hc-hd{flex-wrap:wrap}html:is(.ts-xl,.ts-xxl) :is(.hc-top,.hc-hd) h2{flex:1 1 60%}html.ts-xxl .hc-act{grid-template-columns:1fr}
+@media (prefers-reduced-motion:reduce){.hc-veil,.hc-sheet{animation:none}}

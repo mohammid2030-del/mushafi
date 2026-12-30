@@ -431,7 +431,7 @@
 
   /* the tile in «المزيد» */
   window.ramadanCardsTile = function (i) {
-    const art = safe(() => hxArt('hx-rcard', `<rect x="12" y="7.5" width="20" height="29" rx="3.2" fill="$G" transform="rotate(-8 22 22)"/><path d="M24.6 14.2a5.6 5.6 0 1 0 4 9.4 4.6 4.6 0 0 1-4-9.4z" fill="#fff" fill-opacity=".9" transform="rotate(-8 22 22)"/><path d="M16 29.6h11M17.6 32.6h7.6" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round" transform="rotate(-8 22 22)"/>`)) || `<span class="mo-tic">${I('share')}</span>`;
+    const art = safe(() => hxCardArt()) || `<span class="mo-tic">${I('share')}</span>`;
     return `<button class="mo-tile mo-glass rc-tile" type="button" style="--i:${i}" onclick="ramadanCardsHome()">${art}${isNew() ? '<span class="rc-new">جديد</span>' : ''}<span class="mo-tt"><b>بطاقات رمضان</b><small>هنّئ أحبابك باسمك</small></span></button>`;
   };
   window.ramadanCardsIsNew = isNew;

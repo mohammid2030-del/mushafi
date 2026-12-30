@@ -103,7 +103,7 @@
     const social = typeof SOCIAL === 'object';
     const { w, k, sb } = day();
     const kp = k ? Math.floor(k.total / 604 * 100) : 0;
-    const RA = {'الجديد في مصحفي': 'news', 'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
+    const RA = {'الجديد في مصحفي': 'news', 'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'تخصيص الرئيسية': 'house', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
     const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${safe(() => hxSvg(RA[t] || ic)) || I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
     const A = fn => safe(fn) || '';
     const ART = {book: () => A(() => hxKhatmaArt()), chart: () => A(() => hxWardArt(w.goal ? Math.min(1, w.today / w.goal) : 0)), beads: () => A(() => hxSebhaArt(sb)), trophy: () => A(() => hxCupArt()), sunrise: () => A(() => hxFajrArt()), plane: () => A(() => hxPlaneArt()), moonStar: () => A(() => hxCrescentArt()), mic: () => A(() => hxDrawn('mic'))};
@@ -117,7 +117,8 @@
       typeof travelHome === 'function' ? tile('plane', 'رفيقك في السفر', 'صلاتك وقبلتك في الطائرة', 'travelHome()', 5) : '',
       typeof occasionsHome === 'function' ? tile('moonStar', 'المناسبات الإسلامية', 'عامك الهجري في سماء واحدة', 'occasionsHome()', 6) : '',
       safe(() => window.ayahFinderAvailable()) ? tile('mic', 'اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', 7) : '',
-      typeof ramadanCardsTile === 'function' ? A(() => ramadanCardsTile(8)) : ''
+      typeof ramadanCardsTile === 'function' ? A(() => ramadanCardsTile(8)) : '',
+      ...(typeof homeCustom === 'object' ? safe(() => homeCustom.away()) || [] : []).map((x, i) => `<button class="mo-tile mo-glass" type="button" style="--i:${9 + i}" onclick="${x.go}">${x.art}<span class="mo-tt"><b>${x.name}</b><small>${x.sub}</small></span></button>`)
     ].join('');
     const themes = [['light', 'فاتح'], ['dark', 'داكن'], ['system', 'تلقائي']].map(([v, t]) => `<button type="button" class="mo-th ${v}${mode === v ? ' on' : ''}" aria-pressed="${mode === v}" data-theme="${v}"><span class="mo-prev"><i></i><i></i><i></i></span><b>${t}</b><em>${I('check')}</em></button>`).join('');
     const ts = safe(() => uiTextSize.get());
@@ -141,6 +142,7 @@
       <div class="mo-group">
         ${row('mosque', 'الصلاة والأذان', 'openPrayerSettings()', city ? `<span class="mo-val">${safe(() => mpEsc(city)) || city}</span>` : '')}
         ${row('chat', 'اللغة', 'languageHome()', lang ? `<span class="mo-val">${lang}</span>` : '')}
+        ${typeof openHomeCustomize === 'function' ? row('home', 'تخصيص الرئيسية', 'openHomeCustomize()') : ''}
         ${row('eye', 'راحة القراءة', 'showReadingSettings()')}
         ${hasWidgets ? row('grid', 'ويدجت الشاشة الرئيسية', 'window.AndroidReader.openWidgets()') : ''}
       </div>

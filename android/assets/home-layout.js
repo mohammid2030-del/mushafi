@@ -496,6 +496,9 @@ function hxPlaneArt() {
   return hxArt('hx-plane', `<path d="M33.6 8.6c1.4-1.4 3.4-1.6 4-1 .6.6.4 2.6-1 4l-5.4 5.4 3 13.4-2.6 2.6-6-10.8-5.4 5.4.6 4.6-2 2-2.6-5-5-2.6 2-2 4.6.6 5.4-5.4L12.4 13.8 15 11.2l13.4 3z" fill="$G"/>
     <path d="M30.5 11.4l-9 9" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/><path class="hx-ln" d="M6 36c5-1.4 9-1.4 13 0" fill="none" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>`)
 }
+function hxCardArt() {
+  return hxArt('hx-rcard', `<rect x="12" y="7.5" width="20" height="29" rx="3.2" fill="$G" transform="rotate(-8 22 22)"/><path d="M24.6 14.2a5.6 5.6 0 1 0 4 9.4 4.6 4.6 0 0 1-4-9.4z" fill="#fff" fill-opacity=".9" transform="rotate(-8 22 22)"/><path d="M16 29.6h11M17.6 32.6h7.6" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round" transform="rotate(-8 22 22)"/>`)
+}
 function hxCrescentArt() {
   return hxArt('hx-moon', `<path d="M27 7.5a14 14 0 1 0 9.5 22.8A11.5 11.5 0 0 1 27 7.5z" fill="$G"/><path d="M14.6 16.6a10 10 0 0 1 5-5.4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>
     <path class="hx-star" d="M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z" fill="$G"/><path class="hx-star" d="M37.5 22l.6 1.3 1.4.6-1.4.6-.6 1.3-.6-1.3-1.4-.6 1.4-.6z" fill="$G"/>`)
@@ -554,7 +557,7 @@ async function hxChallengeLive() {
 }
 // Each block comes in once when it first scrolls into view; numbers and rings fill as it appears.
 function hxReveal(root) {
-  const items = [...root.querySelectorAll('.hx-cap,.hx-read,.hx-bento>*,.hx-tri>*,.hx-tools,.hx-tools>*,.hx-play')];
+  const items = [...root.querySelectorAll('.hx-cap,.hx-read,.hx-bento>*,.hx-tri>*,.hx-tools,.hx-tools>*,.hx-play,.hc-grid:not(.hc-on)>.hc-i>:not(.tk-cap,.hx-ehsan,.hl-head,.daily-dua-card)')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const run = el => {
     el.classList.add('hx-in');
@@ -609,6 +612,7 @@ function homeLayout() {
     <div class="hx-tools" id="hl-tools">${hxTool('book', 'الكتب', "booksHome('home')")}${hxTool('bookmark', 'مكتبتي', 'libraryHome()')}${typeof openPrayerSettings === 'function' ? hxTool('settings', 'إعدادات الصلاة', 'openPrayerSettings()') : ''}</div>
     <div class="hl-recitation-slot"></div>
     <div class="hl-dua-slot"></div>
+    ${typeof homeCustom === 'object' ? `<button class="hc-open" type="button" onclick="openHomeCustomize()">${uiIcon('grid')}<span>تخصيص الرئيسية</span></button>` : ''}
     <div class="hl-footer-slot"></div>`;
   const put = (slot, el, head) => { const s = frag.querySelector(slot); if (!s) return; if (!el) { s.remove(); return } if (head) s.insertAdjacentHTML('beforebegin', head); s.replaceWith(el) };
   const restBox = frag.querySelector('.hl-rest'); rest.forEach(el => restBox.append(el)); if (!rest.length) restBox.remove();
@@ -629,6 +633,7 @@ function homeLayout() {
   put('.hl-dua-slot', dua, hlHead('أدعية من السنة النبوية'));
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
+  if (typeof homeCustom === 'object') try { homeCustom.arrange(frag) } catch (e) { console.error(e) }
   // the recitation card stays (hidden) so its player can still open from it
   if (recitation) { recitation.classList.add('hl-hidden'); frag.append(recitation) } if (charity) charity.remove();
   keep.forEach(el => { el.classList.add('hl-hidden'); frag.append(el) });

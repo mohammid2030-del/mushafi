@@ -13,7 +13,9 @@ const MushafiData = (() => {
     // المدن (GeoNames), for «اختيار المدينة»
     cities: { src: 'cities.js', ok: () => typeof cityData !== 'undefined' && !!cityData.rows && cityData.zones.length > 100 },
     // «الجديد في مصحفي», opened once after an update and from «المزيد»
-    whatsNew: { src: 'whats-new.js', ok: () => typeof window.whatsNew?.open === 'function' }
+    whatsNew: { src: 'whats-new.js', ok: () => typeof window.whatsNew?.open === 'function' },
+    // «تخصيص الرئيسية», the editor of Home's arrangement (home-custom.js draws the saved one)
+    homeEdit: { src: 'home-edit.js', ok: () => typeof window.homeEdit?.open === 'function' }
   };
   const pending = {};
   const ready = name => { try { return !!files[name] && files[name].ok(); } catch (e) { return false; } };
