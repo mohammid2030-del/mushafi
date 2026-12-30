@@ -14,10 +14,10 @@
 
   // a suggestion when nothing has been played yet: Friday → الكهف, night → الملك, otherwise يس
   function suggestion() {
-    const d = new Date(), h = d.getHours(), reader = surahCatalog[surahReader] ? surahReader : (audioReaderOrder.find(id => surahCatalog[id]) || 7);
-    if (d.getDay() === 5) return { reader, chapter: 18, tag: 'يوم الجمعة' };
-    if (h >= 20 || h < 4) return { reader, chapter: 67, tag: 'قبل النوم' };
-    return { reader, chapter: 36, tag: 'اقتراح اليوم' };
+    const d = new Date(), h = d.getHours();
+    if (d.getDay() === 5) return { reader: surahReaderWith(18), chapter: 18, tag: 'يوم الجمعة' };
+    if (h >= 20 || h < 4) return { reader: surahReaderWith(67), chapter: 67, tag: 'قبل النوم' };
+    return { reader: surahReaderWith(36), chapter: 36, tag: 'اقتراح اليوم' };
   }
 
   /* the hero replaces the small follow card (rhRefresh repaints #rh-follow with this) */
@@ -49,7 +49,7 @@
   };
   window.pvStep = function (d) {
     const live = fullSurahActive(), last = live ? { reader: surahState.reader, chapter: surahState.chapter } : rhLast(); if (!last) return;
-    const c = Math.max(1, Math.min(114, last.chapter + d)); if (c === last.chapter) return;
+    const c = surahStep(last.reader, last.chapter, d); if (!c) return;
     startFullSurah(last.reader, c, 'listen'); setTimeout(rhRefresh, 250);
   };
 
@@ -130,7 +130,7 @@
 
   window.recitationHub = recitationHub = function () {
     enterSection('recitation', 'n-player');
-    const readers = audioReaderOrder.filter(id => surahCatalog[id]), mine = surahCatalog[surahReader] ? surahReader : null;
+    const readers = surahReaderList(), mine = surahCatalog[surahReader] ? surahReader : null;
     const ordered = mine ? [mine, ...readers.filter(id => id !== mine)] : readers;
     const recent = rhRecent();
     app.innerHTML = `<div class="pv">

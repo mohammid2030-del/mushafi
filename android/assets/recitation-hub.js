@@ -25,7 +25,7 @@ function rhRecent() { try { return (JSON.parse(localStorage.rhRecent || '[]') ||
 function rhRemember(reader, chapter) { try { const list = rhRecent().filter(v => !(v.reader === reader && v.chapter === chapter)); list.unshift({ reader, chapter }); localStorage.rhRecent = JSON.stringify(list.slice(0, 6)) } catch (e) {} }
 const rhPrevStart2 = startFullSurah;
 startFullSurah = function (reader, chapter, ...rest) { rhRadioStop(); rhRemember(+reader, +chapter); return rhPrevStart2.call(this, reader, chapter, ...rest) };
-function rhPortrait(id, cls = '') { const img = surahReaderPortraits[id]; return `<span class="rh-face ${cls}">${img ? `<img src="images/${img}.png" alt="" decoding="async" loading="lazy">` : uiIcon('mic')}</span>` }
+function rhPortrait(id, cls = '') { const img = surahReaderPortraits[id]; return `<span class="rh-face ${cls}">${img ? `<img src="images/${img}.png" alt="" decoding="async" loading="lazy">` : reciterMono(id) || uiIcon('mic')}</span>` }
 /* بطاقة متابعة الاستماع المختصرة */
 var rhFollowMarkup;
 // Continue from the saved place: the verse where timings exist, otherwise the exact minute.
@@ -57,7 +57,7 @@ function rhToggle() {
   else rhResume()
   setTimeout(rhRefresh, 250);
 }
-function rhOpenReader(id) { surahReader = id; try { localStorage.surahReader = id } catch (e) {} openHomeRecitation('chapters') }
+function rhOpenReader(id) { saveSurahReader(id); openHomeRecitation('chapters') }
 function rhSection(title, more, body, cls = '') { return `<section class="rh-sec ${cls}"><div class="rh-sec-head"><h2>${title}</h2>${more || ''}</div>${body}</section>` }
 /* الإذاعات: بث صوتي مباشر */
 const rhRadios = [

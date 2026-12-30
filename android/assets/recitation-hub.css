@@ -52,3 +52,5 @@ body.dark .rh-live{background:var(--paper)}
 .rh-live-art.photo.makkah{background-image:url(images/live-makkah.jpg)}
 .rh-live-art.photo.madinah{background-image:url(images/live-madinah.jpg)}
 .rh-live-art.photo .rh-live-tag{z-index:1}
+
+.reciter-mono{display:block;width:100%;height:100%}.reciter-mono circle{fill:#1d2f28}.reciter-mono .ring{fill:none;stroke:#c9a35c;stroke-width:1.2;opacity:.65}.reciter-mono text{fill:#f0dcab;font:600 21px var(--ui-font,AppArabic),sans-serif}

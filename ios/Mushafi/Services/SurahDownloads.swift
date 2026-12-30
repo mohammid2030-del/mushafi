@@ -6,7 +6,7 @@ final class SurahDownloads: NSObject, URLSessionDownloadDelegate {
     var emit: ((String) -> Void)?
 
     private static let allowedHosts: Set<String> = ["download.quranicaudio.com", "cdn.mp3quran.net", "download.qurancomplex.gov.sa"]
-    private lazy var catalog: [String: Any] = (SharedResources.json("surah-audio") as? [String: Any]) ?? [:]
+    private lazy var catalog: [String: Any] = SharedResources.surahCatalog()
     private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: OperationQueue.main)
     private var task: URLSessionDownloadTask?
     private var current: (reader: Int, chapter: Int)?

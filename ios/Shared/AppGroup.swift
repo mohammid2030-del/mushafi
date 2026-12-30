@@ -52,6 +52,13 @@ enum SharedResources {
               let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONSerialization.jsonObject(with: data)
     }
+
+    /// Whole-surah recordings: the main reciters, and the second file of reciters without separate verse files.
+    static func surahCatalog() -> [String: Any] {
+        let main = (json("surah-audio") as? [String: Any]) ?? [:]
+        let more = (json("surah-audio-more") as? [String: Any]) ?? [:]
+        return main.merging(more) { first, _ in first }
+    }
 }
 
 /// Port of Android's UiLocale: device language normalised to a supported UI language,

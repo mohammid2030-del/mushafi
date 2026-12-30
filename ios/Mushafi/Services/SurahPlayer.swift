@@ -34,7 +34,7 @@ final class SurahPlayer: NSObject {
     private let defaults = UserDefaults.standard
 
     private override init() {
-        catalog = (SharedResources.json("surah-audio") as? [String: Any]) ?? [:]
+        catalog = SharedResources.surahCatalog()
         if let url = Bundle.main.url(forResource: "surah-names", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let names = try? JSONSerialization.jsonObject(with: data) as? [String] {
@@ -382,7 +382,8 @@ final class SurahPlayer: NSObject {
         guard chapter >= 1, chapter <= counts.count, verse >= 1, verse <= counts[chapter - 1], mode != "single" else { return nil }
         if mode != "random" {
             if verse < counts[chapter - 1] { return (chapter, verse + 1) }
-            return chapter < counts.count ? (chapter + 1, 1) : nil
+            // a surah the reciter has not recorded counts 0 and is passed over
+            return (chapter..<counts.count).first { counts[$0] > 0 }.map { ($0 + 1, 1) }
         }
         let options = counts.indices.filter { $0 != chapter - 1 && counts[$0] > 0 }
         guard let pick = options.randomElement() else { return nil }

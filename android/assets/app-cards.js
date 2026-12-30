@@ -169,7 +169,7 @@
           <details class="fr-more"><summary>المصدر</summary>${note(guide[1])}</details>`;
         const on = (q, fn) => { const b = body.querySelector(q); if (b) b.onclick = fn; };
         on('[data-read]', () => { window.acClose(); openSmartSurah('kahf'); });
-        on('[data-listen]', () => { window.acClose(); startFullSurah(fullSurahEntry(surahReader, 18) ? surahReader : 7, 18, 'listen'); });
+        on('[data-listen]', () => { window.acClose(); startFullSurah(surahReaderWith(18), 18, 'listen'); });
         on('[data-done]', () => { kahfFinish(); haptic(3); open('kahf'); });
         on('[data-undo]', () => { kahfFinish(false); haptic(0); open('kahf'); });
       },

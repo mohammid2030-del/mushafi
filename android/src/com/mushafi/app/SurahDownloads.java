@@ -25,11 +25,14 @@ final class SurahDownloads {
 
   static synchronized JSONObject catalog(Context c) {
     if (catalog == null) {
-      try (InputStream in = c.getAssets().open("surah-audio.json")) {
+      catalog = new JSONObject();
+      // the second file holds the reciters offered as whole surahs only
+      for (String name : new String[]{"surah-audio.json", "surah-audio-more.json"}) try (InputStream in = c.getAssets().open(name)) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n;
         while ((n = in.read(b)) > 0) o.write(b, 0, n);
-        catalog = new JSONObject(o.toString("UTF-8"));
-      } catch (Exception e) { catalog = new JSONObject(); }
+        JSONObject part = new JSONObject(o.toString("UTF-8")); Iterator<String> it = part.keys();
+        while (it.hasNext()) { String key = it.next(); catalog.put(key, part.get(key)); }
+      } catch (Exception ignored) { }
     }
     return catalog;
   }

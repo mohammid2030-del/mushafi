@@ -54,9 +54,9 @@
   function modeStage(s, root, body) {
     const r = s.reader, c = s.chapter, ch = chapters[c - 1], t = timed(r, c);
     body.innerHTML = `<div class="rv-mode">
-      <div class="rv-mtop"><button class="rv-nav" data-step="-1" aria-label="السورة السابقة" ${c <= 1 ? 'disabled' : ''}>${ic('back')}</button>
+      <div class="rv-mtop"><button class="rv-nav" data-step="-1" aria-label="السورة السابقة" ${surahStep(r, c, -1) ? '' : 'disabled'}>${ic('back')}</button>
         <div class="rv-msurah"><span class="rv-mno">${star(c)}</span><h3>سورة ${ch.name_arabic}</h3><small>${place(c)} · ${ayat(ch.verses_count)} · الجزء ${juzOf(c)}</small></div>
-        <button class="rv-nav" data-step="1" aria-label="السورة التالية" ${c >= 114 ? 'disabled' : ''}>${ic('arrow')}</button></div>
+        <button class="rv-nav" data-step="1" aria-label="السورة التالية" ${surahStep(r, c, 1) ? '' : 'disabled'}>${ic('arrow')}</button></div>
       <div class="rv-mreader">${pic(r)}<span><small>بصوت</small><b>${esc(fullReaderName(r))}</b></span></div>
       <div class="rv-choices">
         <button class="rv-choice main" data-home-listen><span class="rv-cic">${ic('headphones')}<i class="rv-waves"><i></i><i></i><i></i></i></span><b>استماع</b><small>يستمر مع قفل الشاشة</small></button>
@@ -66,7 +66,7 @@
       <p class="rv-swipe">اسحب يمينًا أو يسارًا للتنقل بين السور</p></div>`;
     body.querySelector('[data-home-listen]').onclick = () => startFullSurah(r, c, 'listen');
     const m = body.querySelector('[data-home-mushaf]'); if (m) m.onclick = () => { closeHomeRecitation(false); homeRecitationReturn = false; startFullSurah(r, c, 'mushaf'); };
-    const go = d => { const n = c + d; if (n < 1 || n > 114 || !has(r, n)) return; s.chapter = n; const el = body.querySelector('.rv-mode'); el.classList.add(d > 0 ? 'out-l' : 'out-r'); setTimeout(() => { renderHomeRecitation('mode'); body.querySelector('.rv-mode')?.classList.add(d > 0 ? 'in-r' : 'in-l'); }, 170); safe(() => window.AndroidReader?.haptic?.(0)); };
+    const go = d => { const n = surahStep(r, c, d); if (!n) return; s.chapter = n; const el = body.querySelector('.rv-mode'); el.classList.add(d > 0 ? 'out-l' : 'out-r'); setTimeout(() => { renderHomeRecitation('mode'); body.querySelector('.rv-mode')?.classList.add(d > 0 ? 'in-r' : 'in-l'); }, 170); safe(() => window.AndroidReader?.haptic?.(0)); };
     body.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step));
     let sx = null; const pane = body.querySelector('.rv-mode');
     let swiped = false;
@@ -76,13 +76,13 @@
   }
 
   function readersStage(s, root, body) {
-    const ids = audioReaderOrder.filter(id => surahCatalog[id]);
+    const ids = surahReaderList(), plain = t => (safe(() => norm(t)) || t).toLowerCase(), fits = (id, q) => plain(surahCatalog[id].name).includes(plain(q)) || plain(uiTranslate(surahCatalog[id].name)).includes(plain(q));
     body.innerHTML = `<div class="rv-readers-p"><label class="rv-search">${ic('search')}<input type="search" placeholder="ابحث عن قارئ…" aria-label="البحث عن قارئ"></label><div class="rv-grid"></div></div>`;
     const input = body.querySelector('input'), grid = body.querySelector('.rv-grid');
     const fill = () => {
       const q = input.value.trim();
-      grid.innerHTML = ids.filter(id => !q || surahCatalog[id].name.includes(q)).map((id, i) => `<button class="rv-rd${id === s.reader ? ' on' : ''}" data-home-reader="${id}" style="--i:${Math.min(i, 15)}"><span class="rv-rf">${pic(id)}</span>${id === s.reader ? '<em>قارئك</em>' : ''}<b>${esc(surahCatalog[id].name)}</b><small>${esc((surahCatalog[id].style || '').replace('حفص · ', ''))}</small></button>`).join('') || '<p class="rv-empty">لا يوجد قارئ بهذا الاسم</p>';
-      grid.querySelectorAll('[data-home-reader]').forEach(b => b.onclick = () => { s.reader = +b.dataset.homeReader; surahReader = s.reader; try { localStorage.surahReader = s.reader; } catch (e) {} filter = 'all'; renderHomeRecitation('chapters'); });
+      grid.innerHTML = ids.filter(id => !q || fits(id, q)).map((id, i) => `<button class="rv-rd${id === s.reader ? ' on' : ''}" data-home-reader="${id}" style="--i:${Math.min(i, 15)}"><span class="rv-rf">${pic(id)}</span>${id === s.reader ? '<em>قارئك</em>' : ''}<b>${esc(surahCatalog[id].name)}</b><small>${esc((surahCatalog[id].style || '').replace('حفص · ', ''))}</small></button>`).join('') || '<p class="rv-empty">لا يوجد قارئ بهذا الاسم</p>';
+      grid.querySelectorAll('[data-home-reader]').forEach(b => b.onclick = () => { s.reader = +b.dataset.homeReader; saveSurahReader(s.reader); filter = 'all'; renderHomeRecitation('chapters'); });
     };
     input.oninput = fill; fill();
   }

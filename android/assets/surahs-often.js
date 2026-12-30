@@ -97,7 +97,7 @@
   function read(id) { const s = byId(id); if (!s) return; closeSheet(true); safe(() => (window.mqQuickRead || window.read)(s.c)); }
   function listen(id) {
     const s = byId(id); if (!s) return; closeSheet(true);
-    const reader = safe(() => surahCatalog[surahReader] ? surahReader : (audioReaderOrder.find(r => surahCatalog[r]) || 7)) || 7;
+    const reader = safe(() => surahReaderWith(s.c)) || 7;
     safe(() => startFullSurah(reader, s.c, 'listen'));
   }
 
