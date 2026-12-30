@@ -32,6 +32,9 @@ def session():
     missing = [k for k in ('type', 'client_email', 'private_key', 'token_uri') if not info.get(k)]
     if missing:
         sys.exit('the key lacks: ' + ', '.join(missing))
+    # line breaks a viewer put inside the values; the token address is always Google's own
+    info = {k: ''.join(v.split()) if k != 'private_key' and isinstance(v, str) else v for k, v in info.items()}
+    info['token_uri'] = 'https://oauth2.googleapis.com/token'
     try:
         cred = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/androidpublisher'])
     except Exception as e:
@@ -41,7 +44,10 @@ def session():
 
 
 def inspect(s):
-    r = s.post(API, json={}, timeout=60)
+    try:
+        r = s.post(API, json={}, timeout=60)
+    except Exception as e:
+        sys.exit(f'sign-in failed: {type(e).__name__}: {str(e)[:200]}')
     if not r.ok:
         fail('open edit', r)
     edit = f"{API}/{r.json()['id']}"
