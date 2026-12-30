@@ -58,6 +58,36 @@ if mode == 'inspect'
     end
   end
 end
+# Attach the checked build and send the version to App Review. releaseType MANUAL: approval alone never releases it.
+if mode == 'submit'
+  want, num = ENV['NEW_VERSION'].to_s, ENV['BUILD_NUMBER'].to_s
+  abort('pass the version and the build') if want == '' || num == ''
+  abort("the editable version is #{v.version_string}, not #{want}") unless v.version_string == want
+  abort("not ready to submit: #{v.app_store_state}") unless %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED METADATA_REJECTED].include?(v.app_store_state)
+  build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: want, build_number: num, limit: 5).first or abort('no such build')
+  abort("build is #{build.processing_state}") unless build.processing_state == 'VALID'
+  v.get_app_store_version_localizations.each do |l|
+    abort("no what's new in #{l.locale}") if l.whats_new.to_s.strip == ''
+    bad = (l.get_app_screenshot_sets || []).flat_map { |st| st.app_screenshots || [] }.reject { |x| (x.asset_delivery_state || {})['state'] == 'COMPLETE' }
+    abort("pictures not complete in #{l.locale}") unless bad.empty?
+  end
+  abort('a submission is already in progress') if app.get_in_progress_review_submission(platform: ios)
+  begin
+    v.update(attributes: {releaseType: 'MANUAL'}); v.select_build(build_id: build.id)
+    v = app.get_edit_app_store_version(platform: ios)
+    abort("release type is #{v.release_type}") unless v.release_type == 'MANUAL'
+    puts "attached #{build.app_version} (#{build.version}), release type #{v.release_type}"
+    sub = app.get_ready_review_submission(platform: ios, includes: 'items') || app.create_review_submission(platform: ios)
+    abort('an open submission already holds items') unless (sub.items || []).empty?
+    sub.add_app_store_version_to_review_items(app_store_version_id: v.id)
+    sub.submit_for_review
+  rescue => e
+    abort("submit failed: #{e.message.to_s[0, 900]}")
+  end
+  sleep 8
+  now = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: v.id)
+  puts "submitted: #{now.version_string} #{now.app_store_state}"; puts 'DONE'; exit
+end
 if mode == 'whatsnew'
   abort('no notes file') unless NOTES
   v.get_app_store_version_localizations.each do |l|
