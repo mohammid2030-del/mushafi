@@ -193,6 +193,23 @@ enum PrayerRegion {
     /// 25 in Saudi Arabia (Ministry of Islamic Affairs), 20 elsewhere.
     static func fajrIqama(zone: String) -> Int { zone == "Asia/Riyadh" ? 25 : 20 }
 
+    /// (longitude, latitude): the same outline as EHSAN_SAUDI in home-layout.js and PrayerRegion.java.
+    private static let saudi: [(Double, Double)] = [(34.95, 29.36), (36.07, 29.19), (36.75, 29.87), (37.5, 30), (37.67, 30.33), (37, 31.5), (39.2, 32.15), (40.4, 31.95), (42.08, 31.1), (44.72, 29.2), (46.55, 29.1), (47.7, 28.53), (48.45, 28.55), (48.9, 27.9), (49.9, 27.1), (50.35, 26.6), (50.3, 25.9), (50.6, 25.2), (50.9, 24.65), (51.35, 24.5), (51.6, 24.25), (52.58, 22.94), (55.2, 22.7), (55.67, 22), (55, 20), (52, 19), (49.12, 18.62), (48.18, 18.17), (47, 16.95), (46.37, 17.23), (45.4, 17.33), (44, 17.4), (43.3, 17.55), (43.2, 16.6), (42.78, 16.37), (41.6, 16.5), (40.5, 18.5), (38.8, 21.5), (37.5, 24), (36.6, 25.2), (35.9, 26.5), (35, 27.8), (34.75, 28.5), (34.85, 29)]
+
+    static func inSaudi(latitude: Double, longitude: Double) -> Bool {
+        var inside = false
+        var j = saudi.count - 1
+        for i in saudi.indices {
+            let (xi, yi) = saudi[i], (xj, yj) = saudi[j]
+            if (yi > latitude) != (yj > latitude) {
+                let edge: Double = (xj - xi) * (latitude - yi) / (yj - yi) + xi
+                if longitude < edge { inside.toggle() }
+            }
+            j = i
+        }
+        return inside
+    }
+
     static func method(zone: String) -> String {
         switch zone {
         case "Asia/Riyadh", "Asia/Aden": return "UMM_AL_QURA"

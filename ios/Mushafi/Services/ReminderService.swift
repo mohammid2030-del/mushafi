@@ -16,7 +16,7 @@ final class ReminderService {
     private static let khatmaPrefix = "khatma."
     private static let dailyBudget = 16
     private static let khatmaBudget = 6
-    static let kinds = ["dua", "morning", "evening", "night", "salawat", "fridayDua"]
+    static let kinds = ["dua", "morning", "evening", "night", "salawat", "fridayDua", "white", "charity"]
 
     private let center = UNUserNotificationCenter.current()
     private let defaults = UserDefaults.standard
@@ -31,7 +31,7 @@ final class ReminderService {
     private var consent: Bool { defaults.bool(forKey: "reminders.consent") }
 
     /// Morning, evening, bedtime and the daily dua are independent opt-in reminders; Friday ones follow consent.
-    static let optionalKinds = ["morning", "evening", "night", "dua", "white"]
+    static let optionalKinds = ["morning", "evening", "night", "dua", "white", "charity"]
     private func kindEnabled(_ kind: String) -> Bool {
         guard Self.optionalKinds.contains(kind) else { return consent }
         if kind == "white" { return defaults.bool(forKey: "reminders.on.white") }
@@ -174,9 +174,37 @@ final class ReminderService {
         return list.filter { $0.at > now.addingTimeInterval(5) && kindEnabled($0.kind) }.sorted { $0.at < $1.at }
     }
 
+    /// Ehsan accepts donations inside Saudi Arabia only (ehsanAvailable in home-layout.js).
+    private static func ehsanHere() -> Bool {
+        guard TimeZone.current.identifier == "Asia/Riyadh" else { return false }
+        let json = PrayerSettings.load().json
+        guard (json["confirmed"] as? Bool) == true,
+              let latitude = (json["latitude"] as? NSNumber)?.doubleValue,
+              let longitude = (json["longitude"] as? NSNumber)?.doubleValue else { return true }
+        return PrayerRegion.inSaudi(latitude: latitude, longitude: longitude)
+    }
+
+    /// The next 27th of a month at 9:30 in the morning. Months ahead, so it holds one slot of its own.
+    private func charityEvent(now: Date) -> Event? {
+        guard kindEnabled("charity"), Self.ehsanHere() else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        guard let at = calendar.nextDate(after: now.addingTimeInterval(5), matching: DateComponents(day: 27, hour: 9, minute: 30, second: 0),
+                                         matchingPolicy: .nextTime) else { return nil }
+        return Event(kind: "charity", at: at)
+    }
+
+    private static func charityIndex(_ date: Date, _ size: Int) -> Int {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = .current
+        let parts = local.dateComponents([.year, .month], from: date)
+        return floorMod((parts.year ?? 0) * 12 + (parts.month ?? 1) - 1, size)
+    }
+
     private func scheduleDaily() {
         let now = Date()
-        for event in dailyEvents(now: now).prefix(Self.dailyBudget) {
+        let charity = charityEvent(now: now).map { [$0] } ?? []
+        for event in Array(dailyEvents(now: now).prefix(Self.dailyBudget - charity.count)) + charity {
             let (title, body, item) = dailyText(event)
             let note = UNMutableNotificationContent()
             note.title = UiLanguage.western(title)
@@ -227,6 +255,12 @@ final class ReminderService {
         case "salawat":
             let text = (content["salawat"] as? [String: Any])?["text"] as? String ?? ""
             return (t("الصلاة على النبي ﷺ"), text + "\n" + t("الأحزاب ٥٦"), "")
+        case "charity":
+            let all = content["charity"] as? [[String: Any]] ?? []
+            guard !all.isEmpty else { return (t("تبرّع عبر إحسان"), "", "") }
+            let item = all[Self.charityIndex(event.at, all.count)]
+            let notice = item["notice"] as? String ?? "", text = item["text"] as? String ?? "", reference = item["reference"] as? String ?? ""
+            return (t(notice.isEmpty ? item["title"] as? String ?? "" : notice), reference.isEmpty ? t(text) : text + "\n" + t(reference), "")
         case "morning":
             return (t("أذكار الصباح"), t("ابدأ صباحك بذكر الله، وخصّص وقتًا لأذكار الصباح."), "")
         case "evening":
