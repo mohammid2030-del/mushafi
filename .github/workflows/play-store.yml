@@ -1,0 +1,21 @@
+# Google Play: a read-only look at the tracks, the store listing languages and the number of pictures. Nothing is uploaded.
+name: Google Play store (read only)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/account-city-ayah"]
+    paths: [".github/workflows/play-store.yml", "tools/play-store.py"]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: pip install --quiet google-auth requests
+      - env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          MODE: inspect
+        run: python3 tools/play-store.py

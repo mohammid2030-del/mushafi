@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Google Play through its Developer API. MODE=inspect only reads: it opens an edit, lists what is there and deletes the
+edit without committing, so nothing changes on Google Play. The key comes from the PLAY_SERVICE_ACCOUNT_JSON secret."""
+import json, os, sys
+from google.oauth2 import service_account
+from google.auth.transport.requests import AuthorizedSession
+
+PKG = 'com.mohammedasif.mushafi'
+API = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}/edits'
+KINDS = ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots', 'wearScreenshots', 'featureGraphic', 'icon']
+
+
+def fail(step, r):
+    try:
+        e = r.json()['error']; text = f"{e.get('status')}: {e.get('message')}"
+    except Exception:
+        text = r.reason
+    sys.exit(f'{step} failed: HTTP {r.status_code} {text}')
+
+
+def session():
+    raw = os.environ.get('PLAY_SERVICE_ACCOUNT_JSON', '').strip()
+    if not raw:
+        sys.exit('the secret PLAY_SERVICE_ACCOUNT_JSON is empty or missing')
+    try:
+        info = json.loads(raw)
+    except ValueError:
+        sys.exit('the secret PLAY_SERVICE_ACCOUNT_JSON is not whole JSON')   # never print it
+    missing = [k for k in ('type', 'client_email', 'private_key', 'token_uri') if not info.get(k)]
+    if missing:
+        sys.exit('the key lacks: ' + ', '.join(missing))
+    try:
+        cred = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/androidpublisher'])
+    except Exception as e:
+        sys.exit(f'the key cannot be read: {type(e).__name__}')
+    print('key read ok')
+    return AuthorizedSession(cred)
+
+
+def inspect(s):
+    r = s.post(API, json={}, timeout=60)
+    if not r.ok:
+        fail('open edit', r)
+    edit = f"{API}/{r.json()['id']}"
+    print('access ok')
+    try:
+        r = s.get(edit + '/tracks', timeout=60)
+        if not r.ok:
+            fail('tracks', r)
+        for t in r.json().get('tracks', []):
+            for rel in t.get('releases', []) or [{}]:
+                print(f"track {t['track']}: {rel.get('name')} {rel.get('versionCodes')} {rel.get('status')} notes={[n['language'] for n in rel.get('releaseNotes', [])]}")
+        r = s.get(edit + '/details', timeout=60)
+        print('default language:', r.json().get('defaultLanguage') if r.ok else r.status_code)
+        r = s.get(edit + '/listings', timeout=60)
+        if not r.ok:
+            fail('listings', r)
+        for l in r.json().get('listings', []):
+            n = {}
+            for k in KINDS:
+                q = s.get(f"{edit}/listings/{l['language']}/{k}", timeout=60)
+                n[k] = len(q.json().get('images', [])) if q.ok else f'HTTP {q.status_code}'
+            print(f"listing {l['language']}: {n}")
+    finally:
+        print('edit dropped:', s.delete(edit, timeout=60).status_code)
+
+
+if __name__ == '__main__':
+    mode = os.environ.get('MODE') or 'inspect'
+    if mode != 'inspect':
+        sys.exit('only inspect exists')
+    inspect(session())
