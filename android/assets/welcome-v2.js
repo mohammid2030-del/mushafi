@@ -39,10 +39,11 @@
   let silentPick = null;
   const VOICE_ORDER = ['afasy', 'nafees', 'mansour', 'mustafa', 'announce', 'silent'];
   function voiceCards() {
-    return VOICE_ORDER.filter(v => prayerVoices[v]).map(v => {
+    const now = onboardingState?.settings?.voice, order = VOICE_ORDER.includes(now) ? VOICE_ORDER : [now, ...VOICE_ORDER];
+    return order.filter(v => prayerVoices[v]).map(v => {
       const name = prayerVoices[v], ico = v === 'silent' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6"/></svg>'
         : v === 'announce' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
-        : v === 'afasy' ? '<img src="images/mishary-alafasy.png" alt="">' : `<span data-no-translate>${esc(name.trim().charAt(0))}</span>`;
+        : MUEZZIN_PHOTOS[v] ? `<img src="images/${MUEZZIN_PHOTOS[v]}" alt="">` : MUEZZIN_BLANK;
       return `<div class="wv-vc" data-voice="${v}"><button type="button" class="pick" role="radio" aria-checked="false" data-act="voice" data-v="${v}"><span class="av">${ico}</span><b>${esc(name)}</b></button>${v === 'silent' ? '' : `<button type="button" class="play" data-act="play" data-v="${v}" aria-label="معاينة الصوت"><span class="pl"></span><span class="bars"><i></i><i></i><i></i><i></i></span></button>`}</div>`;
     }).join('');
   }

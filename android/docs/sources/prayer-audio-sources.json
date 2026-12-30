@@ -18,10 +18,11 @@
   {
     "id": "mansour",
     "name": "منصور الزهراني",
-    "source": "https://cdn.aladhan.com/audio/adhans/a11-mansour-al-zahrani.mp3",
-    "start": 0,
-    "duration": 13.1,
-    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا"
+    "source": "https://archive.org/details/john1232016_outlook",
+    "start": 0.15,
+    "duration": 23.8,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "note": "Replaced: the earlier file (cdn.aladhan.com a11-mansour-al-zahrani.mp3) is the same recording that is published as Nasser Al-Qatami (archive.org youtube-T0KEfqUm2fo and Athan_Mawsoa_mp3 120-4)."
   },
   {
     "id": "mustafa",
@@ -38,5 +39,230 @@
     "start": 0,
     "duration": 23.1,
     "type": "مقتطف قصير من الأذان؛ ليس الأذان كاملًا"
+  },
+  {
+    "id": "mulla",
+    "name": "علي أحمد ملا",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "027",
+    "duration": 26.8,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "hadrawi",
+    "name": "فاروق حضراوي",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "021",
+    "duration": 22.0,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "raml",
+    "name": "محمد خليل رمل",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "010",
+    "duration": 25.2,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "majed",
+    "name": "ماجد العباس",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "012",
+    "duration": 20.4,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "naif",
+    "name": "نايف فيده",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "008",
+    "duration": 17.6,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "hassan",
+    "name": "حسان زبيدي",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "015",
+    "duration": 17.1,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "ghazi",
+    "name": "غازي السعدون",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "019",
+    "duration": 27.9,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "najdi",
+    "name": "كامل نجدي",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "014",
+    "duration": 18.5,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "sami",
+    "name": "سامي ديولي",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "006",
+    "duration": 26.6,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "omar",
+    "name": "عمر كمال",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "007",
+    "duration": 23.0,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "rajab",
+    "name": "حسين رجب",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "016",
+    "duration": 18.7,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "afifi",
+    "name": "حسين عفيفي",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "017",
+    "duration": 28.9,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "bukhari",
+    "name": "عصام بخاري",
+    "source": "https://archive.org/details/720-p-hd_20260724",
+    "file": "أذان عصام بخاري",
+    "duration": 16.2,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "qazzaz",
+    "name": "ناجي قزاز",
+    "source": "https://archive.org/details/AdhaN_M_up-by-muslem",
+    "file": "046",
+    "duration": 25.9,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "abdulbasit",
+    "name": "عبد الباسط عبد الصمد",
+    "source": "https://archive.org/details/Athan_Mawsoa_mp3",
+    "file": "025",
+    "duration": 25.9,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "husary",
+    "name": "محمود خليل الحصري",
+    "source": "https://archive.org/details/Athan_Mawsoa_mp3",
+    "file": "028",
+    "duration": 12.3,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "rifat",
+    "name": "محمد رفعت",
+    "source": "https://archive.org/details/Athan_Mawsoa_mp3",
+    "file": "026",
+    "duration": 24.4,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "mustafa_i",
+    "name": "مصطفى إسماعيل",
+    "source": "https://archive.org/details/Athan_Mawsoa_mp3",
+    "file": "148",
+    "duration": 21.2,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "minshawi",
+    "name": "محمد صديق المنشاوي",
+    "source": "https://archive.org/details/720-p-hd_20260724",
+    "file": "أذان المنشاوي",
+    "duration": 28.3,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "toubar",
+    "name": "نصر الدين طوبار",
+    "source": "https://archive.org/details/720-p-hd_20260724",
+    "file": "أذان نادر خاشع بصوت كروان",
+    "duration": 21.5,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "qatami",
+    "name": "ناصر القطامي",
+    "source": "https://archive.org/details/Athan_Mawsoa_mp3",
+    "file": "120",
+    "duration": 22.0,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "dosari",
+    "name": "ياسر الدوسري",
+    "source": "https://archive.org/details/Athan_Mawsoa_mp3",
+    "file": "084",
+    "duration": 22.0,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "yamani",
+    "name": "وديع اليمني",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "002",
+    "duration": 15.3,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "zamil",
+    "name": "ماجد الزامل",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "013",
+    "duration": 24.8,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
+  },
+  {
+    "id": "luhaidan",
+    "name": "محمد اللحيدان",
+    "source": "https://archive.org/details/Nida2at_Al_Ma2adhin_up-by-muslem",
+    "file": "011",
+    "duration": 26.1,
+    "type": "مقتطف تكبيرات الأذان؛ ليس الأذان كاملًا",
+    "rights": "unknown"
   }
 ]

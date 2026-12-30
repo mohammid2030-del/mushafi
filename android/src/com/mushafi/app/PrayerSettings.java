@@ -7,7 +7,11 @@ import java.util.*;
 public final class PrayerSettings {
  public static final String[] KEYS={"fajr","dhuhr","asr","maghrib","isha"};
  public static final String[] NAMES={"الفجر","الظهر","العصر","المغرب","العشاء"};
- public static final String[] VOICES={"afasy","nafees","mansour","mustafa","announce","silent"};
+ /** Same list as prayer-times.js and PrayerEngine.swift; every voice but the last two has res/raw/adhan_<voice>.mp3. */
+ public static final String[] VOICES={"afasy","nafees","mansour","mustafa","mulla","hadrawi","raml","majed","naif","hassan","najdi","bukhari","omar","sami","rajab","afifi","qazzaz","abdulbasit","husary","minshawi","toubar","rifat","mustafa_i","qatami","dosari","yamani","zamil","luhaidan","ghazi","announce","silent"};
+ static final String[] VOICE_NAMES={"مشاري العفاسي","أحمد النفيس","منصور الزهراني","مصطفى أوزجان","علي أحمد ملا","فاروق حضراوي","محمد خليل رمل","ماجد العباس","نايف فيده","حسان زبيدي","كامل نجدي","عصام بخاري","عمر كمال","سامي ديولي","حسين رجب","حسين عفيفي","ناجي قزاز","عبد الباسط عبد الصمد","محمود خليل الحصري","محمد صديق المنشاوي","نصر الدين طوبار","محمد رفعت","مصطفى إسماعيل","ناصر القطامي","ياسر الدوسري","وديع اليمني","ماجد الزامل","محمد اللحيدان","غازي السعدون","تنبيه بدخول الوقت","صامت"};
+ /** The voices of versions up to 3.1.75, whose notification categories stay in the system settings. */
+ static final List<String> FIRST_VOICES=Arrays.asList("afasy","nafees","mansour","mustafa","announce","silent");
  public static final String[] METHODS={"AUTO","UMM_AL_QURA","MUSLIM_WORLD_LEAGUE","EGYPTIAN","KARACHI","DUBAI","KUWAIT","QATAR","SINGAPORE","NORTH_AMERICA"};
  public JSONObject json;
  public PrayerSettings(JSONObject input) throws JSONException {

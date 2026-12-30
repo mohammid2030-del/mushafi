@@ -10,3 +10,18 @@ Photos from Wikimedia Commons. Only the background was removed and the frame cro
 | 2112 Muhammad Siddiq Al-Minshawi | muhammad-alminshawi.png | File:Al-Minshawi 1954.jpg (Radio Magazine, 12 June 1954) | unknown | Public domain |
 
 Supplied by the app owner, background removed and cropped only: 2217 bandar-baleela, 2062 abdullah-aljuhany, 2086 nasser-alqatami, 2012 idris-abkar, 2058 abdullah-albuayjan, 2219 wadee-alyamani, 2107 muhammad-alluhaidan, 2069 abdulmohsen-alobaikan, 2139 majed-alzamil, 2072 abdulwali-alarkani. Reader 2183 (Hasan Al-Daghriri) has no photo and shows the empty profile picture `reader-placeholder.png`. Background removal: BiRefNet lite (MIT), run locally.
+
+## Muezzins
+
+Files in `images/muezzin/`. Only the background was removed and the frame cropped; faces are untouched. Shown in the app under «مصادر الصور» in the muezzin picker.
+
+| File | Source | Licence |
+|---|---|---|
+| mulla.webp | Wikimedia Commons | CC0 |
+| mustafa_i.webp | Wikimedia Commons | CC BY 4.0 |
+| toubar.webp, rifat.webp | Wikimedia Commons | Public domain |
+| place-aqsa.jpg | Wikimedia Commons, Godot13 | CC BY-SA 4.0 |
+| place-egypt.jpg | Wikimedia Commons, «Al-Rifa'i & Sultan Hassan Mosques.jpg», Hesham Ebaid | CC0 |
+| place-qurra.jpg | Wikimedia Commons, Zairon (Kuwait City Grand Mosque mihrab) | CC BY 4.0 |
+
+**Rights not cleared — permission or a replacement is needed before any release:** hadrawi, hassan (makkawi.info), majed (almowaten.net), naif, afifi (okaz.com.sa), najdi (albayan.ae), bukhari, sami (asdaa-alsaa.com), rajab (smeem.sa), qazzaz (aljazeera.net), mansour (tvquran.com), mustafa (haberler.com). The rights of the new recordings are unknown too (`docs/sources/prayer-audio-sources.json`). No photo: raml, omar, ghazi.

@@ -95,19 +95,11 @@ body.dark .ms2-bell{background:var(--gs);color:#1a140c}
 .ms2-warns p{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:16px;background:rgba(214,120,70,.1);color:#b4602f;font-size:12px;line-height:1.7}
 body.dark .ms2-warns p{color:#eaa07a}
 .ms2-hero+.ms2-card,.ms2-warns+.ms2-card{margin-top:10px}
-.ms2-voices{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x proximity}
-.ms2-voices::-webkit-scrollbar{display:none}
-.ms2-vc{all:unset;box-sizing:border-box;width:106px;flex:none;padding:12px 8px 10px;border-radius:20px;background:var(--card);border:1px solid var(--ln);text-align:center;position:relative;cursor:pointer;scroll-snap-align:start;transition:border-color .25s,box-shadow .25s,transform .15s}
-.ms2-vc:active{transform:scale(.97)}
-.ms2-vc img,.ms2-vc .ms2-av{width:54px;height:54px;border-radius:50%;object-fit:cover;display:grid;place-items:center;margin:0 auto;background:var(--chip);color:var(--g2);font-weight:800;font-size:19px}
-.ms2-vc b{display:block;font-size:12px;margin-top:8px;line-height:1.5;color:var(--ink);min-height:36px}
-.ms2-vc.on{border-color:var(--g);box-shadow:0 0 0 3px rgba(180,138,69,.15)}
-.ms2-vc.on img,.ms2-vc.on .ms2-av{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--g)}
-.ms2-eq{display:flex;gap:2px;justify-content:center;align-items:flex-end;height:12px;opacity:0;transition:opacity .3s}
-.ms2-eq i{width:3px;border-radius:2px;background:var(--g);height:4px;animation:ms2Eq .9s ease-in-out infinite alternate}
-.ms2-eq i:nth-child(2){animation-delay:.15s}.ms2-eq i:nth-child(3){animation-delay:.3s}.ms2-eq i:nth-child(4){animation-delay:.45s}.ms2-eq i:nth-child(5){animation-delay:.6s}
-@keyframes ms2Eq{to{height:12px}}
-.ms2-vc.on .ms2-eq{opacity:1}
+.ms2-card.ms2-mz{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px;border-radius:22px;background:var(--card);border:1px solid var(--ln);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ms2-mz .mz-avatar{width:54px;height:54px;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--g)}
+.ms2-mz b{display:block;color:var(--ink);font-size:15.5px;line-height:1.5}.ms2-mz small{display:block;color:var(--g);font-size:12.5px;font-weight:600}
+.ms2-mz>.ms2-i{transform:rotate(90deg);color:var(--g);flex:none}html[dir=ltr] .ms2-mz>.ms2-i{transform:rotate(-90deg)}
+.ms2-mz:focus-visible{outline:3px solid var(--g);outline-offset:3px}
 .ms2-pair{display:flex;gap:10px}
 .ms2-pair .ms2-btn{min-height:46px;margin-top:6px;font-size:13.5px}
 .ms2-pr{display:flex;align-items:center;gap:8px;padding:11px 12px 11px 10px}

@@ -11,7 +11,13 @@ enum PrayerError: Error { case invalid(String) }
 struct PrayerSettings {
     static let keys = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
     static let names = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]
-    static let voices = ["afasy", "nafees", "mansour", "mustafa", "announce", "silent"]
+    /// Same list as prayer-times.js and PrayerSettings.java; every voice but the last two has Resources/Sounds/adhan_<voice>.caf.
+    static let voices = [
+        "afasy", "nafees", "mansour", "mustafa", "mulla", "hadrawi", "raml", "majed",
+        "naif", "hassan", "najdi", "bukhari", "omar", "sami", "rajab", "afifi",
+        "qazzaz", "abdulbasit", "husary", "minshawi", "toubar", "rifat", "mustafa_i", "qatami",
+        "dosari", "yamani", "zamil", "luhaidan", "ghazi", "announce", "silent"
+    ]
     static let methods = ["AUTO", "UMM_AL_QURA", "MUSLIM_WORLD_LEAGUE", "EGYPTIAN", "KARACHI", "DUBAI", "KUWAIT", "QATAR", "SINGAPORE", "NORTH_AMERICA"]
 
     private(set) var json: [String: Any]

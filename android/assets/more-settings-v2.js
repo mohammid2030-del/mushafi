@@ -62,7 +62,6 @@
 
   /* ───── إعدادات الصلاة والإقامة ───── */
   const TABS = [['alerts', 'التنبيهات', 'bell'], ['iqama', 'الإقامة', 'clock'], ['location', 'حساب المواقيت', 'globe']];
-  const VOICE_IMG = { afasy: 'mishary-alafasy', nafees: 'ahmad-alnafees' };
   const todayTimes = data => { const d = data?.days?.[1] || data?.days?.[0]; const z = data?.settings?.timezone; return k => (d && Number.isFinite(d[k])) ? W(prayerClock(d[k], z)) : ''; };
   let stpTimer = 0;
   function bindSteppers(root, specs) {
@@ -80,8 +79,6 @@
   function alertsTab(box, data) {
     const s = data.settings, st = data.status || {}, t = todayTimes(data), canSilent = !!window.AndroidReader?.setAdhanOnSilent;
     const kinds = typeof dailyKindsHere === 'function' ? dailyKindsHere() : [], kv = safe(() => dailyKinds()) || {};
-    const voices = Object.entries(typeof prayerVoices !== 'undefined' ? prayerVoices : {});
-    const av = k => VOICE_IMG[k] ? `<img src="images/${VOICE_IMG[k]}.png" alt="" decoding="async">` : `<span class="ms2-av">${k === 'silent' ? ic('mute', 22) : k === 'announce' ? ic('bell', 22) : E((prayerVoices[k] || '؟').trim()[0])}</span>`;
     const chip = (k, f, label) => `<button type="button" class="${s.prayers[k][f] ? 'on' : ''}" data-pf="${k}:${f}" aria-pressed="${!!s.prayers[k][f]}">${label}</button>`;
     const warn = [];
     if (!s.confirmed) warn.push('اسمح بالموقع ليتحدد مكانك تلقائياً قبل تفعيل التنبيهات.');
@@ -94,7 +91,7 @@
       ${warn.length ? `<div class="ms2-warns">${warn.map(w => `<p>${ic('info', 16)}<span>${E(w)}</span></p>`).join('')}</div>` : ''}
       ${canSilent ? `<div class="ms2-card"><div class="ms2-row"><span class="ms2-ic">${dic('moon')}</span><div class="ms2-f1"><b>تشغيل الأذان أثناء الصامت</b><small>يستخدم مستوى صوت المنبّه، ويحترم عدم الإزعاج. خاص بهذا الجهاز.</small></div>${sw('ms2-silent', !!st.adhanOnSilent, 'تشغيل الأذان أثناء الصامت')}</div></div>` : ''}
       <div class="ms2-sec">صوت الأذان <span>مقتطف قصير · دون إنترنت</span></div>
-      <div class="ms2-voices" role="radiogroup" aria-label="صوت الأذان">${voices.map(([k, n]) => `<button type="button" class="ms2-vc${s.voice === k ? ' on' : ''}" data-voice="${k}" role="radio" aria-checked="${s.voice === k}">${av(k)}<b>${E(n)}</b><span class="ms2-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`).join('')}</div>
+      <button type="button" class="ms2-card ms2-mz" onclick="openMuezzinSheet()">${muezzinAvatar(s.voice)}<span class="ms2-f1"><b>${E(prayerVoices[s.voice] || '')}</b><small>تغيير المؤذن</small></span>${ic('down', 18)}</button>
       <div class="ms2-pair"><button type="button" class="ms2-btn ghost" id="ms2-preview">${ic('play', 16)}معاينة الصوت</button><button type="button" class="ms2-btn ghost" id="ms2-stop">${ic('stop', 14)}إيقاف</button></div>
       <div class="ms2-sec">لكل صلاة <span>أذان · قبل الإقامة · الإقامة</span></div>
       <div class="ms2-card">${prayerKeys.map(k => `<div class="ms2-pr"><span class="ms2-pn"><b>${prayerNames[k]}</b><small class="ms2-n">${t(k)}</small></span><div class="ms2-tg">${chip(k, 'adhan', 'أذان')}${chip(k, 'reminder', 'قبل الإقامة')}${chip(k, 'atIqama', 'الإقامة')}</div></div>`).join('')}</div>
@@ -110,11 +107,6 @@
       <button type="button" class="ms2-btn" id="ms2-test">${ic('bell', 18)}تجربة تنبيه بالصوت المختار</button>`;
     bindSwitch('ms2-enabled', (v, el) => { const x = copyPrayerSettings(); if (!x.confirmed && v) { el.setAttribute('aria-checked', 'false'); showSmallNotice(uiTranslate('أكد موقعك أولًا')); renderPrayerSettings('location'); return; } x.enabled = v; if (savePrayerConfig(x)) prayerQuietRender('alerts'); });
     bindSwitch('ms2-silent', (v, el) => { if (safe(() => setPrayerSilentPreference(v, null))) prayerQuietRender('alerts', true); else el.setAttribute('aria-checked', String(!v)); });
-    box.querySelectorAll('[data-voice]').forEach(b => b.onclick = () => {
-      window.AndroidReader?.stopPrayerVoice?.(); const x = copyPrayerSettings(); x.voice = b.dataset.voice; haptic();
-      if (!savePrayerConfig(x)) return; box.querySelectorAll('[data-voice]').forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-checked', c === b); });
-      if (x.voice !== 'silent') safe(() => window.AndroidReader?.previewPrayerVoice?.(x.voice));
-    });
     box.querySelector('#ms2-preview').onclick = () => { if (window.AndroidReader?.previewPrayerVoice) AndroidReader.previewPrayerVoice(readPrayerData().settings.voice); else showSmallNotice(uiTranslate('المعاينة غير متاحة على هذا الجهاز')); };
     box.querySelector('#ms2-stop').onclick = () => window.AndroidReader?.stopPrayerVoice?.();
     box.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { const [k, f] = b.dataset.pf.split(':'), x = copyPrayerSettings(); x.prayers[k][f] = !x.prayers[k][f]; haptic(); if (savePrayerConfig(x)) { b.classList.toggle('on', x.prayers[k][f]); b.setAttribute('aria-pressed', x.prayers[k][f]); } });
