@@ -1,7 +1,7 @@
 /* «الجديد في مصحفي»: after an update, one swipe through what changed, each card tried in place.
    Loaded only when it is about to be shown (MushafiData 'whatsNew'); app-cards.js decides when that is, and «المزيد» opens
    it again. For the next release: change WHATS_NEW in app-cards.js and the cards below.
-   Trying is free: only «اختيار», «اعتمد هذه المدينة» and «استخدم هذه اللغة» change a setting. The reciters are heard here
+   Trying is free: only «اختيار» of a muezzin changes a setting; city and language are shown, with the way to them in the settings. The reciters are heard here
    (Al-Fatihah alone) and nothing about them is kept: the Player stays as the person left it. */
 (function () {
 'use strict';
@@ -56,18 +56,21 @@ const FIXES = [
   ['voice', 'تصحيح تسجيل', 'أذان منصور الزهراني أصبح بصوته بعد أن كان بتسجيل قارئ آخر.']];
 
 const media = new Audio(); media.preload = 'none';
-let turnTimer = 0, touching = false;
-let root = null, deck, slides, at = -1, seen = null, opener = null, applying = false, mzStart = 0, mzTimer = 0, frame = 0;
+let turnTimer = 0, demoTimer = 0, touching = false;
+let root = null, deck, slides, at = -1, seen = null, opener = null, mzStart = 0, mzTimer = 0, frame = 0;
 let S = {};   // what is being tried; nothing here is saved
 const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)];
 
-function open(onSeen, slide = 0) {
-  root?.remove(); seen = onSeen || null; at = -1;
-  if (!slide) opener = document.activeElement;
+function open(onSeen) {
+  root?.remove(); seen = onSeen || null; at = -1; touching = false;
+  opener = document.activeElement;
   const voice = readPrayerData().settings?.voice || 'afasy';
   S = { place: 0, mz: voice, mine: voice, mzOn: false, reader: 0, kahf: 5, city: null, lang: Math.max(0, LANGS.findIndex(l => l[0] === uiLocale())) };
   root = document.createElement('div'); root.className = 'wn'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الجديد في مصحفي'); root.tabIndex = -1;
   const head = (k, h, p) => `<div class="wn-hd">${icon(k)}<div><h2>${h}</h2><p>${p}</p></div></div>`;
+  const byHand = !!safe(() => automaticLocationState())?.manual;   // the city was picked by the person, not found by the phone
+  // Where the person changes it, in the app's own words for each step.
+  const way = (...steps) => `<div class="wn-box wn-way"><b>غيّرها متى شئت من الإعدادات</b><p>${['المزيد', ...steps].map(x => `<span>${x}</span>`).join('<i aria-hidden="true"></i>')}</p></div>`;
   root.innerHTML = `<div class="wn-in"><svg width="0" height="0" class="wn-defs" aria-hidden="true"><linearGradient id="wnGold" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#e8cc8e"/><stop offset="1" stop-color="#a97c37"/></linearGradient></svg>
 <header><div class="wn-bars"></div><button type="button" class="wn-skip">تخطي</button></header>
 <div class="wn-deck" tabindex="0" role="group" aria-label="الجديد في مصحفي">
@@ -79,16 +82,16 @@ function open(onSeen, slide = 0) {
 <section aria-label="يوم الجمعة">${head('friday', 'جمعتك، ذكر وطمأنينة', 'بطاقة تظهر لك كل جمعة من الفجر إلى المغرب.')}<div class="wn-box wn-kahf"><div class="wn-ring"><svg viewBox="0 0 120 120" aria-hidden="true">${ringArt()}</svg><b data-no-translate><span></span><small></small></b></div><div class="wn-grow"><b>سورة الكهف</b><small data-kt></small><button type="button" data-kahf></button></div></div>
 <div class="wn-box">${SUNAN.map(x => `<button type="button" class="wn-ck" role="checkbox" aria-checked="${x[0] === 'drop'}">${icon(x[0], 'wn-s')}<span class="wn-grow">${x[1]}</span><i>${TICK}</i></button>`).join('')}</div><small class="wn-note">للتجربة فقط، ولا يُحفظ منها شيء.</small></section>
 <section aria-label="اختر مدينتك">${head('pin', 'اختر مدينتك بنفسك', 'المواقيت والقبلة دون مشاركة موقعك.')}<div class="wn-sky"><svg viewBox="0 0 392 190" preserveAspectRatio="none" aria-hidden="true"></svg><p data-no-translate><span dir="auto"></span><small></small></p></div><div class="wn-times" data-no-translate></div>
-<input type="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="ابحث باسم المدينة أو الدولة" aria-label="ابحث باسم المدينة أو الدولة"><div class="wn-cities" data-no-translate></div><button type="button" class="wn-use" data-city hidden>اعتمد هذه المدينة</button></section>
-<section aria-label="اللغة">${head('lang', 'مصحفي بلغتك', 'ترجمة أوضح وأشمل في سبع لغات. اضغط لغة وشاهد.')}<div class="wn-demo" data-no-translate></div><div class="wn-langs" data-no-translate>${LANGS.map((l, i) => `<button type="button" lang="${l[0]}" data-lang="${i}">${l[1]}</button>`).join('')}</div><button type="button" class="wn-use" data-uselang hidden>استخدم هذه اللغة</button></section>
+<div class="wn-chips" aria-hidden="true" data-no-translate></div>${way('الصلاة والأذان', 'حساب المواقيت', byHand ? 'المدينة المختارة' : 'اختيار المدينة يدويًا')}${byHand ? '' : '<small class="wn-note">إذا كان تحديد الموقع مفعّلًا عندك، فإنه يبقى كما هو.</small>'}</section>
+<section aria-label="اللغة">${head('lang', 'مصحفي بلغتك', 'ترجمة أوضح وأشمل في سبع لغات.')}<div class="wn-demo" data-no-translate></div><div class="wn-langs" aria-hidden="true" data-no-translate>${LANGS.map(l => `<span lang="${l[0]}">${l[1]}</span>`).join('')}</div>${way('اللغة')}</section>
 <section aria-label="وأصلحنا أيضًا">${head('seal', 'وأصلحنا أيضًا', 'اضغط على الأيقونات لترى حركتها.')}<ul class="wn-fx">${FIXES.filter(x => !x[3] || safe(x[3])).map(x => `<li>${icon(x[0], 'wn-s')}<div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('')}</ul></section>
 </div><footer><button type="button" class="wn-go"></button></footer></div>`;
   document.body.append(root); deck = $('.wn-deck'); slides = [...deck.children];
   $('.wn-bars').innerHTML = slides.map((s, i) => `<button type="button" data-go="${i}" aria-label="${s.getAttribute('aria-label')}"><i></i></button>`).join('');
   bind(); setPlace(Math.max(0, MUEZZIN_PLACES.findIndex(p => p[3].includes(voice)))); setReader(0);
   // The reciters’ list comes a moment after start-up, perhaps after this opened by itself.
-  const box = root; surahReady.then(() => surahMoreReady).catch(() => { }).then(() => { if (root === box && $$('.wn-thumbs button').length !== readers().length) { $('.wn-thumbs').textContent = ''; setReader(0) } }); setKahf(); setLang(S.lang); safe(() => setCity(null)); cities('');
-  uiLocalize(root); if (slide) go(slide, false); turned(); new ResizeObserver(fit).observe(deck);
+  const box = root; surahReady.then(() => surahMoreReady).catch(() => { }).then(() => { if (root === box && $$('.wn-thumbs button').length !== readers().length) { $('.wn-thumbs').textContent = ''; setReader(0) } }); setKahf(); setLang(S.lang); cities();
+  uiLocalize(root); turned(); new ResizeObserver(fit).observe(deck);
   root.focus({ preventScroll: true });
 }
 
@@ -101,7 +104,7 @@ function turned() {
   const i = Math.max(0, Math.min(slides.length - 1, Math.round(Math.abs(deck.scrollLeft) / (deck.clientWidth || 1))));
   if (i === at) return;
   if (at >= 0) looked();
-  at = i; hush(); turnReader(); if (i === 1) showMine(); const last = i === slides.length - 1;
+  at = i; hush(); turnReader(); turnDemo(); if (i === 1) showMine(); const last = i === slides.length - 1;
   $$('.wn-bars button').forEach((b, j) => { b.classList.toggle('on', j <= i); j === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current') });
   slides.forEach((s, j) => { s.inert = j !== i });
   root.classList.toggle('wn-over', i < 2); $('.wn-skip').hidden = last;
@@ -112,11 +115,11 @@ function turned() {
 const looked = () => { if (seen) { seen(); seen = null } };
 function close() {
   if (!root) return false;
-  const w = root; hush(); clearTimeout(turnTimer); looked(); root = null; w.classList.add('wn-out'); setTimeout(() => w.remove(), calm() ? 0 : 260);
+  const w = root; hush(); clearTimeout(turnTimer); clearTimeout(demoTimer); looked(); root = null; w.classList.add('wn-out'); setTimeout(() => w.remove(), calm() ? 0 : 260);
   if (opener?.isConnected) opener.focus({ preventScroll: true }); opener = null; return true;
 }
-/** Another screen takes over: leave at once, unless the change comes from here (a new city or language redraws the page). */
-function leave() { if (!root || applying) return; hush(); clearTimeout(turnTimer); root.remove(); root = null }
+/** Another screen takes over: leave at once. */
+function leave() { if (!root) return; hush(); clearTimeout(turnTimer); clearTimeout(demoTimer); root.remove(); root = null }
 
 /* ------------------------------------------------ sound: the clips of the phone, and one surah from the network */
 function hush() {
@@ -161,7 +164,7 @@ const failed = () => { if (!S.reading) return; S.reading = false; if (root) { so
 media.addEventListener('ended', () => { S.reading = false; if (root) { sound(); turnReader() } });
 media.addEventListener('pause', () => { if (S.reading && !media.ended && !media.error) { S.reading = false; if (root) { sound(); turnReader() } } });
 media.addEventListener('error', failed);
-document.addEventListener('visibilitychange', () => { if (!root) return; if (document.hidden) hush(); turnReader() });
+document.addEventListener('visibilitychange', () => { if (!root) return; if (document.hidden) hush(); turnReader(); turnDemo() });
 
 /* ------------------------------------------------ muezzins */
 function setPlace(i) {
@@ -228,32 +231,40 @@ function setCity(row) {
   const rtl = sign() < 0, X = v => rtl ? 392 - v / 1440 * 392 : v / 1440 * 392, rise = minute(day.sunrise), set = minute(day.maghrib), mid = (rise + set) / 2, half = Math.max(1, (set - rise) / 2), Y = v => 150 - 78 * (1 - ((v - mid) / half) ** 2), pts = [], n = minute(now);
   for (let v = 0; v <= 1440; v += 20) pts.push(X(v).toFixed(1) + ' ' + Math.min(230, Y(v)).toFixed(1));
   $('.wn-sky svg').innerHTML = `<path d="M${pts.join('L')}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 5"/>${PRAYERS.map(k => { const v = minute(day[k]); return `<circle cx="${X(v).toFixed(1)}" cy="${Math.min(170, Y(v)).toFixed(1)}" r="4" fill="#fff"/>` }).join('')}${Y(n) < 150 ? `<circle cx="${X(n).toFixed(1)}" cy="${Y(n).toFixed(1)}" r="22" fill="#ffdf9b" opacity=".3"/><circle cx="${X(n).toFixed(1)}" cy="${Y(n).toFixed(1)}" r="12" fill="#ffe7ae"/>` : ''}<path fill="#1b1720" d="M0 190v-32c60-12 90 4 150 2 14-1 20-1 26-2v-14h5v-10c0-9 8-14 15-19 7 5 15 10 15 19v10h5v14c50 6 110-10 176 0v32zM228 160v-46l4-9 4 9v46zM156 160v-46l4-9 4 9v46z"/>`;
-  $('[data-city]').hidden = !row; $$('.wn-cities button').forEach(b => b.setAttribute('aria-pressed', b.row === row));
+  $$('.wn-chips span').forEach(b => b.classList.toggle('on', b.row === row));
+  for (const e of [$('.wn-sky p'), $('.wn-times')]) { e.classList.remove('new'); void e.offsetWidth; e.classList.add('new') }
 }
 const clock = (t, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: uiLocale() !== 'ru' }).format(new Date(t)).replace(/\s*[AP]M/i, '');
-function cities(text) {
+// Cities seen one after another with their own times: the person's own first, if known. Nothing here is chosen or kept.
+const SAMPLES = ['مكة المكرمة', 'المدينة المنورة', 'القاهرة', 'إسطنبول', 'لندن', 'جاكرتا'];
+function cities() {
   MushafiData.load('cities').then(() => {
-    if (!root) return; const box = $('.wn-cities'), found = cityPlaces.search(text, 8); box.textContent = '';
-    if (!found.length) { const p = document.createElement('small'); p.textContent = uiTranslate('لا توجد مدينة بهذا الاسم. جرّب كتابة أخرى أو أقرب مدينة كبيرة.'); box.append(p) }
-    for (const row of found) { const b = document.createElement('button'); b.type = 'button'; b.row = row; b.dir = 'auto'; b.textContent = cityPlaces.name(row); if ((text || '').trim()) { const r = document.createElement('small'); r.textContent = cityPlaces.region(row); b.append(r) } b.setAttribute('aria-pressed', row === S.city); box.append(b) }
+    if (!root) return;
+    const base = readPrayerData().settings, mine = base.confirmed && base.city ? base.city : '', own = mine && cityPlaces.search(mine, 1)[0];
+    const rows = SAMPLES.map(n => cityPlaces.search(n, 1)[0]).filter(r => r && (!own || cityPlaces.name(r) !== cityPlaces.name(own)));
+    S.cities = mine ? [null, ...rows] : rows;
+    $('.wn-chips').replaceChildren(...S.cities.map(row => { const b = document.createElement('span'); b.row = row; b.dir = 'auto'; b.textContent = row ? cityPlaces.name(row) : uiTranslate(mine); return b }));
+    safe(() => setCity(S.cities[0])); turnDemo();
   }).catch(() => { });
 }
-function useCity() { if (!S.city) return; applying = true; const ok = safe(() => cityPlaces.choose(S.city)); applying = false; if (ok === false) return; haptic(3); const b = $('[data-city]'); b.hidden = true; root.focus({ preventScroll: true }) }
+/** The city and language cards show one after another by themselves; a finger on the card holds them. */
+const CITY_TURN = 4000, LANG_TURN = 3000;
+function turnDemo() {
+  clearTimeout(demoTimer); if (!root || (at !== 4 && at !== 5) || touching || document.hidden) return;
+  demoTimer = setTimeout(() => {
+    if (at === 5) setLang((S.lang + 1) % LANGS.length);
+    else if (S.cities?.length) safe(() => setCity(S.cities[(S.cities.indexOf(S.city) + 1) % S.cities.length]));
+    turnDemo();
+  }, at === 5 ? LANG_TURN : CITY_TURN);
+}
 
 /* ------------------------------------------------ languages */
 function setLang(i) {
   S.lang = i; const l = LANGS[i], w = l[2].split('|'), d = $('.wn-demo'), data = readPrayerData(), day = data.days?.[1];
   d.lang = l[0]; d.dir = /ar|ur/.test(l[0]) ? 'rtl' : 'ltr'; d.classList.remove('new'); void d.offsetWidth; d.classList.add('new');
   d.innerHTML = `<strong>${w[10]}</strong>${day ? `<ul>${PRAYERS.map((k, j) => `<li>${w[5 + j]}<b>${clock(day[k], data.settings.timezone)}</b></li>`).join('')}</ul>` : ''}<p>${w.slice(0, 5).map(x => `<span>${x}</span>`).join('')}</p>`;
-  $$('[data-lang]').forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('[data-uselang]').hidden = l[0] === uiLocale();
+  $$('.wn-langs span').forEach((b, j) => b.classList.toggle('on', j === i));
 }
-async function useLang() {
-  const b = $('[data-uselang]'), code = LANGS[S.lang][0], keep = at, onSeen = seen; if (b.disabled) return; b.disabled = true; applying = true;
-  try { await uiSetLanguage(code); safe(() => { if (view === 'home') home(); else if (view === 'more') moreHome() }); if (root) { open(onSeen, keep); haptic(3) } }
-  catch (e) { b.disabled = false; showSmallNotice('تعذر تغيير اللغة الآن') }
-  applying = false;
-}
-
 /* ------------------------------------------------ taps */
 function bind() {
   deck.addEventListener('scroll', turned, { passive: true });
@@ -261,7 +272,7 @@ function bind() {
   $('.wn-bars').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go) };
   root.onkeydown = e => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); return }
-    if (e.key === 'Tab') { const f = [...root.querySelectorAll('button,input,.wn-deck')].filter(x => !x.hidden && !x.disabled && x.tabIndex >= 0 && !x.closest('[inert]')), a = document.activeElement; if (e.shiftKey ? a === f[0] || a === root : a === f.at(-1)) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus() } return }
+    if (e.key === 'Tab') { const f = [...root.querySelectorAll('button,.wn-deck')].filter(x => !x.hidden && !x.disabled && x.tabIndex >= 0 && !x.closest('[inert]')), a = document.activeElement; if (e.shiftKey ? a === f[0] || a === root : a === f.at(-1)) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus() } return }
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key] * sign(); if (!step) return;
     if (e.target === deck || e.target === root) { e.preventDefault(); go(at + step) }
     else if (e.target.dataset.place) { e.preventDefault(); const i = Math.max(0, Math.min(MUEZZIN_PLACES.length - 1, S.place + step)); setPlace(i); $$('[data-place]')[i].focus() }
@@ -270,13 +281,10 @@ function bind() {
   on('.wn-tabs', b => setPlace(+b.dataset.place));
   on('.wn-faces', b => playMuezzin(b.dataset.mz)); on('[data-mzplay]', () => playMuezzin(S.mz)); on('[data-mzpick]', chooseMuezzinHere);
   on('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); on('[data-rplay]', playReader);
-  slides[2].addEventListener('pointerdown', () => { touching = true; turnReader() });
-  for (const end of ['pointerup', 'pointercancel']) slides[2].addEventListener(end, () => { touching = false; turnReader() });
+  for (const i of [2, 4, 5]) slides[i].addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
+  for (const end of ['pointerup', 'pointercancel']) root.addEventListener(end, () => { if (touching) { touching = false; turnReader(); turnDemo() } });
   on('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
   root.querySelectorAll('.wn-ck').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); haptic(0) });
-  let timer = 0; $('input').oninput = e => { const v = e.target.value; clearTimeout(timer); timer = setTimeout(() => { if (root) cities(v) }, 120) };
-  on('.wn-cities', b => { if (b.row) { safe(() => setCity(b.row)); document.activeElement?.blur?.() } }); on('[data-city]', useCity);
-  on('.wn-langs', b => setLang(+b.dataset.lang)); on('[data-uselang]', useLang);
   root.addEventListener('click', e => { const i = e.target.closest('.wn-ic,.wn-logo') || e.target.closest('.wn-ck,.wn-tabs button,.wn-fx li')?.querySelector('.wn-ic'); if (i) { i.classList.add('wn-tap'); play(i) } });
 }
 window.whatsNew = { open, close, leave, langs: LANGS };
