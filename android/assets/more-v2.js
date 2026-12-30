@@ -103,7 +103,7 @@
     const social = typeof SOCIAL === 'object';
     const { w, k, sb } = day();
     const kp = k ? Math.floor(k.total / 604 * 100) : 0;
-    const RA = {'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
+    const RA = {'الجديد في مصحفي': 'news', 'الصلاة والأذان': 'mosque', 'اللغة': 'globe', 'راحة القراءة': 'eye', 'ويدجت الشاشة الرئيسية': 'grid', 'تعرّف على مصحفي': 'info', 'جولة في الرئيسية': 'star', 'الخصوصية': 'lock', 'مصدر الطقس': 'cloudSun', 'رسالة من المطوّر': 'letter', 'تواصل مع المطوّر': 'feedback'};
     const row = (ic, t, action, tail = '', cls = '') => `<button class="mo-row ${cls}" type="button" onclick="${action}"><span class="mo-ic">${safe(() => hxSvg(RA[t] || ic)) || I(ic)}</span><b>${t}</b>${tail}<span class="mo-chev">${I('chevron')}</span></button>`;
     const A = fn => safe(fn) || '';
     const ART = {book: () => A(() => hxKhatmaArt()), chart: () => A(() => hxWardArt(w.goal ? Math.min(1, w.today / w.goal) : 0)), beads: () => A(() => hxSebhaArt(sb)), trophy: () => A(() => hxCupArt()), sunrise: () => A(() => hxFajrArt()), plane: () => A(() => hxPlaneArt()), moonStar: () => A(() => hxCrescentArt()), mic: () => A(() => hxDrawn('mic'))};
@@ -148,7 +148,7 @@
         <button class="mo-share-go" type="button" onclick="socialShareApp()">${I('share')} شارك التطبيق</button>
         <div class="mo-soc"><button type="button" onclick="socialOpen('tiktok')">${I('tiktok')}<bdi>${SOCIAL.tiktok.handle}</bdi></button><button type="button" onclick="socialOpen('x')">${I('xlogo')}<bdi>${SOCIAL.x.handle}</bdi></button>${canRate ? `<button type="button" onclick="rateOpenCard()">${I('star')}قيّم مصحفي</button>` : ''}</div></section>` : ''}
       <h2 class="mo-h">${I('info')}عن مصحفي</h2>
-      <div class="mo-group">${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
+      <div class="mo-group">${typeof openWhatsNew === 'function' ? row('star', 'الجديد في مصحفي', 'openWhatsNew()') : ''}${row('info', 'تعرّف على مصحفي', 'previewMushafiWelcome()')}${row('star', 'جولة في الرئيسية', 'replayHomeTour()')}${row('eye', 'الخصوصية', 'about()')}${row('sun', 'مصدر الطقس', 'openWeatherCredits()')}</div>
       <h2 class="mo-h">${I('letter')}المطوّر</h2>
       <div class="mo-group">${typeof devNoteOpen === 'function' ? row('letter', 'رسالة من المطوّر', 'devNoteOpen()') : ''}${row('scroll', 'تواصل مع المطوّر', 'openFeedback()')}</div>
       ${moInternal() ? `<h2 class="mo-h">${I('star')}تجربة داخلية</h2>

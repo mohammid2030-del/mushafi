@@ -11,7 +11,9 @@ const MushafiData = (() => {
     // التفسير الميسر (مجمع الملك فهد), 6236 entries keyed "surah:ayah"
     tafsir: { src: 'tafsir.js', ok: () => typeof tafsirMuyassar !== 'undefined' && !!tafsirMuyassar['1:1'] && !!tafsirMuyassar['114:6'] },
     // المدن (GeoNames), for «اختيار المدينة»
-    cities: { src: 'cities.js', ok: () => typeof cityData !== 'undefined' && !!cityData.rows && cityData.zones.length > 100 }
+    cities: { src: 'cities.js', ok: () => typeof cityData !== 'undefined' && !!cityData.rows && cityData.zones.length > 100 },
+    // «الجديد في مصحفي», opened once after an update and from «المزيد»
+    whatsNew: { src: 'whats-new.js', ok: () => typeof window.whatsNew?.open === 'function' }
   };
   const pending = {};
   const ready = name => { try { return !!files[name] && files[name].ok(); } catch (e) { return false; } };

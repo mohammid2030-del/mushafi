@@ -466,7 +466,7 @@
     return launched && !document.hidden && view === 'home' && !window.activeSheet && !Sheet.isOpen()
       && !root.classList.contains('app-booting') && !root.classList.contains('welcome-pending')
       && localStorage.mushafiFirstTourPending !== '1'
-      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,.t2,#tk-all,.ac-wrap,.rate-overlay');
+      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,.t2,#tk-all,.ac-wrap,.rate-overlay,.wn');
   }
   function autoShow(delay) {
     clearTimeout(autoTimer);

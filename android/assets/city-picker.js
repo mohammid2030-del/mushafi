@@ -64,10 +64,11 @@
     if (view === 'prayer-settings') { prayerQuietRender('location'); return }
     onAutomaticLocationChanged();
   }
+  const placeOf = row => ({ city: nameOf(row).slice(0, 80), latitude: +row[1], longitude: +row[2], timezone: cityData.zones[+row[3]] });
   function choose(row) {
-    const place = { city: nameOf(row).slice(0, 80), latitude: +row[1], longitude: +row[2], timezone: cityData.zones[+row[3]] };
-    if (!save(place)) { showSmallNotice('تعذر حفظ هذه المدينة على جهازك؛ جرّب أقرب مدينة أخرى'); return }
-    closeFeatureSheet(); refresh(); showSmallNotice('المواقيت والقبلة الآن حسب المدينة التي اخترتها');
+    const place = placeOf(row);
+    if (!save(place)) { showSmallNotice('تعذر حفظ هذه المدينة على جهازك؛ جرّب أقرب مدينة أخرى'); return false }
+    closeFeatureSheet(); refresh(); showSmallNotice('المواقيت والقبلة الآن حسب المدينة التي اخترتها'); return true;
   }
   // Back to the phone's own location. Returns whether there was a chosen city to turn off.
   window.clearManualCity = function () { if (!automaticLocationState().manual) return false; save(null); return true };
@@ -90,4 +91,5 @@
       .catch(() => { if (box.isConnected) note.textContent = 'تعذر فتح قائمة المدن. أغلق النافذة ثم افتحها مرة أخرى.' });
   };
   window.citySearch = search;
+  window.cityPlaces = { search, name: nameOf, region: regionOf, place: placeOf, choose };   // whats-new.js
 })();

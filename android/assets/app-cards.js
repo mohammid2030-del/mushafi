@@ -1,5 +1,6 @@
 'use strict';
 /* Cards that greet the person on Home, at most one per opening of the app, in this order:
+   –. news    – «الجديد في مصحفي», once after an update (never on a first install); before everything else (acHold)
    0. friday  – on Friday from Fajr to Maghrib until Al-Kahf is read; it takes the opening before the tasks list (acHold)
    1. iqama   – outside Saudi Arabia, asks once for the mosque's iqama times («لا أرغب» turns the iqama alerts off)
    2. ch      – every third opening of the day until today's challenge is played
@@ -40,6 +41,7 @@
     if (++tries < 90) wait(2000);
   }
   function due() {
+    if (!tasksSeen && newsDue()) return 'news';
     if (!tasksSeen && fridayDue()) return 'friday';
     if (iqamaDue()) return 'iqama';
     if (tasksSeen) return null;   // the tasks list was this opening's card
@@ -48,6 +50,18 @@
     if (typeof rateDue === 'function' && rateDue()) return 'rating';
     return null;
   }
+
+  /* ------------------------------------------------ what's new */
+  const WHATS_NEW = '3.1.76', NEWS_KEY = 'mushafi.whatsNew.v1', NEWS_MAX = 2;   // the release the cards in whats-new.js speak of
+  const news = () => { try { return JSON.parse(localStorage.getItem(NEWS_KEY)) || {}; } catch (e) { return {}; } };
+  const newsSave = s => { try { localStorage.setItem(NEWS_KEY, JSON.stringify(s)); } catch (e) {} };
+  const newsSeen = () => newsSave({seen: WHATS_NEW});
+  const release = v => String(v || '').split('.').reduce((n, x) => n * 1000 + (+x || 0), 0), newsOld = s => release(s.seen) >= release(WHATS_NEW);
+  // Someone who has not been through the welcome yet is new here: for them nothing has changed.
+  try { if (localStorage.mushafiWelcomeCompleted !== '1' && !newsOld(news())) newsSeen(); } catch (e) {}
+  /** Until it is touched or closed; if something else takes the screen first, once more at the next opening. */
+  function newsDue() { const s = news(); return !newsOld(s) && !(s.of === WHATS_NEW && s.shows >= NEWS_MAX); }
+  window.openWhatsNew = () => MushafiData.load('whatsNew').then(() => whatsNew.open(newsSeen)).catch(() => showSmallNotice('تعذر فتح الشاشة الآن'));
 
   /* ------------------------------------------------ Friday */
   const FKEY = 'mushafi.friday.v1', FIRST_PAGE = 293, PAGES = 12, READ_MS = 6000, F_MAX = 3, MIN = 60000;
@@ -96,7 +110,7 @@
   }
   window.fridayKahf = {done: kahfDone, finish: () => { if (fClock().friday && !kahfDone()) kahfFinish(); }, next: () => fClock().friday && !kahfDone() ? kahfNext() : FIRST_PAGE, pages: () => fClock().friday ? fState().pages : []};
   /** True while the daily tasks list must wait for another opening. */
-  window.acHold = () => shown || (!tasksSeen && fridayDue());
+  window.acHold = () => shown || (!tasksSeen && (newsDue() || fridayDue()));
 
   /* ------------------------------------------------ iqama */
   /** Only where the times are still the app's estimate: a value the person set is never questioned. */
@@ -202,6 +216,13 @@
   }
 
   const show = {
+    news() {
+      MushafiData.load('whatsNew').then(() => {
+        if (!free()) { used = false; shown = false; wait(2000); return; }
+        const s = news(); newsSave({...s, of: WHATS_NEW, shows: s.of === WHATS_NEW ? s.shows + 1 : 1});
+        whatsNew.open(newsSeen);
+      }).catch(() => {});
+    },
     friday: fridayCard,
     iqama() {
       const values = [0, 0, 0, 0, 0], on = !!readPrayerData().settings.enabled;
@@ -262,12 +283,12 @@
     if (hiddenAt && Date.now() - hiddenAt >= AWAY) opened(); else if (!used) wait(1500);
   });
   // Whatever else opens (a tapped notification, a widget, another page) takes the screen: a card never stays over or under it.
-  const drop = () => { clearTimeout(timer); document.querySelector('.ac-wrap')?.remove(); document.querySelector('.rate-overlay')?.remove(); if (!used) wait(2000); };
+  const drop = () => { clearTimeout(timer); document.querySelector('.ac-wrap')?.remove(); document.querySelector('.rate-overlay')?.remove(); window.whatsNew?.leave(); if (!used) wait(2000); };
   const prevSheet = featureSheet; window.featureSheet = featureSheet = function (...args) { drop(); return prevSheet.apply(this, args); };
   const prevSection = enterSection; window.enterSection = enterSection = function (name, ...args) { if (name !== 'home') drop(); return prevSection.call(this, name, ...args); };
   const prevPage = showPage; window.showPage = showPage = function (...args) { drop(); const r = prevPage.apply(this, args); Promise.resolve(r).then(kahfWatch, () => {}); return r; };
   const back = window.handleNativeBack;
-  window.handleNativeBack = function (...args) { return window.acClose() || (back ? back.apply(this, args) : false); };
+  window.handleNativeBack = function (...args) { return window.acClose() || !!window.whatsNew?.close() || (back ? back.apply(this, args) : false); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') window.acClose(); });
   /** The person restored the app's estimates on purpose: do not ask again. */
   window.acIqamaAnswered = () => iqamaAnswered('set');
