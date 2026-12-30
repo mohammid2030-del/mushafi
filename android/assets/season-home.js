@@ -84,7 +84,7 @@
       <span class="sh-kick">${S.kick}</span>
       <div class="sh-days"><b data-sh="d">${d}</b><span><span>يومًا</span><small>${S.unit}</small></span></div>
       <div class="sh-hms"><div><b data-sh="h">${pad(h)}</b><small>ساعة</small></div><div><b data-sh="m">${pad(m)}</b><small>دقيقة</small></div><div class="s"><b data-sh="s">${pad(s)}</b><small>ثانية</small></div></div>
-      <p class="sh-ayah" lang="ar" dir="rtl" translate="no"><span class="br">﴿</span>${S.ayah}<span class="br">﴾</span><small><span>${S.ref}</span> · ${ar(1)} ${S.name === 'رمضان' ? 'رمضان' : 'ذو الحجة'} ${ar(nx.h.y)} هـ <span>(تقديري)</span></small></p>
+      <p class="sh-ayah" lang="ar" dir="rtl" translate="no"><span class="br">﴿</span>${S.ayah}<span class="br">﴾</span><small><span>${S.ref}</span> · <bdi>${T('{0} {1} {2} هـ (تقديري)').replace('{0}', ar(1)).replace('{1}', T(S.name === 'رمضان' ? 'رمضان' : 'ذو الحجة')).replace('{2}', ar(nx.h.y))}</bdi></small></p>
       <button class="sh-cta" onclick="seasonOpen(0)"><span class="sp">✦</span><span>${S.btn}</span></button>
       <span class="sh-hint">أو المس أي فانوس ليضيء لك فضلًا</span>
     </section>`;
