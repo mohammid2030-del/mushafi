@@ -35,7 +35,7 @@
   const backFor = v => ({ home: 'home()', 'dev-note': 'devNoteOpen()', about: 'about()' }[v] || 'moreHome()');
 
   /* ───── لغة التطبيق ───── */
-  const FLAGS = { ar: '🇸🇦', en: '🇬🇧', fr: '🇫🇷', tr: '🇹🇷', ru: '🇷🇺', ur: '🇵🇰', bn: '🇧🇩', am: '🇪🇹' };
+  const FLAGS = window.languageFlags = { ar: '🇸🇦', en: '🇬🇧', fr: '🇫🇷', tr: '🇹🇷', ru: '🇷🇺', ur: '🇵🇰', bn: '🇧🇩', am: '🇪🇹' };
   const HELLO = { ar: 'السلام عليكم', en: 'Peace be upon you', fr: 'Que la paix soit sur vous', tr: 'Selamün aleyküm', ru: 'Мир вам', ur: 'السلام علیکم', bn: 'আসসালামু আলাইকুম', am: 'ሰላም ለእናንተ ይሁን' };
   window.languageHome = languageHome = function () {
     enterSection('language', 'n-more');
