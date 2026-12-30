@@ -78,7 +78,7 @@
         t.bar = t.done ? null : Math.round(100 * w.today / Math.max(1, w.goal)); t.go = t.done ? '' : (w.today ? 'كمّل' : 'اقرأ');
       } else if (d.id === 'ch') {
         const r = safe(() => lvDailyToday()); t.done = !!r; t.sub = r ? 'جاوبت ' + (r.correct ?? 0) + ' من 10' : '10 أسئلة جديدة اليوم'; t.go = r ? '' : 'العب';
-      } else if (d.id === 'kahf') { t.sub = t.done ? 'قرأتها ✓' : 'يوم الجمعة · اضغط الدائرة إذا قرأتها'; t.go = t.done ? '' : 'اقرأ'; }
+      } else if (d.id === 'kahf') { t.done = t.done || !!safe(() => fridayKahf.done()); t.sub = t.done ? 'قرأتها ✓' : 'يوم الجمعة · اضغط الدائرة إذا قرأتها'; t.go = t.done ? '' : 'اقرأ'; }
       return t;
     });
   }
@@ -195,10 +195,11 @@
     if (id === 'sebha') return sebhaTap();
     if (t.done && id !== 'ch') return;
     Sheet.close();
-    setTimeout(() => safe(() => { if (id === 'ward') wardHome(); else if (id === 'ch') challengeHome(); else if (id === 'kahf') showPage(versePages['18:1'], '18:1'); }), 260);
+    setTimeout(() => safe(() => { if (id === 'ward') wardHome(); else if (id === 'ch') challengeHome(); else if (id === 'kahf') openSmartSurah('kahf'); }), 260);
   }
   /** Marks a task done inside the open list and advances the ring. */
   async function complete(id, message) {
+    if (id === 'kahf') safe(() => fridayKahf.finish());
     const st = Store.patch(s => { if (!s.done[id]) s.done[id] = Date.now(); if (!s.seen.includes(id)) s.seen.push(id); });
     const list = tasks(), t = list.find(x => x.id === id), el = Sheet.body?.querySelector('#tk-' + id);
     if (el && t) {
@@ -465,13 +466,13 @@
     return launched && !document.hidden && view === 'home' && !window.activeSheet && !Sheet.isOpen()
       && !root.classList.contains('app-booting') && !root.classList.contains('welcome-pending')
       && localStorage.mushafiFirstTourPending !== '1'
-      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,.t2,#tk-all');
+      && !document.querySelector('.feature-sheet,.dev-intro,.first-tour,.t2,#tk-all,.ac-wrap,.rate-overlay');
   }
   function autoShow(delay) {
     clearTimeout(autoTimer);
     if (!launched) return;
     autoTimer = setTimeout(() => {
-      if (!homeFree()) return;
+      if (!homeFree() || window.acHold?.()) return;   // one greeting per opening (app-cards.js)
       const list = tasks(); if (!list.length) return;
       const st = Store.state();
       if (list.every(t => t.done)) { if (!st.celebrated) celebrate(); return; }

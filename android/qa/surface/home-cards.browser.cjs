@@ -1,4 +1,5 @@
 // Home cards: who sees which card and when, one per opening, and what each button does.
+// The Friday card has its own test (friday-card.browser.cjs) and is marked read here.
 // Needs android/assets on http://127.0.0.1:8765.   SHOTS=dir saves pictures.
 const {chromium}=require('playwright');let fail=0,passed=0;const ok=(n,g,x)=>{if(g)passed++;else{fail++;console.log('FAIL',n,JSON.stringify(x))}};const errors=[];
 const SA={latitude:24.7136,longitude:46.6753,timezone:'Asia/Riyadh'},EG={latitude:30.0444,longitude:31.2357,timezone:'Africa/Cairo'};
@@ -11,7 +12,7 @@ const DAY=86400000,civil=()=>{const d=new Date(Date.now()+3*3600000);return Math
   await page.addInitScript(o=>{window.__calls=[];const c=(n,v)=>(...a)=>{__calls.push([n,...a]);return v};
    if(o.play)window.AndroidReader={isPlayStoreBuild:()=>true,openAppReview:c('openAppReview')};if(o.apk)window.AndroidReader={isPlayStoreBuild:()=>false,openAppReview:c('openAppReview')};
    if(o.ios)window.AndroidReader={openAppReview:c('openAppReview'),requestAppReview:c('requestAppReview')};
-   if(sessionStorage.seeded)return;sessionStorage.seeded='1';localStorage.clear();Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',appLanguage:o.lang||'ar',asrIqama20_v1:'1',regional_method_v1:'1',dailyReminderConsent:'0'},o.store||{});},{...o,store:o.store});
+   if(sessionStorage.seeded)return;sessionStorage.seeded='1';localStorage.clear();Object.assign(localStorage,{mushafiWelcomeCompleted:'1',mushafiFirstTourPending:'0',appLanguage:o.lang||'ar',asrIqama20_v1:'1',regional_method_v1:'1',dailyReminderConsent:'0','mushafi.friday.v1':JSON.stringify({day:new Intl.DateTimeFormat('en-CA',{timeZone:o.zone||'Asia/Riyadh'}).format(new Date()),done:true})},o.store||{});},{...o,store:o.store});
   await page.goto('http://127.0.0.1:8765/index.html');await page.waitForFunction(()=>typeof home==='function'&&!!window.acClose&&!!dailyReminderContent);
   if(o.ios)await page.evaluate(()=>{window.MushafiPlatform='ios'});
   await page.evaluate(()=>{window.ehsanDonate=()=>__calls.push(['ehsan']);window.challengeDaily=()=>__calls.push(['daily']);if(window.AndroidReader)onMushafiLaunchDone()});return page};

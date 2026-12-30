@@ -1,5 +1,6 @@
 'use strict';
 /* Cards that greet the person on Home, at most one per opening of the app, in this order:
+   0. friday  – on Friday from Fajr to Maghrib until Al-Kahf is read; it takes the opening before the tasks list (acHold)
    1. iqama   – outside Saudi Arabia, asks once for the mosque's iqama times («لا أرغب» turns the iqama alerts off)
    2. ch      – every third opening of the day until today's challenge is played
    3. ehsan   – every five days, inside Saudi Arabia only (ehsanAvailable)
@@ -10,14 +11,14 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const patch = fn => { const s = load(); fn(s); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} return s; };
   const civil = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
-  const T = s => uiTranslate(s), haptic = n => { try { window.AndroidReader?.haptic?.(n); } catch (e) {} };
+  const T = (s, ...a) => a.reduce((t, x, i) => t.replace('{' + i + '}', x), uiTranslate(s)), haptic = n => { try { window.AndroidReader?.haptic?.(n); } catch (e) {} };
 
   /* ------------------------------------------------ when */
-  let used = true, tasksSeen = false, timer = 0, tries = 0, hiddenAt = 0;
+  let used = true, shown = false, tasksSeen = false, timer = 0, tries = 0, hiddenAt = 0;
   function opened() {
     const day = civil();
     patch(s => { if (s.day !== day) { s.day = day; s.opens = 0; s.ch = 0; } s.opens++; if (s.first == null) s.first = day; });
-    used = false; tasksSeen = false; tries = 0; wait(1800);
+    used = false; shown = false; tasksSeen = false; tries = 0; wait(1800);
   }
   function wait(ms) { clearTimeout(timer); timer = setTimeout(attempt, ms); }
   function free() {
@@ -33,12 +34,13 @@
     if (free()) {
       const card = due();
       if (!card) return;
-      used = true; clearTimeout(timer); show[card]();
+      used = true; shown = true; clearTimeout(timer); show[card]();
       return;
     }
     if (++tries < 90) wait(2000);
   }
   function due() {
+    if (!tasksSeen && fridayDue()) return 'friday';
     if (iqamaDue()) return 'iqama';
     if (tasksSeen) return null;   // the tasks list was this opening's card
     if (challengeDue()) return 'ch';
@@ -46,6 +48,55 @@
     if (typeof rateDue === 'function' && rateDue()) return 'rating';
     return null;
   }
+
+  /* ------------------------------------------------ Friday */
+  const FKEY = 'mushafi.friday.v1', FIRST_PAGE = 293, PAGES = 12, READ_MS = 6000, F_MAX = 3, MIN = 60000;
+  const fClock = () => { try { return smartContext(); } catch (e) { const d = new Date(); return {date: '', friday: d.getDay() === 5}; } };
+  /** Today's record. A new day starts an empty one, so nothing is carried to the next Friday. */
+  function fState() {
+    const day = fClock().date, blank = {day, pages: [], done: false, ck: {}, sal: 0, shows: 0, at: 0};
+    try { const s = JSON.parse(localStorage.getItem(FKEY)); return s && s.day === day ? {...blank, ...s} : blank; } catch (e) { return blank; }
+  }
+  const fPatch = fn => { const s = fState(); fn(s); try { localStorage.setItem(FKEY, JSON.stringify(s)); } catch (e) {} return s; };
+  /** Fajr, Dhuhr and Maghrib of today in the person's city; usual hours while no city is chosen. */
+  function fTimes() {
+    const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return +d; };
+    try { const day = fClock().date, t = (readPrayerData().days || []).find(d => d.date === day); if (t && [t.fajr, t.dhuhr, t.maghrib].every(Number.isFinite)) return {fajr: t.fajr, dhuhr: t.dhuhr, maghrib: t.maghrib, real: true}; } catch (e) {}
+    return {fajr: at(5, 0), dhuhr: at(12, 0), maghrib: at(18, 0), real: false};
+  }
+  function kahfDone() {
+    const s = fState(); if (s.done) return true;
+    try { if (smartProgress().days[s.day]?.kahf) return true; } catch (e) {}
+    return false;
+  }
+  function kahfFinish(on = true) {
+    fPatch(s => { s.done = on; });
+    try { smartMark('kahf', fClock().date, on); } catch (e) {}
+    if (!on) try { const t = readJSON('tkState', null); if (t?.done?.kahf) { delete t.done.kahf; saveJSON('tkState', t); } } catch (e) {}
+  }
+  const kahfNext = () => { const p = fState().pages; for (let n = FIRST_PAGE; n < FIRST_PAGE + PAGES; n++) if (!p.includes(n)) return n; return FIRST_PAGE; };
+  function fridayDue() {
+    if (!dailyReminderContent?.friday || !fClock().friday || kahfDone()) return false;
+    const now = Date.now(), t = fTimes(), s = fState();
+    if (now < t.fajr || now >= t.maghrib || (now >= t.dhuhr - 30 * MIN && now < t.dhuhr + 60 * MIN)) return false;   // not during the khutbah and the prayer
+    return s.shows < F_MAX && (!s.shows || load().opens - s.at >= 3 || load().opens < s.at);
+  }
+  /** A page of Al-Kahf counts once it has stayed on screen for a few seconds, wherever it was opened from. */
+  let readTimer = 0;
+  function kahfWatch() {
+    clearTimeout(readTimer);
+    if (document.hidden || view !== 'reader' || !fClock().friday) return;
+    const shownNow = () => { try { return visiblePageNumbers(); } catch (e) { return [pageNumber]; } }, pages = shownNow(), mine = pages.filter(p => p >= FIRST_PAGE && p < FIRST_PAGE + PAGES);
+    if (!mine.length) return;
+    readTimer = setTimeout(() => {
+      if (document.hidden || view !== 'reader' || shownNow().join() !== pages.join() || !fClock().friday) return;
+      const s = fPatch(x => { x.pages = [...new Set([...x.pages, ...mine])].sort((a, b) => a - b); });
+      if (s.pages.length === PAGES && !kahfDone()) kahfFinish();
+    }, READ_MS * mine.length);
+  }
+  window.fridayKahf = {done: kahfDone, finish: () => { if (fClock().friday && !kahfDone()) kahfFinish(); }, next: () => fClock().friday && !kahfDone() ? kahfNext() : FIRST_PAGE, pages: () => fClock().friday ? fState().pages : []};
+  /** True while the daily tasks list must wait for another opening. */
+  window.acHold = () => shown || (!tasksSeen && fridayDue());
 
   /* ------------------------------------------------ iqama */
   /** Only where the times are still the app's estimate: a value the person set is never questioned. */
@@ -97,7 +148,61 @@
   const later = '<button type="button" class="ac-no" data-later>لاحقًا</button>';
   const minutes = n => T(n <= 10 ? '{0} دقائق' : '{0} دقيقة').replace('{0}', n);
 
+  /* The Friday card: three tabs over one sunrise. Everything in it is kept for the day. */
+  function fridayCard() {
+    const data = dailyReminderContent.friday, guide = dailyReminderContent.fridayGuide;
+    fPatch(s => { s.shows++; s.at = load().opens; });
+    const hadith = x => `<p class="fr-hadith" translate="no" lang="ar" dir="rtl">«${esc(x.text)}»</p>`, source = x => `<button type="button" class="fr-src" data-src="${esc(x.url)}">${esc(x.reference)}</button>`;
+    const note = x => `<p class="fr-note">${esc(x.body)}</p>${source(x)}`;
+    const card = sheet('friday', `<div class="fr-sky" aria-hidden="true"><svg viewBox="0 0 360 60" preserveAspectRatio="none"><path fill="#1b1720" d="M0 60V34C40 26 60 13 100 17c30 3 38 20 62 23h36c24-3 32-20 62-23 40-4 60 9 100 17v26z"/><path fill="#0d0b10" d="M0 60V47c60-9 90-3 130 3h100c40-6 70-12 130-3v13z"/></svg></div>
+      <div class="fr-top"><span>اليوم الجمعة</span><span data-left hidden></span></div><h2>جمعتك، ذكر وطمأنينة</h2>
+      <div class="fr-tabs" role="tablist">${[['kahf', 'الكهف'], ['sunan', 'السنن'], ['fadl', 'الفضل']].map(([k, n]) => `<button type="button" role="tab" data-tab="${k}">${n}</button>`).join('')}</div>
+      <div class="fr-body" role="tabpanel"></div><button type="button" class="ac-no" data-later>لاحقًا</button>`, 'جمعتك، ذكر وطمأنينة');
+    const body = card.querySelector('.fr-body'), later = card.querySelector('[data-later]');
+    const tabs = {
+      kahf() {
+        const s = fState(), done = kahfDone(), n = done ? PAGES : s.pages.length, half = done && s.pages.length < PAGES;
+        body.innerHTML = `<div class="fr-pages" role="progressbar" aria-valuemin="0" aria-valuemax="${PAGES}" aria-valuenow="${n}" aria-label="${esc(T('سورة الكهف'))}">${Array.from({length: PAGES}, (_, i) => `<i class="${done || s.pages.includes(FIRST_PAGE + i) ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="fr-count" data-no-translate><span>${esc(T('قرأت {0} من {1} صفحة', n, PAGES))}</span><span dir="ltr">${Math.round(n / PAGES * 100)}%</span></div>
+          ${done ? `<h3 class="fr-end">أتممت سورة الكهف</h3><p class="fr-note">تقبّل الله منك</p><p class="fr-note">لن تظهر لك البطاقة إلى الجمعة القادمة.</p>${half ? '<button type="button" class="fr-undo" data-undo>لم أكملها بعد</button>' : ''}`
+          : `<button type="button" class="ac-go" data-read data-no-translate>${esc(s.pages.length ? T('تابع القراءة من صفحة {0}', kahfNext()) : T('ابدأ القراءة'))}</button><div class="fr-two"><button type="button" data-listen>استمع إليها</button><button type="button" data-done>قرأتها ✓</button></div>`}
+          <details class="fr-more"><summary>المصدر</summary>${note(guide[1])}</details>`;
+        const on = (q, fn) => { const b = body.querySelector(q); if (b) b.onclick = fn; };
+        on('[data-read]', () => { window.acClose(); openSmartSurah('kahf'); });
+        on('[data-listen]', () => { window.acClose(); startFullSurah(fullSurahEntry(surahReader, 18) ? surahReader : 7, 18, 'listen'); });
+        on('[data-done]', () => { kahfFinish(); haptic(3); open('kahf'); });
+        on('[data-undo]', () => { kahfFinish(false); haptic(0); open('kahf'); });
+      },
+      sunan() {
+        const s = fState();
+        body.innerHTML = data.sunan.map(x => `<div class="fr-sunnah${s.ck[x.id] ? ' on' : ''}"><button type="button" class="fr-ck" role="checkbox" aria-checked="${!!s.ck[x.id]}" data-ck="${x.id}"><u aria-hidden="true">✓</u><span>${esc(x.title)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button><button type="button" class="fr-why" aria-expanded="false" aria-label="${esc(T('المصدر'))}">${uiIcon('book')}</button><div class="fr-proof" hidden>${hadith(x)}${source(x)}${x.guide ? note(guide[x.guide]) : ''}</div></div>`).join('') +
+          `<div class="fr-sal"><span><b>الصلاة على النبي ﷺ</b><small>اضغط مع كل صلاة</small></span><button type="button" data-sal aria-label="${esc(T('الصلاة على النبي ﷺ'))}">${s.sal}</button></div>
+          <details class="fr-more"><summary>المزيد من آداب الجمعة</summary>${[guide[0], guide[2], guide[3]].map(x => `<h4>${esc(x.title)}</h4>${note(x)}`).join('')}</details>`;
+        body.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => { const id = b.dataset.ck, on = !fState().ck[id]; fPatch(x => { x.ck[id] = on; }); b.setAttribute('aria-checked', on); b.parentElement.classList.toggle('on', on); haptic(0); });
+        body.querySelectorAll('.fr-why').forEach(b => b.onclick = () => { const p = b.nextElementSibling; p.hidden = !p.hidden; b.setAttribute('aria-expanded', !p.hidden); });
+        const sal = body.querySelector('[data-sal]'); sal.onclick = () => { sal.textContent = fPatch(x => { x.sal++; }).sal; haptic(0); };
+      },
+      fadl() { body.innerHTML = data.virtues.map(x => `<article class="fr-virtue"><b>${esc(x.title)}</b>${hadith(x)}${source(x)}</article>`).join(''); }
+    };
+    function open(name) {
+      card.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      tabs[name](); body.scrollTop = 0; later.textContent = kahfDone() ? 'تم' : 'لاحقًا';
+      body.querySelectorAll('[data-src]').forEach(b => b.onclick = () => dailySource(b.dataset.src));
+      uiLocalize(card);
+    }
+    const left = card.querySelector('[data-left]');
+    const tick = () => {
+      if (!left.isConnected) return clearInterval(clock);
+      const t = fTimes(), m = Math.ceil((t.maghrib - Date.now()) / MIN);
+      left.hidden = !t.real || m <= 0; left.textContent = m >= 60 ? T('المغرب بعد {0} س {1} د', Math.floor(m / 60), m % 60) : T('المغرب بعد {0} د', m);
+    };
+    left.setAttribute('data-no-translate', ''); const clock = setInterval(tick, 20000); tick();
+    card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { open(b.dataset.tab); haptic(0); });
+    later.onclick = window.acClose; open('kahf');
+  }
+
   const show = {
+    friday: fridayCard,
     iqama() {
       const values = [0, 0, 0, 0, 0], on = !!readPrayerData().settings.enabled;
       const card = sheet('iqama', `<svg class="ac-clock" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32"/><path d="M37 37V21"/><path class="ac-hand" d="M37 37h15"/></svg>
@@ -151,10 +256,16 @@
   window.onMushafiLaunchDone = function (...args) { const out = launch ? launch.apply(this, args) : undefined; start(); return out; };
   if (launch && launch.devIntro) window.onMushafiLaunchDone.devIntro = true;
   document.addEventListener('visibilitychange', () => {
+    kahfWatch();
     if (document.hidden) { hiddenAt = Date.now(); clearTimeout(timer); return; }
     if (!started) return;
     if (hiddenAt && Date.now() - hiddenAt >= AWAY) opened(); else if (!used) wait(1500);
   });
+  // Whatever else opens (a tapped notification, a widget, another page) takes the screen: a card never stays over or under it.
+  const drop = () => { clearTimeout(timer); document.querySelector('.ac-wrap')?.remove(); document.querySelector('.rate-overlay')?.remove(); if (!used) wait(2000); };
+  const prevSheet = featureSheet; window.featureSheet = featureSheet = function (...args) { drop(); return prevSheet.apply(this, args); };
+  const prevSection = enterSection; window.enterSection = enterSection = function (name, ...args) { if (name !== 'home') drop(); return prevSection.call(this, name, ...args); };
+  const prevPage = showPage; window.showPage = showPage = function (...args) { drop(); const r = prevPage.apply(this, args); Promise.resolve(r).then(kahfWatch, () => {}); return r; };
   const back = window.handleNativeBack;
   window.handleNativeBack = function (...args) { return window.acClose() || (back ? back.apply(this, args) : false); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') window.acClose(); });
