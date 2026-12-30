@@ -3,6 +3,8 @@
 edit without committing, so nothing changes on Google Play. MODE=internal-draft puts the bundle (AAB, checked against
 AAB_SHA256) with its notes in the internal testing track as a DRAFT; it never touches another track. The key comes from the PLAY_SERVICE_ACCOUNT_JSON secret."""
 import hashlib, json, os, sys
+
+import requests
 from google.oauth2 import service_account
 from google.auth.transport.requests import AuthorizedSession
 
@@ -133,7 +135,77 @@ def internal_draft(s):
     inspect(s)
 
 
+def listing(s):
+    """The store page: texts, screenshots and feature graphic of each language from LISTING_DIR, in one edit."""
+    root, backup = os.environ['LISTING_DIR'], os.environ['BACKUP_DIR']
+    texts = json.load(open(f'{root}/listing.json', encoding='utf-8'))
+    limits = {'title': 30, 'shortDescription': 80, 'fullDescription': 4000}
+    kinds = {'phoneScreenshots': 8, 'sevenInchScreenshots': 8, 'tenInchScreenshots': 8, 'featureGraphic': 1}
+    pics = {}
+    for lang, t in texts.items():
+        for k, m in limits.items():
+            if not 0 < len(t[k]) <= m:
+                sys.exit(f'{lang} {k}: {len(t[k])} characters')
+        for k, n in kinds.items():
+            pics[lang, k] = [open(f'{root}/{lang}/{k}/{i}.jpg', 'rb').read() for i in range(1, n + 1)]
+    r = s.post(API, json={}, timeout=60)
+    if not r.ok:
+        fail('open edit', r)
+    eid = r.json()['id']; edit = f'{API}/{eid}'; up = f"{API.replace('.com/', '.com/upload/', 1)}/{eid}"; done = False
+    try:
+        r = s.get(edit + '/listings', timeout=60)
+        if not r.ok:
+            fail('listings', r)
+        old = {l['language']: l for l in r.json().get('listings', [])}
+        os.makedirs(backup, exist_ok=True)
+        json.dump(old, open(f'{backup}/listing.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        for lang in old:                                    # what is there now, kept before it is replaced
+            for k in kinds:
+                r = s.get(f'{edit}/listings/{lang}/{k}', timeout=60)
+                if not r.ok:
+                    fail(f'{lang} {k}', r)
+                for i, im in enumerate(r.json().get('images', []), 1):
+                    q = requests.get(im['url'] + '=s0', timeout=60)
+                    if not q.ok:
+                        sys.exit(f'could not keep a copy of {lang} {k} {i}: HTTP {q.status_code}')
+                    open(f'{backup}/{lang}-{k}-{i}.png', 'wb').write(q.content)
+        print('kept a copy of', len(os.listdir(backup)) - 1, 'pictures')
+        for lang, t in texts.items():
+            body = {'language': lang, **{k: t[k] for k in limits}}
+            if old.get(lang, {}).get('video'):
+                body['video'] = old[lang]['video']
+            r = s.put(f'{edit}/listings/{lang}', json=body, timeout=60)
+            if not r.ok:
+                fail(f'{lang} text', r)
+            for k in kinds:
+                r = s.delete(f'{edit}/listings/{lang}/{k}', timeout=60)
+                if not r.ok:
+                    fail(f'{lang} {k} clear', r)
+                for i, data in enumerate(pics[lang, k], 1):
+                    r = s.post(f'{up}/listings/{lang}/{k}?uploadType=media', data=data, headers={'Content-Type': 'image/jpeg'}, timeout=120)
+                    if not r.ok:
+                        fail(f'{lang} {k} {i}', r)
+                    if r.json()['image'].get('sha256') != hashlib.sha256(data).hexdigest():
+                        sys.exit(f'{lang} {k} {i} arrived different')
+            print('ready:', lang)
+        r = s.post(f'{edit}:validate', timeout=120)
+        if not r.ok:
+            fail('validate', r)
+        r = s.post(f'{edit}:commit?changesNotSentForReview=true', timeout=120)
+        how = 'saved, not sent for review'
+        if r.status_code == 400 and 'changesNotSentForReview' in r.text:
+            print('commit note:', r.text[:300].replace(chr(10), ' '))
+            r = s.post(f'{edit}:commit', timeout=120); how = 'saved, Google Play reviews it by itself'
+        if not r.ok:
+            fail('commit', r)
+        done = True; print('listing', how)
+    finally:
+        if not done:
+            s.delete(edit, timeout=60); print('edit dropped, nothing changed')
+    inspect(s)
+
+
 if __name__ == '__main__':
     mode = os.environ.get('MODE') or 'inspect'
-    run = {'inspect': inspect, 'internal-draft': internal_draft}.get(mode) or sys.exit('unknown mode')
+    run = {'inspect': inspect, 'internal-draft': internal_draft, 'listing': listing}.get(mode) or sys.exit('unknown mode')
     run(session())
