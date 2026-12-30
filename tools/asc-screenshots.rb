@@ -87,11 +87,17 @@ if mode == 'metadata'
 end
 DIMS = {[416,496]=>'Watch',[1206,2622]=>'iPhone-6.3',[1320,2868]=>'iPhone-6.9',[2064,2752]=>'iPad-13',[1398,2034]=>'iPhone-Duo-outer',[2007,2853]=>'iPhone-Duo-inner'}
 TYPES = {'APP_WATCH_SERIES_10'=>'Watch','APP_IPHONE_67'=>'iPhone-6.9','APP_IPHONE_61'=>'iPhone-6.3','APP_IPAD_PRO_3GEN_129'=>'iPad-13','APP_IPHONE_DUO'=>'iPhone-Duo-inner'}
+PICS = '*.{png,jpg}'
 LANG_OF = ->(loc) { {'ar-SA'=>'ar','fr-FR'=>'fr','fr-CA'=>'fr','ur-PK'=>'ur','bn-BD'=>'bn','tr'=>'tr','ru'=>'ru'}[loc] || 'en' }
 v.get_app_store_version_localizations.each do |loc|
   next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != loc.locale
   sets = loc.get_app_screenshot_sets
-  lg = LANG_OF.(loc.locale); root = lg == 'ar' ? (ENV['SHOTS_ROOT'].to_s != '' ? ENV['SHOTS_ROOT'] : 'shots/screenshots') : "shots/screenshots_#{lg}"
+  lg = LANG_OF.(loc.locale); docs = ENV['SHOTS_ROOT'].to_s != ''
+  # source=docs is the light set: Arabic from docs, the other languages from light_<lang> on store-assets (never the old dark set)
+  root = lg == 'ar' ? (docs ? ENV['SHOTS_ROOT'] : 'shots/screenshots') : (docs ? "shots/light_#{lg}" : "shots/screenshots_#{lg}")
+  if mode == 'upload' && Dir[File.join(root, '*', PICS)].empty?
+    puts "== #{loc.locale} (#{lg}): no pictures in #{root}, left as it is"; next
+  end
   puts "== #{loc.locale} (#{lg})"
   done = []
   sets.each do |set|
@@ -103,8 +109,11 @@ v.get_app_store_version_localizations.each do |loc|
       shots.each(&:delete!); puts "    cleared old #{set.screenshot_display_type}"; next
     end
     next unless mode == 'upload' && folder
+    if Dir[File.join(root, folder, PICS)].empty?
+      puts "    no new pictures for #{folder}, left as it is"; done << folder; next
+    end
     shots.each(&:delete!)
-    Dir[File.join(root, folder, '*.png')].sort_by { |f| File.basename(f).to_i }.each do |f|
+    Dir[File.join(root, folder, PICS)].sort_by { |f| File.basename(f).to_i }.each do |f|
       set.upload_screenshot(path: f, wait_for_processing: false); puts "    uploaded #{folder}/#{File.basename(f)}"
     end
     done << folder
@@ -114,13 +123,13 @@ v.get_app_store_version_localizations.each do |loc|
     begin; loc.update(attributes: {whatsNew: text}); puts "  what's new ok"; rescue => e; puts "  what's new failed: #{e.message.to_s[0, 200]}"; end
   end
   TYPES.each do |type, folder|
-    next if done.include?(folder) || Dir[File.join(root, folder, '*.png')].empty?
+    next if done.include?(folder) || Dir[File.join(root, folder, PICS)].empty?
     set = begin
       loc.create_app_screenshot_set(attributes: { screenshotDisplayType: type })
     rescue => e
       puts "    cannot create #{type}: #{e.message.to_s[0, 300]}"; next
     end
-    Dir[File.join(root, folder, '*.png')].sort_by { |f| File.basename(f).to_i }.each do |f|
+    Dir[File.join(root, folder, PICS)].sort_by { |f| File.basename(f).to_i }.each do |f|
       set.upload_screenshot(path: f, wait_for_processing: false); puts "    new #{type} #{File.basename(f)}"
     end
   end
