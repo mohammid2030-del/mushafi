@@ -133,3 +133,5 @@ body.dark .rv-go .ui-icon{stroke:#1a140c!important}
 body.dark .rv-choice.main .rv-cic .ui-icon,body.dark .rv-choice.main{color:#1a140c!important}
 body.dark .rv-choice.main .ui-icon{stroke:#1a140c!important}
 .rv-choice.main .ui-icon{stroke:#f6e3b4}
+
+.rv-credits{display:block;margin:18px auto 8px;padding:12px 18px;min-height:44px;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:4px}

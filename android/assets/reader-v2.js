@@ -77,7 +77,7 @@
 
   function readersStage(s, root, body) {
     const ids = surahReaderList(), plain = t => (safe(() => norm(t)) || t).toLowerCase(), fits = (id, q) => plain(surahCatalog[id].name).includes(plain(q)) || plain(uiTranslate(surahCatalog[id].name)).includes(plain(q));
-    body.innerHTML = `<div class="rv-readers-p"><label class="rv-search">${ic('search')}<input type="search" placeholder="ابحث عن قارئ…" aria-label="البحث عن قارئ"></label><div class="rv-grid"></div></div>`;
+    body.innerHTML = `<div class="rv-readers-p"><label class="rv-search">${ic('search')}<input type="search" placeholder="ابحث عن قارئ…" aria-label="البحث عن قارئ"></label><div class="rv-grid"></div><button class="rv-credits" onclick="openRecitationCredits()">مصادر التلاوات والصور</button></div>`;
     const input = body.querySelector('input'), grid = body.querySelector('.rv-grid');
     const fill = () => {
       const q = input.value.trim();

@@ -5,7 +5,7 @@ import java.io.InputStream;
 /** Offline media artwork. One bounded bitmap is cached for the current reciter. */
 public final class ReciterArtwork {
  private int cachedReader=-1;private Bitmap cached;
- public static String asset(int reader){switch(reader){case 7:return "mishary-alafasy";case 133:return "maher-almuaiqly";case 6:return "mahmoud-alhusary";case 2:return "abdulbasit-abdulsamad";case 3:return "abdurrahman-as-sudais";case 1001:return "ali-alhudhaifi";case 1002:return "muhammad-ayyub";case 1003:return "khalid-almuhanna";case 1004:return "ibrahim-alakhdar";case 1005:return "ahmad-alnafees";default:return null;}}
+ public static String asset(int reader){switch(reader){case 7:return "mishary-alafasy";case 133:return "maher-almuaiqly";case 6:return "mahmoud-alhusary";case 2:return "abdulbasit-abdulsamad";case 3:return "abdurrahman-as-sudais";case 1001:return "ali-alhudhaifi";case 1002:return "muhammad-ayyub";case 1003:return "khalid-almuhanna";case 1004:return "ibrahim-alakhdar";case 1005:return "ahmad-alnafees";case 2092:return "yasser-aldosari";case 2031:return "saud-alshuraim";case 2112:return "muhammad-alminshawi";case 2078:return "imad-zuhair-hafez";default:return null;}}
  public synchronized Bitmap forReader(Context context,int reader){
   if(cachedReader==reader)return cached;cachedReader=reader;cached=null;String name=asset(reader);if(name==null)return null;
   try{

@@ -16,11 +16,12 @@ const parts={
   ok('15 more reciters after the first ten',await p.evaluate(()=>surahReaderList().length===25&&surahReaderList().slice(0,10).every(id=>audioReaderOrder.includes(id))));
   ok('verse reciters unchanged',await p.evaluate(()=>audioReaderOrder.length===10&&surahOnlyReaders.every(id=>!audioIndex[id])));
   await p.evaluate(()=>recitationHub());ok('player shows them all',await p.locator('.pv-reader').count()===25);
-  ok('each without a photo has initials',await p.locator('.pv-reader .reciter-mono').count()===15);
+  ok('each without a photo has initials',await p.locator('.pv-reader .reciter-mono').count()===25-await p.evaluate(()=>Object.keys(surahReaderPortraits).length)&&await p.evaluate(()=>Promise.all([...document.querySelectorAll('.pv-reader img')].map(i=>{i.loading='eager';return i.decode().then(()=>true,()=>false)})).then(a=>a.length>=14&&a.every(Boolean))));
   if(SHOT){await p.locator('.pv-readers').scrollIntoViewIfNeeded();await p.waitForTimeout(500);await p.screenshot({path:SHOT+'/player.png'})}
   await p.evaluate(()=>openHomeRecitation('readers'));ok('reciters page shows them all',await p.locator('.rv-rd').count()===25);
   await p.fill('.rv-readers-p input','الدوسري');ok('search finds a new reciter',await p.locator('.rv-rd').count()===1);
   await p.fill('.rv-readers-p input','');if(SHOT){await p.evaluate(()=>document.querySelector('[data-home-reader="2107"]').scrollIntoView());await p.waitForTimeout(700);await p.screenshot({path:SHOT+'/readers.png'})}
+  await p.click('.rv-credits');await p.waitForTimeout(500);ok('photo credits open above the list',await p.evaluate(()=>{const n=[...document.querySelectorAll('.small-note')].find(e=>e.textContent.includes('MAL MALDIVE'));if(!n)return false;n.scrollIntoView();const b=n.getBoundingClientRect(),t=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return n.contains(t)}));if(SHOT)await p.screenshot({path:SHOT+'/credits.png'});await p.evaluate(()=>closeFeatureSheet());
   await p.click('[data-home-reader="2092"]');ok('all 114 surahs',await p.locator('.rv-row').count()===114);
   ok('no page errors',!p.errors.length,p.errors);await p.context().close()},
  async partial(){
