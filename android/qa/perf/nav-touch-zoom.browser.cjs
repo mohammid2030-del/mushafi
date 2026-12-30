@@ -7,6 +7,7 @@ const ROOT = process.env.ROOT || 'http://127.0.0.1:8765/';
 (async () => { let bad = 0; for (const [name, flags] of [['standard', []], ['legacy (WebView <128)', ['--disable-blink-features=StandardizedBrowserZoom']]]) {
   const b = await chromium.launch({ args: flags }); const ctx = await b.newContext({ viewport: { width: 393, height: 830 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2.75 });
   await ctx.route(/workers\.dev|islamhouse/, r => r.abort()); await ctx.addInitScript(s => eval(s), SEED);
+  await ctx.addInitScript(() => localStorage.setItem('mushafi.whatsNew.v1', '{"seen":"99.0.0"}'));   // the What's New screen opens over the bar
   const p = await ctx.newPage(); await p.goto(ROOT + 'index.html'); await p.waitForFunction(() => window.__mushafiBoot && window.__mushafiBoot.phase === 'ready', null, { timeout: 60000 }); await p.waitForTimeout(2000);
   const tabs = await p.evaluate(() => { const legacy = (() => { const n = document.querySelector('nav'); return Math.abs(n.offsetWidth / n.getBoundingClientRect().width - 1) < .01 })();
     return ['n-home', 'n-quran', 'n-dua', 'n-player', 'n-more'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); let z = 1; if (legacy) for (let a = e; a && a !== document.documentElement; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1; return { id, cx: (r.left + r.width / 2) * z, cy: (r.top + r.height / 2) * z, w: r.width * z } }) });
