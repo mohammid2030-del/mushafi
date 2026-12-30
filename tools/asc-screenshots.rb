@@ -93,8 +93,8 @@ v.get_app_store_version_localizations.each do |loc|
   next if ENV['ONLY'].to_s != '' && ENV['ONLY'] != loc.locale
   sets = loc.get_app_screenshot_sets
   lg = LANG_OF.(loc.locale); docs = ENV['SHOTS_ROOT'].to_s != ''
-  # source=docs is the light set: Arabic from docs, the other languages from light_<lang> on store-assets (never the old dark set)
-  root = lg == 'ar' ? (docs ? ENV['SHOTS_ROOT'] : 'shots/screenshots') : (docs ? "shots/light_#{lg}" : "shots/screenshots_#{lg}")
+  # source=docs is the light set: Arabic staged from docs, the others from docs/app-store-screenshots/<lang> (never the old dark set)
+  root = lg == 'ar' ? (docs ? ENV['SHOTS_ROOT'] : 'shots/screenshots') : (docs ? "docs/app-store-screenshots/#{lg}" : "shots/screenshots_#{lg}")
   if mode == 'upload' && Dir[File.join(root, '*', PICS)].empty?
     puts "== #{loc.locale} (#{lg}): no pictures in #{root}, left as it is"; next
   end
