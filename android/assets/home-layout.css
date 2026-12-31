@@ -74,7 +74,7 @@
 .hl-rest>*{margin-top:14px}
 
 /* moved cards keep their own design; tidy their spacing in the new flow */
-#app>.reading-hero,#app>.daily-dua-card,#app>.home-recitation-card,#app>.home-charity-card{margin-top:0}
+#app>.reading-hero,#app>.home-recitation-card,#app>.home-charity-card{margin-top:0}
 #app>.home-footer{margin-top:26px}
 @media (min-width:600px){.hl-sky{min-height:420px}}
 @media (prefers-reduced-motion:no-preference){.hl-arc-halo{animation:hlHalo 3.2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}}

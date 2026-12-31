@@ -1,6 +1,4 @@
 /* «تخصيص الرئيسية» (home-custom.js, home-edit.js): the person's own grid of twelve columns, and the editor over Home. */
-.hc-open{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:100%;margin:26px auto 0;min-height:46px;padding:10px 20px;border-radius:18px;cursor:pointer;font:600 14.5px/1.5 var(--ui-font,AppArabic),sans-serif;color:var(--ink);background:color-mix(in srgb,var(--gold) 12%,transparent);-webkit-tap-highlight-color:transparent}
-.hc-open .ui-icon{flex:none;width:19px;height:19px;color:var(--gold)}.hc-open:active{transform:scale(.97)}.hc-open:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .hc-grid{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px 10px;margin-top:10px}
 .hc-i{position:relative;min-width:0;border-radius:24px}.hc-i:empty{display:none}
 .hc-s{grid-column:span 3}.hc-p,.hc-t{grid-column:span 4}.hc-m,.hc-l{grid-column:span 6}.hc-l{grid-row:span 2}.hc-w,.hc-c,.hc-h{grid-column:1/-1}
@@ -12,7 +10,7 @@
 .hc-i>:is(.hx-t,.hx-sm,.hx-tool) :is(b,small,span){white-space:normal;overflow:visible}
 html:is(.ts-xl,.ts-xxl) :is(.hc-s,.hc-p,.hc-t){grid-column:span 6}html.ts-xxl .hc-ui.hc-bar button{font-size:14px}
 /* editing, on Home itself */
-body.hc-edit>nav,body.hc-edit .hc-open,body.hc-edit .home-footer{display:none!important}
+body.hc-edit>nav,body.hc-edit .home-footer{display:none!important}
 body.hc-edit :is(.hl-sky-slot,.sh-season,.hl-rest){pointer-events:none}
 .hc-on{margin-top:22px;padding-bottom:calc(120px + var(--app-safe-bottom,0px))}
 .hc-on>.hc-i{cursor:grab;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:0}
