@@ -237,7 +237,7 @@ final class StudioRenderer {
     private func picture(_ c: StudioSpec.Scene, _ t: Double) throws -> MTLTexture {
         guard !c.film.isEmpty, c.len > 0, let cache, c.film.range(of: "^studio/v/[a-z0-9-]+\\.mp4$", options: .regularExpression) != nil else { return try pic(c.src) }
         let f = films[c.film] ?? StudioFilm(assets.appendingPathComponent(c.film), cache); films[c.film] = f
-        return f.at(max(0, t - c.t0 + 1).truncatingRemainder(dividingBy: c.len)) ?? (try pic(c.src))
+        return try f.at(max(0, t - c.t0 + 1).truncatingRemainder(dividingBy: c.len)) ?? pic(c.src)
     }
     private func crop(_ c: StudioSpec.Scene, _ t: Double) throws -> (MTLTexture, SIMD4<Float>, SIMD4<Float>) {
         let tex = try picture(c, t), p = clamp((t - c.t0 + 1.2) / (c.t1 - c.t0 + 2.6), 0, 1) * (c.film.isEmpty ? 1 : 0.3), ia = Double(tex.width) / Double(tex.height), oa = Double(spec.W) / Double(spec.H), z = 1.04 + 0.1 * p
