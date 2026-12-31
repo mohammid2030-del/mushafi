@@ -24,9 +24,9 @@ jobs:
       LISTING_DIR: docs/google-play-listing
       BACKUP_DIR: before
       VERSION_NAME: "3.1.77"
-      VERSION_CODE: "239"
+      VERSION_CODE: "240"
       ROLLOUT: "0.2"
-      AAB_SHA256: 2de4cab1494e5bb057fd711843654168c9282cadf5ae19cdf23e6b5121c75df9
+      AAB_SHA256: d05894704a99d2272e824639e45dcf2a6f87b0dace091a74157516ea77672b51
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
