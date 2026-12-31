@@ -2,13 +2,21 @@
 // Drives the installed test build over the WebView's own debugging port (Node 22: fetch and WebSocket are built in).
 const { execFileSync } = require('child_process'), fs = require('fs'), P = process.argv[2], sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => /index\.html/.test(t.url)), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no });
-  let n = 0; const wait = {}; ws.onmessage = m => { const d = JSON.parse(m.data); wait[d.id]?.(d) };
+  const adb = (...a) => execFileSync('adb', a).toString().trim(); let n = 0, ws, meant = false; const wait = {};
+  const connect = async () => {
+    adb('shell', 'am', 'start', '-W', '-n', P + '/com.mushafi.app.MainActivity'); await sleep(20000);
+    adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + adb('shell', 'pidof', P).split(' ')[0]);
+    const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => /index\.html/.test(t.url)); ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no }); ws.onmessage = m => { const d = JSON.parse(m.data); wait[d.id]?.(d) };
+    ws.onclose = () => { if (!meant) { console.error('the page went away (the app closed or its page crashed)'); process.exit(1) } };
+  };
+  await connect();
   const run = async e => { const id = ++n, d = await new Promise(ok => { wait[id] = ok; ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true } })) }); if (d.result.exceptionDetails) throw Error(JSON.stringify(d.result.exceptionDetails)); return d.result.result.value };
   const until = async (e, s, what) => { for (let i = 0; i < s * 2; i++) { if (await run(e)) return; await sleep(500) } throw Error('timeout: ' + what + ' · ' + await run("document.querySelector('.st-sheet')?.innerText || document.querySelector('.st-say')?.innerText || view")) };
   const shot = f => fs.writeFileSync(__dirname + '/out/' + f, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
   console.log('WebView', await run('navigator.userAgent'));
-  await run("localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.appLanguage='ar';localStorage.tkSettings='{\"auto\":false}';localStorage['mushafi.whatsNew.v1']='{\"seen\":\"999.0.0\"}';location.reload()"); await sleep(9000); await run('openStudio().then(()=>1)');
+  await run("localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage.appLanguage='ar';localStorage.tkSettings='{\"auto\":false}';localStorage['mushafi.whatsNew.v1']='{\"seen\":\"999.0.0\"}';1"); await sleep(1500); meant = true; adb('shell', 'am', 'force-stop', P); await sleep(1500); await connect(); meant = false;
+  await run('openStudio().then(()=>1)');
   for (const [kind, d] of [['video', "{r:7,scenes:['stars','sea','peak','dunes'],each:true,color:'gold'}"], ['image', "{c:94,a:5,b:6,r:7,scenes:['madinah'],kind:'image',fmt:'square'}"]]) {
     const before = await run('studio.works().length'); await run(`studio.design=${d};studioEdit()`);
     await until("document.querySelector('.st-stage')&&!document.querySelector('.st-stage').classList.contains('wait')&&document.querySelector('.st-say').hidden&&!!studio.state().spec", 45, 'preview'); if (kind === 'video') { await until('studio.state().t>6&&studio.state().audio[1].currentTime>.3', 60, 'the second verse is heard'); console.log('preview', await run('JSON.stringify({t:studio.state().t,heard:studio.state().audio.map(a=>a.currentTime)})')); } else await sleep(1500); shot(kind + '-edit.png');
