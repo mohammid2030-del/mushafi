@@ -1,5 +1,34 @@
 'use strict';
-function prayerEffectiveMethod(s){if(s.method!=='AUTO'&&!s.autoMethod)return s.method;const z=s.timezone;if(['Asia/Riyadh','Asia/Aden'].includes(z))return 'UMM_AL_QURA';if(z==='Asia/Dubai')return 'DUBAI';if(z==='Asia/Kuwait')return 'KUWAIT';if(z==='Asia/Qatar')return 'QATAR';if(z==='Africa/Cairo')return 'EGYPTIAN';if(['Asia/Karachi','Asia/Dhaka','Asia/Kolkata','Asia/Calcutta'].includes(z))return 'KARACHI';if(['Asia/Singapore','Asia/Kuala_Lumpur','Asia/Kuching','Asia/Jakarta','Asia/Makassar','Asia/Jayapura'].includes(z))return 'SINGAPORE';if(z.startsWith('America/'))return 'NORTH_AMERICA';return 'MUSLIM_WORLD_LEAGUE'}
+// Who sets the times of each country, found by its time zone: method shown, country, AlAdhan method, Fajr angle, Isha angle (or minus minutes after Maghrib), minutes added to the plain calculation, minutes added to what AlAdhan sends (it already has some of its own); first match wins. Left to itself AlAdhan takes the authority nearest on the map: Qom for Mosul, France for Berlin. The same rows are in PrayerRegion.java and PrayerEngine.swift (qa/unit/prayer-regions.cjs).
+const prayerRegions=`UMM_AL_QURA - 4 18.5 -90 0,0,0,0,0,0 0,0,0,0,0,0 Asia/Riyadh,Asia/Aden,Africa/Addis_Ababa,Africa/Asmara,Africa/Djibouti,Africa/Mogadishu
+DUBAI - 16 18.2 18.2 0,-3,3,3,3,0 0,0,0,0,0,0 Asia/Dubai
+KUWAIT - 9 18 17.5 0,0,0,0,0,0 0,0,0,0,0,0 Asia/Kuwait
+QATAR - 10 18 -90 0,0,0,0,0,0 0,0,0,0,0,0 Asia/Qatar,Asia/Bahrain
+KARACHI OM 1 18 18 0,0,6,6,5,0 0,0,6,6,5,0 Asia/Muscat
+MUSLIM_WORLD_LEAGUE IQ 3 18 17 0,0,5,4,3,0 0,0,5,4,3,0 Asia/Baghdad
+MUSLIM_WORLD_LEAGUE JO 23 18 18 0,0,0,0,5,0 0,0,0,0,0,0 Asia/Amman,Asia/Hebron,Asia/Gaza,Asia/Jerusalem,Asia/Damascus,Asia/Beirut
+MUSLIM_WORLD_LEAGUE TR 13 18 17 0,-7,5,4,7,0 0,0,0,0,0,0 Europe/Istanbul,Asia/Istanbul,Asia/Nicosia,Asia/Famagusta
+MUSLIM_WORLD_LEAGUE IR 7 17.7 14 0,0,0,0,17,0 0,0,0,0,0,0 Asia/Tehran
+EGYPTIAN - 5 19.5 17.5 0,0,1,0,0,0 0,0,0,0,0,0 Africa/Cairo,Africa/Khartoum
+MUSLIM_WORLD_LEAGUE TN 18 18 18 0,0,7,0,0,0 0,0,7,0,0,0 Africa/Tunis
+MUSLIM_WORLD_LEAGUE TN 18 18 18 0,0,1,0,0,0 0,0,0,0,0,0 Africa/Tripoli
+MUSLIM_WORLD_LEAGUE DZ 19 18 17 0,0,0,0,3,0 0,0,0,0,3,0 Africa/Algiers
+MUSLIM_WORLD_LEAGUE MA 21 19 17 0,0,5,0,5,0 0,0,0,0,0,0 Africa/Casablanca,Africa/El_Aaiun
+MUSLIM_WORLD_LEAGUE PT 22 18 -77 0,0,5,0,3,3 0,0,0,0,0,0 Europe/Lisbon,Atlantic/Madeira
+MUSLIM_WORLD_LEAGUE RU 14 16 15 0,0,1,0,0,0 0,0,0,0,0,0 Europe/Moscow,Europe/Kaliningrad,Europe/Samara,Europe/Volgograd,Europe/Kirov,Europe/Saratov,Europe/Astrakhan,Europe/Ulyanovsk,Asia/Yekaterinburg,Asia/Omsk,Asia/Novosibirsk
+KARACHI - 1 18 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Karachi,Asia/Dhaka,Asia/Kolkata,Asia/Calcutta,Asia/Kabul,Asia/Kathmandu,Asia/Colombo
+SINGAPORE ID 20 20 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Jakarta,Asia/Pontianak,Asia/Makassar,Asia/Jayapura
+SINGAPORE MY 17 20 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Kuala_Lumpur,Asia/Kuching
+SINGAPORE - 11 20 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Singapore,Asia/Brunei
+NORTH_AMERICA - 2 15 15 0,0,1,0,0,0 0,0,0,0,0,0 America/*
+MUSLIM_WORLD_LEAGUE - 3 18 17 0,0,5,0,3,0 0,0,5,0,3,0 Europe/*
+MUSLIM_WORLD_LEAGUE - 3 18 17 0,0,1,0,0,0 0,0,1,0,0,0 *`.split('\n').map(r=>{const [method,country,id,fajr,isha,add,online,zones]=r.split(' '),list=t=>Object.fromEntries(['fajr','sunrise','dhuhr','asr','maghrib','isha'].map((k,i)=>[k,+t.split(',')[i]]));return {method,country:country==='-'?'':country,id:+id,fajr:+fajr,isha:+isha,add:list(add),online:list(online),zones:zones.split(',')}});
+function prayerRegion(zone){return prayerRegions.find(r=>r.zones.some(z=>z.endsWith('*')?String(zone).startsWith(z.slice(0,-1)):z===zone))}
+function prayerIsAuto(s){return s.method==='AUTO'||!!s.autoMethod}
+function prayerEffectiveMethod(s){return prayerIsAuto(s)?prayerRegion(s.timezone).method:s.method}
+function prayerMethodLabel(s){const c=prayerIsAuto(s)&&prayerRegion(s.timezone).country;if(c)try{return new Intl.DisplayNames([uiLocale()],{type:'region'}).of(c)}catch(e){}return prayerMethods[prayerEffectiveMethod(s)]||''}
+const prayerAdhanNames={UMM_AL_QURA:'UmmAlQura',MUSLIM_WORLD_LEAGUE:'MuslimWorldLeague',EGYPTIAN:'Egyptian',KARACHI:'Karachi',DUBAI:'Dubai',KUWAIT:'Kuwait',QATAR:'Qatar',SINGAPORE:'Singapore',NORTH_AMERICA:'NorthAmerica'};
+function prayerCalculation(s){let p;if(prayerIsAuto(s)){const r=prayerRegion(s.timezone);p=new adhan.CalculationParameters('Other',r.fajr,r.isha>0?r.isha:0,r.isha<0?-r.isha:0);Object.assign(p.methodAdjustments,r.add)}else p=adhan.CalculationMethod[prayerAdhanNames[s.method]]();p.highLatitudeRule=adhan.HighLatitudeRule.TwilightAngle;p.madhab=s.asr==='HANAFI'?adhan.Madhab.Hanafi:adhan.Madhab.Shafi;return p}
 const prayerKeys=['fajr','dhuhr','asr','maghrib','isha'];
 const prayerNames={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
 const prayerMethods={AUTO:'تلقائي حسب المنطقة',UMM_AL_QURA:'أم القرى · مكة',MUSLIM_WORLD_LEAGUE:'رابطة العالم الإسلامي',EGYPTIAN:'الهيئة المصرية للمساحة',KARACHI:'كراتشي',DUBAI:'دبي · الإمارات',KUWAIT:'الكويت',QATAR:'قطر',SINGAPORE:'سنغافورة',NORTH_AMERICA:'أمريكا الشمالية · ISNA'};
@@ -13,8 +42,8 @@ function defaultPrayerSettings(){return {version:1,confirmed:false,enabled:false
 let prayerData=null,prayerReadAt=0,prayerPageDate=0,prayerLastDay='',prayerLocationBusy=false,prayerViewSignature='' ;
 function prayerLocalParts(now,zone){return Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now)).filter(p=>p.type!=='literal').map(p=>[p.type,+p.value]))}
 function browserPrayerSnapshot(settings,now=Date.now()){
- const s=settings||readJSON('prayerSettings',defaultPrayerSettings());if(!settings&&localStorage.asrIqama20_v1!=='1'){if(s.prayers?.asr?.iqama===15)s.prayers.asr.iqama=20;saveJSON('prayerSettings',s);localStorage.asrIqama20_v1='1';}if(!settings&&localStorage.regional_method_v1!=='1'){if(s.method==='UMM_AL_QURA'){s.autoMethod=true;s.method=prayerEffectiveMethod(s)}localStorage.regional_method_v1='1';saveJSON('prayerSettings',s)}if(s.method==='AUTO'){s.autoMethod=true;s.method=prayerEffectiveMethod(s)}if(s.voice==='ali_mulla')s.voice='afasy';prayerFajrIqama(s);const methods={UMM_AL_QURA:'UmmAlQura',MUSLIM_WORLD_LEAGUE:'MuslimWorldLeague',EGYPTIAN:'Egyptian',KARACHI:'Karachi',DUBAI:'Dubai',KUWAIT:'Kuwait',QATAR:'Qatar',SINGAPORE:'Singapore',NORTH_AMERICA:'NorthAmerica'};const parts=prayerLocalParts(now,s.timezone),days=[];
- for(let n=-1;n<=2;n++){const date=new Date(parts.year,parts.month-1,parts.day+n,12),params=adhan.CalculationMethod[methods[prayerEffectiveMethod(s)]]();params.madhab=s.asr==='HANAFI'?adhan.Madhab.Hanafi:adhan.Madhab.Shafi;Object.assign(params.adjustments,s.offsets);let ramadan=s.ramadan==='on';if(s.ramadan==='auto'){try{ramadan=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),12)))==='9'}catch(e){}}
+ const s=settings||readJSON('prayerSettings',defaultPrayerSettings());if(!settings&&localStorage.asrIqama20_v1!=='1'){if(s.prayers?.asr?.iqama===15)s.prayers.asr.iqama=20;saveJSON('prayerSettings',s);localStorage.asrIqama20_v1='1';}if(!settings&&localStorage.regional_method_v1!=='1'){if(s.method==='UMM_AL_QURA'){s.autoMethod=true;s.method=prayerEffectiveMethod(s)}localStorage.regional_method_v1='1';saveJSON('prayerSettings',s)}if(s.method==='AUTO'){s.autoMethod=true;s.method=prayerEffectiveMethod(s)}if(s.voice==='ali_mulla')s.voice='afasy';prayerFajrIqama(s);const parts=prayerLocalParts(now,s.timezone),days=[];
+ for(let n=-1;n<=2;n++){const date=new Date(parts.year,parts.month-1,parts.day+n,12),params=prayerCalculation(s);Object.assign(params.adjustments,s.offsets);let ramadan=s.ramadan==='on';if(s.ramadan==='auto'){try{ramadan=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),12)))==='9'}catch(e){}}
   if(prayerEffectiveMethod(s)==='UMM_AL_QURA'&&ramadan)params.adjustments.isha+=30;const times=new adhan.PrayerTimes(new adhan.Coordinates(s.latitude,s.longitude),date,params),day={source:'offline',sourceMethod:prayerEffectiveMethod(s),date:[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-'),ramadanAdjustment:prayerEffectiveMethod(s)==='UMM_AL_QURA'&&ramadan};for(const k of ['fajr','sunrise','dhuhr','asr','maghrib','isha']){day[k]=+times[k];if(!Number.isFinite(day[k]))throw Error('الموقع أو الحساب غير صالح لهذا اليوم')};day.duha=day.sunrise+s.duhaOffset*60000;day.duhaEnd=day.dhuhr-s.zawalOffset*60000;days.push(day)}return {now,settings:s,days,status:{enabled:false,notifications:false,exact:false,browser:true}};
 }
 function readPrayerData(force=false){if(!force&&prayerData&&Math.abs(Date.now()-prayerReadAt)<60000)return prayerData;try{prayerData=window.AndroidReader?.prayerSnapshot?JSON.parse(AndroidReader.prayerSnapshot()):browserPrayerSnapshot();prayerReadAt=Date.now();if(prayerData.settings)saveJSON('prayerSettings',prayerData.settings);return prayerData}catch(e){prayerData={settings:readJSON('prayerSettings',defaultPrayerSettings()),error:'تعذر حساب المواقيت؛ راجع الموقع والمنطقة الزمنية'};return prayerData}}

@@ -14,7 +14,7 @@ public final class PrayerCalculator {
  }
  public static JSONObject calculate(PrayerSettings s,Calendar c)throws JSONException{
   JSONObject remote=PrayerRemoteSource.day(s,c);if(remote!=null)return remote;
-  CalculationParameters p=CalculationMethod.valueOf(PrayerRegion.method(s)).getParameters();p.madhab=Madhab.valueOf(s.json.optString("asr"));
+  CalculationParameters p=PrayerRegion.parameters(s);p.madhab=Madhab.valueOf(s.json.optString("asr"));
   JSONObject o=s.json.optJSONObject("offsets");p.adjustments.fajr=o.optInt("fajr");p.adjustments.sunrise=o.optInt("sunrise");p.adjustments.dhuhr=o.optInt("dhuhr");p.adjustments.asr=o.optInt("asr");p.adjustments.maghrib=o.optInt("maghrib");p.adjustments.isha=o.optInt("isha");
   String mode=s.json.optString("ramadan");boolean extra=mode.equals("on")||(mode.equals("auto")&&ramadan(c));if(PrayerRegion.method(s).equals("UMM_AL_QURA")&&extra)p.adjustments.isha+=30;
   PrayerTimes times=new PrayerTimes(new Coordinates(s.json.optDouble("latitude"),s.json.optDouble("longitude")),new DateComponents(c.get(Calendar.YEAR),c.get(Calendar.MONTH)+1,c.get(Calendar.DAY_OF_MONTH)),p);

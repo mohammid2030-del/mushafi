@@ -33,7 +33,8 @@ const phone=([lang,opts])=>{
   await type(page,'لندن');await page.evaluate(()=>{window.__refuse=true});await page.click('.city-row');ok('a city the phone refuses: says so, list stays',/تعذر حفظ هذه المدينة/.test(await page.innerText('.undo-toast'))&&!!await page.$('.city-row'));await page.evaluate(()=>{window.__refuse=false});
   await page.click('.city-row');await page.waitForTimeout(200);let s=await settings(page);
   ok('chosen city becomes the place',s.city==='لندن'&&s.confirmed&&s.timezone==='Europe/London'&&Math.abs(s.latitude-51.5074)<.01&&!await page.$('.feature-sheet'),s);
-  ok('its times are shown on its own clock, by its region',await page.evaluate(()=>{const d=readPrayerData(true),p=new adhan.PrayerTimes(new adhan.Coordinates(51.5074,-.1278),new Date(d.days[1].date+'T12:00:00'),adhan.CalculationMethod.MuslimWorldLeague());return Math.abs(+p.maghrib-d.days[1].maghrib)<61000&&document.querySelector('#app').innerText.includes('لندن')}));
+  // Europe: Muslim World League, with the three minutes its printed timetables add to sunset (prayer-regions.cjs)
+  ok('its times are shown on its own clock, by its region',await page.evaluate(()=>{const d=readPrayerData(true),p=new adhan.PrayerTimes(new adhan.Coordinates(51.5074,-.1278),new Date(d.days[1].date+'T12:00:00'),adhan.CalculationMethod.MuslimWorldLeague());return Math.abs(+p.maghrib+3*60000-d.days[1].maghrib)<61000&&document.querySelector('#app').innerText.includes('لندن')}));
   await shot(page,'ar-prayer-london');
   // nothing but the person may move it
   await page.evaluate(()=>{__phone.permission=true;__phone.fix={latitude:24.7,longitude:46.7,timezone:'Asia/Riyadh'};onAutomaticLocationChanged();const x=copyPrayerSettings();x.reminderMinutes=7;savePrayerConfig(x)});s=await settings(page);ok('the device location and other settings do not move it',s.city==='لندن'&&s.reminderMinutes===7,s);

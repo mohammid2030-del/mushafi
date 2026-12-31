@@ -58,8 +58,7 @@
   function prayerParams() {
     let fajr = 18.5, isha = 0, ishaInterval = 90, factor = 1;
     try {
-      const s = readPrayerData().settings || {}, methods = { UMM_AL_QURA: 'UmmAlQura', MUSLIM_WORLD_LEAGUE: 'MuslimWorldLeague', EGYPTIAN: 'Egyptian', KARACHI: 'Karachi', DUBAI: 'Dubai', KUWAIT: 'Kuwait', QATAR: 'Qatar', SINGAPORE: 'Singapore', NORTH_AMERICA: 'NorthAmerica' };
-      const p = adhan.CalculationMethod[methods[prayerEffectiveMethod(s)] || 'UmmAlQura']();
+      const s = readPrayerData().settings || {}, p = prayerCalculation(s);
       fajr = p.fajrAngle || fajr; isha = p.ishaAngle || 0; ishaInterval = p.ishaInterval || 0; if (!isha && !ishaInterval) ishaInterval = 90; factor = s.asr === 'HANAFI' ? 2 : 1
     } catch (e) { }
     return { fajr, isha, ishaInterval, factor }

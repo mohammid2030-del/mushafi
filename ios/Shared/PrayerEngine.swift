@@ -188,7 +188,7 @@ struct PrayerSettings {
     }
 }
 
-/// Offline method suggestions by time zone (PrayerRegion.java).
+/// The calculation of each country (PrayerRegion.java).
 enum PrayerRegion {
     static func method(_ settings: PrayerSettings) -> String {
         let chosen = settings.string("method")
@@ -216,21 +216,64 @@ enum PrayerRegion {
         return inside
     }
 
-    static func method(zone: String) -> String {
-        switch zone {
-        case "Asia/Riyadh", "Asia/Aden": return "UMM_AL_QURA"
-        case "Asia/Dubai": return "DUBAI"
-        case "Asia/Kuwait": return "KUWAIT"
-        case "Asia/Qatar": return "QATAR"
-        case "Africa/Cairo": return "EGYPTIAN"
-        case "Asia/Karachi", "Asia/Dhaka", "Asia/Kolkata", "Asia/Calcutta": return "KARACHI"
-        case "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Kuching", "Asia/Makassar", "Asia/Jayapura": return "SINGAPORE"
-        default:
-            if zone.hasPrefix("Asia/Jakarta") { return "SINGAPORE" }
-            if zone.hasPrefix("America/") { return "NORTH_AMERICA" }
-            return "MUSLIM_WORLD_LEAGUE"
+    /// Who sets the times of each country, found by its time zone: method shown, country, AlAdhan method, Fajr angle, Isha angle (or minus minutes after Maghrib), minutes added to the plain calculation, minutes added to what AlAdhan sends (it already has some of its own); first match wins. Left to itself AlAdhan takes the authority nearest on the map: Qom for Mosul, France for Berlin.
+    /// The same rows are in prayer-times.js and PrayerRegion.java (qa/unit/prayer-regions.cjs).
+    private static let rows = """
+    UMM_AL_QURA - 4 18.5 -90 0,0,0,0,0,0 0,0,0,0,0,0 Asia/Riyadh,Asia/Aden,Africa/Addis_Ababa,Africa/Asmara,Africa/Djibouti,Africa/Mogadishu
+    DUBAI - 16 18.2 18.2 0,-3,3,3,3,0 0,0,0,0,0,0 Asia/Dubai
+    KUWAIT - 9 18 17.5 0,0,0,0,0,0 0,0,0,0,0,0 Asia/Kuwait
+    QATAR - 10 18 -90 0,0,0,0,0,0 0,0,0,0,0,0 Asia/Qatar,Asia/Bahrain
+    KARACHI OM 1 18 18 0,0,6,6,5,0 0,0,6,6,5,0 Asia/Muscat
+    MUSLIM_WORLD_LEAGUE IQ 3 18 17 0,0,5,4,3,0 0,0,5,4,3,0 Asia/Baghdad
+    MUSLIM_WORLD_LEAGUE JO 23 18 18 0,0,0,0,5,0 0,0,0,0,0,0 Asia/Amman,Asia/Hebron,Asia/Gaza,Asia/Jerusalem,Asia/Damascus,Asia/Beirut
+    MUSLIM_WORLD_LEAGUE TR 13 18 17 0,-7,5,4,7,0 0,0,0,0,0,0 Europe/Istanbul,Asia/Istanbul,Asia/Nicosia,Asia/Famagusta
+    MUSLIM_WORLD_LEAGUE IR 7 17.7 14 0,0,0,0,17,0 0,0,0,0,0,0 Asia/Tehran
+    EGYPTIAN - 5 19.5 17.5 0,0,1,0,0,0 0,0,0,0,0,0 Africa/Cairo,Africa/Khartoum
+    MUSLIM_WORLD_LEAGUE TN 18 18 18 0,0,7,0,0,0 0,0,7,0,0,0 Africa/Tunis
+    MUSLIM_WORLD_LEAGUE TN 18 18 18 0,0,1,0,0,0 0,0,0,0,0,0 Africa/Tripoli
+    MUSLIM_WORLD_LEAGUE DZ 19 18 17 0,0,0,0,3,0 0,0,0,0,3,0 Africa/Algiers
+    MUSLIM_WORLD_LEAGUE MA 21 19 17 0,0,5,0,5,0 0,0,0,0,0,0 Africa/Casablanca,Africa/El_Aaiun
+    MUSLIM_WORLD_LEAGUE PT 22 18 -77 0,0,5,0,3,3 0,0,0,0,0,0 Europe/Lisbon,Atlantic/Madeira
+    MUSLIM_WORLD_LEAGUE RU 14 16 15 0,0,1,0,0,0 0,0,0,0,0,0 Europe/Moscow,Europe/Kaliningrad,Europe/Samara,Europe/Volgograd,Europe/Kirov,Europe/Saratov,Europe/Astrakhan,Europe/Ulyanovsk,Asia/Yekaterinburg,Asia/Omsk,Asia/Novosibirsk
+    KARACHI - 1 18 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Karachi,Asia/Dhaka,Asia/Kolkata,Asia/Calcutta,Asia/Kabul,Asia/Kathmandu,Asia/Colombo
+    SINGAPORE ID 20 20 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Jakarta,Asia/Pontianak,Asia/Makassar,Asia/Jayapura
+    SINGAPORE MY 17 20 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Kuala_Lumpur,Asia/Kuching
+    SINGAPORE - 11 20 18 0,0,1,0,0,0 0,0,0,0,0,0 Asia/Singapore,Asia/Brunei
+    NORTH_AMERICA - 2 15 15 0,0,1,0,0,0 0,0,0,0,0,0 America/*
+    MUSLIM_WORLD_LEAGUE - 3 18 17 0,0,5,0,3,0 0,0,5,0,3,0 Europe/*
+    MUSLIM_WORLD_LEAGUE - 3 18 17 0,0,1,0,0,0 0,0,1,0,0,0 *
+    """
+
+    struct Region {
+        let method: String, id: Int, fajr: Double, isha: Double, add: [Int], online: [Int], zones: [String]
+
+        init?(_ row: String) {
+            let c = row.split(separator: " ").map(String.init)
+            guard c.count == 8, let id = Int(c[2]), let fajr = Double(c[3]), let isha = Double(c[4]) else { return nil }
+            method = c[0]
+            self.id = id
+            self.fajr = fajr
+            self.isha = isha
+            add = c[5].split(separator: ",").compactMap { Int($0) }
+            online = c[6].split(separator: ",").compactMap { Int($0) }
+            zones = c[7].split(separator: ",").map(String.init)
+            guard add.count == 6, online.count == 6 else { return nil }
+        }
+
+        func holds(_ zone: String) -> Bool {
+            zones.contains { $0.hasSuffix("*") ? zone.hasPrefix(String($0.dropLast())) : $0 == zone }
         }
     }
+
+    private static let regions: [Region] = rows.split(separator: "\n").compactMap { Region(String($0)) }
+
+    static func region(_ zone: String) -> Region { regions.first { $0.holds(zone) } ?? regions[regions.count - 1] }
+
+    static func automatic(_ settings: PrayerSettings) -> Bool {
+        (settings.json["autoMethod"] as? Bool) == true || settings.string("method") == "AUTO"
+    }
+
+    static func method(zone: String) -> String { region(zone).method }
 }
 
 /// adhan.min.js inside JavaScriptCore. Thread-safe through a serial queue.
@@ -248,8 +291,10 @@ final class PrayerAstronomy {
     ]
 
     private static let helper = """
-    var mushafiPrayerTimes = function (lat, lon, y, m, d, method, madhab, adj) {
-      var params = adhan.CalculationMethod[method]();
+    var mushafiPrayerTimes = function (lat, lon, y, m, d, method, madhab, adj, region) {
+      var params = region.length ? new adhan.CalculationParameters('Other', region[0], Math.max(0, region[1]), Math.max(0, -region[1])) : adhan.CalculationMethod[method]();
+      if (region.length) { ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k, i) { params.methodAdjustments[k] = region[i + 2]; }); }
+      params.highLatitudeRule = adhan.HighLatitudeRule.TwilightAngle;
       params.madhab = madhab === 'HANAFI' ? adhan.Madhab.Hanafi : adhan.Madhab.Shafi;
       for (var k in adj) { params.adjustments[k] = adj[k]; }
       var t = new adhan.PrayerTimes(new adhan.Coordinates(lat, lon), new Date(y, m - 1, d, 12), params);
@@ -273,10 +318,11 @@ final class PrayerAstronomy {
 
     /// Returns [fajr, sunrise, dhuhr, asr, maghrib, isha] in epoch milliseconds.
     func times(latitude: Double, longitude: Double, year: Int, month: Int, day: Int,
-               method: String, madhab: String, adjustments: [String: Int]) -> [Double]? {
+               method: String, madhab: String, adjustments: [String: Int], region: PrayerRegion.Region?) -> [Double]? {
         queue.sync {
             guard let fn = prepare(), let name = Self.methodNames[method] else { return nil }
-            let result = fn.call(withArguments: [latitude, longitude, year, month, day, name, madhab, adjustments])
+            let own: [Double] = region.map { [$0.fajr, $0.isha] + $0.add.map(Double.init) } ?? []
+            let result = fn.call(withArguments: [latitude, longitude, year, month, day, name, madhab, adjustments, own])
             guard let values = result?.toArray() as? [NSNumber], values.count == 6 else { return nil }
             let doubles = values.map { $0.doubleValue }
             return doubles.allSatisfy({ $0.isFinite }) ? doubles : nil
@@ -323,7 +369,8 @@ enum PrayerCalculator {
         guard let times = PrayerAstronomy.shared.times(latitude: settings.latitude, longitude: settings.longitude,
                                                        year: day.year, month: day.month, day: day.day,
                                                        method: method, madhab: settings.string("asr"),
-                                                       adjustments: adjustments) else {
+                                                       adjustments: adjustments,
+                                                       region: PrayerRegion.automatic(settings) ? PrayerRegion.region(settings.string("timezone")) : nil) else {
             throw PrayerError.invalid("No valid ordered solar times for these coordinates/date")
         }
         var result: [String: Any] = ["date": day.key, "ramadanAdjustment": extra && method == "UMM_AL_QURA"]
@@ -360,16 +407,30 @@ enum PrayerSource {
     }
 
     private static func profile(_ s: PrayerSettings) -> String {
-        ((s.json["autoMethod"] as? Bool) == true ? "AUTO" : s.string("method")) + "|" + s.string("asr") + "|" + s.string("timezone")
+        (PrayerRegion.automatic(s) ? "AUTO:\(wantedId(s))" : s.string("method")) + "|" + s.string("asr") + "|" + s.string("timezone")
+    }
+
+    /// A table saved before AUTO named its method still serves where the service had picked the right one.
+    private static func earlier(_ data: [String: Any], _ s: PrayerSettings) -> Bool {
+        guard PrayerRegion.automatic(s),
+              (data["profile"] as? String) == "AUTO|" + s.string("asr") + "|" + s.string("timezone"),
+              let days = data["days"] as? [String: Any], !days.isEmpty else { return false }
+        let wanted = wantedId(s)
+        return days.values.allSatisfy { (($0 as? [String: Any])?["methodId"] as? Int) == wanted }
     }
 
     private static func matches(_ data: [String: Any], _ s: PrayerSettings) -> Bool {
-        guard (s.json["onlineSource"] as? Bool) ?? true, profile(s) == (data["profile"] as? String) else { return false }
+        guard (s.json["onlineSource"] as? Bool) ?? true, profile(s) == (data["profile"] as? String) || earlier(data, s) else { return false }
         let lat = s.latitude, lon = s.longitude
         let a = (lat - ((data["latitude"] as? Double) ?? 999)) * .pi / 180
         let b = (lon - ((data["longitude"] as? Double) ?? 999)) * .pi / 180
         let km = sqrt(a * a + pow(b * cos(lat * .pi / 180), 2)) * 6371
         return km <= 5   // a small move of the automatic location keeps the same saved table
+    }
+
+    /// AUTO asks for the method of the country itself; without one the service takes the authority nearest on the map.
+    private static func wantedId(_ s: PrayerSettings) -> Int {
+        PrayerRegion.automatic(s) ? PrayerRegion.region(s.string("timezone")).id : methodId(s.string("method"))
     }
 
     private static func methodId(_ method: String) -> Int {
@@ -404,14 +465,15 @@ enum PrayerSource {
         let method = (row["methodId"] as? Int) ?? 0
         var extra = false
         var values: [String: Int64] = [:]
-        for key in PrayerCalculator.dayKeys {
+        let own = PrayerRegion.automatic(settings) ? PrayerRegion.region(settings.string("timezone")).online : [0, 0, 0, 0, 0, 0]
+        for (i, key) in PrayerCalculator.dayKeys.enumerated() {
             guard var at = (row[key] as? NSNumber)?.int64Value else { return }
             if key == "isha" && method == 4, let maghrib = (row["maghrib"] as? NSNumber)?.int64Value {
                 let mode = settings.string("ramadan")
                 extra = mode == "on" || (mode == "auto" && at - maghrib >= 110 * PrayerCalculator.minute)
                 if mode != "auto" { at = maghrib + (extra ? 120 : 90) * PrayerCalculator.minute }
             }
-            values[key] = at + Int64(settings.offset(key)) * PrayerCalculator.minute
+            values[key] = at + Int64(settings.offset(key) + own[i]) * PrayerCalculator.minute
         }
         var previous: Int64 = 0
         for key in PrayerCalculator.dayKeys {
@@ -467,7 +529,7 @@ enum PrayerSource {
             var changed = false
             var query = "latitude=\(requested.latitude)&longitude=\(requested.longitude)&school=\(requested.string("asr") == "HANAFI" ? 1 : 0)"
             query += "&timezonestring=" + (requested.string("timezone").addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
-            if (requested.json["autoMethod"] as? Bool) != true { query += "&method=\(methodId(requested.string("method")))" }
+            query += "&method=\(wantedId(requested))"
             for month in months {
                 let parts = month.split(separator: "/").compactMap { Int($0) }
                 guard parts.count == 2 else { break }
@@ -549,7 +611,7 @@ enum PrayerSource {
                   zone == requested.string("timezone") || tz.secondsFromGMT() == requested.timezone.secondsFromGMT() else { throw PrayerError.invalid("zone") }
             guard (meta["school"] as? String) == school else { throw PrayerError.invalid("school") }
             guard let id = method["id"] as? Int, (0...99).contains(id),
-                  (requested.json["autoMethod"] as? Bool) == true || id == methodId(requested.string("method")) else { throw PrayerError.invalid("method") }
+                  id == wantedId(requested) else { throw PrayerError.invalid("method") }
             var row: [String: Any] = [:]
             var previous: Int64 = 0
             for (j, name) in remoteNames.enumerated() {
