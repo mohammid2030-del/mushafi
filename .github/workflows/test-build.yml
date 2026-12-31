@@ -64,7 +64,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: {api: [34, 36], gpu: [swiftshader_indirect, swangle_indirect]}
+      matrix: {api: [33, 35], gpu: [swiftshader_indirect, swangle_indirect]}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: android/qa/studio}
