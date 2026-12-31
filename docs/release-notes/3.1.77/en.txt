@@ -1,4 +1,5 @@
 New in Mushafi:
+• More accurate prayer times outside Saudi Arabia: each country has its own method
 • Arrange Home your way: move, enlarge, add and remove
 • 15 new reciters in the player
 • New muezzins with their photos, from Makkah, Madinah, Al-Aqsa, Egypt and more
