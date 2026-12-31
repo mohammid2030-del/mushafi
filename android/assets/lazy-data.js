@@ -19,6 +19,7 @@ const MushafiData = (() => {
     // «استديو مصحفي»: its scenes, its painter, its screens
     studioScenes: { src: 'studio/scenes.js', ok: () => Array.isArray(window.STUDIO_SCENES) },
     studioEngine: { src: 'studio/engine.js', ok: () => typeof window.StudioEngine?.build === 'function' },
+    studioMix: { src: 'studio/mix.js', ok: () => typeof window.StudioMix?.passage === 'function' },
     studio: { src: 'studio/studio.js', ok: () => typeof window.studio?.open === 'function' }
   };
   const pending = {};

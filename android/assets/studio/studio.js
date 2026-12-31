@@ -2,7 +2,8 @@
 /* استديو مصحفي — two pages: the studio (a reel of scenes and «أعمالي») and the design, where the picture itself is touched:
    the verse is dragged and pinched on it, a side swipe changes the scene. Loaded only when opened (MushafiData 'studio').
    Drawing is studio/engine.js's; the film is made by the phone itself (AndroidReader.studioExport).
-   A film always ends with the end of its last verse and never passes one minute. */
+   A film always ends with the end of its last verse and never passes two and a half minutes. «فاجئني» asks for the time and
+   the meaning wanted, and studio/mix.js chooses the rest. */
 (function () {
 const E = StudioEngine, T = (s, ...a) => a.reduce((t, x, i) => t.replace('{' + i + '}', x), uiTranslate(s));
 const safe = fn => { try { return fn() } catch (e) { return undefined } }, R = () => window.AndroidReader, haptic = n => safe(() => R()?.haptic?.(n));
@@ -30,9 +31,9 @@ const READERS = [
 const reader = id => READERS.find(r => String(r.id) === String(id)) || READERS[0], p3 = n => String(n).padStart(3, '0');
 const soundOf = (r, c, v) => r.d ? `https://everyayah.com/data/${r.d}/${p3(c)}${p3(v)}.mp3` : audioIndex[r.id]?.urls?.[c + ':' + v];
 const IDEAS = [[94, 5, 6], [2, 152, 152], [13, 28, 28], [39, 53, 53], [55, 1, 4], [93, 1, 5], [65, 3, 3], [2, 186, 186], [14, 7, 7], [50, 16, 16], [3, 173, 173], [89, 27, 30], [2, 255, 255], [24, 35, 35], [88, 17, 20], [67, 1, 2], [59, 22, 24], [112, 1, 4]];
-const ICON = { play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14"/>', scene: '<rect x="3" y="5" width="18" height="14" rx="3.4"/><path d="M4 17l5-5 4 4 3-3 4 4"/><circle cx="15.6" cy="9.4" r="1.3"/>', ayah: '<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.500 2-1.500 5-1.900 8-1.500V5c-3-.4-6 0-8 1.500zM12 6.500v13"/>', voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', words: '<path d="M5 19l7-14 7 14M8 14h8"/>', move: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/>', size: '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>', luck: '<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>', plus: '<path d="M12 5v14M5 12h14"/>', share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.200-4.300M8.400 13.300l7.200 4.300"/>', save: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', edit: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', bin: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', find: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/>', down: '<path d="M6 9l6 6 6-6"/>' };
+const ICON = { film: '<rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3.500v9L15 13z"/>', grid: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/>', play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14"/>', scene: '<rect x="3" y="5" width="18" height="14" rx="3.4"/><path d="M4 17l5-5 4 4 3-3 4 4"/><circle cx="15.6" cy="9.4" r="1.3"/>', ayah: '<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.500 2-1.500 5-1.900 8-1.500V5c-3-.4-6 0-8 1.500zM12 6.500v13"/>', voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', words: '<path d="M5 19l7-14 7 14M8 14h8"/>', move: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/>', size: '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>', luck: '<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>', plus: '<path d="M12 5v14M5 12h14"/>', share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.200-4.300M8.400 13.300l7.200 4.300"/>', save: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', edit: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', bin: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', find: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/>', down: '<path d="M6 9l6 6 6-6"/>' };
 const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
-const fresh = () => ({ c: 88, a: 17, b: 20, r: 7, scenes: ['stars'], each: false, style: 'word', size: 1, color: 'white', pos: .46, shade: 1, ref: true, fmt: 'tall', kind: 'video', q: 1 });
+const fresh = () => ({ c: 88, a: 17, b: 20, r: 7, scenes: ['stars'], each: false, style: 'word', size: 1, color: 'white', pos: 'auto', shade: 1, ref: true, fmt: 'tall', kind: 'video', q: 1 });
 let D = { ...fresh(), ...(safe(() => JSON.parse(localStorage.getItem(LAST) || 'null')) || {}) }, kind = 'all', tool = 'scene', slot = 0;
 const keep = () => safe(() => localStorage.setItem(LAST, JSON.stringify(D)));
 const works = () => { const w = safe(() => JSON.parse(localStorage.getItem(KEY) || '[]')); return Array.isArray(w) ? w.filter(x => x && x.id && x.d) : [] };
@@ -59,7 +60,7 @@ const lengths = {}, about = k => { const [c, v] = k.split(':'), l = known[soundO
 const sum = (a, b) => { let s = 0; for (let v = a; v <= b; v++) s += about(D.c + ':' + v); return s };
 const ROOM = E.MAX - E.LEAD - E.TAIL;
 function measure(url) {   // the real length of a recording, from the file itself
-  return lengths[url] || (lengths[url] = new Promise((ok, no) => { const a = new Audio(); a.preload = 'metadata'; const t = setTimeout(() => no(Error('slow')), 15000); a.onloadedmetadata = () => { clearTimeout(t); isFinite(a.duration) && a.duration > .3 ? ok(known[url] = a.duration) : no(Error('length')) }; a.onerror = () => { clearTimeout(t); no(Error('audio')) }; a.src = url }).catch(e => { delete lengths[url]; throw e }));
+  return lengths[url] || (lengths[url] = new Promise((ok, no) => { const a = new Audio(); a.preload = 'metadata'; const t = setTimeout(() => no(Error('slow')), 40000); a.onloadedmetadata = () => { clearTimeout(t); isFinite(a.duration) && a.duration > .3 ? ok(known[url] = a.duration) : no(Error('length')) }; a.onerror = () => { clearTimeout(t); no(Error('audio')) }; a.src = url }).catch(e => { delete lengths[url]; throw e }));
 }
 async function verses() {
   const r = reader(D.r), T0 = await loadTimes(book()), out = [];
@@ -70,16 +71,16 @@ async function verses() {
   return out;
 }
 /** The chosen verses; if this reciter's own pace takes them past a minute, the last ones step out, never part of a verse. */
-async function fitting() { for (let cut = false; ; cut = true) try { const v = await verses(); if (cut) { keep(); showSmallNotice(T('ينتهي الفيديو عند الآية {0} ليبقى في حدود دقيقة', N(D.b))); panel() } return v } catch (e) { if (e.message !== 'long' || D.b <= D.a) throw e; D.b-- } }
+async function fitting() { for (let cut = false; ; cut = true) try { const v = await verses(); if (cut) { keep(); showSmallNotice(T('ينتهي الفيديو عند الآية {0} ليبقى في حدود دقيقتين ونصف', N(D.b))); panel() } return v } catch (e) { if (e.message !== 'long' || D.b <= D.a) throw e; D.b-- } }
 
 /* ---------- the live preview ---------- */
 let P = null;   // {painter, canvas, spec, audio[], t, on, raf, live}
 function stop(end) {
-  if (!P) return; P.on = false; cancelAnimationFrame(P.raf); P.audio?.forEach(a => a.pause()); mark();
+  if (!P) return; P.on = false; cancelAnimationFrame(P.raf); P.painter?.rest(); P.audio?.forEach(a => a.pause()); mark();
   if (end) { P.audio?.forEach(a => { a.removeAttribute('src'); a.load() }); P.painter?.free(); P = null }
 }
 const mark = () => { const b = app.querySelector('[data-play]'); if (b && P) { b.innerHTML = ic(P.on ? 'pause' : 'play'); b.setAttribute('aria-label', uiTranslate(P.on ? 'إيقاف مؤقت' : 'تشغيل')) } };
-function show() { if (!P?.spec) return; P.painter.draw(P.t, P.live); const s = P.spec, bar = app.querySelector('.st-ctl i'), l = app.querySelector('[data-time]'); if (bar) bar.style.width = 100 * P.t / s.dur + '%'; if (l) l.textContent = clock(P.t) + ' / ' + clock(s.dur) }
+function show() { if (!P?.spec) return; P.shown = P.t; P.painter.draw(P.t, P.live, !!P.on); const s = P.spec, bar = app.querySelector('.st-ctl i'), l = app.querySelector('[data-time]'); if (bar) bar.style.width = 100 * P.t / s.dur + '%'; if (l) l.textContent = clock(P.t) + ' / ' + clock(s.dur) }
 /* The picture's clock. It follows the voice by running a little faster or slower and never steps back: a step back, even of
    a few frames while the next verse's recording starts, would be seen as a flash in the middle of a change of scene. */
 function frame(now) {
@@ -87,7 +88,7 @@ function frame(now) {
   const i = s.audio.findIndex(a => P.t >= a.at && P.t < a.at + a.len);
   if (i >= 0) {
     const el = P.audio[i], want = P.t - s.audio[i].at;
-    if (P.now !== i) { P.now = i; if (Math.abs(el.currentTime - want) > .15) el.currentTime = want; el.play().catch(() => {}) }
+    if (P.now !== i) { P.now = i; const nx = P.audio[i + 1]; if (nx && nx.preload !== 'auto') { nx.preload = 'auto'; nx.load() } if (Math.abs(el.currentTime - want) > .15) el.currentTime = want; el.play().catch(() => {}) }
     if (!el.ended) { const off = el.currentTime - want; rate = el.paused || el.readyState < 3 || el.currentTime < .02 ? (want > .12 ? 0 : .6) : off < -.6 ? 0 : off > 1 ? 4 : Math.max(.3, Math.min(1.7, 1 + off * 2.5)) }
   } else P.now = -1;
   const t = P.t + dt * rate;
@@ -106,10 +107,10 @@ async function refresh(auto) {
     const v = await fitting(), [w] = E.FORMATS[D.fmt], scale = Math.min(1, Math.max(.5, (box.clientWidth * Math.min(2, devicePixelRatio || 1)) / w)); if (gone()) return;
     const s = await E.build(D, v, { scale }); if (gone()) return; const ok = await P.painter.set(s); if (gone() || !ok) return;
     const same = P.spec && P.urls === v.map(x => x.url).join() && !s.still && !P.spec.still, was = P.on || auto || P.still; P.spec = s; P.live = null; P.still = s.still && was; fit(); box.classList.remove('leave');
-    if (s.still) { stop(); P.t = 0; show() } else if (!same) { stop(); P.audio?.forEach(a => { a.removeAttribute('src'); a.load() }); P.audio = v.map(x => { const a = new Audio(); a.preload = 'auto'; a.src = x.url; return a }); P.urls = v.map(x => x.url).join(); P.t = 0; P.ended = false }
+    if (s.still) { stop(); P.t = 0; show() } else if (!same) { stop(); P.audio?.forEach(a => { a.removeAttribute('src'); a.load() }); P.audio = v.map((x, i) => { const a = new Audio(); a.preload = i < 2 ? 'auto' : 'none'; a.src = x.url; return a }); P.urls = v.map(x => x.url).join(); P.t = 0; P.ended = false }
     if (!s.still) { if (P.t > s.dur) P.t = 0; if (!P.on && P.t < 1) poster(); else show(); if (was) play() }
-    app.querySelector('.st-ctl')?.toggleAttribute('hidden', s.still); tell();
-  } catch (e) { if (gone()) return; console.warn('studio', e.message); stop(); say(e.message === 'long' ? 'هذه الآية وحدها أطول من دقيقة. جرّب قارئًا آخر، أو احفظها صورة.' : e.message === 'webgl' || e.message === 'shader' ? 'تعذر عرض المعاينة على هذا الجهاز.' : 'تعذر تحميل التلاوة، تأكد من الاتصال بالإنترنت.', e.message !== 'long') }
+    app.querySelector('.st-ctl')?.toggleAttribute('hidden', s.still); tell(); if (met && D.mix) { StudioMix.remember({ ...met, scenes: s.scenes.map(x => x.id) }); met = null } if (tool === 'scene' && many() && D.each) panel();
+  } catch (e) { if (gone()) return; console.warn('studio', e.message); stop(); say(e.message === 'long' ? 'هذه الآية وحدها أطول من دقيقتين ونصف. جرّب قارئًا آخر، أو احفظها صورة.' : e.message === 'webgl' || e.message === 'shader' ? 'تعذر عرض المعاينة على هذا الجهاز.' : 'تعذر تحميل التلاوة، تأكد من الاتصال بالإنترنت.', e.message !== 'long') }
   finally { clearTimeout(slow); if (my === turn) box.classList.remove('wait') }
 }
 function say(m, again) { const e = app.querySelector('.st-say'); if (!e) return; e.hidden = !m; e.innerHTML = m ? `<span>${uiTranslate(m)}</span>${again ? `<button type="button">${uiTranslate('إعادة المحاولة')}</button>` : ''}` : ''; const b = e.querySelector('button'); if (b) b.onclick = () => refresh() }
@@ -130,60 +131,69 @@ function home() {
   app.innerHTML = `<div class="st st-home"><div class="st-amb" aria-hidden="true"></div>${sectionHeading('استديو مصحفي', 'آية بصوت قارئك فوق أجمل المناظر', 'home()')}
     <div class="st-chips">${STUDIO_KINDS.map(([id, n]) => `<button type="button" aria-pressed="${id === kind}" data-kind="${id}">${n}</button>`).join('')}</div>
     <div class="st-reel" tabindex="0"></div><p class="st-name" aria-live="polite"></p>
-    <div class="st-cta"><button type="button" class="st-go" data-new>${ic('plus')}<span>صمّم هذا المشهد</span></button><button type="button" class="st-glass st-luck" data-luck aria-label="اختر لي مشهدًا">${ic('luck')}</button></div>
+    <div class="st-cta"><button type="button" class="st-go" data-new>${ic('plus')}<span>صمّم هذا المشهد</span></button><button type="button" class="st-glass st-luck" data-luck>${ic('luck')}<span>فاجئني</span></button></div>
     <h2 class="st-h" id="st-mine">أعمالي</h2>${w.length ? `<div class="st-grid">${w.map((x, i) => `<button type="button" class="st-tile" data-work="${i}"><img src="${/^data:image\/jpeg;base64,/.test(x.thumb) ? x.thumb : ''}" alt=""><i>${x.d.kind === 'image' ? uiTranslate('صورة') : clock(x.dur || 0)}</i><b data-no-translate translate="no">${esc(surah(x.d.c).name_arabic)} ${span(x.d.a, x.d.b)}</b></button>`).join('')}</div>` : `<p class="st-glass st-empty">كل صورة أو فيديو تحفظه يظهر هنا، جاهزًا للمشاركة في أي وقت.</p>`}</div>`;
   const q = s => app.querySelector(s), box = q('.st-reel'); let on = '', raf = 0;
   const cards = () => [...box.children], centre = c => c.offsetLeft - box.scrollLeft + c.offsetWidth / 2 - box.clientWidth / 2;
   const go = (c, soft = true) => c && box.scrollBy({ left: centre(c), behavior: soft && !calm() ? 'smooth' : 'auto' });
   const turnCards = reel = () => { raf = 0; let best = null, min = 1e9;
     for (const c of cards()) { const p = Math.max(-1.4, Math.min(1.4, centre(c) / c.offsetWidth)), a = Math.abs(p); if (!calm()) c.style.transform = a > 1.35 ? 'scale(.8)' : `perspective(900px) rotateY(${(p * -16).toFixed(2)}deg) scale(${(1 - a * .13).toFixed(3)})`; if (a < min) { min = a; best = c } }
-    if (best && best.dataset.scene !== on) { on = best.dataset.scene; cards().forEach(c => c.classList.toggle('on', c === best)); const s = scene(on); q('.st-name').textContent = uiTranslate(s.n); ambient(on) } };
-  const fill = () => { const list = STUDIO_SCENES.filter(s => kind === 'all' || s.k === kind); on = ''; box.innerHTML = list.map(s => `<button type="button" class="st-card" data-scene="${s.id}" aria-label="${esc(uiTranslate(s.n))}"><img src="studio/m/${s.id}.jpg" alt="" loading="lazy">${short(s.v)}</button>`).join('');
+    if (best && best.dataset.scene !== on) { on = best.dataset.scene; roll(best); cards().forEach(c => c.classList.toggle('on', c === best)); const s = scene(on); q('.st-name').textContent = uiTranslate(s.n); ambient(on) } };
+  // the card in the middle comes alive when its scene is a filmed one
+  let rolling = 0; const roll = c => { clearTimeout(rolling); box.querySelectorAll('video').forEach(v => { v.pause(); v.remove() }); const s = scene(c.dataset.scene); if (!s.film || calm()) return; rolling = setTimeout(() => E.Painter.whole('studio/v/' + s.id + '.mp4').then(u => { if (on !== s.id || !c.isConnected) return; const v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('playsinline', ''); v.src = u; v.onplaying = () => v.classList.add('on'); c.querySelector('img').after(v); v.play().catch(() => v.remove()) }).catch(() => {}), 450) };
+  const fill = () => { const list = STUDIO_SCENES.filter(s => kind === 'all' || (kind === 'film' ? s.film : s.k === kind)); on = ''; box.innerHTML = list.map(s => `<button type="button" class="st-card" data-scene="${s.id}" aria-label="${esc(uiTranslate(s.n))}"><img src="studio/m/${s.id}.jpg" alt="" loading="lazy">${s.film ? `<i class="st-film">${ic('film')}</i>` : ''}${short(s.v)}</button>`).join('');
     cards().forEach(c => { c.onclick = () => { if (c.classList.contains('on')) design(c.dataset.scene); else { haptic('light'); go(c) } } }); requestAnimationFrame(() => { go(cards()[Math.max(0, list.findIndex(s => s.id === D.scenes[0]))], false); turnCards() }) };
   box.onscroll = () => { if (!raf) raf = requestAnimationFrame(turnCards) };
   box.onkeydown = e => { const by = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (by) { e.preventDefault(); const c = cards(); go(c[c.findIndex(x => x.dataset.scene === on) + by]) } };
   app.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; app.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); haptic('light'); fill() });
   q('[data-new]').onclick = () => design(on || STUDIO_SCENES[0].id);
-  q('[data-luck]').onclick = () => { const c = cards().filter(x => x.dataset.scene !== on); haptic('light'); go(c[Math.floor(Math.random() * c.length)]) };
+  q('[data-luck]').onclick = () => mixSheet();
   app.querySelectorAll('[data-work]').forEach(b => b.onclick = () => workSheet(works()[+b.dataset.work]));
   fill(); uiLocalize?.(app);
 }
 /** Opens the design with the scene and the verses shown on its card. */
-function design(id) { const s = scene(id); [D.c, D.a, D.b] = s.v; Object.assign(D, { scenes: [s.id], each: false, pos: .46 }); tool = 'scene'; slot = 0; keep(); haptic('light'); studioEdit() }
+function design(id) { const s = scene(id); [D.c, D.a, D.b] = s.v; Object.assign(D, { scenes: [s.id], each: false, pos: 'auto', mix: null }); tool = 'scene'; slot = 0; keep(); haptic('light'); studioEdit() }
 
 /* ---------- the design ---------- */
 const TOOLS = [['scene', 'المشهد'], ['ayah', 'الآية'], ['voice', 'القارئ'], ['words', 'الخط'], ['move', 'الحركة'], ['size', 'المقاس']];
 const INK = { white: '#fff', cream: '#fff3dc', gold: '#f0cf87', sky: '#cfe3ff', rose: '#ffd5c6' };
 const opts = (k, list) => `<div class="st-opts">${list.map(([v, n]) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${String(D[k]) === String(v)}">${n}</button>`).join('')}</div>`;
 const slider = (k, n, a, b, step) => `<label class="st-slide"><span>${n}</span><input type="range" data-range="${k}" min="${a}" max="${b}" step="${step}" value="${D[k]}" style="--p:${(D[k] - a) / (b - a) * 100}%"></label>`;
-const many = () => D.b > D.a && D.kind === 'video';
-const tile = (s, on) => `<button type="button" class="st-tile${on ? ' on' : ''}" data-scene="${s.id}" aria-label="${esc(uiTranslate(s.n))}"><img src="studio/t/${s.id}.jpg" alt="" loading="lazy"></button>`;
+const many = () => D.kind === 'video' && (P?.spec && !P.spec.still ? P.spec.dur > 17 : D.b > D.a);
+// the row under the picture: the scene in use first, then those that suit the verses; the whole library is one touch away
+const near = id => { const want = StudioMix.about(D.c, D.a), score = s => StudioMix.fits(s, want); return [scene(id), ...STUDIO_SCENES.filter(s => s.id !== scene(id).id).map((s, i) => [score(s), i, s]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 23).map(x => x[2])] };
+const tile = (s, on) => `<button type="button" class="st-tile${on ? ' on' : ''}" data-scene="${s.id}" aria-label="${esc(uiTranslate(s.n))}"><img src="studio/t/${s.id}.jpg" alt="" loading="lazy">${s.film ? `<i class="st-film">${ic('film')}</i>` : ''}</button>`;
 function panel() {
-  const p = app.querySelector('.st-panel'); if (!p) return; const x = p.querySelector('.st-strip')?.scrollLeft || 0, each = many() && D.each, count = Math.min(12, D.b - D.a + 1); if (!each || slot >= count) slot = 0;
-  if (each && D.scenes.length < count) D.scenes = [...D.scenes, ...series(D.scenes[0], count)].slice(0, count);
-  p.innerHTML = { scene: () => `${many() ? `<div class="st-opts st-slots">${`<button type="button" data-set="each" data-v="${!D.each}" aria-pressed="${D.each}">مشهد لكل آية</button>`}${each ? Array.from({ length: count }, (_, i) => `<button type="button" class="st-slot" data-slot="${i}" aria-pressed="${i === slot}" aria-label="${T('مشهد الآية {0}', N(D.a + i))}"><img src="studio/t/${scene(D.scenes[i]).id}.jpg" alt=""><b>${N(D.a + i)}</b></button>`).join('') : ''}</div>` : ''}<div class="st-strip">${STUDIO_SCENES.map(s => tile(s, each ? D.scenes[slot] === s.id : D.scenes[0] === s.id)).join('')}</div>`,
+  const p = app.querySelector('.st-panel'); if (!p) return; const x = p.querySelector('.st-strip')?.scrollLeft || 0, each = many() && D.each; if (each && D.scenes.length < 2) D.scenes = series(D.scenes[0]); const count = each ? P?.spec && !P.spec.still && P.spec.scenes.length > 1 ? P.spec.scenes.length : Math.min(3, D.scenes.length) : 1; if (slot >= count) slot = 0;
+  p.innerHTML = { scene: () => `${many() ? `<div class="st-opts st-slots">${`<button type="button" data-set="each" data-v="${!D.each}" aria-pressed="${D.each}">مشاهد متتابعة</button>`}${each ? Array.from({ length: count }, (_, i) => `<button type="button" class="st-slot" data-slot="${i}" aria-pressed="${i === slot}" aria-label="${T('المشهد {0}', N(i + 1))}"><img src="studio/t/${scene(D.scenes[i % D.scenes.length]).id}.jpg" alt=""><b>${N(i + 1)}</b></button>`).join('') : ''}</div>` : ''}<div class="st-strip"><button type="button" class="st-tile st-all st-glass" data-library>${ic('grid')}<b>المكتبة</b></button>${near(each ? D.scenes[slot] : D.scenes[0]).map(s => tile(s, each ? D.scenes[slot] === s.id : D.scenes[0] === s.id)).join('')}</div>`,
     words: () => slider('size', 'حجم الخط', .6, 1.5, .02) + slider('shade', 'تظليل الخلفية', 0, 2, .05) + `<div class="st-opts st-inks">${Object.entries(INK).map(([k, c]) => `<button type="button" data-set="color" data-v="${k}" aria-pressed="${D.color === k}" aria-label="${{ white: 'أبيض', cream: 'عاجي', gold: 'ذهبي', sky: 'سماوي', rose: 'وردي' }[k]}"><i style="background:${c}"></i></button>`).join('')}<button type="button" data-set="ref" data-v="${!D.ref}" aria-pressed="${!!D.ref}">اسم السورة</button></div>`,
     move: () => opts('style', [['word', 'مع القارئ'], ['ayah', 'الآية كاملة'], ['rise', 'صعود هادئ']]) + `<small>${D.kind === 'image' ? 'الحركة تظهر في الفيديو فقط.' : D.style !== 'word' ? 'تظهر الآية كلها مع بداية تلاوتها.' : reader(D.r).w ? 'تظهر كل كلمة لحظة نطقها.' : 'مع هذا القارئ تظهر الآية كاملة. لتظهر كلمة بكلمة اختر قارئًا عليه علامة «كلمة بكلمة».'}</small>`,
     size: () => `<div class="st-fmts">${[['tall', 'ستوري', '9:16'], ['post', 'منشور', '4:5'], ['square', 'مربع', '1:1'], ['wide', 'يوتيوب', '16:9']].map(([k, n, r]) => `<button type="button" data-set="fmt" data-v="${k}" aria-pressed="${D.fmt === k}"><i class="${k}"></i><b>${n}</b><small dir="ltr">${r}</small></button>`).join('')}</div>` }[tool]?.() || '';
   const st = p.querySelector('.st-strip'); if (st) { st.scrollLeft = x; const on = st.querySelector('.on'); if (on && !p.dataset.t?.startsWith('scene')) st.scrollLeft += on.getBoundingClientRect().left - st.getBoundingClientRect().left - st.clientWidth / 2 + 36 } p.dataset.t = tool + slot;
-  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, v = b.dataset.v; D[k] = v === 'true' ? true : v === 'false' ? false : v; if (k === 'each') { D.scenes = D.each ? series(D.scenes[0], count) : D.scenes.slice(0, 1); slot = 0 } haptic('light'); panel(); refresh() });
+  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, v = b.dataset.v; D[k] = v === 'true' ? true : v === 'false' ? false : v; if (k === 'each') { D.scenes = D.each ? series(D.scenes[0]) : D.scenes.slice(0, 1); slot = 0 } haptic('light'); panel(); refresh() });
   p.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { slot = +b.dataset.slot; haptic('light'); panel(); if (P?.spec?.scenes[slot]) { jump(P.spec.scenes[slot].t0 + 1) } });
-  p.querySelectorAll('[data-scene]').forEach(b => b.onclick = () => pick(b.dataset.scene));
+  p.querySelectorAll('[data-scene]').forEach(b => b.onclick = () => pick(b.dataset.scene)); const lib = p.querySelector('[data-library]'); if (lib) lib.onclick = librarySheet;
   p.querySelectorAll('[data-range]').forEach(r => { const k = r.dataset.range; r.oninput = () => { const from = D[k]; D[k] = +r.value; r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%'); if (!P?.spec) return; if (k === 'shade') P.spec.shade = .2 + .29 * D.shade; else { P.base ??= from; P.live = { z: D.size / P.base } } if (!P.on) show() }; r.onchange = () => { P && (P.base = undefined); refresh() } });
   app.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool))); uiLocalize?.(p);
 }
 function pick(id) { if (many() && D.each) { D.scenes = [...D.scenes]; D.scenes[slot] = id } else D.scenes = [id]; haptic('light'); if (tool === 'scene') panel(); refresh() }
-/** A scene for each verse: the chosen one first, then others that suit it, no two alike side by side. */
-function series(id, n = Math.min(12, D.b - D.a + 1)) { const s = scene(id), hs = s.k === 'haram', pool = STUDIO_SCENES.filter(x => x.id !== s.id && (hs ? x.k === 'haram' || x.k === 'sky' : x.k !== 'haram')); const out = [s.id]; let k = s.k; while (out.length < n && pool.length) { let i = pool.findIndex(x => x.k !== k); if (i < 0) i = 0; const x = pool.splice(i, 1)[0]; out.push(x.id); k = x.k } return out }
+/** Scenes that follow one another: the chosen one first, then those the verses speak of, none twice. */
+function series(id, n = 20) { return StudioMix.scenes(StudioMix.about(D.c, D.a), Math.min(n, STUDIO_SCENES.length), { first: scene(id).id }) }
+function librarySheet() {
+  stop(); let k = 'all'; const now = () => many() && D.each ? D.scenes[slot] : D.scenes[0], s = sheet(`<div class="st-sh"><h2>مكتبة المشاهد</h2><small>${T('{0} مشهدًا', N(STUDIO_SCENES.length))}</small></div><div class="st-ideas">${STUDIO_KINDS.map(([id, n]) => `<button type="button" data-kind="${id}" aria-pressed="${id === k}">${n}</button>`).join('')}</div><div class="st-lib"></div>`, 'st-tallsheet');
+  const fill = () => { s.querySelector('.st-lib').innerHTML = STUDIO_SCENES.filter(x => k === 'all' || (k === 'film' ? x.film : x.k === k)).map(x => `<button type="button" data-scene="${x.id}" class="${x.id === now() ? 'on' : ''}"><img src="studio/m/${x.id}.jpg" alt="" loading="lazy">${x.film ? `<i class="st-film">${ic('film')}</i>` : ''}<b>${x.n}</b></button>`).join(''); uiLocalize?.(s); s.querySelectorAll('[data-scene]').forEach(b => b.onclick = () => { s.shut(); pick(b.dataset.scene) }) };
+  s.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { k = b.dataset.kind; s.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); haptic('light'); fill() }); fill();
+}
 function jump(t) { if (!P?.spec) return; const on = P.on; stop(); P.ended = false; P.t = Math.max(0, Math.min(P.spec.dur - .05, t)); show(); if (on) play() }
 function editPage() {
   enterSection('studio-edit', 'n-home');
   app.innerHTML = `<div class="st-ed"><div class="st-amb" aria-hidden="true"></div><div class="st-bar screen-heading"><button class="round-action" data-back aria-label="رجوع" onclick="studioHome()">${uiIcon('back')}</button><div class="st-seg"><button type="button" data-k="video" aria-pressed="${D.kind === 'video'}">فيديو</button><button type="button" data-k="image" aria-pressed="${D.kind === 'image'}">صورة</button></div><button type="button" class="st-go" data-save>حفظ</button></div>
    <div class="st-stage wait"><canvas></canvas><span class="st-spin"></span><div class="st-say" hidden></div></div>
    <div class="st-ctl"><button type="button" data-play aria-label="تشغيل">${ic('play')}</button><div class="st-seek" data-seek><p class="st-line"><i></i></p></div><small data-time></small></div>
-   <div class="st-dock st-glass"><button type="button" class="st-what" data-what data-no-translate translate="no"></button><div class="st-panel"></div><div class="st-tools">${TOOLS.map(([k, n]) => `<button type="button" data-tool="${k}"><i>${ic(k)}</i>${n}</button>`).join('')}</div></div></div>`;
-  const canvas = app.querySelector('canvas'), q = s => app.querySelector(s); try { P = { canvas, painter: E.Painter(canvas), t: 0, on: false } } catch (e) { P = null; say('تعذر عرض المعاينة على هذا الجهاز.'); q('.st-stage').classList.remove('wait') }
+   <div class="st-dock st-glass"><div class="st-row"><button type="button" class="st-what" data-what data-no-translate translate="no"></button>${D.mix ? `<button type="button" class="st-more" data-more>${ic('luck')}<span>تصميم آخر</span></button>` : ''}</div><div class="st-panel"></div><div class="st-tools">${TOOLS.map(([k, n]) => `<button type="button" data-tool="${k}"><i>${ic(k)}</i>${n}</button>`).join('')}</div></div></div>`;
+  const canvas = app.querySelector('canvas'), q = s => app.querySelector(s); try { P = { canvas, painter: E.Painter(canvas), t: 0, on: false }; P.painter.wake = () => { if (P && !P.on && P.spec && !P.spec.still) P.painter.draw(P.shown ?? P.t, P.live, false) } } catch (e) { P = null; say('تعذر عرض المعاينة على هذا الجهاز.'); q('.st-stage').classList.remove('wait') }
   app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { haptic('light'); if (b.dataset.tool === 'ayah') return verseSheet(); if (b.dataset.tool === 'voice') return readerSheet(); tool = b.dataset.tool; panel() });
+  const more = q('[data-more]'); if (more) more.onclick = () => mixMake(D.mix);
   app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { D.kind = b.dataset.k; app.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); haptic('light'); panel(); refresh() });
   q('[data-what]').onclick = verseSheet; q('[data-play]').onclick = () => P?.on ? stop() : play(); q('[data-save]').onclick = exportSheet;
   const seek = q('[data-seek]'); let held = null; const to = e => { const r = seek.getBoundingClientRect(), k = (e.clientX - r.left) / r.width; if (P?.spec) { P.t = P.spec.dur * Math.min(.999, Math.max(0, getComputedStyle(seek).direction === 'rtl' ? 1 - k : k)); show() } };
@@ -204,7 +214,7 @@ function touch(box, canvas) {
   const end = e => { if (!on.delete(e.pointerId) || !g || !P?.spec) return; const w = g.way, x = e.clientX - g.x; canvas.classList.remove('hold'); canvas.style.transform = '';
     if (w === 'zoom') { if (on.size) return; const z = P.live?.z || 1; if (Math.abs(z - 1) > .02) { D.size = +(D.size * z).toFixed(2); haptic('light'); if (tool === 'words') panel(); refresh() } else { P.live = null; show() } }
     else if (w === 'y') { D.pos = +Math.max(.08, Math.min(.86, P.spec.cy + (P.live?.dy || 0) / P.spec.H - (D.ref ? .012 : 0))).toFixed(3); haptic('light'); refresh() }
-    else if (w === 'x' && Math.abs(x) > 46) { const l = STUDIO_SCENES, i = l.findIndex(s => s.id === (many() && D.each ? D.scenes[slot] : D.scenes[0])); pick(l[(i + (x > 0 ? 1 : -1) + l.length) % l.length].id) }
+    else if (w === 'x' && Math.abs(x) > 46) { const l = STUDIO_SCENES.filter(s => StudioMix.fits(s, StudioMix.about(D.c, D.a)) > -1 || s.id === D.scenes[0]), i = l.findIndex(s => s.id === (many() && D.each ? D.scenes[slot] : D.scenes[0])); pick(l[(i + (x > 0 ? 1 : -1) + l.length) % l.length].id) }
     else if (!g.moved && e.type === 'pointerup') P.on ? stop() : play(); if (!on.size) g = null };
   canvas.onpointerup = canvas.onpointercancel = end;
 }
@@ -228,9 +238,9 @@ function verseSheet() {
   function draw() {
     const film = D.kind === 'video'; if (film && ready()) D.b = Math.min(D.b, last()); text.querySelectorAll('[data-v]').forEach(e => { const v = +e.dataset.v; e.classList.toggle('on', v >= D.a && v <= D.b) });
     const t = ready() ? sum(D.a, D.b) + E.LEAD + E.TAIL : 0, long = film && t > E.MAX; q('[data-len]').textContent = !film ? span(D.a, D.b) : t ? T('{0} ثانية', sec(t)) : '…'; q('.st-len i').style.width = film ? Math.min(100, t / E.MAX * 100) + '%' : 0; q('.st-len').classList.toggle('long', long); q('.st-line').hidden = !film;
-    q('[data-end]').textContent = long ? uiTranslate('أطول من دقيقة، تُحفظ صورة أو اختر قارئًا آخر') : open ? uiTranslate('المس آخر آية، أو اعتمدها وحدها') : film ? T('تنتهي مع نهاية الآية {0}', N(D.b)) : '';
+    q('[data-end]').textContent = long ? uiTranslate('أطول من دقيقتين ونصف، تُحفظ صورة أو اختر قارئًا آخر') : open ? uiTranslate('المس آخر آية، أو اعتمدها وحدها') : film ? T('تنتهي مع نهاية الآية {0}', N(D.b)) : '';
   }
-  const verse = v => { haptic('light'); if (open && v > D.a) { D.b = v; const most = D.kind === 'video' && ready() ? last() : v; if (v > most) { D.b = most; showSmallNotice(T('الحد دقيقة واحدة: حتى الآية {0}', N(most))) } open = false } else { D.a = D.b = v; open = true } draw() };
+  const verse = v => { haptic('light'); if (open && v > D.a) { D.b = v; const most = D.kind === 'video' && ready() ? last() : v; if (v > most) { D.b = most; showSmallNotice(T('الحد دقيقتان ونصف: حتى الآية {0}', N(most))) } open = false } else { D.a = D.b = v; open = true } draw() };
   text.onclick = e => { const v = e.target.closest('[data-v]'); if (v) verse(+v.dataset.v) }; text.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click() } };
   const showList = on => { list.hidden = !on; for (const x of ['.st-text', '.st-len', '.st-ideas', '[data-ok]']) q(x).hidden = on; if (on) { q('input').value = ''; names('') } };
   const names = t => { const k = bare(t); q('[data-list]').innerHTML = chapters.filter(c => !k || bare(c.name_arabic).includes(k) || String(c.id) === k).map(c => `<button type="button" data-c="${c.id}" class="${c.id === D.c ? 'on' : ''}"><i>${F(c.id)}</i><b data-no-translate translate="no">${c.name_arabic}</b><small>${T('{0} آية', N(c.verses.length))}</small></button>`).join('') || `<p>${uiTranslate('لا توجد نتيجة')}</p>`; if (!k) requestAnimationFrame(() => { const e = q('[data-list] .on'); if (e) q('[data-list]').scrollTop = e.offsetTop - q('[data-list]').offsetTop - 60 }) };
@@ -248,11 +258,54 @@ function readerSheet() {
   s.querySelector('[data-ok]').onclick = s.shut; requestAnimationFrame(() => { const l = s.querySelector('.st-readers'), e = l.querySelector('[aria-pressed=true]'); if (e) l.scrollTop = e.offsetTop - l.offsetTop - 90 });
 }
 
+/* ---------- «فاجئني»: a design made for its owner ---------- */
+const ASK = 'mushafi.studio.ask.v1', SPANS = [[15, '١٥ ث'], [30, '٣٠ ث'], [60, 'دقيقة'], [90, 'دقيقة ونصف'], [120, 'دقيقتان'], [150, 'دقيقتان ونصف']];
+const long = s => s < 60 ? T('{0} ثانية', N(s)) : N(Math.floor(s / 60)) + ':' + N(String(s % 60).padStart(2, '0'));
+function mixSheet() {
+  hush(); haptic('light'); const a = { seconds: 30, mood: 'all', kind: 'video', r: 'any', fmt: 'tall', ...(safe(() => JSON.parse(localStorage.getItem(ASK))) || {}) };
+  const s = sheet(`<h2>كم تريد مدته؟</h2><div class="st-dial" data-dial><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="t" cx="100" cy="100" r="84"/><circle class="v" cx="100" cy="100" r="84" pathLength="100"/></svg><div><b data-n></b><small data-u></small></div><u></u></div>
+    <div class="st-ideas st-spans">${SPANS.map(([v, n]) => `<button type="button" data-s="${v}">${n}</button>`).join('')}</div>
+    <h3>المعنى</h3><div class="st-ideas">${StudioMix.MOODS.map(([k, n]) => `<button type="button" data-a="mood" data-v="${k}">${n}</button>`).join('')}</div>
+    <h3>القارئ</h3><div class="st-ideas"><button type="button" data-a="r" data-v="any">نوّع لي</button>${READERS.filter(r => r.w && r.i && !r.s).map(r => `<button type="button" data-a="r" data-v="${r.id}" class="st-face1"><img src="images/${r.i}.png" alt="">${r.n}</button>`).join('')}</div>
+    <h3>المقاس</h3><div class="st-ideas">${[['tall', 'ستوري'], ['post', 'منشور'], ['square', 'مربع'], ['wide', 'يوتيوب']].map(([k, n]) => `<button type="button" data-a="fmt" data-v="${k}">${n}</button>`).join('')}</div>
+    <button type="button" class="st-go" data-do>${ic('luck')}<span>جهّز لي التصميم</span></button>`, 'st-ask');
+  const q = x => s.querySelector(x), dial = q('[data-dial]'), set = v => { v = Math.max(15, Math.min(E.MAX, Math.round(v / 5) * 5)); if (v !== a.seconds) haptic('light'); a.seconds = v; paint() };
+  const paint = () => { const k = (a.seconds - 15) / (E.MAX - 15); q('.v').style.strokeDashoffset = 100 - k * 100; q('u').style.transform = `rotate(${k * 360}deg)`; q('[data-n]').textContent = a.seconds < 60 ? N(a.seconds) : long(a.seconds); q('[data-u]').textContent = uiTranslate(a.seconds < 60 ? 'ثانية' : 'دقيقة'); s.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === a.seconds))); s.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', String(String(a[b.dataset.a]) === b.dataset.v))) };
+  let last = null; const at = e => { const r = dial.getBoundingClientRect(), g = (Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) / Math.PI / 2 + 1) % 1; if (last !== null && Math.abs(g - last) > .5) return set(last > .5 ? E.MAX : 15); last = g; set(15 + g * (E.MAX - 15)) };
+  dial.onpointerdown = e => { safe(() => dial.setPointerCapture(e.pointerId)); last = null; at(e) }; dial.onpointermove = e => last !== null && at(e); dial.onpointerup = dial.onpointercancel = () => { last = null };
+  s.querySelectorAll('[data-s]').forEach(b => b.onclick = () => set(+b.dataset.s)); s.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { a[b.dataset.a] = b.dataset.v; haptic('light'); paint() });
+  q('[data-do]').onclick = () => { safe(() => localStorage.setItem(ASK, JSON.stringify(a))); mixMake(a) }; paint();
+}
+let making = 0, met = null;   // met: what a new design used, noted once its film is laid out and its scenes are known
+/** Chooses, gets everything ready, and only then shows it: what is said on the way is what is being done. */
+async function mixMake(a) {
+  const my = ++making; stop(); hush(); const t0 = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)), slow = calm() ? .4 : 1, off = () => my !== making || !s.isConnected;
+  const s = sheet(`<div class="st-orbit" aria-hidden="true"><i></i><i></i>${Array.from({ length: 7 }, (_, i) => `<span style="--i:${i}"><img alt=""></span>`).join('')}<em>${ic('luck')}</em></div><p class="st-verse" lang="ar" dir="rtl" translate="no" data-no-translate></p><h2 data-say></h2><p class="st-line"><i></i></p><button type="button" class="st-alt" data-shut>إلغاء</button>`, 'st-mix', () => { making++ });
+  const q = x => s.querySelector(x), tellMix = (m, p) => { const h = q('[data-say]'); if (off()) return; h.textContent = uiTranslate(m); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = ''; q('.st-line i').style.width = p + '%' }, fly = ids => s.querySelectorAll('.st-orbit img').forEach((im, i) => { im.src = `studio/t/${ids[i % ids.length]}.jpg` });
+  q('[data-shut]').onclick = s.shut; fly(STUDIO_SCENES.map(x => x.id).sort(() => Math.random() - .5)); tellMix('نختار لك الآيات', 8);
+  try {
+    const r = a.r === 'any' ? StudioMix.reader(READERS.filter(x => x.w || a.seconds > 25)) : reader(a.r); let d = null;
+    for (let i = 0; i < 4 && !d; i++) {   // a choice whose recording cannot be reached gives way to another
+      const keepD = D; try {
+        D = { ...fresh(), fmt: a.fmt, r: r.id, q: keepD.q }; await loadTimes(book()); const m = StudioMix.passage({ seconds: a.seconds, mood: a.mood, len: (c, f, to) => { D.c = c; return sum(f, to) + E.LEAD + E.TAIL } });
+        [D.c, D.a, D.b] = [m.c, m.a, m.b]; const v = await verses(); const secs = v.reduce((n, x) => n + x.len, 0), k = StudioMix.look(), [style, color, size] = StudioMix.LOOKS[k];
+        const ids = StudioMix.scenes(m.want, secs > 14 ? Math.min(24, Math.ceil(secs / E.STAY) + 1) : 1); d = { ...D, scenes: ids, each: ids.length > 1, style, color, size, pos: 'auto', mix: a }; d.done = { key: m.key, scenes: ids.slice(0, Math.max(1, Math.min(ids.length, v.length > 1 ? ids.length : 3))), r: r.id, look: k };
+      } catch (e) { if (e.message === 'net' || i === 3) throw e } finally { D = keepD }
+      if (off()) return;
+    }
+    const line = E.words(ayah(d.c, d.a).text_uthmani), few = line.slice(0, 9).join(' ') + (line.length > 9 ? ' …' : ''); q('.st-verse').innerHTML = E.words(few).map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ');
+    await wait(1300 * slow); if (off()) return; tellMix('ننتقي مشاهد تناسب معناها', 36); fly(d.scenes);
+    await Promise.all([wait(1500 * slow), ...d.scenes.slice(0, 3).map(id => { const x = scene(id), i = new Image(); i.src = 'studio/' + x.id + '.jpg'; return Promise.race([Promise.all([i.decode().catch(() => {}), x.film ? E.Painter.whole('studio/v/' + x.id + (d.fmt === 'wide' ? '-w' : '') + '.mp4').catch(() => {}) : 0]), wait(6000)]) })]); if (off()) return;
+    tellMix('نضع الآية في أهدأ مكان من الصورة', 68); q('.st-orbit').classList.add('close'); await wait(1200 * slow); if (off()) return; tellMix('نضبط الكلمات على صوت القارئ', 92); await wait(Math.max(700 * slow, 4600 * slow - (Date.now() - t0))); if (off()) return;
+    met = d.done; delete d.done; D = d; tool = 'scene'; slot = 0; keep(); s.classList.add('out'); haptic('success'); making++; window.studioEdit(); document.body.append(s); setTimeout(() => s.remove(), 650);
+  } catch (e) { console.warn('studio mix', e.message); if (off()) return; making++; const f = sheet(`<h2>${e.message === 'audio' || e.message === 'slow' ? 'تعذر تحميل التلاوة، تأكد من الاتصال بالإنترنت.' : 'تعذر تجهيز التصميم'}</h2><button type="button" class="st-go" data-again><span>إعادة المحاولة</span></button><button type="button" class="st-alt" data-shut>إلغاء</button>`); f.querySelector('[data-again]').onclick = () => mixMake(a); f.querySelector('[data-shut]').onclick = f.shut }
+}
+
 /* ---------- saving ---------- */
 // what the phone's own film maker can do; an iPhone answers nothing and can do them all
 const can = (w, h) => { const f = R()?.studioCan; return typeof f !== 'function' || safe(() => R().studioCan(w, h)) !== false };
 const QUALITY = [[2, '4K', 'أعلى وضوح'], [1, 'Full HD', 'الأنسب للمشاركة'], [2 / 3, 'HD', 'حجم أصغر']];
-const megs = q => { const [w, h] = E.FORMATS[D.fmt]; return Math.max(1, Math.round((Math.min(4e7, w * q * h * q * 6) + 192e3) * (P?.spec?.dur || 0) / 8e6)) };
+const megs = q => { const [w, h] = E.FORMATS[D.fmt], s = P?.spec?.dur || 0; return Math.max(1, Math.round((Math.min(4e7, w * q * h * q * 6) * (s > 62 ? .65 : 1) + 192e3) * s / 8e6)) };
 function exportSheet() {
   if (!P?.spec) return; stop(); const film = D.kind === 'video', [w, h] = E.FORMATS[D.fmt], list = QUALITY.filter(([q]) => q > 1 ? !film || can(w * q, h * q) : film || q === 1); if (!list.some(x => x[0] === D.q)) D.q = 1;
   const s = sheet(`<h2>${film ? 'جودة الفيديو' : 'جودة الصورة'}</h2><div class="st-qs">${list.map(([q, n, t]) => `<button type="button" data-q="${q}" aria-pressed="${q === D.q}"><b dir="ltr">${n}</b><span>${t}</span><small dir="ltr">${Math.round(w * q)} × ${Math.round(h * q)}</small>${film ? `<small>${T('نحو {0} م.ب', N(megs(q)))}</small>` : ''}</button>`).join('')}</div>${film && !list.some(x => x[0] === 2) ? '<p>جهازك لا يدعم حفظ فيديو 4K بهذا المقاس.</p>' : ''}<button type="button" class="st-go" data-start>${ic('save')}<span>${autoGallery() ? 'حفظ في صور جوالي' : 'حفظ في أعمالي'}</span></button><button type="button" class="st-alt" data-shut>إلغاء</button>`);
@@ -281,7 +334,7 @@ function done(m) {
 }
 /* Saving to the phone's Photos, told in the open sheet itself: on its way, saved, or not. */
 let G = {};
-function toGallery(id) { G[id] = 'going'; status(id); safe(() => R().studioGallery(id)); setTimeout(() => { if (G[id] === 'going') { G[id] = 'no'; status(id) } }, 90000) }
+function toGallery(id) { G[id] = 'going'; status(id); safe(() => R().studioGallery(id)); setTimeout(() => { if (G[id] === 'going') { G[id] = 'no'; status(id) } }, 300000) }
 function status(id) {
   const e = document.querySelector(`.st-sheet [data-state="${id}"]`); if (!e) return; const saved = works().find(x => x.id === id)?.gal, g = G[id] || (saved ? 'ok' : '');
   e.className = 'st-state ' + g; e.innerHTML = g === 'going' ? `<span class="st-spin"></span><b>${uiTranslate('يُحفظ في صور جوالك…')}</b>` : g === 'ok' ? `${ic('ok')}<b>${uiTranslate('محفوظ في صور جوالك')}</b><button type="button">${uiTranslate('نسخة أخرى')}</button>` : g === 'no' ? `<b>${uiTranslate('لم يُحفظ في صور جوالك')}</b><button type="button">${uiTranslate('إعادة المحاولة')}</button>` : `${ic('save')}<b>${uiTranslate('حفظ في صور جوالك')}</b><button type="button">${uiTranslate('حفظ')}</button>`;

@@ -964,4 +964,4 @@ function hxStudioArt() {
 }
 // another scene every day
 function hxStudioCard() { const d = ['card', 'peak', 'sea', 'dunes', 'wave', 'mist', 'clouds'][new Date().getDay()]; return `<button class="hx-studio" id="hl-studio" onclick="openStudio()"><img src="studio/${d === 'card' ? 't/card' : 'm/' + d}.jpg" alt=""><span><span><b>استديو مصحفي</b><small>آية بصوت قارئك فوق أجمل المناظر</small></span><i>صمّم</i></span></button>` }
-function openStudio() { return MushafiData.load('studioScenes').then(() => MushafiData.load('studioEngine')).then(() => MushafiData.load('studio')).then(() => window.studio.open()).catch(() => showSmallNotice('تعذر فتح الشاشة الآن')) }
+function openStudio() { return MushafiData.load('studioScenes').then(() => MushafiData.load('studioEngine')).then(() => MushafiData.load('studioMix')).then(() => MushafiData.load('studio')).then(() => window.studio.open()).catch(() => showSmallNotice('تعذر فتح الشاشة الآن')) }
