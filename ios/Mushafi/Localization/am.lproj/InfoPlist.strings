@@ -1,3 +1,4 @@
 NSMicrophoneUsageDescription = "“አንቀጹን ፈልግ” ሲነኩ ሙስሐፊ አንቀጹን ለመለየት ለጥቂት ሰከንዶች ቲላዋውን ያዳምጣል። ድምፁ በስልክዎ ላይ ይሠራል፣ አይቀመጥም።";
 NSMotionUsageDescription = "ሙስሐፊ በጠዋፍና በሰዕይ ጊዜ እርምጃዎን የሚቆጥረው የሐጅ ወይም የዑምራ ጉዞ ሲጀምሩ ብቻ ነው። መረጃው በመሣሪያዎ ላይ ይቆያል።";
 NSLocationWhenInUseUsageDescription = "ሙስሐፊ የሶላት ሰዓቶችን፣ የቂብላ አቅጣጫንና የከተማዎን የአየር ሁኔታ ለማስላት አካባቢዎን ይጠቀማል።";
+NSPhotoLibraryAddUsageDescription = "ሙስሐፊ የመረጡትን ምስል፣ ቪዲዮ ወይም ካርድ በፎቶዎችዎ ውስጥ ያስቀምጣል። ፎቶዎችዎን አያይም።";

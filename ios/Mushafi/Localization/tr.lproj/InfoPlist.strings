@@ -1,3 +1,4 @@
 NSMicrophoneUsageDescription = "“Ayeti bul”a dokunduğunuzda Mushafi, ayeti tanımak için birkaç saniye tilaveti dinler. Ses telefonunuzda işlenir ve kaydedilmez.";
 NSMotionUsageDescription = "Mushafi, tavaf ve sa‘y sırasındaki adımlarınızı yalnızca hac veya umre yolculuğunu başlattığınızda sayar. Veriler cihazınızda kalır.";
 NSLocationWhenInUseUsageDescription = "Mushafi konumunuzu namaz vakitlerini, kıble yönünü ve şehrinizdeki hava durumunu hesaplamak için kullanır.";
+NSPhotoLibraryAddUsageDescription = "Mushafi, seçtiğiniz görseli, videoyu veya kartı fotoğraflarınıza kaydeder. Fotoğraflarınıza asla bakmaz.";

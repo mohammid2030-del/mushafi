@@ -1,3 +1,4 @@
 NSMicrophoneUsageDescription = "Mushafi listens to a few seconds of recitation when you tap “Find the ayah” to identify it. The audio is processed on your phone and never saved.";
 NSMotionUsageDescription = "Mushafi counts your steps during tawaf and sa‘i only when you start a Hajj or Umrah journey. The data stays on your device.";
 NSLocationWhenInUseUsageDescription = "Mushafi uses your location to calculate prayer times, the qibla direction and the weather in your city.";
+NSPhotoLibraryAddUsageDescription = "Mushafi saves the picture, video or card you choose to your photos. It never looks at your photos.";
