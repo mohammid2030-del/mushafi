@@ -338,8 +338,9 @@ final class StudioExport {
         /** A filmed scene, decoded frame by frame in step with the film being made, over and over from its beginning. */
         final class Film {
             MediaExtractor x; MediaCodec c; android.graphics.SurfaceTexture st; Surface to; android.os.HandlerThread ear; int outside; final int[] tex = {0, 0, 0}, fbo = {0};
-            final java.util.concurrent.Semaphore came = new java.util.concurrent.Semaphore(0); double pts = -1, gap = 1 / 30.0; boolean in, bad;
+            final java.util.concurrent.Semaphore came = new java.util.concurrent.Semaphore(0); double pts = -1, gap = 1 / 30.0; boolean in, bad; int again; final String name; MediaFormat kind;
             Film(String src) {
+                name = src;
                 try {
                     if (!src.matches("studio/v/[a-z0-9-]+\\.mp4")) throw new Exception("src");
                     x = new MediaExtractor(); try (android.content.res.AssetFileDescriptor d = activity.getAssets().openFd(src)) { x.setDataSource(d.getFileDescriptor(), d.getStartOffset(), d.getLength()); }
@@ -351,10 +352,17 @@ final class StudioExport {
                     for (int[] k : new int[][]{{GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE}, {GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE}, {GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR}, {GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR}}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k[0], k[1]);
                     GLES20.glGenFramebuffers(1, fbo, 0); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]); GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, tex[0], 0); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
                     ear = new android.os.HandlerThread("studio-film"); ear.start(); st = new android.graphics.SurfaceTexture(outside); st.setOnFrameAvailableListener(q -> came.release(), new android.os.Handler(ear.getLooper())); to = new Surface(st);
-                    c = MediaCodec.createDecoderByType(m.getString(MediaFormat.KEY_MIME)); c.configure(m, to, null, 0); c.start();
+                    kind = m; start();
                 } catch (Throwable e) { fail(e); }
             }
-            void fail(Throwable e) { android.util.Log.w("MushafiStudio", "film", e); bad = true; GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0); }
+            void start() throws Exception { c = MediaCodec.createDecoderByType(kind.getString(MediaFormat.KEY_MIME)); c.configure(kind, to, null, 0); c.start(); }
+            /** The system may take a decoder away in the middle: a new one goes on from the same moment. */
+            boolean restart(Throwable e) {
+                if (c == null || ++again > 4 || cancelled) return false; android.util.Log.w("MushafiStudio", "film again: " + name + " at " + pts, e);
+                try { c.release(); } catch (Exception ignored) { } c = null;
+                try { x.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC); in = false; pts = -1; came.drainPermits(); start(); return true; } catch (Exception x2) { return false; }
+            }
+            void fail(Throwable e) { android.util.Log.w("MushafiStudio", "film " + name, e); bad = true; GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0); }
             int[] at(double want) {
                 if (bad) return null; if (pts >= 0 && want >= pts - 1e-6 && want < pts + gap - 1e-4) return tex;
                 try {
@@ -369,7 +377,7 @@ final class StudioExport {
                         if (end) { if (pts < 0) throw new Exception("empty film"); pts = Math.max(pts, want); return tex; }   // past the last frame: it stays until the next round
                     }
                     return pts >= 0 ? tex : null;
-                } catch (Throwable e) { fail(e); return null; }
+                } catch (Throwable e) { if (restart(e)) return at(want); fail(e); return null; }
             }
             void copy() {
                 float[] m = new float[16]; st.getTransformMatrix(m); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]); GLES20.glViewport(0, 0, tex[1], tex[2]); GLES20.glDisable(GLES20.GL_BLEND); GLES20.glUseProgram(oes);
