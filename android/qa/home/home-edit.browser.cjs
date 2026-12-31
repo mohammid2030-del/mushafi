@@ -27,7 +27,7 @@ const parts={
   ok('the back button ends it',await p.evaluate(()=>handleNativeBack()===true&&!document.querySelector('.hc-top')));ok('no page errors',!p.errors.length,p.errors);await p.context().close()},
  async change(){
   const p=await edit();let s;
-  await tap(p,'mushaf');await p.click('[data-to="hajj"]');await wait(p,200);let k=await keys(p);ok('put in its place: the two trade places',k[0]==='hajj'&&k[14]==='mushaf',k);
+  await tap(p,'mushaf');await p.click('[data-to="hajj"]');await wait(p,200);let k=await keys(p);ok('put in its place: the two trade places',k[0]==='hajj'&&k[15]==='mushaf',k);
   await tap(p,'times');await p.click('[data-to="travel"]');await wait(p,200);k=await keys(p);ok('replace with one that was not on Home',k[1]==='travel'&&!k.includes('times'),k);
   for(const z of ['p','t','m','l','w','s']){await tap(p,'qibla');await p.click(`[data-z="${z}"]`);await wait(p,80);if(!await p.$(`.hc-${z}[data-k="qibla"]`))ok('size '+z,false)}ok('all six sizes',true);
   await inView(p,'fajr');await p.click('[data-k="fajr"] .hc-x');k=await keys(p);ok('× removes',!k.includes('fajr'),k);
