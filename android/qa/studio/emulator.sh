@@ -5,4 +5,4 @@ cd "$(dirname "$0")"; mkdir -p out
 APK=$(ls ../../gradle-build/outputs/apk/debug/*.apk | head -1); P=$("$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump packagename "$APK")
 adb install -g "$APK" | tail -1
 adb logcat -c
-{ node emulator.cjs "$P" | tee out/log.txt && grep -q "^PASSED" out/log.txt; } || { adb logcat -d | grep -E "MushafiStudio|AndroidRuntime|chromium|lowmemory|am_crash|has died|Force finishing" | tail -80; adb exec-out screencap -p > out/fail.png; exit 1; }
+{ timeout 900 node emulator.cjs "$P" 2>&1 | tee out/log.txt && grep -q "^PASSED" out/log.txt; } || { adb logcat -d > out/logcat.txt; grep -E "MushafiStudio|AndroidRuntime|chromium|lowmemory|am_crash|has died|Force finishing" out/logcat.txt | tail -80; timeout 30 adb exec-out screencap -p > out/fail.png; exit 1; }
