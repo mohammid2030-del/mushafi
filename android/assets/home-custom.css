@@ -4,7 +4,8 @@
 .hc-grid{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px 10px;margin-top:10px}
 .hc-i{position:relative;min-width:0;border-radius:24px}.hc-i:empty{display:none}
 .hc-s{grid-column:span 3}.hc-p,.hc-t{grid-column:span 4}.hc-m,.hc-l{grid-column:span 6}.hc-l{grid-row:span 2}.hc-w,.hc-c,.hc-h{grid-column:1/-1}
-.hc-i>button{width:100%;height:100%;margin:0}.hc-i>.daily-dua-card{margin:0}
+/* Only the grid makes room between cards: a margin a card brings from the ordinary Home pushes it out of its cell onto the next one. */
+.hc-i>:not(.hc-x,.hl-head){margin:0!important}.hc-i>button{width:100%;height:100%}
 .hc-h .hl-head{margin:14px 2px 0}.hc-h h2{overflow-wrap:anywhere}.hc-grid :is(b,small,span){overflow-wrap:break-word}
 .hc-i .hx-big:not(#hx-challenge) b{line-height:1.4}
 .hc-w>.hx-sm{flex-direction:row;align-items:center;justify-content:flex-start;gap:13px}.hc-w>.hx-sm>span:last-child{flex:1;width:auto}

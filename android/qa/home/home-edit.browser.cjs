@@ -44,6 +44,17 @@ const parts={
   await p.evaluate(()=>home());await p.locator('[data-k="smart"] button').click();await wait(p,300);ok('the changing adhkar shortcut opens',await p.evaluate(()=>view!=='home'));
   await p.evaluate(()=>openHomeCustomize());await p.waitForSelector('.hc-top');await p.click('[data-reset]');await wait(p,200);ok('«الأصلي»',await saved(p)===null&&(await keys(p))[0]==='mushaf');
   await p.click('[data-undo]');await wait(p,100);ok('undo brings the arrangement back',(await keys(p)).join()===was.join()&&!!await saved(p));ok('no page errors',!p.errors.length,p.errors);await p.context().close()},
+ // Cards never touch or cover each other, and every gap in the grid is the same, on phones and tablets.
+ async gaps(){
+  const grids={start:null,mixed:['tasks:w','ehsan:w','read:w','challenge:l','fajr:s','khatma:s','prayer:w','ward:s','sebha:s','hajj:s','books:s','library:s'],big:['prayer:w','ehsan:w','read:l','tasks:w','mushaf:l','times:s','qibla:s']};
+  for(const size of [[320,640],[412,915],[720,800],[841,1280],[1280,841]])for(const [n,g] of Object.entries(grids)){
+   const p=await open(g?{[KEY]:JSON.stringify({v:1,items:g.map(x=>({k:x.split(':')[0],z:x.split(':')[1]}))})}:{},{size:{width:size[0],height:size[1]}});if(!g){await p.evaluate(()=>openHomeCustomize());await p.waitForSelector('.hc-top');await tap(p,'mushaf');await p.click('[data-by="1"]');await p.keyboard.press('Escape');await p.click('[data-done]')}
+   await wait(p,900);await p.evaluate(()=>document.querySelectorAll('.hx-rv').forEach(e=>e.classList.remove('hx-rv')));await wait(p,100);
+   const f=await p.evaluate(()=>{const grid=document.querySelector('.hc-grid');if(!grid)return ['no grid'];const gap=parseFloat(getComputedStyle(grid).rowGap)*(grid.currentCSSZoom||1),out=[],a=[...grid.children].map(c=>{const b=[...c.children].filter(e=>e.offsetHeight&&!e.matches('.hc-x,.hc-pin')).map(e=>e.getBoundingClientRect()),r=c.getBoundingClientRect();return {k:c.dataset.k,cell:r,l:Math.min(...b.map(x=>x.left)),r:Math.max(...b.map(x=>x.right)),t:Math.min(...b.map(x=>x.top)),b:Math.max(...b.map(x=>x.bottom))}}).filter(x=>isFinite(x.t));
+    for(const x of a)if(x.b>x.cell.bottom+1||x.t<x.cell.top-1||x.l<x.cell.left-1||x.r>x.cell.right+1)out.push(x.k+' leaves its place '+[x.t-x.cell.top,x.b-x.cell.bottom].map(Math.round));
+    for(const x of a)for(const y of a){if(x===y)continue;if(x.l<y.r-1&&y.l<x.r-1&&y.t>=x.t&&y.t-x.b<gap-1&&y.b>x.t)out.push(`${x.k}>${y.k} ${Math.round(y.t-x.b)}`)}
+    if(document.documentElement.scrollWidth>innerWidth+1)out.push('sideways');return out});
+   ok(`gaps ${size.join('x')} ${n}`,!f.length&&!p.errors.length,[f,p.errors]);await p.context().close()}},
  async protect(){
   const p=await edit();ok('the season card stands before the grid, without marks',await p.evaluate(()=>{const s=document.querySelector('#sh-season');return !!s&&!s.closest('.hc-grid')&&!s.querySelector('.hc-x')&&!!(s.compareDocumentPosition(document.querySelector('.hc-grid'))&4)}));
   ok('a touch on it does nothing while arranging',await p.evaluate(()=>getComputedStyle(document.querySelector('#sh-season')).pointerEvents==='none'));
