@@ -192,13 +192,6 @@ const HL_DUAS = {
 function hlNormDua(t) { return String(t || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ء/g, '').replace(/[^\u0621-\u064A]/g, '') }
 function hlSameDua(a, b) { a = hlNormDua(a); b = hlNormDua(b); if (!a || !b) return false; const k = Math.min(14, a.length, b.length); return a.includes(b.slice(0, k)) || b.includes(a.slice(0, k)) }
 function hlDayNumber(now) { const d = new Date(now); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) }
-// Home's duas are from the Sunnah: the prayer's own ones, then the daily ones (daily-reminders.json, the same as in the
-// notifications). Two of those are far longer than the sky has room for; they stay in the adhkar pages.
-function hlDuaPool(key) {
-  const own = HL_DUAS[key].filter(d => /^رواه/.test(d.source));
-  const daily = (typeof dailyReminderContent === 'object' && dailyReminderContent?.pool || []).filter(d => d.text.length <= 160 && !own.some(o => hlSameDua(o.text, d.text)));
-  return [...own, ...daily.map(d => ({ text: d.text, source: d.reference.replace(/[a-z]+$/, '') }))]   // «٢٦٩٧b» is the site's own numbering
-}
 function hlDua(today, now) {
   if (!today) return null;
   let key = 'isha';
@@ -206,7 +199,11 @@ function hlDua(today, now) {
   // Before Fajr the night's Isha dua belongs to the previous evening.
   let day = hlDayNumber(now);
   if (key === 'isha' && Number.isFinite(today.fajr) && now < today.fajr - 30 * 60000) day -= 1;
-  const pool = hlDuaPool(key), index = ((day % pool.length) + pool.length) % pool.length;
+  const pool = HL_DUAS[key];
+  let index = ((day % pool.length) + pool.length) % pool.length;
+  // Never show the same dua as the daily dua from the Sunnah below.
+  let below = null; try { if (typeof dailyPoolItem === 'function' && dailyReminderContent) below = dailyPoolItem(new Date(now)) } catch (e) {}
+  for (let i = 0; below && i < pool.length && hlSameDua(pool[index].text, below.text); i++) index = (index + 1) % pool.length;
   return { key: key + '-' + index, ...pool[index] }
 }
 // From 10 pm until the Fajr adhan the head of the sky shows ﴿وقرآن الفجر…﴾.
@@ -591,7 +588,7 @@ function hlOpenMushaf() { const tab = document.getElementById('n-quran'); if (ta
 function homeLayout() {
   if (view !== 'home' || app.querySelector('.hl-sky')) return;
   const take = sel => { const el = app.querySelector(sel); if (el) el.remove(); return el };
-  const reading = take('.reading-hero'), quick = take('.quick-grid'),
+  const reading = take('.reading-hero'), quick = take('.quick-grid'), dua = take('.daily-dua-card'),
     fajr = take('.fajr-home-card'), charity = take('.home-charity-card'), recitation = take('.home-recitation-card'),
     challenge = take('.challenge-entry'), footer = take('.home-footer');
   const smart = quick?.querySelectorAll(':scope > button')[1];
@@ -604,6 +601,7 @@ function homeLayout() {
     <div class="hl-quick hx-cap">${hlCap('book', 'المصحف', 'hlOpenMushaf()')}${hlCap('clock', 'المواقيت', 'prayerHome()')}${hlCap('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
     ${typeof tkCapsuleMarkup === 'function' ? tkCapsuleMarkup() : ''}
     <div class="hl-reading-slot"></div>
+    <div class="hl-dua-slot"></div>
     <div class="hl-charity-slot"></div>
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
@@ -631,6 +629,7 @@ function homeLayout() {
   put('.hl-charity-slot', ehsanAvailable() ? hlNode(hlEhsanCard()) : null);
   // The player has its own tab, so Home no longer repeats it.
   put('.hl-recitation-slot', null);
+  put('.hl-dua-slot', dua);
   put('.hl-footer-slot', footer);
   fajr?.remove(); challenge?.remove(); reading?.remove();
   if (typeof homeCustom === 'object') try { homeCustom.arrange(frag) } catch (e) { console.error(e) }

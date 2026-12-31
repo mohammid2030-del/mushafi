@@ -1,1 +1,4 @@
 .daily-prayer-detail h3{font-size:18px;font-weight:500;color:var(--gold)}.daily-prayer-text{font-family:Quran,serif;font-size:clamp(23px,5vw,30px);line-height:2.5;white-space:pre-wrap;text-align:start;color:var(--ink);margin:15px 0}.daily-prayer-source{font-size:12px;color:var(--gold)}.daily-prayer-detail>small{display:block;font-size:11px;color:var(--muted);margin-bottom:18px}.daily-reminder-actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}.daily-reminder-actions button{flex:1;min-width:130px;min-height:48px}
+/* Home: the daily dua, its words alone in the middle of the page */
+#app .daily-dua-card{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:232px;margin:0;padding:40px 6px}
+#app .hc-i>.daily-dua-card{min-height:208px;padding:28px 6px}#app .daily-dua-card p{text-align:center;margin:0}
