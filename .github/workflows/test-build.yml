@@ -2,12 +2,12 @@ name: Android test build
 # Test build only: separate app (com.mushafi.app.test, «مصحفي تجربة»), private draft release, never sent to users.
 on:
   push:
-    branches: [challenge-v2]
+    branches: [studio-test-only]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: challenge-v2
+  group: studio-test
   cancel-in-progress: true
 jobs:
   build:
@@ -43,13 +43,31 @@ jobs:
       - name: Errors
         if: failure()
         run: grep -n -B2 -A8 -E "error:|FAILURE|What went wrong" "$RUNNER_TEMP/build.log" | head -150 || true
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: «استديو مصحفي» makes a film and a picture on an emulator (Android 14)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash android/qa/studio/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: studio-android, path: android/qa/studio/out, retention-days: 3}
       - name: Private draft release
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           cp android/gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/mushafi-test.apk"
           ls -la "$RUNNER_TEMP/mushafi-test.apk"
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "mushafi-challenge-test") | .id'); do
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "mushafi-studio-test") | .id'); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
-          gh release create mushafi-challenge-test-draft "$RUNNER_TEMP/mushafi-test.apk" --draft --title "mushafi-challenge-test" \
+          gh release create mushafi-studio-test-draft "$RUNNER_TEMP/mushafi-test.apk" --draft --title "mushafi-studio-test" \
             --notes "نسخة تجربة (${GITHUB_SHA::7}). تطبيق منفصل باسم «مصحفي تجربة»، خاصة وليست للنشر." --target "$GITHUB_SHA"

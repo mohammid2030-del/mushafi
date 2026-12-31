@@ -57,6 +57,17 @@ jobs:
           xcodebuild -version
           brew install xcodegen
 
+      - name: «استديو مصحفي» makes a film with the app's own renderer
+        run: |
+          gunzip -c ios/tools/studio-check/spec.json.gz > "$RUNNER_TEMP/spec.json"
+          swiftc -O ios/Mushafi/Services/StudioRenderer.swift ios/tools/studio-check/main.swift -o "$RUNNER_TEMP/studio-check"
+          "$RUNNER_TEMP/studio-check" "$RUNNER_TEMP/spec.json" android/assets "$RUNNER_TEMP/studio.mp4"
+          ls -la "$RUNNER_TEMP/studio.mp4"
+
+      - name: The film
+        uses: actions/upload-artifact@v4
+        with: {name: studio-ios, path: "${{ runner.temp }}/studio.mp4", retention-days: 3}
+
       - name: whisper.cpp for «اكتشف الآية» (cache)
         uses: actions/cache@v4
         with:

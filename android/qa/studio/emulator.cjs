@@ -1,0 +1,22 @@
+'use strict';
+// Drives the installed test build over the WebView's own debugging port (Node 22: fetch and WebSocket are built in).
+const { execFileSync } = require('child_process'), fs = require('fs'), P = process.argv[2], sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(t => /index\.html/.test(t.url)), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no });
+  let n = 0; const wait = {}; ws.onmessage = m => { const d = JSON.parse(m.data); wait[d.id]?.(d) };
+  const run = async e => { const id = ++n, d = await new Promise(ok => { wait[id] = ok; ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true } })) }); if (d.result.exceptionDetails) throw Error(JSON.stringify(d.result.exceptionDetails)); return d.result.result.value };
+  const until = async (e, s, what) => { for (let i = 0; i < s * 2; i++) { if (await run(e)) return; await sleep(500) } throw Error('timeout: ' + what + ' · ' + await run("document.querySelector('.st-sheet')?.innerText || document.querySelector('.st-say')?.innerText || view")) };
+  const shot = f => fs.writeFileSync(__dirname + '/out/' + f, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
+  console.log('WebView', await run('navigator.userAgent'));
+  await run("localStorage.mushafiWelcomeCompleted='1';localStorage.mushafiFirstTourPending='0';localStorage['mushafi.whatsNew.v1']='{\"seen\":\"999.0.0\"}';home();openStudio().then(()=>1)");
+  for (const [kind, d] of [['video', "{r:7,scenes:['stars','sea','peak','dunes'],each:true,color:'gold'}"], ['image', "{c:94,a:5,b:6,r:7,scenes:['madinah'],kind:'image',fmt:'square'}"]]) {
+    const before = await run('studio.works().length'); await run(`studio.design=${d};studioEdit()`);
+    await until("document.querySelector('.st-stage')&&!document.querySelector('.st-stage').classList.contains('wait')&&document.querySelector('.st-say').hidden&&!!studio.state().spec", 90, 'preview'); await sleep(2500); shot(kind + '-edit.png');
+    const t0 = Date.now(); await run("document.querySelector('[data-save]').click();document.querySelector('.st-sheet [data-start]').click()");
+    await until(`studio.works().length>${before}`, 600, 'export'); const w = await run('JSON.stringify((w=>({id:w.id,dur:w.dur}))(studio.works()[0]))'); console.log(kind, 'made in', (Date.now() - t0) / 1000, 's', w); await sleep(800); shot(kind + '-done.png');
+    const f = JSON.parse(w).id + (kind === 'video' ? '.mp4' : '.jpg'); fs.writeFileSync(`${__dirname}/out/${kind}${f.slice(-4)}`, execFileSync('adb', ['exec-out', 'run-as', P, 'cat', 'files/studio/' + f], { maxBuffer: 1 << 28 }));
+    await run('window.onStudio=(o=>m=>{(window.__m=window.__m||[]).push(m);o(m)})(window.onStudio);studioTest=1;document.querySelector(".st-sheet [data-gal]").click()'); await until('(window.__m||[]).some(m=>m.state==="gallery"&&m.ok)', 60, 'gallery'); await run('window.__m=[];document.querySelector(".st-sheet").shut()');
+  }
+  console.log(execFileSync('adb', ['shell', 'content query --uri content://media/external/video/media --projection _display_name:relative_path:duration:width:height']).toString());
+  await run('document.querySelector("[data-work]").click();document.querySelector(".st-sheet [data-share]").click()'); await sleep(3000); shot('share.png'); console.log('PASSED'); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1) });
