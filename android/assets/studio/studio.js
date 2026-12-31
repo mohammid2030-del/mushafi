@@ -71,7 +71,7 @@ async function refresh(auto) {
     if (!s.still && !same) { P.audio?.forEach(a => a.pause()); P.audio = v.map(x => { const a = new Audio(); a.preload = 'auto'; a.src = x.url; return a }); P.urls = v.map(x => x.url).join(); P.t = 0 }
     if (P.t > s.dur) P.t = 0; if (!was && !s.still && P.t < 1) { P.t = Math.min(s.dur - 1, E.LEAD + v[0].len - .5); show(); P.t = 0 } else show();
     box.classList.remove('wait'); app.querySelector('.st-ctl')?.toggleAttribute('hidden', s.still); if (was && !s.still) play();
-  } catch (e) { if (my !== turn) return; box.classList.remove('wait'); say(e.message === 'long' ? 'هذه الآيات أطول من دقيقة، قلّل عددها.' : e.message === 'webgl' || e.message === 'shader' ? 'تعذر عرض المعاينة على هذا الجهاز.' : 'تعذر تحميل التلاوة، تأكد من الاتصال بالإنترنت.', true) }
+  } catch (e) { if (my !== turn) return; console.warn('studio', e.message); box.classList.remove('wait'); say(e.message === 'long' ? 'هذه الآيات أطول من دقيقة، قلّل عددها.' : e.message === 'webgl' || e.message === 'shader' ? 'تعذر عرض المعاينة على هذا الجهاز.' : 'تعذر تحميل التلاوة، تأكد من الاتصال بالإنترنت.', true) }
 }
 function say(m, again) { const e = app.querySelector('.st-say'); if (!e) return; e.hidden = !m; e.innerHTML = m ? `<span>${uiTranslate(m)}</span>${again ? `<button type="button">${uiTranslate('إعادة المحاولة')}</button>` : ''}` : ''; const b = e.querySelector('button'); if (b) b.onclick = () => refresh() }
 // the page may be drawn at a smaller scale (text size), so the editor's height is set from what is really on screen
