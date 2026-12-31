@@ -39,7 +39,7 @@ function hlCount(ms) {
 }
 function hlTick() {
   if (view !== 'home' || document.hidden) return;
-  hlDuskApply(app);
+  hlDuskApply(app); hlStatusInk();
   const now = Date.now(); let due = false;
   app.querySelectorAll('.hl-count[data-to]').forEach(el => { const ms = +el.dataset.to - now; if (ms <= 0) due = true; const t = hlCount(ms); if (el.textContent !== t) el.textContent = t });
   // The bar moves 0.1% at a time, a fraction of a pixel: easing such a step over a second restyled and laid out Home on
@@ -736,8 +736,17 @@ function hlLift() {
   const phase = slot.querySelector('.hl-sky')?.classList;
   const wet = ['wx-lightrain', 'wx-rain', 'wx-heavyrain', 'wx-thunder', 'wx-snow'].some(k => phase?.contains(k));
   document.body.dataset.hlSky = wet ? 'night' : ['night', 'dawn', 'dusk', 'afternoon'].find(k => phase?.contains(k)) || 'day';
-  document.body.classList.add('hl-sky-on'); hlDuskApply(slot)
+  document.body.classList.add('hl-sky-on'); hlDuskApply(slot); hlStatusInk()
 }
+// The phone's clock and icons sit on the sky: light over a dark sky, as in the app's theme everywhere else (below the
+// sky, on another screen, or under a sheet that covers the top).
+let hlInk = false;
+function hlStatusInk() {
+  const sky = view === 'home' && document.body.classList.contains('hl-sky-on') && /night|dawn|dusk/.test(document.body.dataset.hlSky) && app.querySelector('.hl-sky');
+  const light = !!sky && sky.getBoundingClientRect().bottom > 180 && !!document.elementFromPoint(innerWidth / 2, 4)?.closest('.hl-sky-slot,.app-header');
+  if (light !== hlInk) { hlInk = light; window.AndroidReader?.setStatusInk?.(light) }
+}
+addEventListener('scroll', hlStatusInk, { passive: true });
 
 /* Full-bleed sky measured in real screen pixels: viewport units inside the zoomed tablet
    layout can resolve differently in WKWebView after navigating, so the sky is sized from the
@@ -776,7 +785,7 @@ function hlStart() {
 }
 
 const hlPreviousEnter = enterSection;
-enterSection = function (...args) { document.body.classList.remove('hl-sky-on'); return hlPreviousEnter.apply(this, args) };
+enterSection = function (...args) { document.body.classList.remove('hl-sky-on'); hlStatusInk(); return hlPreviousEnter.apply(this, args) };
 addEventListener('resize', () => { if (view === 'home') hlLift() });
 const hlPreviousHome = home;
 home = function (...args) { const r = hlPreviousHome.apply(this, args); try { homeLayout() } catch (e) { console.error(e) } return r };

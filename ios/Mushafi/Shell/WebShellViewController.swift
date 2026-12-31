@@ -191,7 +191,12 @@ final class WebShellViewController: UIViewController, WKNavigationDelegate, WKUI
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        darkTheme ? .lightContent : .darkContent
+        darkTheme || darkSky ? .lightContent : .darkContent
+    }
+
+    /// Home's sky is dark under the clock (night, dusk, dawn, rain) though the app is light: the clock turns light.
+    var darkSky = false {
+        didSet { if darkSky != oldValue { setNeedsStatusBarAppearanceUpdate() } }
     }
 
     /// While reading the Mushaf the status bar is hidden (like Android's immersive reader),

@@ -35,7 +35,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     /// Fire-and-forget methods; results come back through `window.on…` callbacks.
     static var asyncMethods: [String] {
         var list = [
-            "startupReady", "startupFailed", "setLaunchWelcomed", "setAppTheme", "setUiLanguage", "setReading", "setStoryReading",
+            "startupReady", "startupFailed", "setLaunchWelcomed", "setAppTheme", "setStatusInk", "setUiLanguage", "setReading", "setStoryReading",
             "haptic", "copyText", "shareText", "setKeepAwakeReading",
             "openSourceUrl", "openWeatherReference", "openRecitationReference", "openSupportPage", "contactDeveloper", "openEhsanDonation",
             "exportAppBackup", "importAppBackup",
@@ -201,6 +201,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "liveTasbeehStart": LiveActivityCenter.shared.tasbeehStart(a.string(0))
         case "liveTasbeehStop": LiveActivityCenter.shared.tasbeehStop()
         case "setLaunchWelcomed": LaunchCurtain.setWelcomed(a.bool(0))
+        case "setStatusInk": shell?.darkSky = a.bool(0)
         case "setAppTheme": shell?.applyTheme(dark: a.bool(0))
         case "setUiLanguage": if let code = a.string(0) { UiLanguage.save(code); prayer.schedule(); ReminderService.shared.schedule(); FajrCompanion.shared.schedule() }
         case "setReading": reading = a.bool(0); updateIdleTimer(); shell?.readingMode = reading
