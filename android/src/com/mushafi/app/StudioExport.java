@@ -104,6 +104,17 @@ final class StudioExport {
 
     void cancel() { cancelled = true; }
 
+    private final HashMap<String, Boolean> sizes = new HashMap<>();
+    /** Whether this phone's own encoder takes a film of this size (4K is not everywhere). */
+    synchronized boolean can(int w, int h) {
+        Boolean known = sizes.get(w + "x" + h); if (known != null) return known;
+        MediaCodec c = null; boolean ok = false;
+        try { c = MediaCodec.createEncoderByType("video/avc"); ok = c.getCodecInfo().getCapabilitiesForType("video/avc").getVideoCapabilities().isSizeSupported(w, h); } catch (Exception ignored) { } finally { if (c != null) c.release(); }
+        sizes.put(w + "x" + h, ok); return ok;
+    }
+    /** Free space the film needs: itself, its copy in Photos, and a little over. */
+    private static long room(JSONObject s) throws Exception { return Math.max(150_000_000L, (long) (Math.min(40_000_000L, s.getInt("W") * (long) s.getInt("H") * 6) / 8 * s.getDouble("dur") * 2.2)); }
+
     synchronized void export(String json) {
         String id = ""; JSONObject s;
         try { s = new JSONObject(json); id = s.getString("id"); if (!good(id)) throw new Exception("id"); } catch (Exception e) { state(id, "\"state\":\"error\",\"code\":\"make\""); return; }
@@ -113,7 +124,7 @@ final class StudioExport {
             try { if (before != null) before.join(); } catch (InterruptedException e) { return; }
             cancelled = false; File tmp = null;
             try {
-                tmp = new File(dir(), name + ".part"); if (dir().getUsableSpace() < 150_000_000L) throw new IOException("ENOSPC");
+                tmp = new File(dir(), name + ".part"); if (dir().getUsableSpace() < room(s)) throw new IOException("ENOSPC");
                 render(s, tmp, p -> state(name, "\"state\":\"progress\",\"p\":" + p));
                 if (cancelled) { tmp.delete(); return; }
                 if (!tmp.renameTo(new File(dir(), name + ".mp4"))) throw new IOException("rename");
@@ -141,7 +152,7 @@ final class StudioExport {
 
         MediaFormat f = MediaFormat.createVideoFormat("video/avc", W, H);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        f.setInteger(MediaFormat.KEY_BIT_RATE, (int) Math.min(40_000_000L, W * (long) H * 6)); f.setInteger(MediaFormat.KEY_FRAME_RATE, fps); f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+        f.setInteger(MediaFormat.KEY_BIT_RATE, (int) Math.min(40_000_000L, W * (long) H * 6)); f.setInteger(MediaFormat.KEY_FRAME_RATE, fps); f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
         MediaCodec enc = MediaCodec.createEncoderByType("video/avc"); MediaMuxer mux = null; Gl gl = null; Surface in = null; boolean muxing = false;
         try {
             enc.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); in = enc.createInputSurface(); enc.start();

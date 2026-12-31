@@ -91,7 +91,7 @@ final class StudioRenderer {
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: spec.W, AVVideoHeightKey: spec.H,
             AVVideoColorPropertiesKey: [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2, AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2, AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2],
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: min(40_000_000, spec.W * spec.H * 6), AVVideoMaxKeyFrameIntervalKey: spec.fps, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel]])
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: min(40_000_000, spec.W * spec.H * 6), AVVideoMaxKeyFrameIntervalKey: spec.fps * 2, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel]])
         let sound = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: Self.rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000])
         video.expectsMediaDataInRealTime = false; sound.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [

@@ -261,6 +261,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
  @JavascriptInterface public void hajjStepsQuery(){runOnUiThread(()->hajj().query());}
  private StudioExport studio;private synchronized StudioExport studio(){if(studio==null)studio=new StudioExport(this,(fn,json)->fajrJs(fn,json));return studio;}
  @JavascriptInterface public void studioExport(String json){studio().export(json);}
+ @JavascriptInterface public boolean studioCan(int w,int h){return studio().can(w,h);}
  @JavascriptInterface public void studioCancel(){studio().cancel();}
  @JavascriptInterface public void studioImage(String id,String data){studio().image(id,data);}
  @JavascriptInterface public void studioShare(String id){studio().share(id);}
