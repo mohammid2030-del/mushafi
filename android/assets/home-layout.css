@@ -2,13 +2,13 @@
 .hl-hidden{display:none!important}
 
 /* sky */
-.hl-sky{--sky-ink:#1d3328;--sky-soft:rgba(29,51,40,.66);--sky-glass:rgba(255,255,255,.34);--sky-line:rgba(29,51,40,.18);--sun:#fffaf0;
+.hl-sky{--sky-ink:#1d3328;--sky-soft:rgba(29,51,40,.84);--sky-glass:rgba(255,255,255,.34);--sky-line:rgba(29,51,40,.18);--sun:#fffaf0;
   position:relative;overflow:hidden;width:100vw;max-width:none;margin:0 calc(50% - 50vw) 0;border-radius:0;padding:18px max(20px,calc(50vw - 430px)) 0;min-height:392px;box-sizing:border-box;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 46px);mask-image:linear-gradient(180deg,transparent 0,#000 46px);color:var(--sky-ink);
   background:linear-gradient(180deg,#a9c6d2 0%,#d9dccf 46%,#f2d6ad 78%,#f0c79a 100%);isolation:isolate}
 .hl-sky::before{content:"";position:absolute;inset:auto auto 30% 50%;width:340px;height:340px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,244,222,.55),transparent 62%);z-index:-1}
-.hl-sky.dawn{background:linear-gradient(180deg,#3b4a68 0%,#8c8aa0 42%,#e6b38e 82%,#f1c99c 100%);--sky-ink:#fff6e6;--sky-soft:rgba(255,246,230,.78);--sky-glass:rgba(255,255,255,.16);--sky-line:rgba(255,246,230,.3)}
+.hl-sky.dawn{background:linear-gradient(180deg,#2f3d5c 0%,#52557a 42%,#6e5066 78%,#7a5047 100%);--sky-ink:#fff6e6;--sky-soft:rgba(255,246,230,.95);--sky-glass:rgba(255,255,255,.16);--sky-line:rgba(255,246,230,.3)}
 .hl-sky.afternoon{background:linear-gradient(180deg,#c4cdbf 0%,#e5d6b4 50%,#efbf88 100%)}
-.hl-sky.dusk{background:linear-gradient(180deg,#3d3a5c 0%,#8b5f6e 45%,#d98c5f 82%,#e9a46b 100%);--sky-ink:#fff3e4;--sky-soft:rgba(255,243,228,.8);--sky-glass:rgba(255,255,255,.15);--sky-line:rgba(255,243,228,.3)}
+.hl-sky.dusk{background:linear-gradient(180deg,#37345a 0%,#73506a 45%,#80463f 78%,#884a32 100%);--sky-ink:#fff3e4;--sky-soft:rgba(255,243,228,.95);--sky-glass:rgba(255,255,255,.15);--sky-line:rgba(255,243,228,.3)}
 .hl-sky.night{background:linear-gradient(180deg,#0b0b10 0%,#17161f 50%,#2a2633 100%);--sky-ink:#f1e7cf;--sky-soft:rgba(241,231,207,.74);--sky-glass:rgba(241,231,207,.1);--sky-line:rgba(241,231,207,.22);--sun:#f1e3bd}
 .hl-sky.night::before{background:radial-gradient(circle,color-mix(in srgb,var(--gold) 14%,transparent),transparent 62%)}
 .hl-stars{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 28% 34%,#fff7,transparent),radial-gradient(1.4px 1.4px at 46% 12%,#fff9,transparent),radial-gradient(1px 1px at 64% 28%,#fff6,transparent),radial-gradient(1.3px 1.3px at 82% 16%,#fff8,transparent),radial-gradient(1px 1px at 90% 40%,#fff6,transparent),radial-gradient(1px 1px at 8% 46%,#fff5,transparent)}
@@ -106,8 +106,8 @@
 .hl-sky{margin-top:0;padding-top:calc(var(--hl-lift,0px) + 14px)!important;min-height:calc(var(--hl-lift,0px) + 338px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 52px),rgba(0,0,0,.55) calc(100% - 24px),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 52px),rgba(0,0,0,.55) calc(100% - 24px),transparent 100%)!important}
 body.hl-sky-on .app-header{background:transparent!important;position:relative;z-index:5}
 body.hl-sky-on{background-color:var(--bg)}
-body.hl-sky-on[data-hl-sky="day"] .app-header,body.hl-sky-on[data-hl-sky="afternoon"] .app-header{--ink:#1d3328;--muted:rgba(29,51,40,.68);--gold:#7a5a22;color:#1d3328}
-body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"]) .app-header{--ink:#fff6e6;--muted:rgba(255,246,230,.75);--gold:#f0d29a;color:#fff6e6}
+body.hl-sky-on[data-hl-sky="day"] .app-header,body.hl-sky-on[data-hl-sky="afternoon"] .app-header{--ink:#1d3328;--muted:rgba(29,51,40,.86);--gold:#573d10;color:#1d3328}
+body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"]) .app-header{--ink:#fff6e6;--muted:rgba(255,246,230,.88);--gold:#f3d9a6;color:#fff6e6}
 .hl-sky-body{padding-top:6px}
 
 /* cardless tiles: icon + label on the page */
@@ -144,15 +144,15 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 
 /* ===== one sky from the top down through today's times, melting into the page ===== */
 .hl-sky{min-height:0!important;padding-bottom:150px!important;background-size:100% calc(var(--hl-lift,0px) + 600px)!important;background-repeat:no-repeat!important;background-color:var(--sky-end,#f0c79a)!important;
-  --hl-fade:linear-gradient(180deg,#000 0,#000 calc(100% - 230px),rgba(0,0,0,.94) calc(100% - 196px),rgba(0,0,0,.82) calc(100% - 162px),rgba(0,0,0,.64) calc(100% - 128px),rgba(0,0,0,.43) calc(100% - 94px),rgba(0,0,0,.24) calc(100% - 62px),rgba(0,0,0,.09) calc(100% - 32px),transparent 100%);
+  --hl-fade:linear-gradient(180deg,#000 0,#000 calc(100% - 152px),rgba(0,0,0,.94) calc(100% - 140px),rgba(0,0,0,.82) calc(100% - 127px),rgba(0,0,0,.64) calc(100% - 112px),rgba(0,0,0,.43) calc(100% - 94px),rgba(0,0,0,.24) calc(100% - 62px),rgba(0,0,0,.09) calc(100% - 32px),transparent 100%);
   -webkit-mask-image:var(--hl-fade)!important;mask-image:var(--hl-fade)!important}
-.hl-sky.day{--sky-end:#f0c79a}.hl-sky.dawn{--sky-end:#f1c99c}.hl-sky.afternoon{--sky-end:#efbf88}.hl-sky.dusk{--sky-end:#e9a46b}.hl-sky.night{--sky-end:#2a2633}
+.hl-sky.day{--sky-end:#f0c79a}.hl-sky.dawn{--sky-end:#7a5047}.hl-sky.afternoon{--sky-end:#efbf88}.hl-sky.dusk{--sky-end:#884a32}.hl-sky.night{--sky-end:#2a2633}
 .hl-sky::before{inset:calc(var(--hl-lift,0px) + 40px) auto auto 50%!important}
 .hl-stars{bottom:auto!important;height:calc(var(--hl-lift,0px) + 560px)}
 .hl-arc{position:relative!important;bottom:auto!important;display:block;margin:6px 0 0}
 .hl-sky-times{position:relative;z-index:2;margin-top:2px;--ink:var(--sky-ink);--muted:var(--sky-soft);color:var(--sky-ink)}
-.hl-sky:not(.night):not(.dawn):not(.dusk) .hl-sky-times{--gold:#7a5a22}
-.hl-sky.night .hl-sky-times,.hl-sky.dusk .hl-sky-times,.hl-sky.dawn .hl-sky-times{--gold:#ecd29c}
+.hl-sky:not(.night):not(.dawn):not(.dusk) .hl-sky-times{--gold:#674a18}
+.hl-sky.night .hl-sky-times,.hl-sky.dusk .hl-sky-times,.hl-sky.dawn .hl-sky-times{--gold:#f3e0b6}
 .hl-sky-times .hl-times{margin:0;padding-bottom:0}
 .hl-sky-times .hl-dot{box-shadow:none!important}
 .hl-sky-times .hl-times-head small{color:var(--sky-soft)}
@@ -171,13 +171,13 @@ body.hl-sky-on:is([data-hl-sky="night"],[data-hl-sky="dawn"],[data-hl-sky="dusk"
 .hl-sky.wx-partly::before{opacity:.85}
 .hl-sky.wx:is(.wx-cloudy,.wx-rain,.wx-heavyrain,.wx-thunder) .hl-stars{opacity:0!important}
 .hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder){--sky-ink:#f7f4ee;--sky-soft:rgba(247,244,238,.8);--sky-glass:rgba(255,255,255,.14);--sky-line:rgba(247,244,238,.3);--sun:#f3ead8}
-.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder):not(.night) .hl-sky-times{--gold:#f1dcaa}
+.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow):not(.night) .hl-sky-times{--gold:#f1dcaa}
 
 /* weather skies by day (night keeps its own sky, only veiled) */
 .hl-sky.wx-cloudy:not(.night),.hl-sky.wx-fog:not(.night){background-image:linear-gradient(180deg,#a9b4bf 0%,#c6ccd1 48%,#d6d5cf 100%)!important;--sky-end:#d6d5cf;--wx-tint:transparent}
-.hl-sky.wx-lightrain:not(.night),.hl-sky.wx-snow:not(.night){background-image:linear-gradient(180deg,#71808f 0%,#8d98a3 50%,#9ea4aa 100%)!important;--sky-end:#9ea4aa;--wx-tint:transparent}
-.hl-sky.wx-rain:not(.night){background-image:linear-gradient(180deg,#58667a 0%,#717d8c 50%,#80878f 100%)!important;--sky-end:#80878f;--wx-tint:transparent}
-.hl-sky.wx-heavyrain:not(.night){background-image:linear-gradient(180deg,#434e60 0%,#5a6474 50%,#666b74 100%)!important;--sky-end:#666b74;--wx-tint:transparent}
+.hl-sky.wx-lightrain:not(.night),.hl-sky.wx-snow:not(.night){background-image:linear-gradient(180deg,#485669 0%,#525e6c 50%,#5b646e 100%)!important;--sky-end:#5b646e;--wx-tint:transparent}
+.hl-sky.wx-rain:not(.night){background-image:linear-gradient(180deg,#445064 0%,#4f5b6b 50%,#59626d 100%)!important;--sky-end:#59626d;--wx-tint:transparent}
+.hl-sky.wx-heavyrain:not(.night){background-image:linear-gradient(180deg,#3d4759 0%,#4f5969 50%,#5a6069 100%)!important;--sky-end:#5a6069;--wx-tint:transparent}
 .hl-sky.wx-thunder:not(.night){background-image:linear-gradient(180deg,#2f3545 0%,#454b5a 50%,#525560 100%)!important;--sky-end:#525560;--wx-tint:transparent}
 .hl-sky.wx-snow:not(.night){--sky-ink:#f7f4ee;--sky-soft:rgba(247,244,238,.8);--sky-glass:rgba(255,255,255,.14);--sky-line:rgba(247,244,238,.3)}
 /* the content below rises into the fading sky, so there is no empty band */
@@ -215,8 +215,8 @@ html.no-ui-zoom .hl-sky{width:100vw!important;margin-left:calc(50% - 50vw)!impor
 .hl-sky .hl-sky-body .hl-dua small,.hl-sky .hl-sky-body .hl-verse small{color:var(--sky-soft)!important}
 /* سهم القبلة أعلى اليسار */
 .hl-qibla-slot{display:flex;justify-content:center}
-.hl-qibla{--hq-near:0;--hq-ink:var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;color:var(--hq-ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:calc(.55 + var(--hq-near) * .45);transition:opacity .35s}
-.hl-qibla:not(.is-live){opacity:.85}
+.hl-qibla{--hq-near:0;--hq-ink:var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;color:var(--hq-ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:calc(.86 + var(--hq-near) * .14);transition:opacity .35s}
+.hl-qibla:not(.is-live){opacity:1}
 .hl-qibla:active{transform:scale(.95)}
 .hq-dial{width:50px;height:50px;overflow:visible;filter:drop-shadow(0 3px 8px rgba(20,40,30,.12))}
 .hq-ring{fill:none;stroke:var(--hq-ink);stroke-opacity:.18;stroke-width:1.2}
@@ -495,7 +495,7 @@ html:not([lang=ar]):not(.ts-l) .hl-pcols.tomorrow .hl-pc strong span{display:blo
 .hl-pc .hl-time{font-size:14px;white-space:nowrap}
 .hl-pc .hl-sound{margin:2px 0 0!important;width:34px;height:34px}
 .hl-pc .hl-sound .ui-icon{width:18px;height:18px}
-.hl-pc.past strong,.hl-pc.past .hl-time,.hl-pc.past .hl-pc-ic .hx-dsvg{opacity:.55}
+.hl-pc.past strong,.hl-pc.past .hl-time,.hl-pc.past .hl-pc-ic .hx-dsvg{opacity:.72}
 .hl-pc.active{background:linear-gradient(150deg,var(--pt-g1),var(--pt-g2));border-color:color-mix(in srgb,var(--gold) 55%,transparent);box-shadow:0 12px 24px -16px rgba(150,104,30,.85)}
 .hl-pc.active .hl-pc-ic{box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 22%,transparent),var(--pt-sh)}
 .hl-pc.active .hl-time{font-weight:700}
@@ -519,8 +519,6 @@ html:not([lang=ar]):not(.ts-l) .hl-pcols.tomorrow .hl-pc strong span{display:blo
 html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:11.5px}
 @media (max-width:360px){html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:10.5px}}
 @media (max-width:340px){html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:9.5px}}
-/* dawn: the times sit on the light lower part of the sky, so they take dark ink and light glass */
-.hl-sky.dawn:not(.wx-lightrain):not(.wx-rain):not(.wx-heavyrain):not(.wx-thunder):not(.wx-snow) .hl-sky-times{--sky-ink:#2e2414;--sky-soft:rgba(46,36,20,.68);--ink:#2e2414;--muted:rgba(46,36,20,.68);--gold:#7a5a22;color:#2e2414;--pt-g1:rgba(255,255,255,.72);--pt-g2:rgba(255,250,238,.28);--pt-bd:rgba(255,255,255,.85);--pt-sh:0 8px 18px -10px rgba(120,86,34,.45),inset 0 1px 0 #fff;--pt-base:#fbf3e3}
 /* prayer icons: glass discs (translucent, blurred backdrop, top sheen) */
 .hl-ptx .hl-pc-ic{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--pt-g1),var(--pt-g2));backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5)}
 .hl-ptx .hl-pc-ic::before{content:"";position:absolute;inset:1px 6px auto;height:46%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
@@ -528,15 +526,15 @@ html[lang=am]:not(.ts-l) .hl-pc .hl-time{font-size:11.5px}
 /* prayer icons: rounded-square glass like the quick tiles below (no round bubble highlight) */
 .hl-ptx .hl-pc-ic{border-radius:15px;box-shadow:0 10px 22px -12px rgba(120,86,34,.45),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(180,140,70,.12)}
 .hl-ptx .hl-pc-ic::before{display:none}
-.hl-sky:is(.night,.dusk) .hl-ptx .hl-pc-ic,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .hl-ptx .hl-pc-ic{box-shadow:0 12px 24px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.hl-sky:is(.night,.dawn,.dusk) .hl-ptx .hl-pc-ic,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .hl-ptx .hl-pc-ic{box-shadow:0 12px 24px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
 .hl-ptx .hl-pc.active .hl-pc-ic{border-color:color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent),0 10px 22px -12px rgba(0,0,0,.5)}
 @media (max-width:360px){.hl-ptx .hl-pc-ic{border-radius:13px}}
 /* next-prayer bar: clear glass — mostly see-through, bright edge, thin top glint, soft gold glow */
 .hl-ptx .hl-pnext{background:linear-gradient(135deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.035) 45%,rgba(255,255,255,.07) 100%);border:1px solid rgba(255,255,255,.22);border-top-color:rgba(255,255,255,.42);box-shadow:0 18px 36px -22px rgba(0,0,0,.75),0 0 26px -14px color-mix(in srgb,var(--gold) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05);backdrop-filter:blur(8px) saturate(1.6);-webkit-backdrop-filter:blur(8px) saturate(1.6)}
 .hl-ptx .hl-pnext::before{inset:0;background:radial-gradient(120% 70% at 85% -20%,rgba(255,255,255,.16),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.06),transparent 40%)}
-.hl-sky:not(.night):not(.dawn):not(.dusk) .hl-ptx .hl-pnext,.hl-sky.dawn:not(.wx-lightrain):not(.wx-rain):not(.wx-heavyrain):not(.wx-thunder):not(.wx-snow) .hl-ptx .hl-pnext{background:linear-gradient(135deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.30) 100%);border-color:rgba(255,255,255,.7);border-top-color:#fff;box-shadow:0 16px 32px -22px rgba(120,86,34,.6),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(180,140,70,.12)}
-.hl-sky:is(.night,.dusk) .hl-ptx .hl-pnext,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .hl-ptx .hl-pnext{background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.02));border-color:rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.26);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.hl-sky:is(.night,.dusk) .hl-ptx .hl-pnext::before{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 35%)}
+.hl-sky:not(.night):not(.dawn):not(.dusk):not(.wx-lightrain):not(.wx-rain):not(.wx-heavyrain):not(.wx-thunder):not(.wx-snow) .hl-ptx .hl-pnext{background:linear-gradient(135deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.30) 100%);border-color:rgba(255,255,255,.7);border-top-color:#fff;box-shadow:0 16px 32px -22px rgba(120,86,34,.6),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(180,140,70,.12)}
+.hl-sky:is(.night,.dawn,.dusk) .hl-ptx .hl-pnext,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .hl-ptx .hl-pnext{background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.02));border-color:rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.26);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.hl-sky:is(.night,.dawn,.dusk) .hl-ptx .hl-pnext::before{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 35%)}
 /* Large text (html.ts-l, set by text-size.js at phone size × app size ≥ 1.15): the five prayer columns become a list,
    one prayer a line (icon, name, time, adhan button), so names and times keep their full size instead of running into
    the next column. The progress line between the columns belongs to the row layout and is not drawn in the list. */
@@ -547,3 +545,28 @@ html.ts-l .hl-pc-ic{flex:none;margin:0}
 html.ts-l .hl-pc strong{flex:1 1 auto;min-width:0;white-space:normal;text-align:start}
 html.ts-l .hl-pc .hl-time{flex:none}
 html.ts-l .hl-pc .hl-sound{flex:none;margin:0!important}
+/* Words on the sky are always readable. The sky takes either dark words (day, afternoon) or light ones (dawn, dusk, night,
+   rain), so a light-worded sky must stay deep in every weather: an overcast, foggy or dusty dawn or dusk has its own deep
+   colours (it used to take the pale daytime grey under light words), and mist, dust and glow behind the words are thinner.
+   Measured for every time of day and weather by qa/home/sky-contrast.browser.cjs. */
+.hl-sky.dawn.wx-cloudy{background-image:linear-gradient(180deg,#3a4256 0%,#535a6d 48%,#6a5f68 100%)!important;--sky-end:#6a5f68}
+.hl-sky.dusk.wx-cloudy{background-image:linear-gradient(180deg,#3b3d54 0%,#565468 48%,#745b5c 100%)!important;--sky-end:#745b5c}
+.hl-sky:is(.dawn,.dusk).wx-fog{background-image:linear-gradient(180deg,#30374a 0%,#40475a 48%,#54505e 100%)!important;--sky-end:#54505e}
+.hl-sky:is(.dawn,.dusk)::before,.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow)::before{opacity:.12!important}
+.hl-sky:is(.dawn,.dusk,.night) .ps-haze{opacity:.1;animation:none}
+.hl-sky:is(.dawn,.dusk,.night) .ps-fog{opacity:.12}
+.hl-sky:is(.dawn,.dusk,.night) .ps-dusttint{opacity:.22}
+.hl-sky:is(.dawn,.dusk,.night) .ps-dband{opacity:.13}
+.hl-sky:is(.dawn,.dusk).wx-cloudy .ps-dusttint{opacity:.12}
+.hl-sky:is(.dawn,.dusk).wx-cloudy .ps-dband{opacity:.06}
+.hl-sky.dusk .ps-low{background:radial-gradient(circle,rgba(255,140,70,.2),transparent 62%)}
+.hl-sky.dawn .ps-dawn{background:radial-gradient(circle,rgba(255,190,150,.12),transparent 62%)}
+/* clouds are darker than a light-worded sky, not lighter: rain clouds by day, evening clouds at dusk */
+.hl-sky:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .ps-cloud{opacity:.55}
+.hl-sky:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .ps-cloud i{background:#3c4758}
+.hl-sky:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .ps-cloud::before,.hl-sky:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow) .ps-cloud::after{background:#3c4758}
+.hl-sky:is(.dawn,.dusk):is(.wx-cloudy,.wx-fog) .ps-cloud::before,.hl-sky:is(.dawn,.dusk):is(.wx-cloudy,.wx-fog) .ps-cloud::after,.hl-sky:is(.dawn,.dusk):is(.wx-cloudy,.wx-fog) .ps-cloud i{background:#2f3447}
+.hl-sky:is(.dawn,.dusk):not(.wx-cloudy):not(.wx-fog) .ps-cloud{opacity:calc(var(--o) * .15)}
+.hl-sky.night:not(.wx-lightrain):not(.wx-rain):not(.wx-heavyrain):not(.wx-thunder):not(.wx-snow) .ps-cloud{opacity:calc(var(--o) * .6)}
+.hl-sky.wx:is(.wx-lightrain,.wx-rain,.wx-heavyrain,.wx-thunder,.wx-snow){--sky-soft:rgba(247,244,238,.9)}
+.hl-sky.night{--sky-soft:rgba(241,231,207,.84)}
