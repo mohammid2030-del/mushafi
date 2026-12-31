@@ -71,23 +71,26 @@ function open(onSeen) {
   root = document.createElement('div'); root.className = 'wn'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الجديد في مصحفي'); root.tabIndex = -1;
   const head = (k, h, p) => `<div class="wn-hd">${icon(k)}<div><h2>${h}</h2><p>${p}</p></div></div>`;
   const byHand = !!safe(() => automaticLocationState())?.manual;   // the city was picked by the person, not found by the phone
+  const away = timesAbroad.away();   // for them the card about the times abroad comes first
   // Where the person changes it, in the app's own words for each step.
   const way = (...steps) => `<div class="wn-box wn-way"><b>غيّرها متى شئت من الإعدادات</b><p>${['المزيد', ...steps].map(x => `<span>${x}</span>`).join('<i aria-hidden="true"></i>')}</p></div>`;
+  const abroad = `<section data-k="abroad" aria-label="مواقيت أدق خارج المملكة">${head('clock', 'مواقيت أدق خارج المملكة', 'صار لكل بلد طريقته في الحساب.')}<div class="wn-box wn-abroad" data-no-translate></div>
+<div class="wn-box wn-check"><p>${away ? timesAbroad.words() : 'إذا سافرت والطريقة تلقائية، تُحسب المواقيت بطريقة البلد الذي أنت فيه.'}</p>${away ? '<button type="button" data-check>راجع إعدادات المواقيت</button>' : ''}</div>${way('الصلاة والأذان', 'حساب المواقيت', 'طريقة الحساب')}</section>`;
   root.innerHTML = `<div class="wn-in"><svg width="0" height="0" class="wn-defs" aria-hidden="true"><linearGradient id="wnGold" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#e8cc8e"/><stop offset="1" stop-color="#a97c37"/></linearGradient></svg>
 <header><div class="wn-bars"></div><button type="button" class="wn-skip">تخطي</button></header>
 <div class="wn-deck" tabindex="0" role="group" aria-label="الجديد في مصحفي">
-<section class="wn-cover" aria-label="الجديد في مصحفي"><div class="wn-wall" aria-hidden="true">${[1, 2, 3, 4].map(n => `<img src="images/new/wall-${n}.webp" alt="" decoding="async">`).join('')}</div><div class="wn-title"><img class="wn-logo" src="images/mushafi-official-icon.png" alt="" width="76" height="76"><h2>الجديد في مصحفي</h2><p>أصوات جديدة، ومدينتك، ولغتك.</p><p>جرّبها هنا قبل أن تبدأ.</p></div></section>
-<section class="wn-mz" aria-label="المؤذن"><div class="wn-place" aria-hidden="true">${MUEZZIN_PLACES.map(p => `<img src="images/${p[0]}" alt="" decoding="async">`).join('')}<p></p></div>${head('minaret', '29 مؤذنًا، اختر من يناديك', 'اضغط على المؤذن لتسمعه.')}
+<section class="wn-cover" aria-label="الجديد في مصحفي"><div class="wn-wall" aria-hidden="true">${[1, 2, 3, 4].map(n => `<img src="images/new/wall-${n}.webp" alt="" decoding="async">`).join('')}</div><div class="wn-title"><img class="wn-logo" src="images/mushafi-official-icon.png" alt="" width="76" height="76"><h2>الجديد في مصحفي</h2><p>أصوات جديدة، ومدينتك، ولغتك.</p><p>جرّبها هنا قبل أن تبدأ.</p></div></section>${away ? abroad : ''}
+<section class="wn-mz" data-k="mz" aria-label="المؤذن"><div class="wn-place" aria-hidden="true">${MUEZZIN_PLACES.map(p => `<img src="images/${p[0]}" alt="" decoding="async">`).join('')}<p></p></div>${head('minaret', '29 مؤذنًا، اختر من يناديك', 'اضغط على المؤذن لتسمعه.')}
 <div class="wn-row wn-tabs" role="tablist" aria-label="أقسام المؤذنين">${MUEZZIN_PLACES.map((p, i) => `<button type="button" role="tab" data-place="${i}">${icon(PLACE_ICON[i], 'wn-t')}<span>${p[1]}</span></button>`).join('')}</div><div class="wn-row wn-faces"></div>
 <div class="wn-now"><button type="button" class="wn-pl" data-mzplay></button><div class="wn-grow"><b data-mzname></b><small data-mzplace></small></div><button type="button" class="wn-pick" data-mzpick></button></div></section>
-<section aria-label="القارئ">${head('reciter', '15 قارئًا جديدًا', 'المصحف كاملًا بصوت كل واحد منهم.')}<div class="wn-stage"><img alt="" decoding="async"><div><button type="button" class="wn-pl" data-rplay></button><div class="wn-grow"><b data-rname></b><small>سورة الفاتحة</small></div></div></div><div class="wn-row wn-thumbs"></div></section>
+<section data-k="reader" aria-label="القارئ">${head('reciter', '15 قارئًا جديدًا', 'المصحف كاملًا بصوت كل واحد منهم.')}<div class="wn-stage"><img alt="" decoding="async"><div><button type="button" class="wn-pl" data-rplay></button><div class="wn-grow"><b data-rname></b><small>سورة الفاتحة</small></div></div></div><div class="wn-row wn-thumbs"></div></section>
 <section aria-label="يوم الجمعة">${head('friday', 'جمعتك، ذكر وطمأنينة', 'بطاقة تظهر لك كل جمعة من الفجر إلى المغرب.')}<div class="wn-box wn-kahf"><div class="wn-ring"><svg viewBox="0 0 120 120" aria-hidden="true">${ringArt()}</svg><b data-no-translate><span></span><small></small></b></div><div class="wn-grow"><b>سورة الكهف</b><small data-kt></small><button type="button" data-kahf></button></div></div>
 <div class="wn-box">${SUNAN.map(x => `<button type="button" class="wn-ck" role="checkbox" aria-checked="${x[0] === 'drop'}">${icon(x[0], 'wn-s')}<span class="wn-grow">${x[1]}</span><i>${TICK}</i></button>`).join('')}</div><small class="wn-note">للتجربة فقط، ولا يُحفظ منها شيء.</small></section>
-<section aria-label="اختر مدينتك">${head('pin', 'اختر مدينتك بنفسك', 'المواقيت والقبلة دون مشاركة موقعك.')}<div class="wn-sky"><svg viewBox="0 0 392 190" preserveAspectRatio="none" aria-hidden="true"></svg><p data-no-translate><span dir="auto"></span><small></small></p></div><div class="wn-times" data-no-translate></div>
+<section data-k="city" aria-label="اختر مدينتك">${head('pin', 'اختر مدينتك بنفسك', 'المواقيت والقبلة دون مشاركة موقعك.')}<div class="wn-sky"><svg viewBox="0 0 392 190" preserveAspectRatio="none" aria-hidden="true"></svg><p data-no-translate><span dir="auto"></span><small></small></p></div><div class="wn-times" data-no-translate></div>
 <div class="wn-chips" aria-hidden="true" data-no-translate></div>${way('الصلاة والأذان', 'حساب المواقيت', byHand ? 'المدينة المختارة' : 'اختيار المدينة يدويًا')}${byHand ? '' : '<small class="wn-note">إذا كان تحديد الموقع مفعّلًا عندك، فإنه يبقى كما هو.</small>'}</section>
-<section aria-label="اللغة">${head('lang', 'مصحفي بلغتك', 'ترجمة أوضح وأشمل في سبع لغات.')}<div class="wn-demo" data-no-translate></div><div class="wn-langs" aria-hidden="true" data-no-translate>${LANGS.map(l => `<span lang="${l[0]}"><i>${window.languageFlags?.[l[0]] || ''}</i>${l[1]}</span>`).join('')}</div>${way('اللغة')}</section>
-<section aria-label="تخصيص الرئيسية">${head('home', 'عدّل الرئيسية مثل ما تحب', 'انقل واستبدل وكبّر، وأبقِ ما يهمك فقط.')}<div class="wn-tiles" aria-hidden="true">${HOME_TILES.map(k => `<span data-t="${k}">${homeCustom.art(k)}<b>${homeCustom.TOOLS[k][0]}</b></span>`).join('')}</div>${way('تخصيص الرئيسية')}<small class="wn-note">وإن لم تغيّر شيئًا، تبقى رئيسيتك كما هي.</small></section>
-<section aria-label="وأصلحنا أيضًا">${head('seal', 'وأصلحنا أيضًا', 'اضغط على الأيقونات لترى حركتها.')}<ul class="wn-fx">${FIXES.filter(x => !x[3] || safe(x[3])).map(x => `<li>${icon(x[0], 'wn-s')}<div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('')}</ul></section>
+<section data-k="lang" aria-label="اللغة">${head('lang', 'مصحفي بلغتك', 'ترجمة أوضح وأشمل في سبع لغات.')}<div class="wn-demo" data-no-translate></div><div class="wn-langs" aria-hidden="true" data-no-translate>${LANGS.map(l => `<span lang="${l[0]}"><i>${window.languageFlags?.[l[0]] || ''}</i>${l[1]}</span>`).join('')}</div>${way('اللغة')}</section>
+<section data-k="home" aria-label="تخصيص الرئيسية">${head('home', 'عدّل الرئيسية مثل ما تحب', 'انقل واستبدل وكبّر، وأبقِ ما يهمك فقط.')}<div class="wn-tiles" aria-hidden="true">${HOME_TILES.map(k => `<span data-t="${k}">${homeCustom.art(k)}<b>${homeCustom.TOOLS[k][0]}</b></span>`).join('')}</div>${way('تخصيص الرئيسية')}<small class="wn-note">وإن لم تغيّر شيئًا، تبقى رئيسيتك كما هي.</small></section>
+${away ? '' : abroad}<section aria-label="وأصلحنا أيضًا">${head('seal', 'وأصلحنا أيضًا', 'اضغط على الأيقونات لترى حركتها.')}<ul class="wn-fx">${FIXES.filter(x => !x[3] || safe(x[3])).map(x => `<li>${icon(x[0], 'wn-s')}<div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('')}</ul></section>
 </div><footer><button type="button" class="wn-go"></button></footer></div>`;
   document.body.append(root); deck = $('.wn-deck'); slides = [...deck.children];
   $('.wn-bars').innerHTML = slides.map((s, i) => `<button type="button" data-go="${i}" aria-label="${s.getAttribute('aria-label')}"><i></i></button>`).join('');
@@ -101,16 +104,17 @@ function open(onSeen) {
 /* ------------------------------------------------ the deck */
 const sign = () => getComputedStyle(deck).direction === 'rtl' ? -1 : 1;
 const go = (i, smooth = !calm()) => deck.scrollTo({ left: sign() * Math.max(0, Math.min(slides.length - 1, i)) * deck.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+const on = (...k) => k.includes(slides?.[at]?.dataset.k);   // the card in view
 const fit = () => { if (root && at >= 0) go(at, false) };
 function turned() {
   if (!root) return;
   const i = Math.max(0, Math.min(slides.length - 1, Math.round(Math.abs(deck.scrollLeft) / (deck.clientWidth || 1))));
   if (i === at) return;
   if (at >= 0) looked();
-  at = i; hush(); turnReader(); turnDemo(); if (i === 1) showMine(); const last = i === slides.length - 1;
+  at = i; hush(); turnReader(); turnDemo(); if (on('mz')) showMine(); if (on('abroad')) timesAbroad.seen(); const last = i === slides.length - 1;
   $$('.wn-bars button').forEach((b, j) => { b.classList.toggle('on', j <= i); j === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current') });
   slides.forEach((s, j) => { s.inert = j !== i });
-  root.classList.toggle('wn-over', i < 2); $('.wn-skip').hidden = last;
+  root.classList.toggle('wn-over', !i || on('mz')); $('.wn-skip').hidden = last;
   $('.wn-go').textContent = i ? last ? 'ابدأ' : 'التالي' : 'اكتشف الجديد'; uiLocalize($('footer'));
   [...slides[i].querySelectorAll('.wn-ic,.wn-logo')].forEach((e, n) => { e.classList.remove('wn-tap'); play(e, Math.min(n, 8) * 90) });
 }
@@ -198,16 +202,16 @@ function setReader(i) {
   [...box.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
   img.src = `images/${surahReaderPortraits[id]}.png`; img.classList.remove('new'); void img.offsetWidth; img.classList.add('new');
   $('[data-rname]').textContent = surahCatalog[id].name; uiLocalize($('.wn-stage')); sound();
-  if (at === 2) inRow(box, box.children[i]); turnReader();
+  if (on('reader')) inRow(box, box.children[i]); turnReader();
 }
 /** Every ten seconds the next reciter, also after one was picked; never while one is heard, or a finger is down. */
 const READER_TURN = 10000;
 function turnReader() {
-  clearTimeout(turnTimer); if (!root || at !== 2 || S.reading || touching || document.hidden) return;
+  clearTimeout(turnTimer); if (!root || !on('reader') || S.reading || touching || document.hidden) return;
   turnTimer = setTimeout(async () => {
     const list = readers(), from = S.reader, next = (from + 1) % list.length, img = new Image(); img.src = `images/${surahReaderPortraits[list[next]]}.png`;
     await img.decode().catch(() => { });   // the name never changes before its picture is ready
-    if (!root || at !== 2 || S.reading || touching || document.hidden || S.reader !== from) return;
+    if (!root || !on('reader') || S.reading || touching || document.hidden || S.reader !== from) return;
     if (root.contains(document.activeElement) && document.activeElement.matches('.wn-stage :focus-visible,.wn-thumbs :focus-visible')) { turnReader(); return }
     setReader(next);
   }, READER_TURN);
@@ -247,8 +251,17 @@ function cities() {
     const rows = SAMPLES.map(n => cityPlaces.search(n, 1)[0]).filter(r => r && (!own || cityPlaces.name(r) !== cityPlaces.name(own)));
     S.cities = mine ? [null, ...rows] : rows;
     $('.wn-chips').replaceChildren(...S.cities.map(row => { const b = document.createElement('span'); b.row = row; b.dir = 'auto'; b.textContent = row ? cityPlaces.name(row) : uiTranslate(mine); return b }));
-    safe(() => setCity(S.cities[0])); turnDemo();
+    safe(() => setCity(S.cities[0])); safe(setAbroad); turnDemo();
   }).catch(() => { });
+}
+/** Today's Fajr and Maghrib by each country's own method: the person's city first when it is abroad. */
+const ABROAD = ['بغداد', 'مسقط', 'باريس', 'برلين'];
+function setAbroad() {
+  const now = Date.now(), base = readPrayerData(), mine = timesAbroad.away() && base.days ? base : null, own = mine && cityPlaces.search(base.settings.city || '', 1)[0];
+  const rows = ABROAD.map(n => cityPlaces.search(n, 1)[0]).filter(r => r && (!own || cityPlaces.name(r) !== cityPlaces.name(own))).slice(0, mine ? 3 : 4)
+    .map(r => [cityPlaces.name(r), browserPrayerSnapshot({ ...copyPrayerSettings(), ...cityPlaces.place(r), confirmed: true, method: 'AUTO', autoMethod: true, offsets: {} }, now)]);
+  if (mine) rows.unshift([own ? cityPlaces.name(own) : uiTranslate(base.settings.city), mine]);
+  $('.wn-abroad').innerHTML = rows.map(([n, d], i) => `<div${mine && !i ? ' class="on"' : ''}><p><b dir="auto">${esc(n)}</b><small>${esc(uiTranslate(prayerMethodLabel(d.settings)))}</small></p>${['fajr', 'maghrib'].map(k => `<span>${esc(uiTranslate(k === 'fajr' ? 'الفجر' : 'المغرب'))}<b dir="ltr">${clock(d.days[1][k], d.settings.timezone)}</b></span>`).join('')}</div>`).join('');
 }
 /** The city and language cards show one after another by themselves; a finger on the card holds them. */
 const CITY_TURN = 4000, LANG_TURN = 3000, HOME_TURN = 2500;
@@ -259,12 +272,12 @@ function moveTile() {
   for (const [e, [x, y]] of was) { const dx = x - e.offsetLeft, dy = y - e.offsetTop; if ((dx || dy) && !calm()) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' }) }
 }
 function turnDemo() {
-  clearTimeout(demoTimer); if (!root || at < 4 || at > 6 || touching || document.hidden) return;
+  clearTimeout(demoTimer); if (!root || !on('city', 'lang', 'home') || touching || document.hidden) return;
   demoTimer = setTimeout(() => {
-    if (at === 6) moveTile(); else if (at === 5) setLang((S.lang + 1) % LANGS.length);
+    if (on('home')) moveTile(); else if (on('lang')) setLang((S.lang + 1) % LANGS.length);
     else if (S.cities?.length) safe(() => setCity(S.cities[(S.cities.indexOf(S.city) + 1) % S.cities.length]));
     turnDemo();
-  }, at === 6 ? HOME_TURN : at === 5 ? LANG_TURN : CITY_TURN);
+  }, on('home') ? HOME_TURN : on('lang') ? LANG_TURN : CITY_TURN);
 }
 
 /* ------------------------------------------------ languages */
@@ -286,13 +299,14 @@ function bind() {
     if (e.target === deck || e.target === root) { e.preventDefault(); go(at + step) }
     else if (e.target.dataset.place) { e.preventDefault(); const i = Math.max(0, Math.min(MUEZZIN_PLACES.length - 1, S.place + step)); setPlace(i); $$('[data-place]')[i].focus() }
   };
-  const on = (q, fn) => { $(q).onclick = e => { const b = e.target.closest('button'); if (b) { looked(); fn(b) } } };
-  on('.wn-tabs', b => setPlace(+b.dataset.place));
-  on('.wn-faces', b => playMuezzin(b.dataset.mz)); on('[data-mzplay]', () => playMuezzin(S.mz)); on('[data-mzpick]', chooseMuezzinHere);
-  on('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); on('[data-rplay]', playReader);
-  for (const i of [2, 4, 5, 6]) slides[i].addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
+  const tap = (q, fn) => { $(q).onclick = e => { const b = e.target.closest('button'); if (b) { looked(); fn(b) } } };
+  if ($('[data-check]')) $('[data-check]').onclick = () => { close(); openPrayerSettings('location') };
+  tap('.wn-tabs', b => setPlace(+b.dataset.place));
+  tap('.wn-faces', b => playMuezzin(b.dataset.mz)); tap('[data-mzplay]', () => playMuezzin(S.mz)); tap('[data-mzpick]', chooseMuezzinHere);
+  tap('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); tap('[data-rplay]', playReader);
+  for (const s of slides.filter(x => ['reader', 'city', 'lang', 'home'].includes(x.dataset.k))) s.addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
   for (const end of ['pointerup', 'pointercancel']) root.addEventListener(end, () => { if (touching) { touching = false; turnReader(); turnDemo() } });
-  on('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
+  tap('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
   root.querySelectorAll('.wn-ck').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); haptic(0) });
   root.addEventListener('click', e => { const i = e.target.closest('.wn-ic,.wn-logo') || e.target.closest('.wn-ck,.wn-tabs button,.wn-fx li')?.querySelector('.wn-ic'); if (i) { i.classList.add('wn-tap'); play(i) } });
 }

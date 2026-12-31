@@ -472,6 +472,7 @@
     clearTimeout(autoTimer);
     if (!launched) return;
     autoTimer = setTimeout(() => {
+      if (!window.acHold && document.readyState !== 'complete') { autoShow(300); return; }   // app-cards.js is still on its way
       if (!homeFree() || window.acHold?.()) return;   // one greeting per opening (app-cards.js)
       const list = tasks(); if (!list.length) return;
       const st = Store.state();

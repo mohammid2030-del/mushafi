@@ -2,6 +2,8 @@
 /* Cards that greet the person on Home, at most one per opening of the app, in this order:
    –. news    – «الجديد في مصحفي», once after an update (never on a first install); before everything else (acHold)
    0. friday  – on Friday from Fajr to Maghrib until Al-Kahf is read; it takes the opening before the tasks list (acHold)
+   –. times   – outside Saudi Arabia, once: the times are now each country's own, and where to check them; not for whoever
+                saw that card in «الجديد في مصحفي»
    1. iqama   – outside Saudi Arabia, asks once for the mosque's iqama times («لا أرغب» turns the iqama alerts off)
    2. ch      – every third opening of the day until today's challenge is played
    3. ehsan   – every five days, inside Saudi Arabia only (ehsanAvailable)
@@ -43,6 +45,7 @@
   function due() {
     if (!tasksSeen && newsDue()) return 'news';
     if (!tasksSeen && fridayDue()) return 'friday';
+    if (timesDue()) return 'times';
     if (iqamaDue()) return 'iqama';
     if (tasksSeen) return null;   // the tasks list was this opening's card
     if (challengeDue()) return 'ch';
@@ -52,16 +55,30 @@
   }
 
   /* ------------------------------------------------ what's new */
-  const WHATS_NEW = '3.1.76', NEWS_KEY = 'mushafi.whatsNew.v1', NEWS_MAX = 2;   // the release the cards in whats-new.js speak of
+  const WHATS_NEW = '3.1.77', NEWS_KEY = 'mushafi.whatsNew.v1', NEWS_MAX = 2;   // the release the cards in whats-new.js speak of
   const news = () => { try { return JSON.parse(localStorage.getItem(NEWS_KEY)) || {}; } catch (e) { return {}; } };
   const newsSave = s => { try { localStorage.setItem(NEWS_KEY, JSON.stringify(s)); } catch (e) {} };
   const newsSeen = () => newsSave({seen: WHATS_NEW});
   const release = v => String(v || '').split('.').reduce((n, x) => n * 1000 + (+x || 0), 0), newsOld = s => release(s.seen) >= release(WHATS_NEW);
   // Someone who has not been through the welcome yet is new here: for them nothing has changed.
-  try { if (localStorage.mushafiWelcomeCompleted !== '1' && !newsOld(news())) newsSeen(); } catch (e) {}
+  try { if (localStorage.mushafiWelcomeCompleted !== '1' && !newsOld(news())) { newsSeen(); patch(s => { s.times = 1; }); } } catch (e) {}
   /** Until it is touched or closed; if something else takes the screen first, once more at the next opening. */
   function newsDue() { const s = news(); return !newsOld(s) && !(s.of === WHATS_NEW && s.shows >= NEWS_MAX); }
   window.openWhatsNew = () => MushafiData.load('whatsNew').then(() => whatsNew.open(newsSeen)).catch(() => showSmallNotice('تعذر فتح الشاشة الآن'));
+
+  /* ------------------------------------------------ prayer times abroad */
+  /** What the person abroad should know of their own settings; the same words here and in «الجديد في مصحفي». */
+  window.timesAbroad = {
+    away() { try { const s = readPrayerData().settings; return !!s.confirmed && s.timezone !== 'Asia/Riyadh'; } catch (e) { return false; } },
+    words() {
+      const s = readPrayerData().settings;
+      if (!prayerIsAuto(s)) return 'اخترت طريقة الحساب بنفسك. جرّب «تلقائي حسب المنطقة»، ثم قارن الأوقات بمسجدك.';
+      if (Object.values(s.offsets || {}).some(Number)) return 'عدّلت بعض الدقائق بنفسك من قبل. راجعها، فقد لا تحتاج إليها الآن.';
+      return 'أنت على التلقائي، فلا تحتاج إلى تغيير شيء. وللتأكد، قارن الأوقات بمسجدك.';
+    },
+    seen() { if (!load().times) patch(s => { s.times = 1; }); }
+  };
+  const timesDue = () => !load().times && timesAbroad.away();
 
   /* ------------------------------------------------ Friday */
   const FKEY = 'mushafi.friday.v1', FIRST_PAGE = 293, PAGES = 12, READ_MS = 6000, F_MAX = 3, MIN = 60000;
@@ -110,7 +127,7 @@
   }
   window.fridayKahf = {done: kahfDone, finish: () => { if (fClock().friday && !kahfDone()) kahfFinish(); }, next: () => fClock().friday && !kahfDone() ? kahfNext() : FIRST_PAGE, pages: () => fClock().friday ? fState().pages : []};
   /** True while the daily tasks list must wait for another opening. */
-  window.acHold = () => shown || (!tasksSeen && (newsDue() || fridayDue()));
+  window.acHold = () => shown || (!tasksSeen && (newsDue() || fridayDue() || timesDue()));
 
   /* ------------------------------------------------ iqama */
   /** Only where the times are still the app's estimate: a value the person set is never questioned. */
@@ -224,6 +241,14 @@
       }).catch(() => {});
     },
     friday: fridayCard,
+    times() {
+      timesAbroad.seen();
+      const card = sheet('times', `<svg class="ac-clock" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32"/><path d="M37 37V21"/><path class="ac-hand" d="M37 37h15"/></svg>
+        <h2>مواقيت أدق خارج المملكة</h2><p>صار لكل بلد طريقته في الحساب.</p><p>${timesAbroad.words()}</p>
+        <button type="button" class="ac-go" data-check>راجع إعدادات المواقيت</button><button type="button" class="ac-no" data-later>تم</button>`, 'مواقيت أدق خارج المملكة');
+      card.querySelector('[data-check]').onclick = () => { window.acClose(); openPrayerSettings('location'); };
+      card.querySelector('[data-later]').onclick = window.acClose;
+    },
     iqama() {
       const values = [0, 0, 0, 0, 0], on = !!readPrayerData().settings.enabled;
       const card = sheet('iqama', `<svg class="ac-clock" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32"/><path d="M37 37V21"/><path class="ac-hand" d="M37 37h15"/></svg>
