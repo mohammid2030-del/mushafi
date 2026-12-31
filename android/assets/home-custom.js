@@ -32,10 +32,10 @@ const homeCustom = (() => {
     cards: ['بطاقات رمضان', 'صمّم تهنئتك وشاركها', 'ramadanCardsHome()', () => hxCardArt()],
     finder: ['اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', () => hxDrawn('mic')]
   };
-  const CARDS = { tasks: ['مهام اليوم', 'ما بقي من مهامك'], read: ['متابعة القراءة', 'آخر صفحة وصلت إليها'], ehsan: ['تبرّع عبر إحسان', 'عطاؤك يصل في ثوانٍ'], prayer: ['دعاء اليوم', 'دعاء من السنة كل يوم'] };
+  const CARDS = { tasks: ['مهام اليوم', 'ما بقي من مهامك'], read: ['متابعة القراءة', 'آخر صفحة وصلت إليها'], ehsan: ['تبرّع عبر إحسان', 'عطاؤك يصل في ثوانٍ'], studio: ['استديو مصحفي', 'آية بصوت قارئك فوق أجمل المناظر'], prayer: ['دعاء اليوم', 'دعاء من السنة كل يوم'] };
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), val = v => typeof v === 'function' ? v() : v;
   // what everyone's Home holds, for the editor to start from
-  const start = () => [...['mushaf', 'times', 'qibla', 'smart'].map(k => ({ k, z: 's' })), { k: 'tasks', z: 'c' }, { k: 'read', z: 'c' }, { k: 'prayer', z: 'c' }, { k: 'ehsan', z: 'c' },
+  const start = () => [...['mushaf', 'times', 'qibla', 'smart'].map(k => ({ k, z: 's' })), { k: 'tasks', z: 'c' }, { k: 'read', z: 'c' }, { k: 'prayer', z: 'c' }, { k: 'ehsan', z: 'c' }, { k: 'studio', z: 'c' },
     { k: 'h1', z: 'h', x: HEADS[0] }, { k: 'challenge', z: 'l' }, { k: 'fajr', z: 'm' }, { k: 'khatma', z: 'm' }, { k: 'ward', z: 't' }, { k: 'sebha', z: 't' }, { k: 'hajj', z: 't' },
     { k: 'h2', z: 'h', x: HEADS[1] }, { k: 'books', z: 'p' }, { k: 'library', z: 'p' }, { k: 'settings', z: 'p' }];
   /** What a saved list may hold: known items once each, a known size, short titles; Ehsan is always there. Null: not usable. */
@@ -90,7 +90,7 @@ const homeCustom = (() => {
   function arrange(frag) {
     const list = S.editing ? S.items : load(); if (!list) { S.items = null; return }
     S.items = list; const at = s => frag.querySelector(s);
-    S.nodes = { tasks: at('.tk-cap'), read: at('#hl-reading'), ehsan: at('#hl-ehsan'), prayer: at('.daily-dua-card') };
+    S.nodes = { tasks: at('.tk-cap'), read: at('#hl-reading'), ehsan: at('#hl-ehsan'), prayer: at('.daily-dua-card'), studio: at('.hx-studio') };
     const grid = document.createElement('div'); grid.className = 'hc-grid' + (S.editing ? ' hc-on' : '');
     (at('.hl-rest') || at('.hl-sky-slot')).after(grid);
     for (const e of frag.querySelectorAll(':scope>:is(.hl-quick,.hl-head,.hx-bento,.hx-tri,.hx-tools)')) e.remove();

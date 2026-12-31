@@ -603,6 +603,7 @@ function homeLayout() {
     <div class="hl-reading-slot"></div>
     <div class="hl-dua-slot"></div>
     <div class="hl-charity-slot"></div>
+    ${typeof hxStudioCard === 'function' ? hxStudioCard() : ''}
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
     <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
@@ -956,3 +957,7 @@ Object.assign(HX_DRAW, {
 });
 // first Home render runs last, once every drawing table above is defined
 if (view === 'home') homeLayout();
+
+// «استديو مصحفي»: its card on Home; the studio itself is loaded when opened
+function hxStudioCard() { return `<button class="hx-studio" id="hl-studio" onclick="openStudio()"><img src="studio/t/card.jpg" alt=""><span><span><b>استديو مصحفي</b><small>آية بصوت قارئك فوق أجمل المناظر</small></span><i>صمّم</i></span></button>` }
+function openStudio() { return MushafiData.load('studioScenes').then(() => MushafiData.load('studioEngine')).then(() => MushafiData.load('studio')).then(() => window.studio.open()).catch(() => showSmallNotice('تعذر فتح الشاشة الآن')) }

@@ -13,9 +13,9 @@ const navPageFunctions = ['home', 'moreHome', 'mushafHub', 'openQuran', 'globalS
   'booksHome', 'bookOpen', 'openMuslimLibrary', 'openMuslimHadith', 'liveBroadcastHome', 'charityHome', 'challengeHome',
   'fajrHome', 'fajrGate', 'fajrHistory', 'fajrHowItWorks', 'fajrPeopleHome', 'fajrSummary',
   'learnHome', 'learnCourse', 'learnLesson', 'accountHome', 'about', 'devNoteOpen', 'languageHome', 'renderPrivacySummary', 'fridayGuideHome', 'ramadanCardsHome', 'ramadanCardsEdit'];
-for (const name of navPageFunctions) {
+function navWrap(name) {
   const original = window[name];
-  if (typeof original !== 'function' || original.navWrapped) continue;
+  if (typeof original !== 'function' || original.navWrapped) return;
   const wrapped = function (...args) {
     const outer = navDepth === 0, startView = view, startParent = outer && !systemBackRestoring ? systemBackRoute() : null;
     const startUp = outer && !systemBackRestoring ? systemBackParents.get(startView) : null, snapshot = startUp ? new Map(systemBackParents) : null;
@@ -39,6 +39,7 @@ for (const name of navPageFunctions) {
   wrapped.navWrapped = true;
   window[name] = wrapped;
 }
+navPageFunctions.forEach(navWrap);
 // Pages with tabs step back through their first tab before leaving (prayer times: month or night → today → home).
 function navTabBack() {
   if (view === 'prayer' && typeof prayerTab !== 'undefined' && prayerTab !== 'today' && typeof ppTab === 'function') { ppTab('today'); return true }

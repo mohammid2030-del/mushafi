@@ -15,7 +15,11 @@ const MushafiData = (() => {
     // «الجديد في مصحفي», opened once after an update and from «المزيد»
     whatsNew: { src: 'whats-new.js', ok: () => typeof window.whatsNew?.open === 'function' },
     // «تخصيص الرئيسية», the editor of Home's arrangement (home-custom.js draws the saved one)
-    homeEdit: { src: 'home-edit.js', ok: () => typeof window.homeEdit?.open === 'function' }
+    homeEdit: { src: 'home-edit.js', ok: () => typeof window.homeEdit?.open === 'function' },
+    // «استديو مصحفي»: its scenes, its painter, its screens
+    studioScenes: { src: 'studio/scenes.js', ok: () => Array.isArray(window.STUDIO_SCENES) },
+    studioEngine: { src: 'studio/engine.js', ok: () => typeof window.StudioEngine?.build === 'function' },
+    studio: { src: 'studio/studio.js', ok: () => typeof window.studio?.open === 'function' }
   };
   const pending = {};
   const ready = name => { try { return !!files[name] && files[name].ok(); } catch (e) { return false; } };
