@@ -91,13 +91,13 @@ function options(k) {
   const mine = head && !C.HEADS.includes(i.x);
   sheet(`<div class="hc-hd">${tool ? C.art(k) : ''}<h2 ${mine ? 'data-no-translate dir="auto"' : ''}>${esc(title(i))}</h2><button type="button" data-close>إغلاق</button></div>
     ${head ? `<input maxlength="40" autocomplete="off" aria-label="نص العنوان" dir="auto" value="${esc(label(i))}">` : ''}
-    ${tool ? `<h3>الحجم</h3><div class="hc-sizes">${SIZES.map(z => `<button type="button" data-z="${z[0]}" aria-pressed="${z[0] === i.z}"><i style="--a:${z[2]};--h:${z[3]}${z[0] < 'q' && z[0] === 'p' || z[0] === 's' ? ';--r:50%' : ''}"></i><span>${z[1]}</span></button>`).join('')}</div>` : ''}
+    ${tool ? `<h3>الحجم</h3><div class="hc-sizes">${(k === 'studio' ? [['c', 'بطاقة مصوّرة', '100%', '22px'], ...SIZES] : SIZES).map(z => `<button type="button" data-z="${z[0]}" aria-pressed="${z[0] === i.z}"><i style="--a:${z[2]};--h:${z[3]}${z[0] < 'q' && z[0] === 'p' || z[0] === 's' ? ';--r:50%' : ''}"></i><span>${z[1]}</span></button>`).join('')}</div>` : ''}
     <div class="hc-act"><button type="button" data-by="-1" ${n ? '' : 'disabled'}>تقديم</button><button type="button" data-by="1" ${n < S.items.length - 1 ? '' : 'disabled'}>تأخير</button>${C.FIXED.includes(k) ? '' : '<button type="button" class="hc-del" data-del>إزالة من الرئيسية</button>'}</div>
     ${tool ? `<h3>ضع مكانها</h3>${pool(Object.keys(C.TOOLS).filter(usable), k)}` : ''}`, b => {
     if (b.dataset.z) { const z = b.dataset.z; close(false); change(() => { S.items[at(k)].z = z }); show(k) }
     else if (b.dataset.by) { const by = +b.dataset.by; change(() => { const [me] = S.items.splice(n, 1); S.items.splice(n + by, 0, me) }); show(k); options(k) }
     else if ('del' in b.dataset) { close(false); remove(k) }
-    else if (b.dataset.to) { const to = b.dataset.to; close(false); if (to !== k) { change(() => { const a = at(k), c = at(to); if (c >= 0) S.items[c].k = k; S.items[a].k = to }); haptic(1); show(to) } }
+    else if (b.dataset.to) { const to = b.dataset.to; close(false); if (to !== k) { change(() => { const a = at(k), c = at(to); if (c >= 0) S.items[c].k = k; S.items[a].k = to; S.items = C.clean(S.items) }); haptic(1); show(to) } }
   });
   const f = veil.querySelector('input'), first = f?.value;
   if (f) { f.onchange = () => { const x = f.value.trim().slice(0, 40); if (x && x !== first && has(k)) change(() => { S.items[at(k)].x = x }) }; f.onkeydown = e => { if (e.key === 'Enter') close() } }
@@ -109,7 +109,7 @@ function library() {
     ${cards.length ? `<h3>بطاقات للإضافة</h3><div class="hc-more">${cards.map(k => `<button type="button" data-card="${k}"><span>${C.CARDS[k][0]}</span><small>${C.CARDS[k][1]}</small></button>`).join('')}</div>` : ''}
     <h3>العناوين</h3><div class="hc-more"><button type="button" data-head><span>عنوان جديد</span><small>اكتب فيه ما تريد، مثل «عبادتي اليومية»</small></button></div>`, b => {
     const d = b.dataset; let n = null;
-    if (d.to) n = { k: d.to, z: 's' }; else if (d.card) n = { k: d.card, z: 'c' }; else if ('head' in d) n = { k: 'h' + Date.now().toString(36), z: 'h', x: T('عنوان جديد') };
+    if (d.to) n = { k: d.to, z: d.to === 'studio' ? 'c' : 's' }; else if (d.card) n = { k: d.card, z: 'c' }; else if ('head' in d) n = { k: 'h' + Date.now().toString(36), z: 'h', x: T('عنوان جديد') };
     if (!n) return;
     const mid = innerHeight / 2, near = [...grid().children].find(e => e.getBoundingClientRect().bottom > mid), to = near ? at(near.dataset.k) : S.items.length;   // where the person is looking
     close(false); change(() => S.items.splice(to, 0, n)); haptic(1); show(n.k); if (n.z === 'h') options(n.k);

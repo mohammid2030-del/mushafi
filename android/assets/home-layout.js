@@ -600,10 +600,10 @@ function homeLayout() {
   frag.innerHTML = `<div class="hl-sky-slot">${hlSkyMarkup(data)}</div>
     <div class="hl-quick hx-cap">${hlCap('book', 'المصحف', 'hlOpenMushaf()')}${hlCap('clock', 'المواقيت', 'prayerHome()')}${hlCap('compass', 'القبلة', 'openQibla()')}<span class="hl-smart-slot"></span></div>
     ${typeof tkCapsuleMarkup === 'function' ? tkCapsuleMarkup() : ''}
+    ${typeof hxStudioCard === 'function' ? hxStudioCard() : ''}
     <div class="hl-reading-slot"></div>
     <div class="hl-dua-slot"></div>
     <div class="hl-charity-slot"></div>
-    ${typeof hxStudioCard === 'function' ? hxStudioCard() : ''}
     <div class="hl-rest"></div>
     ${hlHead('المميزات')}
     <div class="hx-bento" id="hl-features">${typeof challengeHome === 'function' ? hxChallengeCard() : ''}
@@ -959,5 +959,9 @@ Object.assign(HX_DRAW, {
 if (view === 'home') homeLayout();
 
 // «استديو مصحفي»: its card on Home; the studio itself is loaded when opened
-function hxStudioCard() { return `<button class="hx-studio" id="hl-studio" onclick="openStudio()"><img src="studio/t/card.jpg" alt=""><span><span><b>استديو مصحفي</b><small>آية بصوت قارئك فوق أجمل المناظر</small></span><i>صمّم</i></span></button>` }
+function hxStudioArt() {
+  return hxArt('hx-stu', `<rect x="8" y="11" width="28" height="22" rx="5" fill="$G"/><path d="M10.5 30l7.500-8 5 5 4-4 6.500 7" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.600" cy="17.400" r="2.300" fill="#fff" fill-opacity=".9"/><path class="hx-star" d="M36.500 5.500l.9 2.100 2.100.9-2.100.9-.9 2.100-.9-2.100-2.100-.9 2.100-.9z" fill="$G"/>`)
+}
+// another scene every day
+function hxStudioCard() { const d = ['card', 'peak', 'sea', 'dunes', 'wave', 'mist', 'clouds'][new Date().getDay()]; return `<button class="hx-studio" id="hl-studio" onclick="openStudio()"><img src="studio/${d === 'card' ? 't/card' : 'm/' + d}.jpg" alt=""><span><span><b>استديو مصحفي</b><small>آية بصوت قارئك فوق أجمل المناظر</small></span><i>صمّم</i></span></button>` }
 function openStudio() { return MushafiData.load('studioScenes').then(() => MushafiData.load('studioEngine')).then(() => MushafiData.load('studio')).then(() => window.studio.open()).catch(() => showSmallNotice('تعذر فتح الشاشة الآن')) }

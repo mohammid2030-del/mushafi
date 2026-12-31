@@ -4,7 +4,7 @@
    resizes, replaces, removes and adds to. No saved list: Home is drawn exactly as home-layout.js draws it for everyone.
    Kept on this phone only (HC_KEY), outside the account, sync and backups. The editor itself is home-edit.js, loaded when opened. */
 const homeCustom = (() => {
-  const KEY = 'mushafi.homeLayout.v1', FIXED = ['ehsan'], SIZES = ['s', 'p', 't', 'm', 'l', 'w'];
+  const KEY = 'mushafi.homeLayout.v1', FIXED = ['ehsan'], SIZES = ['s', 'p', 't', 'm', 'l', 'w'], WIDE = 'c';   // WIDE: the studio's own picture card
   const HEADS = ['المميزات', 'علم وأدوات'];
   const sub = html => (html().match(/<small[^>]*>([\s\S]*?)<\/small>/) || [])[1] || '';
   const smart = () => smartChoice();
@@ -30,12 +30,13 @@ const homeCustom = (() => {
     travel: ['رفيقك في السفر', 'صلاتك وقبلتك في الطائرة', 'travelHome()', () => hxPlaneArt()],
     events: ['المناسبات الإسلامية', 'عامك الهجري في سماء واحدة', 'occasionsHome()', () => hxCrescentArt()],
     cards: ['بطاقات رمضان', 'صمّم تهنئتك وشاركها', 'ramadanCardsHome()', () => hxCardArt()],
+    studio: ['استديو مصحفي', 'آية بصوت قارئك فوق أجمل المناظر', 'openStudio()', () => hxStudioArt()],
     finder: ['اكتشف الآية', 'أسمِعه تلاوة ويعرّفك بالآية', 'ayahFinderOpen()', () => hxDrawn('mic')]
   };
-  const CARDS = { tasks: ['مهام اليوم', 'ما بقي من مهامك'], read: ['متابعة القراءة', 'آخر صفحة وصلت إليها'], ehsan: ['تبرّع عبر إحسان', 'عطاؤك يصل في ثوانٍ'], studio: ['استديو مصحفي', 'آية بصوت قارئك فوق أجمل المناظر'], prayer: ['دعاء اليوم', 'دعاء من السنة كل يوم'] };
+  const CARDS = { tasks: ['مهام اليوم', 'ما بقي من مهامك'], read: ['متابعة القراءة', 'آخر صفحة وصلت إليها'], ehsan: ['تبرّع عبر إحسان', 'عطاؤك يصل في ثوانٍ'], prayer: ['دعاء اليوم', 'دعاء من السنة كل يوم'] };
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), val = v => typeof v === 'function' ? v() : v;
   // what everyone's Home holds, for the editor to start from
-  const start = () => [...['mushaf', 'times', 'qibla', 'smart'].map(k => ({ k, z: 's' })), { k: 'tasks', z: 'c' }, { k: 'read', z: 'c' }, { k: 'prayer', z: 'c' }, { k: 'ehsan', z: 'c' }, { k: 'studio', z: 'c' },
+  const start = () => [...['mushaf', 'times', 'qibla', 'smart'].map(k => ({ k, z: 's' })), { k: 'tasks', z: 'c' }, { k: 'studio', z: WIDE }, { k: 'read', z: 'c' }, { k: 'prayer', z: 'c' }, { k: 'ehsan', z: 'c' },
     { k: 'h1', z: 'h', x: HEADS[0] }, { k: 'challenge', z: 'l' }, { k: 'fajr', z: 'm' }, { k: 'khatma', z: 'm' }, { k: 'ward', z: 't' }, { k: 'sebha', z: 't' }, { k: 'hajj', z: 't' },
     { k: 'h2', z: 'h', x: HEADS[1] }, { k: 'books', z: 'p' }, { k: 'library', z: 'p' }, { k: 'settings', z: 'p' }];
   /** What a saved list may hold: known items once each, a known size, short titles; Ehsan is always there. Null: not usable. */
@@ -44,7 +45,7 @@ const homeCustom = (() => {
     const seen = new Set(), out = [];
     for (const i of list.slice(0, 80)) {
       if (!i || typeof i.k !== 'string' || seen.has(i.k)) continue;
-      if (own(TOOLS, i.k)) out.push({ k: i.k, z: SIZES.includes(i.z) ? i.z : 's' });
+      if (own(TOOLS, i.k)) out.push({ k: i.k, z: SIZES.includes(i.z) || (i.k === 'studio' && i.z === WIDE) ? i.z : i.z === WIDE ? 'w' : 's' });
       else if (own(CARDS, i.k)) out.push({ k: i.k, z: 'c' });
       else if (/^h[a-z0-9]{1,12}$/.test(i.k) && i.z === 'h' && typeof i.x === 'string' && i.x.trim()) out.push({ k: i.k, z: 'h', x: i.x.trim().slice(0, 40) });
       else continue;
@@ -65,6 +66,7 @@ const homeCustom = (() => {
   const draw = k => (art(k).match(/<svg[\s\S]*<\/svg>/) || [''])[0];
   function tool(k, z) {
     const t = TOOLS[k], b = val(t[0]), go = k === 'smart' ? 'homeCustom.smart()' : t[2], small = () => `<small>${val(t[1])}</small>`;
+    if (z === WIDE) return k === 'studio' ? hxStudioCard() : tool(k, 'w');
     if (z === 's') return `<button class="hx-ci hx-ci-d" onclick="${go}"><i>${draw(k).replace('<svg ', '<svg class="hx-dsvg" ')}</i><span>${b}</span></button>`;
     if (z === 'p') return `<button class="hx-tool" onclick="${go}">${art(k)}<span>${b}</span></button>`;
     if (z === 't') return `<button class="hx-t" onclick="${go}">${art(k)}<b>${b}</b>${small()}</button>`;
@@ -90,7 +92,8 @@ const homeCustom = (() => {
   function arrange(frag) {
     const list = S.editing ? S.items : load(); if (!list) { S.items = null; return }
     S.items = list; const at = s => frag.querySelector(s);
-    S.nodes = { tasks: at('.tk-cap'), read: at('#hl-reading'), ehsan: at('#hl-ehsan'), prayer: at('.daily-dua-card'), studio: at('.hx-studio') };
+    S.nodes = { tasks: at('.tk-cap'), read: at('#hl-reading'), ehsan: at('#hl-ehsan'), prayer: at('.daily-dua-card') };
+    at('.hx-studio')?.remove();
     const grid = document.createElement('div'); grid.className = 'hc-grid' + (S.editing ? ' hc-on' : '');
     (at('.hl-rest') || at('.hl-sky-slot')).after(grid);
     for (const e of frag.querySelectorAll(':scope>:is(.hl-quick,.hl-head,.hx-bento,.hx-tri,.hx-tools)')) e.remove();
@@ -101,7 +104,7 @@ const homeCustom = (() => {
   /** What had its only door on Home and was removed from it: More shows these, so nothing is ever out of reach. */
   function away() {
     const list = load(); if (!list) return [];
-    return ['tasks', 'hajj', 'books', 'library'].filter(k => !list.some(i => i.k === k)).map(k => k === 'tasks' ? { name: CARDS.tasks[0], sub: CARDS.tasks[1], go: 'tkOpen()', art: hxTasksArt() } : { name: TOOLS[k][0], sub: TOOLS[k][1], go: TOOLS[k][2], art: art(k) });
+    return ['tasks', 'studio', 'hajj', 'books', 'library'].filter(k => !list.some(i => i.k === k)).map(k => k === 'tasks' ? { name: CARDS.tasks[0], sub: CARDS.tasks[1], go: 'tkOpen()', art: hxTasksArt() } : { name: TOOLS[k][0], sub: TOOLS[k][1], go: TOOLS[k][2], art: art(k) });
   }
   function openSmart() { const c = smart(); if (smartSurahs[c.id]) openSmartSurah(c.id, c.cycle); else { smartSleepCycle = c.id === 'sleep' ? c.cycle : null; duaHome(c.id) } }
   window.openHomeCustomize = () => MushafiData.load('homeEdit').then(() => window.homeEdit.open()).catch(() => showSmallNotice('تعذر فتح الشاشة الآن'));
