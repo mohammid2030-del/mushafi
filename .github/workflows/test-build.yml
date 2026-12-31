@@ -61,7 +61,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: {api: [31, 33, 34]}
+      matrix: {api: [34, 35, 36]}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: android/qa/studio}
