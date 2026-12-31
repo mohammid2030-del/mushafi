@@ -46,6 +46,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             "openBook", "deleteBook", "reverseGeocode", "wakeRegister", "wakeCreateInvite", "wakeAcceptInvite", "wakePeers", "wakeRemovePeer", "wakeRing", "wakeCancel", "fajrKeepAwake", "fajrStopAlarm", "fajrRequestPermissions",
             "requestAppReview", "openAppReview", "surahDownload", "surahDownloadCancel", "surahDownloadDelete",
             "hajjStepPermission", "hajjStepsBegin", "hajjStepsEnd", "hajjStepsQuery", "hajjShareFile", "hajjSaveFile",
+            "studioExport", "studioCancel", "studioImage", "studioShare", "studioGallery", "studioDelete",
             "surahPlay", "surahPlaySession", "surahSetMode", "surahPause", "surahResume", "surahStop", "surahSkip", "surahSeek",
             "radioPlay", "radioStop",
             "tajweedDownload", "tajweedCancel", "tajweedDelete",
@@ -248,6 +249,14 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "hajjStepsEnd": HajjNative.shared.end()
         case "hajjStepsQuery": HajjNative.shared.query()
         case "hajjShareFile", "hajjSaveFile": HajjNative.shared.share(a.string(0), mime: a.string(1), name: a.string(2))
+
+        // استديو مصحفي
+        case "studioExport": StudioExport.shared.export(a.string(0) ?? "")
+        case "studioCancel": StudioExport.shared.cancel()
+        case "studioImage": StudioExport.shared.image(a.string(0) ?? "", a.string(1) ?? "")
+        case "studioShare": StudioExport.shared.share(a.string(0) ?? "")
+        case "studioGallery": StudioExport.shared.gallery(a.string(0) ?? "")
+        case "studioDelete": StudioExport.shared.delete(a.string(0) ?? "")
 
         // Links
         case "openSourceUrl": ExternalLinks.openSource(a.string(0))
