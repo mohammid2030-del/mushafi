@@ -9,7 +9,7 @@ window.StudioEngine = (() => {
   // One token per word; a waqf mark written on its own stays with the word before it.
   const words = t => { const o = []; for (const w of t.trim().split(/\s+/)) if (o.length && !/[\u0621-\u064A\u0671]/.test(w)) o[o.length - 1] += ' ' + w; else o.push(w); return o };
   const FORMATS = { tall: [1080, 1920], post: [1080, 1350], square: [1080, 1080], wide: [1920, 1080] };
-  const COLORS = { white: '#ffffff', gold: '#f7dfa6', cream: '#fff3dc' };
+  const COLORS = { white: '#ffffff', gold: '#f7dfa6', cream: '#fff3dc', sky: '#d9e9ff', rose: '#ffe1d6' };
 
   /* ---------- words → pages → lines ---------- */
   // A long verse is shown in turns, never cut: every word of it is shown, breaking after a waqf mark where there is one.
@@ -56,7 +56,9 @@ window.StudioEngine = (() => {
       pg.forEach(([a, b], pi) => {
         const part = ws.slice(a, b); let fs = (d.fmt === 'tall' ? 106 : 98) * S * (d.size || 1), ls;
         for (; fs > 20 * S; fs *= .95) { ls = lines(part, fs, maxW); if (ls && ls.length * fs * 1.9 <= maxH) break }
-        const lh = fs * 1.9, box = ls.length * lh, mid = H * ({ top: wide ? .4 : .33, mid: .46, low: wide ? .56 : .6 }[d.pos] || .46);
+        // the verse stands where the person dragged it (0–1 of the height), always whole and clear of the edges and the logo
+        const lh = fs * 1.9, box = ls.length * lh, room = (d.fmt === 'tall' ? .715 : .85) * H - box / 2 - (d.ref !== false ? 62 * S : 12 * S);
+        const mid = Math.max(H * .06 + box / 2, Math.min(room, H * (+d.pos || { top: wide ? .4 : .33, mid: .46, low: wide ? .56 : .6 }[d.pos] || .46)));
         y0 = Math.min(y0, mid - box / 2); y1 = Math.max(y1, mid + box / 2 + (d.ref !== false ? 60 * S : 0));
         const at = i => v.starts && v.starts.length === ws.length ? t0 + v.starts[a + i] : t0 + (a / ws.length) * v.len, page0 = pi ? (v.starts && v.starts.length === ws.length ? t0 + v.starts[a] : t0 + a / ws.length * v.len) : t0;
         const pageEnd = pi < pg.length - 1 ? (v.starts && v.starts.length === ws.length ? t0 + v.starts[b] : t0 + b / ws.length * v.len) - .06 : vi === texts.length - 1 ? t1 + .55 : t1 - .02;
@@ -74,12 +76,12 @@ window.StudioEngine = (() => {
     });
     const dur = still ? 1 : t + TAIL;
     // the logo alone, small and slightly see-through
-    { const im = await markImage(), c = document.createElement('canvas'), w = 84 * S, h = w * im.height / im.width, p = 14 * S; c.width = w + 2 * p; c.height = h + 2 * p; const g = c.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10 * S; g.shadowOffsetY = S; g.drawImage(im, p, p, w, h); quads.push({ c, x: W / 2 - c.width / 2, y: H * (d.fmt === 'tall' ? .735 : .865) - p, w: c.width, h: c.height, in: still ? -9 : .1, fi: .6, out: still ? 999 : dur - .8, fo: .8, rise: 0, blur: 0, a: .72 }) }
+    { const im = await markImage(), c = document.createElement('canvas'), w = 84 * S, h = w * im.height / im.width, p = 14 * S; c.width = w + 2 * p; c.height = h + 2 * p; const g = c.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10 * S; g.shadowOffsetY = S; g.drawImage(im, p, p, w, h); quads.push({ c, x: W / 2 - c.width / 2, y: H * (d.fmt === 'tall' ? .735 : .865) - p, w: c.width, h: c.height, in: still ? -9 : .1, fi: .6, out: still ? 999 : dur - .8, fo: .8, rise: 0, blur: 0, a: .72, fix: 1 }) }
     const ids = d.scenes && d.scenes.length ? d.scenes : ['stars'];
     if (still || ids.length === 1) scenes.push({ id: ids[0], t0: LEAD, t1: dur });
     else { let u = LEAD; verses.forEach((v, i) => { scenes.push({ id: ids[i % ids.length], t0: u, t1: u += v.len }) }); scenes[scenes.length - 1].t1 = dur }
     for (const s of scenes) { const x = STUDIO_SCENES.find(z => z.id === s.id) || STUDIO_SCENES[0]; Object.assign(s, { src: 'studio/' + x.id + '.jpg', x: x.x, y: x.y, m0: x.m[0], m1: x.m[1], flow: still ? 0 : x.m[2], dim: x.d || 0, px: x.px || 0, py: x.py || 0 }) }
-    return { v: 1, W, H, fps: 30, dur, still, shade: [.2, .5, .78][d.shade ?? 1], cy: (y0 + y1) / 2 / H, ch: clamp((y1 - y0) / H * .78 + .12, .26, .7), dust: still ? 0 : 1, cross: CROSS, scenes, quads, audio };
+    return { v: 1, W, H, fps: 30, dur, still, shade: .2 + .29 * clamp(d.shade ?? 1, 0, 2), cy: (y0 + y1) / 2 / H, ch: clamp((y1 - y0) / H * .78 + .12, .26, .7), dust: still ? 0 : 1, cross: CROSS, scenes, quads, audio };
   }
 
   /* ---------- WebGL painter ---------- */
@@ -97,28 +99,31 @@ void main(){vec4 c=texture2D(A,v);if(b.x>0.){c*=.2;for(int i=0;i<8;i++){float g=
     const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, alpha: false }); if (!gl) throw Error('webgl');
     const mk = (f) => { const p = gl.createProgram(); for (const [ty, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(ty); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o) || 'shader'); gl.attachShader(p, o) } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); const u = {}; return { p, u: n => u[n] || (u[n] = gl.getUniformLocation(p, n)) } };
     const bg = mk(BG), qd = mk(QD), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const pics = new Map(); let spec = null, qt = [];
+    const pics = new Map(); let spec = null, qt = [], turn = 0;
     const tex = src => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return x };
+    /** False: a newer set() was asked for meanwhile, and this one changed nothing. */
     async function set(s) {
+      const my = ++turn;
       gl.activeTexture(gl.TEXTURE0);
-      for (const c of s.scenes) if (!pics.has(c.src)) { let i = new Image(); i.src = c.src; await i.decode(); const small = 1500 / Math.min(i.naturalWidth, i.naturalHeight); if (Math.min(s.W, s.H) < 800 && small < 1) { const k = document.createElement('canvas'); k.width = i.naturalWidth * small; k.height = i.naturalHeight * small; k.getContext('2d').drawImage(i, 0, 0, k.width, k.height); i = k } if (!pics.has(c.src)) { gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); pics.set(c.src, { t: tex(i), w: i.naturalWidth || i.width, h: i.naturalHeight || i.height }) } }
+      for (const c of s.scenes) if (!pics.has(c.src)) { let i = new Image(); i.src = c.src; await i.decode(); if (my !== turn) return false; const small = 1500 / Math.min(i.naturalWidth, i.naturalHeight); if (Math.min(s.W, s.H) < 800 && small < 1) { const k = document.createElement('canvas'); k.width = i.naturalWidth * small; k.height = i.naturalHeight * small; k.getContext('2d').drawImage(i, 0, 0, k.width, k.height); i = k } if (!pics.has(c.src)) { gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); pics.set(c.src, { t: tex(i), w: i.naturalWidth || i.width, h: i.naturalHeight || i.height }) } }
       const keep = new Set(s.scenes.map(c => c.src)); for (const [k, p] of pics) if (!keep.has(k)) { gl.deleteTexture(p.t); pics.delete(k) }
       qt.forEach(x => gl.deleteTexture(x)); gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); qt = s.quads.map(q => tex(q.c));
-      canvas.width = s.W; canvas.height = s.H; spec = s;
+      canvas.width = s.W; canvas.height = s.H; spec = s; return true;
     }
     function crop(c, p) { const pic = pics.get(c.src), ia = pic.w / pic.h, oa = spec.W / spec.H; let w = 1, h = 1; if (ia > oa) w = oa / ia; else h = ia / oa; const z = 1.04 + .1 * p; w /= z; h /= z; return [clamp(c.x + c.px * (p - .5), w / 2, 1 - w / 2), clamp(c.y + c.py * (p - .5), h / 2, 1 - h / 2), w, h] }
-    function draw(t) {
-      if (!spec) return; const s = spec, C = s.scenes, X = s.cross; let i = C.findIndex(c => t < c.t1); if (i < 0) i = C.length - 1;
+    /** live: {dy, z} moves and enlarges the verse under the finger (preview only), before the spec is built again. */
+    function draw(t, live) {
+      if (!spec) return; const dy = live?.dy || 0, z = live?.z || 1, my = spec.cy * spec.H; const s = spec, C = s.scenes, X = s.cross; let i = C.findIndex(c => t < c.t1); if (i < 0) i = C.length - 1;
       const A = C[i], n = C[i + 1], b = C[i - 1]; let B = A, mx = 0;
       if (n && t > A.t1 - X / 2) { B = n; mx = ease(clamp((t - A.t1 + X / 2) / X)) } else if (b && t < A.t0 + X / 2) { B = b; mx = 1 - ease(clamp((t - A.t0 + X / 2) / X)) }
       gl.viewport(0, 0, s.W, s.H); gl.disable(gl.BLEND); gl.useProgram(bg.p); const u = bg.u; gl.uniform4f(u('r'), 0, 0, 1, 1);
       const put = (c, k, un) => { gl.activeTexture(un); gl.bindTexture(gl.TEXTURE_2D, pics.get(c.src).t); gl.uniform4f(u('c' + k), ...crop(c, s.still ? .3 : clamp((t - c.t0 + 1.2) / (c.t1 - c.t0 + 2.6)))); gl.uniform3f(u('m' + k), c.m0, c.m1, c.flow) };
       put(A, 'a', gl.TEXTURE0); put(B, 'b', gl.TEXTURE1); gl.uniform1i(u('A'), 0); gl.uniform1i(u('B'), 1);
       const fade = s.still ? 1 : ease(clamp(t / .6)) * ease(clamp((s.dur - t) / .8));
-      for (const [k, v] of [['t', t], ['mx', mx], ['fade', fade], ['asp', s.W / s.H], ['shade', s.shade + A.dim * (1 - mx) + B.dim * mx], ['cy', s.cy], ['ch', s.ch], ['dust', s.dust]]) gl.uniform1f(u(k), v);
+      for (const [k, v] of [['t', t], ['mx', mx], ['fade', fade], ['asp', s.W / s.H], ['shade', s.shade + A.dim * (1 - mx) + B.dim * mx], ['cy', s.cy + dy / s.H], ['ch', s.ch], ['dust', s.dust]]) gl.uniform1f(u(k), v);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(qd.p); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(qd.u('A'), 0);
-      s.quads.forEach((q, j) => { const p = ease(clamp((t - q.in) / q.fi)), a = p * ease(clamp((q.out + q.fo - t) / q.fo)) * q.a; if (a <= .002) return; const r = q.blur * (1 - p); gl.bindTexture(gl.TEXTURE_2D, qt[j]); gl.uniform4f(qd.u('r'), q.x / s.W, (q.y + q.rise * (1 - p)) / s.H, q.w / s.W, q.h / s.H); gl.uniform2f(qd.u('b'), r / q.w, r / q.h); gl.uniform1f(qd.u('a'), a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) });
+      s.quads.forEach((q, j) => { const p = ease(clamp((t - q.in) / q.fi)), a = p * ease(clamp((q.out + q.fo - t) / q.fo)) * q.a; if (a <= .002) return; const r = q.blur * (1 - p); gl.bindTexture(gl.TEXTURE_2D, qt[j]); const k = q.fix ? 1 : z, x = q.fix ? q.x : s.W / 2 + (q.x - s.W / 2) * k, y = q.fix ? q.y : my + (q.y - my) * k + dy; gl.uniform4f(qd.u('r'), x / s.W, (y + q.rise * (1 - p)) / s.H, q.w * k / s.W, q.h * k / s.H); gl.uniform2f(qd.u('b'), r / q.w, r / q.h); gl.uniform1f(qd.u('a'), a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) });
     }
     return { set, draw, free() { try { gl.getExtension('WEBGL_lose_context')?.loseContext() } catch (e) {} } };
   }
