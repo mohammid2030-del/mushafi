@@ -47,7 +47,7 @@ final class StudioExport {
         queue.async {
             let part = d.appendingPathComponent(id + ".part.mp4"), out = d.appendingPathComponent(id + ".mp4")
             do {
-                if let free = try? d.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage, free > 0, free < 150_000_000 { throw CocoaError(.fileWriteOutOfSpace) }
+                if let free = try? d.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage, free > 0, free < max(150_000_000, Int64(Double(spec.rate) / 8 * spec.dur * 2.2)) { throw CocoaError(.fileWriteOutOfSpace) }
                 try r.render(to: part)
                 try? FileManager.default.removeItem(at: out); try FileManager.default.moveItem(at: part, to: out)
                 self.state(id, "\"state\":\"done\"")

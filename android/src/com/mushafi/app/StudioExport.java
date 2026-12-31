@@ -113,7 +113,8 @@ final class StudioExport {
         sizes.put(w + "x" + h, ok); return ok;
     }
     /** Free space the film needs: itself, its copy in Photos, and a little over. */
-    private static long room(JSONObject s) throws Exception { return Math.max(150_000_000L, (long) (Math.min(40_000_000L, s.getInt("W") * (long) s.getInt("H") * 6) / 8 * s.getDouble("dur") * 2.2)); }
+    private static long room(JSONObject s) throws Exception { return Math.max(150_000_000L, (long) (rate(s) / 8.0 * s.getDouble("dur") * 2.2)); }
+    private static int rate(JSONObject s) throws Exception { return (int) Math.min(40_000_000L, Math.max(1_000_000L, s.optLong("rate", s.getInt("W") * (long) s.getInt("H") * 6))); }
 
     synchronized void export(String json) {
         String id = ""; JSONObject s;
@@ -144,7 +145,7 @@ final class StudioExport {
 
     private void render(JSONObject s, File out, Progress progress) throws Exception {
         final int W = s.getInt("W"), H = s.getInt("H"), fps = s.getInt("fps"); final double dur = s.getDouble("dur");
-        if (W < 16 || H < 16 || W > 3840 || H > 3840 || !(dur > 0 && dur <= 61)) throw new Exception("size");
+        if (W < 16 || H < 16 || W > 3840 || H > 3840 || !(dur > 0 && dur <= 151.5)) throw new Exception("size");
         List<byte[]> sound = new ArrayList<>(); List<MediaCodec.BufferInfo> soundInfo = new ArrayList<>();
         MediaFormat soundFormat = encodeAudio(mix(s.getJSONArray("audio"), dur, progress), sound, soundInfo);
         if (cancelled) return;
@@ -152,7 +153,7 @@ final class StudioExport {
 
         MediaFormat f = MediaFormat.createVideoFormat("video/avc", W, H);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        f.setInteger(MediaFormat.KEY_BIT_RATE, (int) Math.min(40_000_000L, W * (long) H * 6)); f.setInteger(MediaFormat.KEY_FRAME_RATE, fps); f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
+        f.setInteger(MediaFormat.KEY_BIT_RATE, rate(s)); f.setInteger(MediaFormat.KEY_FRAME_RATE, fps); f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
         MediaCodec enc = MediaCodec.createEncoderByType("video/avc"); MediaMuxer mux = null; Gl gl = null; Surface in = null; boolean muxing = false;
         try {
             enc.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); in = enc.createInputSurface(); enc.start();
@@ -265,7 +266,7 @@ final class StudioExport {
     private final class Gl {
         final EGLDisplay display; final EGLContext context; final EGLSurface surface;
         final JSONObject s; final JSONArray scenes; final List<JSONObject> quads = new ArrayList<>(); final int W, H, bg, qd; final double dur, cross, shade; final int max;
-        final HashMap<String, Integer> where = new HashMap<>(); final HashMap<String, int[]> pics = new HashMap<>(); final int[] words;
+        final HashMap<String, Integer> where = new HashMap<>(); final HashMap<String, int[]> pics = new HashMap<>(); final int[] words; final HashMap<String, Film> films = new HashMap<>(); int oes;
 
         Gl(Surface out, JSONObject s, int W, int H) throws Exception {
             this.s = s; this.W = W; this.H = H; scenes = s.getJSONArray("scenes"); dur = s.getDouble("dur"); cross = s.getDouble("cross"); shade = s.getDouble("shade");
@@ -301,7 +302,7 @@ final class StudioExport {
         void f1(int p, String n, double v) { GLES20.glUniform1f(u(p, n), (float) v); }
 
         void scene(JSONObject c, String k, int unit, double t) throws Exception {
-            int[] pic = pic(c.getString("src")); double p = clamp((t - c.getDouble("t0") + 1.2) / (c.getDouble("t1") - c.getDouble("t0") + 2.6), 0, 1), ia = pic[1] / (double) pic[2], oa = W / (double) H, w = 1, h = 1, z = 1.04 + .1 * p;
+            int[] pic = picture(c, t); double p = clamp((t - c.getDouble("t0") + 1.2) / (c.getDouble("t1") - c.getDouble("t0") + 2.6), 0, 1) * (c.optString("film").isEmpty() ? 1 : .3), ia = pic[1] / (double) pic[2], oa = W / (double) H, w = 1, h = 1, z = 1.04 + .1 * p;
             if (ia > oa) w = oa / ia; else h = ia / oa; w /= z; h /= z;
             GLES20.glActiveTexture(unit); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, pic[0]);
             GLES20.glUniform4f(u(bg, "c" + k), (float) clamp(c.getDouble("x") + c.getDouble("px") * (p - .5), w / 2, 1 - w / 2), (float) clamp(c.getDouble("y") + c.getDouble("py") * (p - .5), h / 2, 1 - h / 2), (float) w, (float) h);
@@ -311,11 +312,12 @@ final class StudioExport {
             int i = 0; while (i < scenes.length() - 1 && t >= scenes.getJSONObject(i).getDouble("t1")) i++;
             JSONObject A = scenes.getJSONObject(i), B = A, n = scenes.optJSONObject(i + 1), b = i > 0 ? scenes.getJSONObject(i - 1) : null; double mx = 0;
             if (n != null && t > A.getDouble("t1") - cross / 2) { B = n; mx = ease((t - A.getDouble("t1") + cross / 2) / cross); } else if (b != null && t < A.getDouble("t0") + cross / 2) { B = b; mx = 1 - ease((t - A.getDouble("t0") + cross / 2) / cross); }
-            pic(A.getString("src")); pic(B.getString("src"));
+            picture(A, t); picture(B, t);   // before anything is drawn: a filmed scene draws its frame aside first
+            for (String k : new ArrayList<>(films.keySet())) if (!k.equals(A.optString("film")) && !k.equals(B.optString("film"))) films.remove(k).free();
             if (pics.size() > 2) { String a = A.getString("src"), z = B.getString("src"); for (String k : new ArrayList<>(pics.keySet())) if (!k.equals(a) && !k.equals(z)) GLES20.glDeleteTextures(1, pics.remove(k), 0); }
             GLES20.glViewport(0, 0, W, H); GLES20.glDisable(GLES20.GL_BLEND); GLES20.glUseProgram(bg); GLES20.glUniform4f(u(bg, "r"), 0, 0, 1, 1);
             scene(A, "a", GLES20.GL_TEXTURE0, t); scene(B, "b", GLES20.GL_TEXTURE1, t); GLES20.glUniform1i(u(bg, "A"), 0); GLES20.glUniform1i(u(bg, "B"), 1);
-            f1(bg, "t", t); f1(bg, "mx", mx); f1(bg, "fade", ease(t / .6) * ease((dur - t) / .8)); f1(bg, "asp", W / (double) H); f1(bg, "shade", shade + A.getDouble("dim") * (1 - mx) + B.getDouble("dim") * mx); f1(bg, "cy", s.getDouble("cy")); f1(bg, "ch", s.getDouble("ch")); f1(bg, "dust", s.getDouble("dust"));
+            f1(bg, "t", t); f1(bg, "mx", mx); f1(bg, "fade", ease(t / .6) * ease((dur - t) / .8)); f1(bg, "asp", W / (double) H); f1(bg, "shade", shade + A.getDouble("dim") * (1 - mx) + B.getDouble("dim") * mx); f1(bg, "cy", A.getDouble("cy") * (1 - mx) + B.getDouble("cy") * mx); f1(bg, "ch", A.getDouble("ch") * (1 - mx) + B.getDouble("ch") * mx); f1(bg, "dust", s.getDouble("dust"));
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
             GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA); GLES20.glUseProgram(qd); GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glUniform1i(u(qd, "A"), 0);
             for (int j = 0; j < words.length; j++) {
@@ -327,6 +329,57 @@ final class StudioExport {
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
             }
         }
-        void free() { EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT); EGL14.eglDestroySurface(display, surface); EGL14.eglDestroyContext(display, context); EGL14.eglReleaseThread(); }
+        /** The scene's film at this moment, or its still picture where it has none or this phone cannot open it. */
+        int[] picture(JSONObject c, double t) throws Exception {
+            String src = c.optString("film"); if (src.isEmpty()) return pic(c.getString("src"));
+            Film f = films.get(src); if (f == null) films.put(src, f = new Film(src));
+            int[] p = f.at(Math.max(0, t - c.getDouble("t0") + 1) % c.getDouble("len")); return p != null ? p : pic(c.getString("src"));
+        }
+        /** A filmed scene, decoded frame by frame in step with the film being made, over and over from its beginning. */
+        final class Film {
+            MediaExtractor x; MediaCodec c; android.graphics.SurfaceTexture st; Surface to; android.os.HandlerThread ear; int outside; final int[] tex = {0, 0, 0}, fbo = {0};
+            final java.util.concurrent.Semaphore came = new java.util.concurrent.Semaphore(0); double pts = -1, gap = 1 / 30.0; boolean in, bad;
+            Film(String src) {
+                try {
+                    if (!src.matches("studio/v/[a-z0-9-]+\\.mp4")) throw new Exception("src");
+                    x = new MediaExtractor(); try (android.content.res.AssetFileDescriptor d = activity.getAssets().openFd(src)) { x.setDataSource(d.getFileDescriptor(), d.getStartOffset(), d.getLength()); }
+                    MediaFormat m = null; for (int i = 0; i < x.getTrackCount() && m == null; i++) if (x.getTrackFormat(i).getString(MediaFormat.KEY_MIME).startsWith("video/")) { x.selectTrack(i); m = x.getTrackFormat(i); }
+                    if (m == null) throw new Exception("track"); tex[1] = m.getInteger(MediaFormat.KEY_WIDTH); tex[2] = m.getInteger(MediaFormat.KEY_HEIGHT); if (m.containsKey(MediaFormat.KEY_FRAME_RATE)) gap = 1.0 / Math.max(1, m.getInteger(MediaFormat.KEY_FRAME_RATE));
+                    if (oes == 0) oes = program("attribute vec2 p;varying vec2 v;uniform mat4 m;void main(){v=(m*vec4(p.x,1.-p.y,0.,1.)).xy;gl_Position=vec4(p*2.-1.,0.,1.);}", "#extension GL_OES_EGL_image_external : require\nprecision mediump float;varying vec2 v;uniform samplerExternalOES A;void main(){gl_FragColor=texture2D(A,v);}");
+                    int[] g = new int[1]; GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glGenTextures(1, g, 0); outside = g[0]; GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, outside); GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR); GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+                    GLES20.glGenTextures(1, g, 0); tex[0] = g[0]; GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex[0]); GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, tex[1], tex[2], 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+                    for (int[] k : new int[][]{{GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE}, {GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE}, {GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR}, {GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR}}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k[0], k[1]);
+                    GLES20.glGenFramebuffers(1, fbo, 0); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]); GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, tex[0], 0); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+                    ear = new android.os.HandlerThread("studio-film"); ear.start(); st = new android.graphics.SurfaceTexture(outside); st.setOnFrameAvailableListener(q -> came.release(), new android.os.Handler(ear.getLooper())); to = new Surface(st);
+                    c = MediaCodec.createDecoderByType(m.getString(MediaFormat.KEY_MIME)); c.configure(m, to, null, 0); c.start();
+                } catch (Throwable e) { fail(e); }
+            }
+            void fail(Throwable e) { android.util.Log.w("MushafiStudio", "film", e); bad = true; GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0); }
+            int[] at(double want) {
+                if (bad) return null; if (pts >= 0 && want >= pts - 1e-6 && want < pts + gap - 1e-4) return tex;
+                try {
+                    if (want < pts) { c.flush(); x.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC); in = false; pts = -1; came.drainPermits(); }
+                    MediaCodec.BufferInfo info = new MediaCodec.BufferInfo(); long until = System.nanoTime() + 6_000_000_000L;
+                    while (!cancelled) {
+                        if (System.nanoTime() > until) throw new Exception("slow film");
+                        if (!in) { int i = c.dequeueInputBuffer(0); if (i >= 0) { int k = x.readSampleData(c.getInputBuffer(i), 0); if (k < 0) { c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); in = true; } else { c.queueInputBuffer(i, 0, k, x.getSampleTime(), 0); x.advance(); } } }
+                        int i = c.dequeueOutputBuffer(info, 4000); if (i < 0) continue; boolean end = (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0; double at = info.presentationTimeUs / 1e6; boolean show = info.size > 0 && (at + gap > want + 1e-4 || at >= want);
+                        c.releaseOutputBuffer(i, show);
+                        if (show) { if (!came.tryAcquire(3, java.util.concurrent.TimeUnit.SECONDS)) throw new Exception("no frame"); st.updateTexImage(); pts = at; copy(); return tex; }
+                        if (end) { if (pts < 0) throw new Exception("empty film"); pts = Math.max(pts, want); return tex; }   // past the last frame: it stays until the next round
+                    }
+                    return pts >= 0 ? tex : null;
+                } catch (Throwable e) { fail(e); return null; }
+            }
+            void copy() {
+                float[] m = new float[16]; st.getTransformMatrix(m); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]); GLES20.glViewport(0, 0, tex[1], tex[2]); GLES20.glDisable(GLES20.GL_BLEND); GLES20.glUseProgram(oes);
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, outside); GLES20.glUniform1i(u(oes, "A"), 0); GLES20.glUniformMatrix4fv(u(oes, "m"), 1, false, m, 0); GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+            }
+            void free() {
+                if (c != null) { try { c.stop(); } catch (Exception ignored) { } c.release(); } if (x != null) x.release(); if (to != null) to.release(); if (st != null) st.release(); if (ear != null) ear.quitSafely();
+                GLES20.glDeleteFramebuffers(1, fbo, 0); GLES20.glDeleteTextures(1, tex, 0); GLES20.glDeleteTextures(1, new int[]{outside}, 0);
+            }
+        }
+        void free() { for (Film f : films.values()) f.free(); films.clear(); EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT); EGL14.eglDestroySurface(display, surface); EGL14.eglDestroyContext(display, context); EGL14.eglReleaseThread(); }
     }
 }

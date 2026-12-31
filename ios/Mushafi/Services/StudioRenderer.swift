@@ -8,13 +8,13 @@ import Metal
 /// MP4 (H.264 + the recitation as AAC). The formulas are engine.js's; a change there must be made here and in
 /// StudioExport.java. No UIKit here, so tools/studio-check compiles it on a Mac as it is.
 struct StudioSpec: Decodable {
-    struct Scene: Decodable { let src: String; let t0, t1, x, y, m0, m1, flow, dim, px, py: Double }
+    struct Scene: Decodable { let src: String; let film: String; let t0, t1, x, y, m0, m1, flow, dim, px, py, cy, ch, len: Double }
     struct Quad: Decodable {
         let x, y, w, h, start, fi, out, fo, rise, blur, a: Double; let png: String
         enum CodingKeys: String, CodingKey { case x, y, w, h, fi, out, fo, rise, blur, a, png; case start = "in" }
     }
     struct Sound: Decodable { let url: String; let at, len: Double }
-    let id: String; let W, H, fps: Int; let dur, shade, cy, ch, dust, cross: Double
+    let id: String; let W, H, fps, rate: Int; let dur, shade, cy, ch, dust, cross: Double
     let scenes: [Scene]; let quads: [Quad]; let audio: [Sound]
 }
 
@@ -56,13 +56,14 @@ final class StudioRenderer {
     private let spec: StudioSpec, assets: URL
     private let device: MTLDevice, queue: MTLCommandQueue, back: MTLRenderPipelineState, word: MTLRenderPipelineState
     private var cache: CVMetalTextureCache?
+    private var films: [String: StudioFilm] = [:]
     private var pics: [String: MTLTexture] = [:], words: [Int: MTLTexture] = [:]
     private let lock = NSLock()
     private var stopped = false
     var progress: ((Double) -> Void)?
 
     init(_ spec: StudioSpec, assets: URL) throws {
-        guard spec.W >= 16, spec.H >= 16, spec.W <= 3840, spec.H <= 3840, spec.fps == 30, spec.dur > 0, spec.dur <= 61, !spec.scenes.isEmpty, spec.audio.count <= 60,
+        guard spec.W >= 16, spec.H >= 16, spec.W <= 3840, spec.H <= 3840, spec.fps == 30, spec.dur > 0, spec.dur <= 151.5, !spec.scenes.isEmpty, spec.audio.count <= 150,
               let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw StudioError.make }
         self.spec = spec; self.assets = assets; self.device = device; self.queue = queue
         let library = try device.makeLibrary(source: Self.source, options: nil)
@@ -91,7 +92,7 @@ final class StudioRenderer {
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: spec.W, AVVideoHeightKey: spec.H,
             AVVideoColorPropertiesKey: [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2, AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2, AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2],
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: min(40_000_000, spec.W * spec.H * 6), AVVideoMaxKeyFrameIntervalKey: spec.fps * 2, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel]])
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: min(40_000_000, max(1_000_000, spec.rate)), AVVideoMaxKeyFrameIntervalKey: spec.fps * 2, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel]])
         let sound = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: Self.rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000])
         video.expectsMediaDataInRealTime = false; sound.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
@@ -232,8 +233,14 @@ final class StudioRenderer {
         guard src.range(of: "^studio/[a-z-]+\\.jpg$", options: .regularExpression) != nil else { throw StudioError.make }
         let t = try texture(try Data(contentsOf: assets.appendingPathComponent(src))); pics[src] = t; return t
     }
+    /// The scene's film at this moment, or its still picture where it has none or it cannot be opened.
+    private func picture(_ c: StudioSpec.Scene, _ t: Double) throws -> MTLTexture {
+        guard !c.film.isEmpty, c.len > 0, let cache, c.film.range(of: "^studio/v/[a-z0-9-]+\\.mp4$", options: .regularExpression) != nil else { return try pic(c.src) }
+        let f = films[c.film] ?? StudioFilm(assets.appendingPathComponent(c.film), cache); films[c.film] = f
+        return f.at(max(0, t - c.t0 + 1).truncatingRemainder(dividingBy: c.len)) ?? (try pic(c.src))
+    }
     private func crop(_ c: StudioSpec.Scene, _ t: Double) throws -> (MTLTexture, SIMD4<Float>, SIMD4<Float>) {
-        let tex = try pic(c.src), p = clamp((t - c.t0 + 1.2) / (c.t1 - c.t0 + 2.6), 0, 1), ia = Double(tex.width) / Double(tex.height), oa = Double(spec.W) / Double(spec.H), z = 1.04 + 0.1 * p
+        let tex = try picture(c, t), p = clamp((t - c.t0 + 1.2) / (c.t1 - c.t0 + 2.6), 0, 1) * (c.film.isEmpty ? 1 : 0.3), ia = Double(tex.width) / Double(tex.height), oa = Double(spec.W) / Double(spec.H), z = 1.04 + 0.1 * p
         var w = 1.0, h = 1.0
         if ia > oa { w = oa / ia } else { h = ia / oa }
         w /= z; h /= z
@@ -245,9 +252,10 @@ final class StudioRenderer {
         var B = A, mx = 0.0
         if i + 1 < C.count, t > A.t1 - X / 2 { B = C[i + 1]; mx = ease((t - A.t1 + X / 2) / X) } else if i > 0, t < A.t0 + X / 2 { B = C[i - 1]; mx = 1 - ease((t - A.t0 + X / 2) / X) }
         pics = pics.filter { $0.key == A.src || $0.key == B.src }
+        films = films.filter { $0.key == A.film || $0.key == B.film }
         let a = try crop(A, t), b = try crop(B, t)
         var u = BackUniforms(ca: a.1, cb: b.1, ma: a.2, mb: b.2, t: Float(t), mx: Float(mx), fade: Float(ease(t / 0.6) * ease((spec.dur - t) / 0.8)), asp: Float(spec.W) / Float(spec.H),
-                             shade: Float(spec.shade + A.dim * (1 - mx) + B.dim * mx), cy: Float(spec.cy), ch: Float(spec.ch), dust: Float(spec.dust))
+                             shade: Float(spec.shade + A.dim * (1 - mx) + B.dim * mx), cy: Float(A.cy * (1 - mx) + B.cy * mx), ch: Float(A.ch * (1 - mx) + B.ch * mx), dust: Float(spec.dust))
         var shown: [(MTLTexture, WordUniforms)] = []
         for (j, q) in spec.quads.enumerated() {
             let p = ease((t - q.start) / q.fi), alpha = p * ease((q.out + q.fo - t) / q.fo) * q.a
@@ -273,5 +281,44 @@ final class StudioRenderer {
             if turn < 39 { usleep(400_000) }
         }
         throw StudioError.make
+    }
+}
+
+/// A filmed scene, read frame by frame in step with the film being made, over and over from its beginning.
+private final class StudioFilm {
+    private let asset: AVURLAsset, cache: CVMetalTextureCache
+    private var reader: AVAssetReader?, output: AVAssetReaderTrackOutput?
+    private var next: CMSampleBuffer?, held: CVMetalTexture?, shown: MTLTexture?, pts = -1.0, ended = false, bad = 0
+
+    init(_ url: URL, _ cache: CVMetalTextureCache) { asset = AVURLAsset(url: url); self.cache = cache }
+
+    private func open() -> Bool {
+        reader?.cancelReading(); next = nil; ended = false; pts = -1
+        guard let track = asset.tracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: asset) else { return false }
+        let o = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferMetalCompatibilityKey as String: true, kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()])
+        o.alwaysCopiesSampleData = false
+        guard r.canAdd(o) else { return false }
+        r.add(o); guard r.startReading() else { return false }
+        reader = r; output = o; return true
+    }
+    /// The last frame that begins no later than `want`; nil only when nothing could ever be read.
+    func at(_ want: Double) -> MTLTexture? {
+        if bad > 3 { return shown }
+        if reader == nil || want < pts - 0.0005 { if !open() { bad += 1; return shown } }
+        while !ended {
+            if next == nil { next = output?.copyNextSampleBuffer() }
+            guard let s = next else {   // the end, or the system took the decoder away while the app was behind another one
+                if reader?.status == .failed { bad += 1; reader = nil; return shown }
+                ended = true; break
+            }
+            let t = CMSampleBufferGetPresentationTimeStamp(s).seconds
+            if pts >= 0, t > want + 0.0005 { break }
+            next = nil; pts = t
+            guard let image = CMSampleBufferGetImageBuffer(s) else { continue }
+            var made: CVMetalTexture?
+            CVMetalTextureCacheCreateTextureFromImage(nil, cache, image, nil, .bgra8Unorm, CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image), 0, &made)
+            if let made, let t = CVMetalTextureGetTexture(made) { held = made; shown = t }
+        }
+        return shown
     }
 }
