@@ -4,7 +4,7 @@
    A change to a formula here must be made in the other two. The verse is always the app's own text and font, each word
    drawn whole by the browser, so no painter ever shapes Arabic itself. Nothing leaves the phone. */
 window.StudioEngine = (() => {
-  const LEAD = .7, TAIL = 1.45, CROSS = 1.1, MAX = 150, STAY = 8;   // STAY: a scene is never shown for less, however short the verses
+  const LEAD = .7, TAIL = 1.45, CROSS = 1.1, MAX = 150;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => x * x * (3 - 2 * x);
   // One token per word; a waqf mark written on its own stays with the word before it.
   const words = t => { const o = []; for (const w of t.trim().split(/\s+/)) if (o.length && !/[\u0621-\u064A\u0671]/.test(w)) o[o.length - 1] += ' ' + w; else o.push(w); return o };
@@ -42,6 +42,14 @@ window.StudioEngine = (() => {
   let mark = null;
   const markImage = () => mark || (mark = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'images/mushafi-mark-gold.png' }));
 
+  const spoken = (v, n, t0) => i => v.starts && v.starts.length === n ? t0 + v.starts[i] : t0 + i / n * v.len;
+  /** Which scene stands behind which words: every verse has what it speaks of (studio/mix.js). d.cast: what was chosen for each before. → [{t0, sees, key, id}] */
+  function plan(d, verses) {
+    if (!d.each || d.kind === 'image' || !window.StudioMix) return []; const wide = d.fmt === 'wide', beats = []; let t = LEAD;
+    for (const v of verses) { const all = words(v.text), at = spoken(v, all.length, t), t1 = t + v.len, pg = pages(all, wide ? 24 : 20); pg.forEach(([a, b], i) => beats.push({ key: v.key, words: all.slice(a, b), from: a, all, t0: i ? at(a) : t, t1: i < pg.length - 1 ? at(b) : t1, at })); t = t1 }
+    const list = StudioMix.cuts(beats), [c, a] = verses[0].key.split(':').map(Number), ids = StudioMix.cast(list, StudioMix.about(c, a), d.cast); return list.map((x, i) => ({ ...x, id: ids[i] }));
+  }
+
   /** design → spec. verses: [{key, text, ref, len (seconds of its recording), starts (seconds of each word, or null)}] */
   async function build(d, verses, opt = {}) {
     await Promise.all([document.fonts.load('40px Quran'), document.fonts.load('500 40px AppArabic'), document.fonts.load('40px StudioAmiri', 'مصحفي')]);
@@ -49,24 +57,25 @@ window.StudioEngine = (() => {
     const still = d.kind === 'image', quads = [], audio = [], scenes = []; let t = LEAD, y0 = H, y1 = 0;
     const wide = W > H, maxW = W * (wide ? .74 : .84), maxH = H * (wide ? .56 : d.fmt === 'tall' ? .44 : .56), color = COLORS[d.color] || COLORS.white;
     const texts = still ? [{ ...verses[0], text: verses.map(v => v.text).join(' '), all: verses }] : verses;
-    const ids = d.scenes && d.scenes.length ? d.scenes : ['stars'], many = !still && ids.length > 1, find = id => STUDIO_SCENES.find(z => z.id === id) || STUDIO_SCENES[0];
+    const list = still ? [] : plan(d, verses), many = list.length > 1, find = id => STUDIO_SCENES.find(z => z.id === id) || STUDIO_SCENES[0], ids = list.length ? list.map(x => x.id) : [d.scenes && d.scenes[0] || 'stars'];
     // where the verse stands by itself: over the quiet part of each scene, found beforehand for every shape (scenes.js, p)
-    const calm = x => (x.p || {})[d.fmt] || (wide ? .42 : .44), here = u => many ? find(scenes[scenes.length - 1].id) : find(ids[0]);
-    const turn = u => { if (!scenes.length) scenes.push({ id: ids[0], t0: LEAD, y0: H, y1: 0 }); else if (many && u - scenes[scenes.length - 1].t0 >= STAY) { scenes[scenes.length - 1].t1 = u; scenes.push({ id: ids[scenes.length % ids.length], t0: u, y0: H, y1: 0 }) } };
+    const calm = x => (x.p || {})[d.fmt] || (wide ? .42 : .44), here = () => find(scenes[scenes.length - 1].id);
+    if (list.length) list.forEach((x, i) => scenes.push({ id: x.id, key: x.key, sees: x.sees, t0: x.t0, t1: list[i + 1]?.t0, y0: H, y1: 0 })); else scenes.push({ id: ids[0], t0: LEAD, y0: H, y1: 0 });
+    const during = (a, b) => scenes.filter((x, i) => x.t0 < b - .01 && (i === scenes.length - 1 || scenes[i + 1].t0 > a + .01));
     texts.forEach((v, vi) => {
       const t0 = t, t1 = t + v.len, ws = [];
       if (still && v.all.length > 1) v.all.forEach(x => { ws.push(...words(x.text)); ws[ws.length - 1] += '\u00a0' + '﴿' + x.no + '﴾' }); else ws.push(...words(v.text));
       const pg = still ? [[0, ws.length]] : pages(ws, wide ? 24 : 20);
       pg.forEach(([a, b], pi) => {
-        turn(pi ? (v.starts && v.starts.length === ws.length ? t0 + v.starts[a] : t0 + a / ws.length * v.len) : t0);
+        const on = spoken(v, ws.length, t0), showing = still ? scenes : during(pi ? on(a) : t0, pi < pg.length - 1 ? on(b) : t1);
         const part = ws.slice(a, b); let fs = (d.fmt === 'tall' ? 106 : 98) * S * (d.size || 1), ls;
         for (; fs > 20 * S; fs *= .95) { ls = lines(part, fs, maxW); if (ls && ls.length * fs * 1.9 <= maxH) break }
         // the verse stands where the person dragged it (0–1 of the height), always whole and clear of the edges and the logo
         const lh = fs * 1.9, box = ls.length * lh, room = (d.fmt === 'tall' ? .715 : .85) * H - box / 2 - (d.ref !== false ? 62 * S : 12 * S);
-        const mid = Math.max(H * .06 + box / 2, Math.min(room, H * (d.pos === 'auto' ? calm(here()) : +d.pos || { top: wide ? .4 : .33, mid: .46, low: wide ? .56 : .6 }[d.pos] || .46)));
-        const sc = scenes[scenes.length - 1]; sc.y0 = Math.min(sc.y0, mid - box / 2); sc.y1 = Math.max(sc.y1, mid + box / 2 + (d.ref !== false ? 60 * S : 0)); y0 = Math.min(y0, sc.y0); y1 = Math.max(y1, sc.y1);
-        const at = i => v.starts && v.starts.length === ws.length ? t0 + v.starts[a + i] : t0 + (a / ws.length) * v.len, page0 = pi ? (v.starts && v.starts.length === ws.length ? t0 + v.starts[a] : t0 + a / ws.length * v.len) : t0;
-        const pageEnd = pi < pg.length - 1 ? (v.starts && v.starts.length === ws.length ? t0 + v.starts[b] : t0 + b / ws.length * v.len) - .06 : vi === texts.length - 1 ? t1 + .55 : t1 - .02;
+        const mid = Math.max(H * .06 + box / 2, Math.min(room, H * (d.pos === 'auto' ? showing.reduce((n, x) => n + calm(find(x.id)), 0) / showing.length : +d.pos || { top: wide ? .4 : .33, mid: .46, low: wide ? .56 : .6 }[d.pos] || .46)));
+        for (const sc of showing) { sc.y0 = Math.min(sc.y0, mid - box / 2); sc.y1 = Math.max(sc.y1, mid + box / 2 + (d.ref !== false ? 60 * S : 0)); y0 = Math.min(y0, sc.y0); y1 = Math.max(y1, sc.y1) }
+        const at = i => v.starts && v.starts.length === ws.length ? on(a + i) : on(a), page0 = pi ? on(a) : t0;
+        const pageEnd = pi < pg.length - 1 ? on(b) - .06 : vi === texts.length - 1 ? t1 + .55 : t1 - .02;
         ls.forEach((l, li) => {
           let x = W / 2 + l.w / 2; const y = mid - box / 2 + lh * (li + .64);
           for (const i of l.ix) {
@@ -82,7 +91,7 @@ window.StudioEngine = (() => {
     const dur = still ? 1 : t + TAIL;
     // the logo, small and slightly see-through, with the app's name under it in Amiri, on a soft shade; lower or aside where a scene asks (l: height, or [height, side]), clear of the Kaaba and the domes
     { const im = await markImage(), c = document.createElement('canvas'), w = 84 * S, h = w * im.height / im.width, p = 70 * S, f = 34 * S, nw = 100 * S, own = (still ? [ids[0]] : scenes.map(x => x.id)).map(id => [].concat((find(id).l || {})[d.fmt] || [])), low = Math.max(d.fmt === 'tall' ? .735 : .845, ...own.map(o => o[0] || 0)), side = (own.find(o => o[1]) || [0, .5])[1]; c.width = Math.max(w, nw) + 2 * p; c.height = h + f * 1.25 + 2 * p; const g = c.getContext('2d'), R = c.width / 2, sh = g.createRadialGradient(0, 0, 0, 0, 0, R); sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(.45, 'rgba(0,0,0,.36)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(R, c.height / 2); g.scale(1, c.height / c.width); g.fillStyle = sh; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10 * S; g.shadowOffsetY = S; g.drawImage(im, (c.width - w) / 2, p, w, h); g.font = f + 'px StudioAmiri'; g.direction = 'rtl'; g.textAlign = 'center'; g.fillStyle = '#f3dfb0'; g.fillText('مصحفي', c.width / 2, p + h + f * .82); quads.push({ c, x: W * side - c.width / 2, y: H * low - p, w: c.width, h: c.height, in: still ? -9 : .1, fi: .6, out: still ? 999 : dur - .8, fo: .8, rise: 0, blur: 0, a: .72, fix: 1 }) }
-    scenes[scenes.length - 1].t1 = dur; if (many && scenes.length > 1 && dur - scenes[scenes.length - 1].t0 < 5) { const l = scenes.pop(), e = scenes[scenes.length - 1]; e.t1 = dur; e.y0 = Math.min(e.y0, l.y0); e.y1 = Math.max(e.y1, l.y1) }
+    scenes[scenes.length - 1].t1 = dur;
     const mid = s => (s.y0 + s.y1) / 2 / H, tall = s => clamp((s.y1 - s.y0) / H * .78 + .12, .26, .7);
     for (const s of scenes) { const x = find(s.id), film = !still && x.film; Object.assign(s, { src: 'studio/' + x.id + '.jpg', film: film ? 'studio/v/' + x.id + (wide ? '-w' : '') + '.mp4' : '', len: film || 0, x: film ? .5 : x.x, y: film ? .5 : x.y, m0: x.m ? x.m[0] : 0, m1: x.m ? x.m[1] : 1, flow: still || film || !x.m ? 0 : x.m[2], dim: x.d || 0, px: film ? 0 : x.px || 0, py: film ? 0 : x.py || 0, cy: mid(s), ch: tall(s) }); delete s.y0; delete s.y1 }
     const rate = Math.round(Math.min(4e7, W * H * 6) * (dur > 62 ? .65 : 1));
@@ -147,5 +156,5 @@ void main(){vec4 c=texture2D(A,v);if(b.x>0.){c*=.2;for(int i=0;i<8;i++){float g=
   }
   /** What the phone's own painter receives: the same spec, each word as a picture. */
   const portable = s => ({ ...s, shaders: { vs: VS, bg: BG, qd: QD }, quads: s.quads.map(({ c, ...q }) => ({ ...q, png: c.toDataURL('image/png').split(',')[1] })) });
-  return { build, Painter, portable, words, FORMATS, MAX, LEAD, TAIL, STAY };
+  return { build, Painter, portable, words, FORMATS, MAX, LEAD, TAIL, plan };
 })();
