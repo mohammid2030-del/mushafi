@@ -43,30 +43,8 @@ jobs:
       - name: Errors
         if: failure()
         run: grep -n -B2 -A8 -E "error:|FAILURE|What went wrong" "$RUNNER_TEMP/build.log" | head -150 || true
-      - name: Let the emulator use hardware acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
-      - name: «استديو مصحفي» makes a film and a picture on an emulator (Android 14)
-        timeout-minutes: 22
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          cores: 4
-          ram-size: 4096M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash android/qa/studio/emulator.sh
-      - name: What the emulator made (private draft)
-        if: always()
-        env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "studio-film-android") | .id'); do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-          tar -czf "$RUNNER_TEMP/out.tgz" -C android/qa/studio/out . && gh release create studio-film-android-draft "$RUNNER_TEMP/out.tgz" --draft --title studio-film-android --notes "اختبار داخلي" --target "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: android/gradle-build/outputs/apk/debug/*.apk, retention-days: 1}
       - name: Private draft release
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
@@ -77,3 +55,40 @@ jobs:
           done
           gh release create mushafi-studio-test-draft "$RUNNER_TEMP/mushafi-test.apk" --draft --title "mushafi-studio-test" \
             --notes "نسخة تجربة (${GITHUB_SHA::7}). تطبيق منفصل باسم «مصحفي تجربة»، خاصة وليست للنشر." --target "$GITHUB_SHA"
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: {api: [31, 33, 34]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: android/qa/studio}
+      - uses: actions/download-artifact@v4
+        with: {name: apk, path: apk}
+      - name: Build tools
+        run: yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" > /dev/null
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: «استديو مصحفي» makes a film and a picture on an emulator 
+        timeout-minutes: 22
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash android/qa/studio/emulator.sh $(ls $PWD/apk/*.apk | head -1)
+      - name: What the emulator made (private draft)
+        if: always()
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "studio-film-android-${{ matrix.api }}") | .id'); do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          tar -czf "$RUNNER_TEMP/out.tgz" -C android/qa/studio/out . && gh release create studio-film-android-${{ matrix.api }}-draft "$RUNNER_TEMP/out.tgz" --draft --title studio-film-android-${{ matrix.api }} --notes "اختبار داخلي" --target "$GITHUB_SHA"
