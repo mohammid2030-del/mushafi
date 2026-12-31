@@ -61,7 +61,7 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 48
     strategy:
       fail-fast: false
       matrix: {include: [{api: 31, gpu: swiftshader_indirect}, {api: 33, gpu: swiftshader_indirect}, {api: 33, gpu: swangle_indirect}, {api: 34, gpu: swiftshader_indirect}, {api: 35, gpu: swangle_indirect}, {api: 36, gpu: swangle_indirect}]}
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: «استديو مصحفي» makes a film and a picture on an emulator 
-        timeout-minutes: 30
+        timeout-minutes: 36
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
