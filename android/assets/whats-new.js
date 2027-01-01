@@ -33,6 +33,7 @@ kaaba:`<path fill="#4a4238" d="M22 8.500l13 5-13 5-13-5z"/><path fill="#1f1a15" 
 madinah:`<g class="wa-rise"><path ${WN_G} d="M12 25c0-7 4.5-8.5 7.5-13 3 4.5 7.5 6 7.5 13zM10.5 26h18v10h-18z"/><path class="wn-l" d="M19.5 12V7"/><path fill="#fff" fill-opacity=".85" d="M17.3 36v-5a2.2 2.2 0 0 1 4.4 0v5z"/><path ${WN_G} d="M32 36V15h4.500v21zM31 13.200h6.500L36.6 15h-4.700zM32.3 13.200c0-2 2-2.6 2-4.7 0 2.1 2 2.7 2 4.700z"/></g><path class="wn-l" d="M6 36h33"/>`,
 aqsa:`<path class="wa-rise" ${WN_G} d="M13.5 21c0-6 4-9 8.5-9s8.5 3 8.5 9z"/><path class="wn-l" d="M22 12V7.5"/><path ${WN_G} d="M14.5 22h15v3.500h-15z"/><path class="wn-k" d="M8.5 26.500h27V36h-27z"/><path fill="#fff" fill-opacity=".8" d="M20 36v-4a2 2 0 0 1 4 0v4zM12 33v-2.500a1.5 1.5 0 0 1 3 0V33zM29 33v-2.500a1.5 1.5 0 0 1 3 0V33z"/>`,
 egypt:`<path class="wa-rise" ${WN_G} d="M4 35l11-17 11 17z"/><path class="wn-k wa-rise wn-d1" d="M21 35l8.5-13L38 35z"/><path fill="#fff" fill-opacity=".3" d="M15 18l11 17H17z"/><circle class="wa-moon" ${WN_G} cx="31.5" cy="12.5" r="4.5"/><path class="wn-l" d="M3 35.500h38"/>`,
+studio:`<g class="wa-tilt"><rect ${WN_G} x="10" y="6" width="24" height="32" rx="6"/><path fill="#fff" fill-opacity=".28" d="M10 31l7-8 5 5 5-7 7 9v2a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z"/><path d="M16 13.500h12M18.500 17.500h7" stroke="#fff" stroke-width="2"/></g>${wnStar(37.5,9)}${wnStar(6,30,'wn-d2')}`,
 book:`<path ${WN_G} d="M22 12.500c-3.6-2.4-8-3-12-2v17.200c4-1 8.4-.4 12 2 3.6-2.4 8-3 12-2V10.500c-4-1-8.4-.4-12 2z"/><path d="M22 12.500v17.200M13.2 16c2.5-.4 4.9 0 6.7 1M13.2 19.600c2.5-.4 4.9 0 6.7 1M13.2 23.200c2.5-.4 4.9 0 6.7 1M30.8 16c-2.5-.4-4.9 0-6.7 1M30.8 19.600c-2.5-.4-4.9 0-6.7 1M30.8 23.200c-2.5-.4-4.9 0-6.7 1" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/><path class="wn-l" d="M13 37.500l18-6.500M31 37.500l-18-6.5"/>${wnStar(22,6)}`
 };
 const icon = (k, c = '') => `<span class="wn-ic ${c}" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round">${WN_ART[k]}</svg></span>`;
@@ -57,6 +58,10 @@ const FIXES = [
   ['clock', 'إقامة الفجر في السعودية', 'أصبحت بعد الأذان بـ 25 دقيقة.', () => readPrayerData().settings?.timezone === 'Asia/Riyadh'],
   ['voice', 'تصحيح تسجيل', 'أذان منصور الزهراني أصبح بصوته بعد أن كان بتسجيل قارئ آخر.']];
 
+// The studio's card: four of its scenes (pictures that are in the app), each with a verse that speaks of what is seen.
+// Scene, chapter, verse, and the height (%) at which the verse stands.
+const WN_SCENES = [['kaaba-night', 106, 3, 24], ['camels-film', 88, 17, 19], ['stars', 85, 1, 30], ['sea', 55, 19, 28]];
+
 const media = new Audio(); media.preload = 'none';
 let turnTimer = 0, demoTimer = 0, touching = false;
 let root = null, deck, slides, at = -1, seen = null, opener = null, mzStart = 0, mzTimer = 0, frame = 0;
@@ -67,7 +72,7 @@ function open(onSeen) {
   root?.remove(); seen = onSeen || null; at = -1; touching = false;
   opener = document.activeElement;
   const voice = readPrayerData().settings?.voice || 'afasy';
-  S = { place: 0, mz: voice, mine: voice, mzOn: false, reader: 0, kahf: 5, city: null, lang: Math.max(0, LANGS.findIndex(l => l[0] === uiLocale())) };
+  S = { place: 0, mz: voice, mine: voice, mzOn: false, reader: 0, kahf: 5, city: null, scene: 0, lang: Math.max(0, LANGS.findIndex(l => l[0] === uiLocale())) };
   root = document.createElement('div'); root.className = 'wn'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الجديد في مصحفي'); root.tabIndex = -1;
   const head = (k, h, p) => `<div class="wn-hd">${icon(k)}<div><h2>${h}</h2><p>${p}</p></div></div>`;
   const byHand = !!safe(() => automaticLocationState())?.manual;   // the city was picked by the person, not found by the phone
@@ -80,6 +85,8 @@ function open(onSeen) {
 <header><div class="wn-bars"></div><button type="button" class="wn-skip">تخطي</button></header>
 <div class="wn-deck" tabindex="0" role="group" aria-label="الجديد في مصحفي">
 <section class="wn-cover" aria-label="الجديد في مصحفي"><div class="wn-wall" aria-hidden="true">${[1, 2, 3, 4].map(n => `<img src="images/new/wall-${n}.webp" alt="" decoding="async">`).join('')}</div><div class="wn-title"><img class="wn-logo" src="images/mushafi-official-icon.png" alt="" width="76" height="76"><h2>الجديد في مصحفي</h2><p>أصوات جديدة، ومدينتك، ولغتك.</p><p>جرّبها هنا قبل أن تبدأ.</p></div></section>${away ? abroad : ''}
+<section data-k="studio" aria-label="استديو مصحفي">${head('studio', 'استديو مصحفي', 'آية بصوت قارئك فوق أجمل المناظر')}<div class="wn-st" aria-hidden="true" data-no-translate>${WN_SCENES.map(x => `<img src="studio/m/${x[0]}.jpg" alt="" decoding="async">`).join('')}<p lang="ar" dir="rtl" translate="no"></p></div>
+<div class="wn-box wn-check"><p>اختر الآية والقارئ والمشهد، وشاركها فيديو أو صورة.</p><button type="button" data-studio>افتح الاستديو</button></div></section>
 <section class="wn-mz" data-k="mz" aria-label="المؤذن"><div class="wn-place" aria-hidden="true">${MUEZZIN_PLACES.map(p => `<img src="images/${p[0]}" alt="" decoding="async">`).join('')}<p></p></div>${head('minaret', '29 مؤذنًا، اختر من يناديك', 'اضغط على المؤذن لتسمعه.')}
 <div class="wn-row wn-tabs" role="tablist" aria-label="أقسام المؤذنين">${MUEZZIN_PLACES.map((p, i) => `<button type="button" role="tab" data-place="${i}">${icon(PLACE_ICON[i], 'wn-t')}<span>${p[1]}</span></button>`).join('')}</div><div class="wn-row wn-faces"></div>
 <div class="wn-now"><button type="button" class="wn-pl" data-mzplay></button><div class="wn-grow"><b data-mzname></b><small data-mzplace></small></div><button type="button" class="wn-pick" data-mzpick></button></div></section>
@@ -96,7 +103,7 @@ ${away ? '' : abroad}<section aria-label="وأصلحنا أيضًا">${head('sea
   $('.wn-bars').innerHTML = slides.map((s, i) => `<button type="button" data-go="${i}" aria-label="${s.getAttribute('aria-label')}"><i></i></button>`).join('');
   bind(); setPlace(Math.max(0, MUEZZIN_PLACES.findIndex(p => p[3].includes(voice)))); setReader(0);
   // The reciters’ list comes a moment after start-up, perhaps after this opened by itself.
-  const box = root; surahReady.then(() => surahMoreReady).catch(() => { }).then(() => { if (root === box && $$('.wn-thumbs button').length !== readers().length) { $('.wn-thumbs').textContent = ''; setReader(0) } }); setKahf(); setLang(S.lang); cities();
+  const box = root; surahReady.then(() => surahMoreReady).catch(() => { }).then(() => { if (root === box && $$('.wn-thumbs button').length !== readers().length) { $('.wn-thumbs').textContent = ''; setReader(0) } }); setKahf(); setLang(S.lang); setScene(0); cities();
   uiLocalize(root); turned(); new ResizeObserver(fit).observe(deck);
   root.focus({ preventScroll: true });
 }
@@ -272,12 +279,21 @@ function moveTile() {
   for (const [e, [x, y]] of was) { const dx = x - e.offsetLeft, dy = y - e.offsetTop; if ((dx || dy) && !calm()) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' }) }
 }
 function turnDemo() {
-  clearTimeout(demoTimer); if (!root || !on('city', 'lang', 'home') || touching || document.hidden) return;
+  clearTimeout(demoTimer); if (!root || !on('studio', 'city', 'lang', 'home') || touching || document.hidden) return;
   demoTimer = setTimeout(() => {
-    if (on('home')) moveTile(); else if (on('lang')) setLang((S.lang + 1) % LANGS.length);
+    if (on('home')) moveTile(); else if (on('studio')) setScene((S.scene + 1) % WN_SCENES.length); else if (on('lang')) setLang((S.lang + 1) % LANGS.length);
     else if (S.cities?.length) safe(() => setCity(S.cities[(S.cities.indexOf(S.city) + 1) % S.cities.length]));
     turnDemo();
-  }, on('home') ? HOME_TURN : on('lang') ? LANG_TURN : CITY_TURN);
+  }, on('studio') ? SCENE_TURN : on('home') ? HOME_TURN : on('lang') ? LANG_TURN : CITY_TURN);
+}
+
+/* ------------------------------------------------ the studio */
+const SCENE_TURN = 4600;
+/** A scene and its verse, the words one after another as a reciter says them. */
+function setScene(i) {
+  S.scene = i; const [, c, a, y] = WN_SCENES[i], t = chapters.find(x => x.id === c).verses[a - 1].text_uthmani, p = $('.wn-st p');
+  $$('.wn-st img').forEach((x, j) => x.classList.toggle('on', j === i)); p.style.top = y + '%';
+  p.innerHTML = t.split(' ').map((w, n) => `<span style="--n:${n}">${esc(w)}</span>`).join(' ');
 }
 
 /* ------------------------------------------------ languages */
@@ -301,10 +317,11 @@ function bind() {
   };
   const tap = (q, fn) => { $(q).onclick = e => { const b = e.target.closest('button'); if (b) { looked(); fn(b) } } };
   if ($('[data-check]')) $('[data-check]').onclick = () => { close(); openPrayerSettings('location') };
+  $('[data-studio]').onclick = () => { close(); openStudio() };
   tap('.wn-tabs', b => setPlace(+b.dataset.place));
   tap('.wn-faces', b => playMuezzin(b.dataset.mz)); tap('[data-mzplay]', () => playMuezzin(S.mz)); tap('[data-mzpick]', chooseMuezzinHere);
   tap('.wn-thumbs', b => { setReader(+b.dataset.reader); playReader() }); tap('[data-rplay]', playReader);
-  for (const s of slides.filter(x => ['reader', 'city', 'lang', 'home'].includes(x.dataset.k))) s.addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
+  for (const s of slides.filter(x => ['studio', 'reader', 'city', 'lang', 'home'].includes(x.dataset.k))) s.addEventListener('pointerdown', () => { touching = true; turnReader(); turnDemo() });
   for (const end of ['pointerup', 'pointercancel']) root.addEventListener(end, () => { if (touching) { touching = false; turnReader(); turnDemo() } });
   tap('[data-kahf]', () => { S.kahf = S.kahf < 12 ? S.kahf + 1 : 0; setKahf(); haptic(0) });
   root.querySelectorAll('.wn-ck').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); haptic(0) });

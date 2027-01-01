@@ -68,7 +68,7 @@ window.STUDIO_SCENES = [
   { id: 'star-plain', v: [6, 97, 97], n: 'نجوم على السهل', k: 'sky', g: 'stars night green', x: .5, y: .5, p: { tall: .51, post: .42, square: .42, wide: .42 }, d: .03, s: 'stars night earth' },
   { id: 'crescent', v: [36, 39, 39], n: 'هلال الشفق', k: 'sky', g: 'moon dusk night', x: .5, y: .5, p: { tall: .42, post: .42, square: .42, wide: .42 }, s: 'moon dusk night' },
   { id: 'thin-moon', v: [2, 189, 189], n: 'هلال وسحاب', k: 'sky', g: 'moon clouds dusk', x: .5, y: .5, p: { tall: .42, post: .42, square: .42, wide: .42 }, s: 'moon dusk' },
-  { id: 'half-moon', v: [10, 5, 5], n: 'القمر', k: 'sky', g: 'moon night', x: .5, y: .5, p: { tall: .25, post: .33, square: .36, wide: .36 }, s: 'moon night' },
+  { id: 'half-moon', v: [10, 5, 5], n: 'ضوء القمر', k: 'sky', g: 'moon night', x: .5, y: .5, p: { tall: .25, post: .33, square: .36, wide: .36 }, s: 'moon night' },
   { id: 'swell', v: [55, 22, 23], n: 'بحر ساكن', k: 'sea', x: .52, y: .5, m: [0.32, 0.5, 0.05], g: 'sea dusk', p: { tall: .25, post: .33, square: .36, wide: .36 }, d: .15, s: 'sea' },
   { id: 'sun-shafts', v: [2, 257, 257], n: 'شعاع بين الغيوم', k: 'sky', g: 'light clouds sky', x: .5, y: .5, p: { tall: .25, post: .33, square: .36, wide: .42 }, d: .12, s: 'light clouds sky sun day' },
   { id: 'bright-cloud', v: [25, 48, 49], n: 'سحاب أبيض', k: 'sky', g: 'clouds sky light', x: .55, y: .5, p: { tall: .43, post: .42, square: .39, wide: .36 }, d: .15, s: 'clouds sky day' },
