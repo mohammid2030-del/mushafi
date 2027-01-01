@@ -7,10 +7,11 @@ on:
     inputs:
       keep: {description: 'tests only, keep the current test app link', type: boolean, default: false}
       devices: {description: 'emulators to use instead of the usual ones (JSON)', type: string, default: ''}
+      app: {description: 'another commit to build and try (with keep)', type: string, default: ''}
 permissions:
   contents: write
 concurrency:
-  group: studio-test
+  group: studio-test${{ inputs.app }}
   cancel-in-progress: true
 jobs:
   build:
@@ -18,6 +19,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: {ref: "${{ inputs.app }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "21"}
       - uses: actions/setup-python@v5
@@ -49,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: apk, path: android/gradle-build/outputs/apk/debug/*.apk, retention-days: 1}
       - name: Private draft release
-        if: github.event.inputs.keep != 'true'
+        if: github.event.inputs.keep != 'true' && !inputs.app
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           cp android/gradle-build/outputs/apk/debug/*.apk "$RUNNER_TEMP/mushafi-test.apk"
