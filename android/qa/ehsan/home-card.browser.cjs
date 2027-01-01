@@ -9,7 +9,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),shots
    window.__calls=[];window.__back=false;window.AndroidReader={openEhsanDonation(){__calls.push('open')},ehsanConsumeReturn(){const r=__back;__back=false;return r}}},[lang,dark]);
   await p.goto('http://127.0.0.1:8765');await p.waitForFunction(()=>!document.documentElement.classList.contains('app-booting'));
   await p.evaluate(()=>home());const card=p.locator('#hl-ehsan');await card.waitFor();
-  assert.ok(await p.evaluate(()=>{const r=document.getElementById('hl-reading'),c=document.getElementById('hl-ehsan');return !!r&&r.nextElementSibling===c}),'card sits right under «تابع القراءة»');
+  assert.ok(await p.evaluate(()=>{const r=document.getElementById('hl-reading'),c=document.getElementById('hl-ehsan');const d=r&&r.nextElementSibling;return !!d&&(d===c||d.matches('.daily-dua-card')&&d.nextElementSibling===c)}),'card sits under «تابع القراءة», after the Sunnah dua');
   if(!dark)assert.equal(await card.evaluate(e=>getComputedStyle(e).backgroundImage),await p.evaluate(()=>{setAppTheme('dark');home();const v=getComputedStyle(document.getElementById('hl-ehsan')).backgroundImage;setAppTheme('light');home();return v}),'same card colours in light and dark');
   assert.equal(await p.locator('#hl-ehsan').count(),1,'exactly one Ehsan card on home');
   const text=(await card.innerText()).replace(/\s+/g,' ');

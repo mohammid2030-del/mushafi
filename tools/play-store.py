@@ -136,7 +136,7 @@ def internal_draft(s):
 
 
 def production(s):
-    """The bundle internal testers already have goes to production for ROLLOUT of the users; the live one stays for the rest."""
+    """The bundle in internal testing goes to production for ROLLOUT of the users; the live one stays for the rest."""
     code, share = os.environ['VERSION_CODE'], float(os.environ['ROLLOUT'])
     if not 0 < share < 1:
         sys.exit('ROLLOUT must be between 0 and 1')
@@ -151,9 +151,13 @@ def production(s):
             if not r.ok:
                 fail(f'{t} track', r)
             rel[t] = r.json().get('releases', [])
-        tested = [x for x in rel['internal'] if x.get('versionCodes') == [code] and x['status'] == 'completed']
+        tested = [x for x in rel['internal'] if x.get('versionCodes') == [code] and x['status'] in ('completed', 'draft')]
         live = [x for x in rel['production'] if x['status'] == 'completed']
-        if len(tested) != 1 or len(live) != 1 or len(rel['production']) != 1:
+        # a rollout that was sent and not published yet (REPLACES) gives way to this version; any other one stops here
+        old = [x for x in rel['production'] if x['status'] == 'inProgress' and x.get('versionCodes') == [os.environ.get('REPLACES')]]
+        if old:
+            print('replaces:', old[0]['name'], f"{old[0].get('userFraction', 0):.0%}")
+        if len(tested) != 1 or len(live) != 1 or len(rel['production']) != 1 + len(old):
             sys.exit(f"not as expected: internal {len(tested)}, production {[(x.get('versionCodes'), x['status']) for x in rel['production']]}")
         if max(map(int, live[0]['versionCodes'])) >= int(code):
             sys.exit('production already has this version or a later one')

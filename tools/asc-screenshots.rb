@@ -10,6 +10,20 @@ if mode == 'status'
   app.get_app_store_versions(filter: {platform: ios}, includes: 'build', limit: 3).each { |x| puts "status #{x.version_string} #{x.app_store_state} #{x.release_type} build #{x.build&.version}" }
   puts 'DONE'; exit
 end
+# Takes a version that still WAITS for review out of the queue, so that a newer build can be sent in its place. Only the
+# version and the build named are touched; one that is already being reviewed, or approved, is left as it is.
+if mode == 'withdraw'
+  want, num = ENV['NEW_VERSION'].to_s, ENV['BUILD_NUMBER'].to_s
+  x = app.get_app_store_versions(filter: {platform: ios}, includes: 'build', limit: 3).find { |y| y.version_string == want } or abort("no version #{want}")
+  abort("build is #{x.build&.version}, not #{num}") unless num != '' && x.build&.version == num
+  abort("not waiting for review: #{x.app_store_state}") unless x.app_store_state == 'WAITING_FOR_REVIEW'
+  subs = app.get_in_progress_review_submissions(platform: ios)
+  abort("#{subs.size} submissions in progress") unless subs.size == 1
+  subs.first.cancel_submission
+  state = nil
+  20.times { sleep 6; state = app.get_app_store_versions(filter: {platform: ios}, limit: 3).find { |y| y.version_string == want }.app_store_state; break unless state == 'WAITING_FOR_REVIEW' }
+  puts "withdrawn: #{want} (#{num}) is now #{state}"; puts 'DONE'; exit
+end
 v = app.get_edit_app_store_version(platform: ios)
 if v.nil? && %w[upload metadata].include?(mode) && ENV['NEW_VERSION'].to_s != ''
   app.ensure_version!(ENV['NEW_VERSION'], platform: ios)
