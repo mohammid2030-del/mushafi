@@ -426,6 +426,7 @@ function hxArt(cls, body, extra = '') {
 // cannot reach it. iOS keeps the original drawing until checked on a device: WebKit draws foreignObject content its own
 // way.
 const HX_FX_BOX = { // star path -> its bounding box [x, y, width, height] in the 44-unit drawing (getBBox)
+  'M36.500 5.500l.9 2.100 2.100.9-2.100.9-.9 2.100-.9-2.100-2.100-.9 2.100-.9z': [33.5, 5.5, 6, 6],
   'M22 4l.8 1.8 1.8.8-1.8.8L22 9.2l-.8-1.8-1.8-.8 1.8-.8z': [19.4, 4, 5.2, 5.2],
   'M22 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z': [19.1, 10.5, 5.8, 5.6],
   'M32 12.4l1.1 2.4 2.5.3-1.9 1.7.5 2.6-2.2-1.3-2.2 1.3.5-2.6-1.9-1.7 2.5-.3z': [28.4, 12.4, 7.2, 7],
