@@ -27,7 +27,7 @@ jobs:
       VERSION_CODE: "243"
       REPLACES: "239"
       ROLLOUT: "0.2"
-      AAB_SHA256: c9da5e067ec9d69f39242aef2b3f80439f51af901b8b96817a12fc7d05030c3b
+      AAB_SHA256: 5957a6801e1a1d5b08d28a2ab84effe16adb681c433106166672620888233caa
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
