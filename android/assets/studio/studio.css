@@ -87,3 +87,4 @@ body.st-edit>nav,body.st-edit .full-surah-mini,body.st-edit .mq-mini{display:non
 @media(prefers-reduced-motion:reduce){.st-sheet,.st-sheet>div,.st-card.on img{animation:none}.st-v>span{opacity:1}.st-card.on .st-v>span{animation:none}.st-amb img{transition:none}}html.reduce-motion :is(.st-sheet,.st-sheet>div,.st-card.on img,.st-v>span){animation:none!important}html.reduce-motion .st-card.on .st-v>span{opacity:1}
 /* the other languages: longer words, so smaller labels that may break inside a word rather than leave their button */
 html:not([lang^=ar]) :is(.st-readers b,.st-readers small,.st-lib b,.st-qs span,.st-qs small){font-size:.78rem;overflow-wrap:anywhere;hyphens:auto}html:not([lang^=ar]) .st-tools button{flex:1 1 auto;font-size:.7rem;white-space:nowrap}html:not([lang^=ar]) .st-seg button{font-size:.84rem}
+html:not([lang^=ar]) .st-slide span{font-size:.76rem;line-height:1.25}

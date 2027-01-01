@@ -1,9 +1,9 @@
 New in Mushafi:
+• Mushafi Studio: your reciter’s verse over beautiful scenery, as a video or picture
 • More accurate prayer times outside Saudi Arabia: each country has its own method
-• Arrange Home your way: move, enlarge, add and remove
+• Arrange Home your way
 • 15 new reciters in the player
 • New muezzins with their photos, from Makkah, Madinah, Al-Aqsa, Egypt and more
 • Friday card: Al-Kahf, sunnahs and the hour of response
 • Choose your own city for prayer times
 • Interface, challenge and notifications fully translated into seven languages
-• Fixes for location, sign-in and sync
