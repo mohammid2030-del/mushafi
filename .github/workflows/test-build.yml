@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       keep: {description: 'tests only, keep the current test app link', type: boolean, default: false}
+      devices: {description: 'emulators to use instead of the usual ones (JSON)', type: string, default: ''}
 permissions:
   contents: write
 concurrency:
@@ -64,7 +65,8 @@ jobs:
     timeout-minutes: 48
     strategy:
       fail-fast: false
-      matrix: {include: [{api: 31, gpu: swiftshader_indirect}, {api: 33, gpu: swiftshader_indirect}, {api: 33, gpu: swangle_indirect}, {api: 34, gpu: swiftshader_indirect}, {api: 34, gpu: swangle_indirect}, {api: 35, gpu: swangle_indirect}, {api: 36, gpu: swangle_indirect}]}
+      matrix:
+        include: ${{ fromJSON(inputs.devices || '[{"api":31,"gpu":"swiftshader_indirect"},{"api":33,"gpu":"swiftshader_indirect"},{"api":34,"gpu":"swiftshader_indirect"},{"api":35,"gpu":"swangle_indirect"},{"api":36,"gpu":"swangle_indirect"}]') }}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: android/qa/studio}
@@ -72,11 +74,11 @@ jobs:
         with: {name: apk, path: apk}
       - name: Build tools
         run: yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" > /dev/null
-      - name: The version without the studio (241, private draft), to compare
+      - name: The version on Google Play (3.1.75, private draft), to compare
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[]|select(.draft and .name=="google-play-3.1.77-rc")][0].assets[]|select(.name|endswith("-play-test.apk"))|.id' | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > apk/241.apk; ls -la apk
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[]|select(.draft and .name=="google-play-3.1.75-rc")][0].assets[]|select(.name|endswith("-play-test.apk"))|.id' | head -1)
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > apk/live.apk; ls -la apk
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -89,16 +91,17 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target || 'google_apis' }}
+          emulator-build: ${{ matrix.build }}
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot
           script: |
-            bash android/qa/studio/control.sh $PWD/apk/241.apk $(ls $PWD/apk/*debug*.apk | head -1)
+            bash android/qa/studio/control.sh $PWD/apk/live.apk $(ls $PWD/apk/*debug*.apk | head -1)
             bash android/qa/studio/emulator.sh $(ls $PWD/apk/*debug*.apk | head -1)
       - name: What the emulator made (private draft)
         if: always()
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "studio-film-android-${{ matrix.api }}-${{ matrix.gpu }}") | .id'); do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-          tar -czf "$RUNNER_TEMP/out.tgz" -C android/qa/studio/out . && gh release create studio-film-android-${{ matrix.api }}-${{ matrix.gpu }}-draft "$RUNNER_TEMP/out.tgz" --draft --title studio-film-android-${{ matrix.api }}-${{ matrix.gpu }} --notes "اختبار داخلي" --target "$GITHUB_SHA"
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft and .name == "studio-film-android-${{ matrix.api }}-${{ matrix.gpu }}${{ matrix.tag }}") | .id'); do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          tar -czf "$RUNNER_TEMP/out.tgz" -C android/qa/studio/out . && gh release create studio-film-android-${{ matrix.api }}-${{ matrix.gpu }}${{ matrix.tag }}-draft "$RUNNER_TEMP/out.tgz" --draft --title studio-film-android-${{ matrix.api }}-${{ matrix.gpu }}${{ matrix.tag }} --notes "اختبار داخلي" --target "$GITHUB_SHA"
