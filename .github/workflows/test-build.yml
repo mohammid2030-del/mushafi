@@ -87,6 +87,7 @@ jobs:
         with: {node-version: 22}
       - name: «استديو مصحفي» makes a film and a picture on an emulator 
         timeout-minutes: 36
+        env: {SKIP: "${{ matrix.skip }}"}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
