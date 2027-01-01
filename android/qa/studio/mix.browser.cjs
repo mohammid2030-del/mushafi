@@ -10,7 +10,7 @@ const part = process.argv[2] || 'ask';
   // this browser cannot open H.264; the same films in an open format stand in for them
   await p.route('**/studio/v/*.mp4', r => {
     const n = r.request().url().split('/').pop(), f = os.tmpdir() + '/studio-' + n + '.webm';
-    if (!fs.existsSync(f)) execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-t', '4', '-i', __dirname + '/../../assets/studio/v/' + n, '-vf', 'scale=iw/4:-2', '-c:v', 'libvpx', '-b:v', '700k', '-deadline', 'realtime', '-y', f]);
+    if (!fs.existsSync(f)) execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-t', '4', '-i', __dirname + '/../../studio-library/v/' + n, '-vf', 'scale=iw/4:-2', '-c:v', 'libvpx', '-b:v', '700k', '-deadline', 'realtime', '-y', f]);
     return r.fulfill({ status: 200, contentType: 'video/webm', body: fs.readFileSync(f) });
   });
   await E('window.AndroidReader = Object.assign(window.AndroidReader || {}, { studioExport() {}, studioCancel() {}, studioCan: () => true })');

@@ -53,7 +53,7 @@ final class StudioRenderer {
     private struct WordUniforms { var r = SIMD4<Float>(), b = SIMD2<Float>(); var a: Float = 0, pad: Float = 0 }
 
     private static let rate = 44100.0
-    private let spec: StudioSpec, assets: URL
+    private let spec: StudioSpec, library: StudioLibrary
     private let device: MTLDevice, queue: MTLCommandQueue, back: MTLRenderPipelineState, word: MTLRenderPipelineState
     private var cache: CVMetalTextureCache?
     private var films: [String: StudioFilm] = [:]
@@ -65,7 +65,7 @@ final class StudioRenderer {
     init(_ spec: StudioSpec, assets: URL) throws {
         guard spec.W >= 16, spec.H >= 16, spec.W <= 3840, spec.H <= 3840, spec.fps == 30, spec.dur > 0, spec.dur <= 151.5, !spec.scenes.isEmpty, spec.audio.count <= 150,
               let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw StudioError.make }
-        self.spec = spec; self.assets = assets; self.device = device; self.queue = queue
+        self.spec = spec; self.library = try StudioLibrary(assets: assets); self.device = device; self.queue = queue
         let library = try device.makeLibrary(source: Self.source, options: nil)
         func pipeline(_ fragment: String, blend: Bool) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
@@ -86,7 +86,7 @@ final class StudioRenderer {
     // MARK: - The film
 
     func render(to url: URL) throws {
-        let pcm = try mix(); progress?(0.15)
+        try scenes(); let pcm = try mix(); progress?(0.15)
         try? FileManager.default.removeItem(at: url)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4); writer.shouldOptimizeForNetworkUse = true
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -139,13 +139,28 @@ final class StudioRenderer {
 
     // MARK: - The recitation: each verse's own recording on one 44.1 kHz stereo track
 
+    /// The scenes' films and photographs, all on the phone before the film begins (three at a time).
+    private func scenes() throws {
+        var need: [String] = []
+        for c in spec.scenes { for s in [c.src, c.film] where !s.isEmpty && !need.contains(s) { need.append(s) } }
+        let q = OperationQueue(); q.maxConcurrentOperationCount = 3
+        let guardian = NSLock(); var done = 0, failed: Error?
+        for s in need {
+            q.addOperation { [self] in
+                do { _ = try library.file(s) { self.cancelled } } catch { guardian.lock(); if failed == nil { failed = error }; guardian.unlock(); q.cancelAllOperations(); return }
+                guardian.lock(); done += 1; let p = 0.1 * Double(done) / Double(need.count); guardian.unlock(); progress?(p)
+            }
+        }
+        q.waitUntilAllOperationsAreFinished(); try check(); if let failed { throw failed }
+    }
+
     private func mix() throws -> [Int16] {
         var all = [Float](repeating: 0, count: Int(spec.dur * Self.rate) * 2)
         for (i, a) in spec.audio.enumerated() {
             try check()
             let file = try fetch(a.url); defer { try? FileManager.default.removeItem(at: file) }
             try decode(file, into: &all, start: Int((a.at * Self.rate).rounded()), limit: Int((a.len + 0.05) * Self.rate))
-            progress?(0.12 * Double(i + 1) / Double(spec.audio.count))
+            progress?(0.1 + 0.04 * Double(i + 1) / Double(spec.audio.count))
         }
         return all.map { Int16(max(-32768, min(32767, ($0 * 32767).rounded()))) }
     }
@@ -231,12 +246,12 @@ final class StudioRenderer {
     private func pic(_ src: String) throws -> MTLTexture {
         if let t = pics[src] { return t }
         guard src.range(of: "^studio/[a-z-]+\\.jpg$", options: .regularExpression) != nil else { throw StudioError.make }
-        let t = try texture(try Data(contentsOf: assets.appendingPathComponent(src))); pics[src] = t; return t
+        let t = try texture(try Data(contentsOf: library.file(src) { self.cancelled })); pics[src] = t; return t
     }
     /// The scene's film at this moment, or its still picture where it has none or it cannot be opened.
     private func picture(_ c: StudioSpec.Scene, _ t: Double) throws -> MTLTexture {
         guard !c.film.isEmpty, c.len > 0, let cache, c.film.range(of: "^studio/v/[a-z0-9-]+\\.mp4$", options: .regularExpression) != nil else { return try pic(c.src) }
-        let f = films[c.film] ?? StudioFilm(assets.appendingPathComponent(c.film), cache); films[c.film] = f
+        let f = try films[c.film] ?? StudioFilm(library.file(c.film) { self.cancelled }, cache); films[c.film] = f
         return try f.at(max(0, t - c.t0 + 1).truncatingRemainder(dividingBy: c.len)) ?? pic(c.src)
     }
     private func crop(_ c: StudioSpec.Scene, _ t: Double) throws -> (MTLTexture, SIMD4<Float>, SIMD4<Float>) {

@@ -89,6 +89,7 @@ public class MainActivity extends Activity implements Runnable, SurahPlaybackSer
    String mime=MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
    if(ext.equals("js")||ext.equals("mjs"))mime="text/javascript";if(ext.equals("wasm"))mime="application/wasm";if(mime==null)mime="application/octet-stream";
    Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-cache");headers.put("X-Content-Type-Options","nosniff");headers.put("Permissions-Policy","camera=(), microphone=()");
+   if(StudioLibrary.has(this,path))return new WebResourceResponse(mime,null,200,"OK",headers,StudioLibrary.stream(this,path));
    return new WebResourceResponse(mime,"UTF-8",200,"OK",headers,getAssets().open(path));
   }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",new HashMap<>(),new ByteArrayInputStream(new byte[0]));}
  }

@@ -1,0 +1,37 @@
+name: Studio library release
+# «استديو مصحفي»: the full-size photographs and films that the app fetches one by one on first use. Checked against
+# assets/studio/library.json, then published as a pre-release (never marked latest; it is not an app update). Files of a
+# tag never change: another set means another tag in android/tools/studio-library.py.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/account-city-ayah, ccr-ec8de07a-qqx19h]
+    paths: [android/studio-library/**, .github/workflows/studio-library.yml]
+permissions: {contents: write}
+concurrency: {group: studio-library, cancel-in-progress: false}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: {GH_TOKEN: "${{ github.token }}", TAG: studio-library-1}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: "android/studio-library\nandroid/tools\nandroid/assets/studio"}
+      - run: python3 android/tools/studio-library.py --check --out out && ls out | wc -l
+      - name: Publish what is missing
+        run: |
+          set -e
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" --title "Studio library" \
+            --notes "Photographs and films of «استديو مصحفي», fetched by the app. Not an app update. From Unsplash and Pexels under their licences, for use inside the app only."
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort > have.txt
+          ls out | sort | comm -23 - have.txt > need.txt; wc -l < need.txt
+          [ ! -s need.txt ] || sed 's#^#out/#' need.txt | xargs -n 20 gh release upload "$TAG"
+      - name: Every file downloads as the app expects it
+        run: |
+          python3 - <<'P'
+          import json, hashlib, urllib.request, concurrent.futures as f
+          i = json.load(open('android/assets/studio/library.json'))
+          def one(x):
+              b = urllib.request.urlopen(i['base'] + x[0].replace('/', '-')).read(); return x[0] if [len(b), hashlib.sha256(b).hexdigest()] != x[1] else None
+          bad = [r for r in f.ThreadPoolExecutor(8).map(one, i['files'].items()) if r]; print(len(i['files']), 'files checked'); assert not bad, bad
+          P

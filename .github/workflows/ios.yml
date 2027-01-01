@@ -61,7 +61,7 @@ jobs:
       - name: «استديو مصحفي» makes a film with the app's own renderer
         run: |
           gunzip -c ios/tools/studio-check/spec.json.gz > "$RUNNER_TEMP/spec.json"
-          swiftc -O ios/Mushafi/Services/StudioRenderer.swift ios/tools/studio-check/main.swift -o "$RUNNER_TEMP/studio-check"
+          swiftc -O ios/Mushafi/Services/StudioRenderer.swift ios/Mushafi/Services/StudioLibrary.swift ios/tools/studio-check/main.swift -o "$RUNNER_TEMP/studio-check"
           "$RUNNER_TEMP/studio-check" "$RUNNER_TEMP/spec.json" android/assets "$RUNNER_TEMP/studio.mp4"
           ls -la "$RUNNER_TEMP/studio.mp4"
 

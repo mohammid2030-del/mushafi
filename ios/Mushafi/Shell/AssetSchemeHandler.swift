@@ -78,7 +78,12 @@ final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
                            "X-Content-Type-Options": "nosniff", "Content-Length": String(body.count)]
             return Reply(response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!, body: body)
         }
+        // «استديو مصحفي»: a scene's full photograph or film comes from its own library (fetched once, then from the phone)
         let file = root.appendingPathComponent(relative).standardizedFileURL
+        if relative.hasPrefix("studio/"), let library = StudioLibrary.shared, library.has(relative) {
+            guard let kept = try? library.file(relative, stop: { false }), let data = try? Data(contentsOf: kept, options: .mappedIfSafe) else { return status(404, url: url) }
+            return Reply(response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": Self.contentType(for: kept.pathExtension), "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Content-Length": String(data.count)])!, body: data)
+        }
         guard file.path.hasPrefix(root.path + "/"),
               let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             return status(404, url: url)

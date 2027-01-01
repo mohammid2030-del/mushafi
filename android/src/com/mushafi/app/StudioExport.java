@@ -147,6 +147,7 @@ final class StudioExport {
         final int W = s.getInt("W"), H = s.getInt("H"), fps = s.getInt("fps"); final double dur = s.getDouble("dur");
         if (W < 16 || H < 16 || W > 3840 || H > 3840 || !(dur > 0 && dur <= 151.5)) throw new Exception("size");
         List<byte[]> sound = new ArrayList<>(); List<MediaCodec.BufferInfo> soundInfo = new ArrayList<>();
+        scenes(s.getJSONArray("scenes"), progress); if (cancelled) return;
         MediaFormat soundFormat = encodeAudio(mix(s.getJSONArray("audio"), dur, progress), sound, soundInfo);
         if (cancelled) return;
         progress.at(.15);
@@ -189,6 +190,16 @@ final class StudioExport {
 
     // ---------- the recitation: each verse's own recording, decoded and placed on one 44.1 kHz stereo track ----------
 
+    /** The scenes' films and photographs, all on the phone before the film begins (three at a time). */
+    private void scenes(JSONArray list, Progress progress) throws Exception {
+        java.util.LinkedHashSet<String> need = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < list.length(); i++) { JSONObject c = list.getJSONObject(i); need.add(c.getString("src")); if (!c.optString("film").isEmpty()) need.add(c.getString("film")); }
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3); List<java.util.concurrent.Future<File>> jobs = new ArrayList<>(); int n = 0;
+        try {
+            for (String src : need) { if (!StudioLibrary.has(activity, src)) throw new Exception("src"); jobs.add(pool.submit(() -> StudioLibrary.file(activity, src, () -> cancelled))); }
+            for (java.util.concurrent.Future<File> j : jobs) { try { j.get(); } catch (java.util.concurrent.ExecutionException e) { if (cancelled) return; Throwable w = e.getCause(); if (w instanceof IOException && !"ENOSPC".equals(w.getMessage())) throw new NetError((IOException) w); throw new Exception(w == null ? null : w.getMessage()); } progress.at(.1 * ++n / jobs.size()); }
+        } finally { pool.shutdownNow(); }
+    }
     private short[] mix(JSONArray list, double dur, Progress progress) throws Exception {
         short[] all = new short[(int) (dur * RATE) * CHANNELS];
         for (int i = 0; i < list.length(); i++) {
@@ -198,7 +209,7 @@ final class StudioExport {
             try { fetch(url, f); } catch (IOException e) { throw new NetError(e); }
             if (cancelled) return all;
             decode(f, all, (int) Math.round(a.getDouble("at") * RATE), (int) ((a.getDouble("len") + .05) * RATE)); f.delete();
-            progress.at(.12 * (i + 1) / list.length());
+            progress.at(.1 + .04 * (i + 1) / list.length());
         }
         return all;
     }
@@ -293,7 +304,7 @@ final class StudioExport {
         int[] pic(String src) throws Exception {
             int[] p = pics.get(src); if (p != null) return p;
             if (!src.matches("studio/[a-z-]+\\.jpg")) throw new Exception("src");
-            Bitmap b; try (InputStream in = activity.getAssets().open(src)) { b = BitmapFactory.decodeStream(in); } if (b == null) throw new Exception("photo");
+            Bitmap b; try (InputStream in = new java.io.FileInputStream(StudioLibrary.file(activity, src, () -> cancelled))) { b = BitmapFactory.decodeStream(in); } if (b == null) throw new Exception("photo");
             int big = Math.max(b.getWidth(), b.getHeight()); if (big > max) b = Bitmap.createScaledBitmap(b, (int) (b.getWidth() * (long) max / big), (int) (b.getHeight() * (long) max / big), true);
             p = new int[]{0, b.getWidth(), b.getHeight()}; GLES20.glActiveTexture(GLES20.GL_TEXTURE0); p[0] = texture(b); pics.put(src, p); return p;
         }
@@ -343,7 +354,7 @@ final class StudioExport {
                 name = src;
                 try {
                     if (!src.matches("studio/v/[a-z0-9-]+\\.mp4")) throw new Exception("src");
-                    x = new MediaExtractor(); try (android.content.res.AssetFileDescriptor d = activity.getAssets().openFd(src)) { x.setDataSource(d.getFileDescriptor(), d.getStartOffset(), d.getLength()); }
+                    x = new MediaExtractor(); x.setDataSource(StudioLibrary.file(activity, src, () -> cancelled).getPath());
                     MediaFormat m = null; for (int i = 0; i < x.getTrackCount() && m == null; i++) if (x.getTrackFormat(i).getString(MediaFormat.KEY_MIME).startsWith("video/")) { x.selectTrack(i); m = x.getTrackFormat(i); }
                     if (m == null) throw new Exception("track"); tex[1] = m.getInteger(MediaFormat.KEY_WIDTH); tex[2] = m.getInteger(MediaFormat.KEY_HEIGHT); if (m.containsKey(MediaFormat.KEY_FRAME_RATE)) gap = 1.0 / Math.max(1, m.getInteger(MediaFormat.KEY_FRAME_RATE));
                     if (oes == 0) oes = program("attribute vec2 p;varying vec2 v;uniform mat4 m;void main(){v=(m*vec4(p.x,1.-p.y,0.,1.)).xy;gl_Position=vec4(p*2.-1.,0.,1.);}", "#extension GL_OES_EGL_image_external : require\nprecision mediump float;varying vec2 v;uniform samplerExternalOES A;void main(){gl_FragColor=texture2D(A,v);}");
